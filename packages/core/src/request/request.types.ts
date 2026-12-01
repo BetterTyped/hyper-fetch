@@ -262,7 +262,10 @@ export type RequestOptionsType<GenericEndpoint, AdapterOptions, RequestMethods =
    */
   retryTime?: RetryTimeType;
   /**
-   * Should we trigger garbage collection or leave data in memory
+   * How long the response stays in the cache after nothing uses it, in milliseconds. Data used by mounted hooks is
+   * never garbage collected - the time counts from the response, or from the moment the last of them stops using it,
+   * whichever is later. `Infinity` keeps the data forever.
+   * @default 300000
    */
   cacheTime?: number;
   /**

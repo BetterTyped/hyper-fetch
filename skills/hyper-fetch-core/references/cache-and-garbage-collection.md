@@ -52,6 +52,10 @@ Entry shape (`CacheValueType`): response fields (`data`, `error`, `status`, `suc
   refetch stale data on mount, focus, reconnect); core never refetches by itself.
 - **Garbage collection**: each stored entry gets a timer for `cacheTime` measured from `responseTimestamp`. When it
   fires the entry is deleted (sync and lazy storage) and a delete event is emitted.
+- **Observed entries are never collected.** `cache.observe(storageKey)` marks an entry as used and returns a function
+  that stops observing. `useFetch`, `useCache`, `useSubmit` and the pages of `useInfiniteFetch` observe the entries they
+  show while mounted. Once the last observer stops, `cacheTime` counts from that moment (or from the response, if it is
+  later). Observing never fetches or refreshes.
 - GC only deletes while the app is online; offline, entries outlive `cacheTime` and are rescheduled when the network
   returns, so offline users keep their data.
 - `cacheTime: Infinity` (or `null` after a JSON round trip) disables GC for the entry. Very long times are scheduled in
@@ -187,7 +191,7 @@ export const client = createClient({
 
 - `lazyStorage` (async: IndexedDB, AsyncStorage) mirrors every write and delete; entries are loaded on demand when a key
   is read. A persisted entry is loaded only if it has the current `version`, is newer than the in-memory one, is not
-  stale (`staleTime`) and is not past `cacheTime` (checked while online); outdated entries are removed when met. Give
+  stale (`staleTime`) and is not past `cacheTime` (checked while online, observed entries never expire); outdated entries are removed when met. Give
   persisted resources a long `staleTime` if they should survive restarts.
 - `storage` (sync) replaces the in-memory `Map`. It must implement `CacheStorageType` (`get`, `set`, `keys`, `delete`,
   `clear`) and store entry objects; `localStorage` itself does not fit. JSON-backed implementations work (Infinity

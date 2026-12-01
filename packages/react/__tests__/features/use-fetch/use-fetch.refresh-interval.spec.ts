@@ -310,16 +310,19 @@ describe("useFetch [ Refresh Interval ]", () => {
       const { unmount } = renderRefresh({ refresh: false });
       await advance();
       await answerAll();
-      const baseline = vi.getTimerCount();
+      // The cache schedules the collection of the data only once no hook uses it, so the mounted
+      // and the unmounted hooks are compared separately
+      const mountedBaseline = vi.getTimerCount();
       unmount();
+      const unmountedBaseline = vi.getTimerCount();
 
       const { unmount: unmountRefreshing } = renderRefresh();
       await advance();
       await answerAll();
-      expect(vi.getTimerCount()).toBeGreaterThan(baseline);
+      expect(vi.getTimerCount()).toBeGreaterThan(mountedBaseline);
       unmountRefreshing();
 
-      expect(vi.getTimerCount()).toBe(baseline);
+      expect(vi.getTimerCount()).toBe(unmountedBaseline);
     });
     it("should stop refreshing after unmounting in StrictMode", async () => {
       const { unmount } = renderRefresh({}, StrictMode);

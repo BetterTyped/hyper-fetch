@@ -27,7 +27,7 @@ import type {
   OperationKind,
 } from "./use-infinite-fetch.store.types";
 import type { InfinitePageEvent } from "./use-infinite-fetch.types";
-import { getStores, isSameSnapshot } from "./use-infinite-fetch.utils";
+import { createCacheObserver, getStores, isSameSnapshot } from "./use-infinite-fetch.utils";
 
 // Render and commit are separate steps, a store waits this long for the component that created it
 const unusedStoreTime = 1000;
@@ -50,6 +50,8 @@ export class InfiniteStore {
   // Pages being refetched - their cache events wait for the whole list to be swapped at once
   private refetchedKeys = new Set<string>();
   private unmountCacheListeners: VoidFunction | null = null;
+  // Pages of a list on screen are in use - the cache must not collect them while the store is attached
+  private observePages: (keys: string[]) => void;
   private unusedTimer: ReturnType<typeof setTimeout> | null = null;
   private enabledHooks = 0;
   private started = false;
@@ -70,6 +72,7 @@ export class InfiniteStore {
     private options: InfiniteStoreOptions,
   ) {
     getPaginationMode(options.pagination);
+    this.observePages = createCacheObserver(options.request.client.cache);
     this.restorePages();
     this.snapshot = this.createSnapshot();
   }
@@ -664,6 +667,7 @@ export class InfiniteStore {
   private detach = () => {
     this.unmountCacheListeners?.();
     this.unmountCacheListeners = null;
+    this.observePages([]);
     this.evict();
   };
 
@@ -756,6 +760,7 @@ export class InfiniteStore {
   };
 
   private publish = () => {
+    this.observePages(this.unmountCacheListeners ? this.pages.map((page) => page.storageKey) : []);
     const snapshot = this.createSnapshot();
     if (isSameSnapshot(this.snapshot, snapshot)) {
       return;

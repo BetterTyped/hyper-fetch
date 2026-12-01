@@ -221,7 +221,7 @@ if (success) client.cache.invalidate([getUsers, /GET_\/users/]);
 ```
 
 `staleTime` (default 5 min) is when data stops being fresh; `cacheTime` (default 5 min) is when the entry is garbage
-collected, counted from `responseTimestamp`. Only successful responses are stored; a failed refetch keeps the last good
+collected once nothing uses it: entries shown by mounted hooks are kept, and the time counts from the last unmount. Only successful responses are stored; a failed refetch keeps the last good
 `data`. Full model, freshness checks and persistence:
 [cache-and-garbage-collection](references/cache-and-garbage-collection.md).
 

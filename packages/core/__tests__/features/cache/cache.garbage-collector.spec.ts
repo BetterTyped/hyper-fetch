@@ -1,6 +1,6 @@
 import { waitFor } from "@testing-library/dom";
 import type { CacheValueType } from "cache";
-import { Client, Time, httpExtra } from "index";
+import { Client, Time, httpExtra, scopeKey } from "index";
 
 import { createCache, createLazyCacheAdapter } from "../../utils";
 
@@ -159,6 +159,16 @@ describe("Cache [ Garbage Collector ]", () => {
         expect(cache.get(cacheKey)).not.toBeDefined();
       });
     });
+    it("should not schedule garbage collection for null [observed]", async () => {
+      const storage = new Map();
+      storage.set(cacheKey, { ...cacheData, cacheTime: null });
+      const cacheInstance = createCache(client, { storage, version });
+
+      cacheInstance.observe(cacheKey)();
+
+      expect([...cacheInstance.garbageCollectors.keys()]).toHaveLength(0);
+      expect(cacheInstance.get(cacheKey)).toBeDefined();
+    });
     it("should not schedule garbage collection for null", async () => {
       const storage = new Map();
       storage.set(cacheKey, { ...cacheData, cacheTime: null });
@@ -170,6 +180,142 @@ describe("Cache [ Garbage Collector ]", () => {
       await waitFor(() => {
         expect([...cacheInstance.garbageCollectors.keys()]).toHaveLength(0);
       });
+    });
+  });
+  describe("when the element is observed", () => {
+    const time = 1000;
+    const observedRequest = () => request.setCacheTime(time);
+    const getResponse = (timestamp = Date.now()) => ({
+      ...cacheData,
+      requestTimestamp: timestamp,
+      responseTimestamp: timestamp,
+      cacheTime: time,
+    });
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      client = new Client({ url: "shared-base-url" });
+      request = client.createRequest()({ endpoint: "shared-endpoint", cacheKey, staleTime, cacheTime });
+      cache = createCache(client, { version });
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("should keep the element after its cache time", async () => {
+      cache.observe(cacheKey);
+      cache.set(observedRequest(), getResponse());
+
+      await vi.advanceTimersByTimeAsync(time * 5);
+
+      expect(cache.get(cacheKey)).toBeDefined();
+      expect([...cache.garbageCollectors.keys()]).toHaveLength(0);
+    });
+    it("should cancel the collection scheduled before the element got observed", async () => {
+      const spy = vi.fn();
+      cache.events.onDeleteByKey(cacheKey, spy);
+      cache.set(observedRequest(), getResponse());
+
+      cache.observe(cacheKey);
+      await vi.advanceTimersByTimeAsync(time * 5);
+
+      expect(cache.get(cacheKey)).toBeDefined();
+      expect(spy).not.toHaveBeenCalled();
+    });
+    it("should count the cache time from the moment the last observer stops", async () => {
+      const stopFirst = cache.observe(cacheKey);
+      const stopSecond = cache.observe(cacheKey);
+      cache.set(observedRequest(), getResponse());
+      await vi.advanceTimersByTimeAsync(time * 5);
+
+      stopFirst();
+      await vi.advanceTimersByTimeAsync(time * 5);
+      expect(cache.get(cacheKey)).toBeDefined();
+
+      stopSecond();
+      await vi.advanceTimersByTimeAsync(time - 1);
+      expect(cache.get(cacheKey)).toBeDefined();
+
+      await vi.advanceTimersByTimeAsync(1);
+      expect(cache.get(cacheKey)).toBeUndefined();
+    });
+    it("should count the cache time from the response when it is newer than the last observer", async () => {
+      cache.observe(cacheKey)();
+      await vi.advanceTimersByTimeAsync(time / 2);
+      cache.set(observedRequest(), getResponse());
+
+      await vi.advanceTimersByTimeAsync(time - 1);
+      expect(cache.get(cacheKey)).toBeDefined();
+
+      await vi.advanceTimersByTimeAsync(1);
+      expect(cache.get(cacheKey)).toBeUndefined();
+    });
+    it("should stop observing once when the stop function is called many times", async () => {
+      const stop = cache.observe(cacheKey);
+      cache.observe(cacheKey);
+      cache.set(observedRequest(), getResponse());
+
+      stop();
+      stop();
+      await vi.advanceTimersByTimeAsync(time * 5);
+
+      expect(cache.get(cacheKey)).toBeDefined();
+    });
+    it("should not collect the element when the app goes back online", async () => {
+      cache.observe(cacheKey);
+      cache.set(observedRequest(), getResponse());
+      client.appManager.setOnline(false);
+      await vi.advanceTimersByTimeAsync(time * 5);
+
+      client.appManager.setOnline(true);
+      await vi.advanceTimersByTimeAsync(time * 5);
+
+      expect(cache.get(cacheKey)).toBeDefined();
+    });
+    it("should keep observing the element saved again after a deletion", async () => {
+      cache.observe(cacheKey);
+      cache.set(observedRequest(), getResponse());
+
+      cache.delete(cacheKey);
+      cache.set(observedRequest(), getResponse());
+      await vi.advanceTimersByTimeAsync(time * 5);
+
+      expect(cache.get(cacheKey)).toBeDefined();
+    });
+    it("should keep observing the elements saved after the cache is cleared", async () => {
+      cache.observe(cacheKey);
+      cache.set(observedRequest(), getResponse());
+
+      await cache.clear();
+      cache.set(observedRequest(), getResponse());
+      await vi.advanceTimersByTimeAsync(time * 5);
+
+      expect(cache.get(cacheKey)).toBeDefined();
+    });
+    it("should observe the elements of each scope separately", async () => {
+      const scoped = observedRequest().setScope("user-1");
+      const storageKey = scopeKey(cacheKey, "user-1");
+      cache.observe(storageKey);
+      cache.set(observedRequest(), getResponse());
+      cache.set(scoped, getResponse());
+
+      await vi.advanceTimersByTimeAsync(time * 5);
+
+      expect(cache.get(cacheKey)).toBeUndefined();
+      expect(cache.get(storageKey)).toBeDefined();
+    });
+    it("should keep the observed outdated element in the lazy storage", async () => {
+      const lazyStorage = new Map<string, CacheValueType>();
+      const timestamp = Date.now() - time * 5;
+      lazyStorage.set(cacheKey, { ...getResponse(timestamp), staleTime: Infinity });
+      const lazyCache = createCache(client, { lazyStorage: createLazyCacheAdapter(lazyStorage), version });
+
+      lazyCache.observe(cacheKey);
+      await lazyCache.getLazyResource(cacheKey);
+
+      expect(lazyStorage.get(cacheKey)).toBeDefined();
+      expect(lazyCache.get(cacheKey)).toBeDefined();
     });
   });
 });

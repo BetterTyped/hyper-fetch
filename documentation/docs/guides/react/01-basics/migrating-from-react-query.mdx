@@ -81,7 +81,7 @@ Every TanStack name below comes from the
 | `queryClient.setQueryData`                         | `client.cache.update(request, updater)`                     | Does nothing when there is no entry yet                                                 |
 | `queryClient.getQueryData`                         | `request.read()`                                            | Reads the cached response                                                               |
 | `staleTime` (default: stale immediately)           | `staleTime` / `setStaleTime()` (default 5 minutes)          | Set on the request, not on the hook                                                     |
-| `gcTime` (default 5 minutes)                       | `cacheTime` / `setCacheTime()` (default 5 minutes)          | Counted from when the response was stored, see below                                    |
+| `gcTime` (default 5 minutes)                       | `cacheTime` / `setCacheTime()` (default 5 minutes)          | Counted from the last unmount, like `gcTime`                                            |
 | `enabled: false`                                   | `disabled: true`                                            | Inverted flag                                                                           |
 | `select`                                           | `select`                                                    | Same idea, the cache stays shared                                                       |
 | `placeholderData`, `initialData`                   | `initialResponse`                                           | Used by the hook while the cache is empty                                               |
@@ -133,10 +133,8 @@ delay that grows with every attempt, pass `setRetryTime(exponentialBackoff())`, 
 refetches, set it on the request and pass `revalidate: false` to the hook, so `useFetch` only fetches when the cached
 data is stale.
 
-Two more differences are worth knowing:
+One more difference is worth knowing:
 
-- **`cacheTime` is not `gcTime`.** TanStack starts the `gcTime` timer when the last observer unmounts. HyperFetch
-  counts `cacheTime` from the moment the response is stored, and `client.cache.update()` restarts it.
 - **Deduplication depends on the method.** TanStack shares one promise between identical queries. In HyperFetch, the
   default HTTP adapter deduplicates `GET` requests already, so identical reads in flight share one network call. For
   other methods it is opt-in with `setDeduplicate(true)`, and an explicit `deduplicate` option always wins.
@@ -381,7 +379,6 @@ Some TanStack Query features have no direct counterpart. Plan for these before y
   number is fixed, or render a child component per item that calls `useFetch` itself.
 - **Caching any async function.** A `queryFn` can read IndexedDB or call a vendor SDK. HyperFetch caches requests sent
   through an [adapter](/docs/core/adapter). For a non-HTTP source, write an adapter for it.
-- **`gcTime` counted from the last unmount.** `cacheTime` starts when the response is stored, as described above.
 - **Streaming pending queries from the server.** `request.dehydrate()` captures finished responses only. In the App
   Router, stream sections with their own `Suspense` boundaries instead, as in the
   [Next.js streaming example](/examples/frameworks/nextjs-streaming).
