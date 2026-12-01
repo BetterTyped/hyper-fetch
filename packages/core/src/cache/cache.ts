@@ -33,6 +33,10 @@ export class Cache<Adapter extends AdapterInstance> {
   public lazyStorage?: CacheAsyncStorageType = undefined;
   public version: string;
   public garbageCollectors = new Map<string, ReturnType<typeof setTimeout>>();
+  /** Number of consumers using each storage key - observed elements are never garbage collected */
+  private observers = new Map<string, number>();
+  /** Moments the last observer of an element stopped - the cache time of the element counts from there */
+  private releaseTimestamps = new Map<string, number>();
   private logger: LoggerMethods;
   private client: ClientInstance<{ adapter: Adapter }>;
 
@@ -202,6 +206,7 @@ export class Cache<Adapter extends AdapterInstance> {
     // Removed element has nothing left to collect - pending collector would only emit the deletion once again
     clearTimeout(this.garbageCollectors.get(cacheKey));
     this.garbageCollectors.delete(cacheKey);
+    this.releaseTimestamps.delete(cacheKey);
 
     // Listeners are subscribed with the cache key of the request, scoped elements are stored under another key
     const listenersKey = this.storage.get(cacheKey)?.cacheKey ?? cacheKey;
@@ -286,8 +291,10 @@ export class Cache<Adapter extends AdapterInstance> {
       // Storages based on JSON turn Infinity into null - such data never gets stale
       const isStaleData = data.staleTime === null ? false : data.staleTime <= now - data.responseTimestamp;
       const isValidLazyData = data.version === this.version;
-      // Collectors do not survive the application restart, so outdated data has to be removed once we meet it
-      const isExpiredData = this.client.appManager.isOnline && this.getTimeLeft(data, now) < 0;
+      // Collectors do not survive the application restart, so outdated data has to be removed once we meet it.
+      // Data that is still used is not outdated, whatever its age.
+      const isExpiredData =
+        this.client.appManager.isOnline && !this.observers.has(cacheKey) && this.getTimeLeft(cacheKey, data, now) < 0;
 
       if (!isValidLazyData || isExpiredData) {
         this.runLazyStorage("delete", cacheKey, (lazyStorage) => lazyStorage.delete(cacheKey));
@@ -335,7 +342,38 @@ export class Cache<Adapter extends AdapterInstance> {
   };
 
   /**
-   * Schedule garbage collection for given key
+   * Mark the cache element as used, for example by a mounted hook. Observed elements are never garbage collected.
+   * Their `cacheTime` counts from the moment the last observer stops, or from the response if that is later.
+   * Observing does not fetch, refresh or invalidate anything.
+   * @param cacheKey storage key of the element - `scopeKey(cacheKey, scope)` for scoped requests
+   * @returns function that stops observing. Calling it again does nothing.
+   */
+  observe = (cacheKey: string): (() => void) => {
+    this.observers.set(cacheKey, (this.observers.get(cacheKey) ?? 0) + 1);
+    this.releaseTimestamps.delete(cacheKey);
+    clearTimeout(this.garbageCollectors.get(cacheKey));
+    this.garbageCollectors.delete(cacheKey);
+
+    let isObserving = true;
+    return () => {
+      if (!isObserving) {
+        return;
+      }
+      isObserving = false;
+
+      const observers = (this.observers.get(cacheKey) ?? 1) - 1;
+      if (observers > 0) {
+        this.observers.set(cacheKey, observers);
+        return;
+      }
+      this.observers.delete(cacheKey);
+      this.releaseTimestamps.set(cacheKey, Date.now());
+      this.scheduleGarbageCollector(cacheKey);
+    };
+  };
+
+  /**
+   * Schedule garbage collection for given key. Elements used by observers are not scheduled.
    * @param cacheKey
    * @returns
    */
@@ -347,53 +385,68 @@ export class Cache<Adapter extends AdapterInstance> {
     clearTimeout(this.garbageCollectors.get(cacheKey));
     this.garbageCollectors.delete(cacheKey);
 
-    // Garbage collect
-    if (cacheData) {
-      const timeLeft = this.getTimeLeft(cacheData, Date.now());
-      // null
-      if (cacheData.cacheTime === null) {
-        this.logger.debug({ title: "Cache time is null", type: "system", extra: { cacheKey } });
-      }
-      // Infinity
-      else if (timeLeft === Infinity) {
-        this.logger.debug({ title: "Cache time is Infinite", type: "system", extra: { cacheKey } });
-      }
-      // Run garbage collector
-      else if (timeLeft >= 0) {
-        // Longer delays are split into parts, as timers fire immediately when the delay is too big for them
-        const delay = Math.min(timeLeft, MAX_TIMER_DELAY);
-        this.garbageCollectors.set(
-          cacheKey,
-          setTimeout(() => {
-            this.garbageCollectors.delete(cacheKey);
-            if (delay < timeLeft) {
-              this.scheduleGarbageCollector(cacheKey);
-            } else if (this.client.appManager.isOnline) {
-              this.logger.info({ title: "Garbage collecting cache data", type: "system", extra: { cacheKey } });
-              this.delete(cacheKey);
-            }
-          }, delay),
-        );
-      }
-      // Delete if value is stale and we are online
-      else if (this.client.appManager.isOnline) {
-        this.logger.info({ title: "Garbage collecting cache data", type: "system", extra: { cacheKey } });
-        this.delete(cacheKey);
-      }
+    if (!cacheData) {
+      this.releaseTimestamps.delete(cacheKey);
+      return;
+    }
+
+    // Consumers still use the element - it is scheduled again once the last of them stops
+    if (this.observers.has(cacheKey)) {
+      this.logger.debug({ title: "Cache element is observed", type: "system", extra: { cacheKey } });
+      return;
+    }
+
+    const timeLeft = this.getTimeLeft(cacheKey, cacheData, Date.now());
+    // null
+    if (cacheData.cacheTime === null) {
+      this.logger.debug({ title: "Cache time is null", type: "system", extra: { cacheKey } });
+    }
+    // Infinity
+    else if (timeLeft === Infinity) {
+      this.logger.debug({ title: "Cache time is Infinite", type: "system", extra: { cacheKey } });
+    }
+    // Run garbage collector
+    else if (timeLeft >= 0) {
+      // Longer delays are split into parts, as timers fire immediately when the delay is too big for them
+      const delay = Math.min(timeLeft, MAX_TIMER_DELAY);
+      this.garbageCollectors.set(
+        cacheKey,
+        setTimeout(() => {
+          this.garbageCollectors.delete(cacheKey);
+          if (delay < timeLeft) {
+            this.scheduleGarbageCollector(cacheKey);
+          } else if (this.client.appManager.isOnline) {
+            this.logger.info({ title: "Garbage collecting cache data", type: "system", extra: { cacheKey } });
+            this.delete(cacheKey);
+          }
+        }, delay),
+      );
+    }
+    // Delete if value is stale and we are online
+    else if (this.client.appManager.isOnline) {
+      this.logger.info({ title: "Garbage collecting cache data", type: "system", extra: { cacheKey } });
+      this.delete(cacheKey);
     }
   };
 
   /**
    * Time left to the garbage collection of the cache element. Returns Infinity for elements stored forever
    * and a negative value for outdated elements or elements without valid times.
+   * The cache time counts from the response, or from the moment the last observer stopped if that is later.
    */
-  private getTimeLeft = (cacheData: Pick<CacheValueType, "cacheTime" | "responseTimestamp">, now: number): number => {
+  private getTimeLeft = (
+    cacheKey: string,
+    cacheData: Pick<CacheValueType, "cacheTime" | "responseTimestamp">,
+    now: number,
+  ): number => {
     const { cacheTime, responseTimestamp } = cacheData;
     // Storages based on JSON turn Infinity into null
     if (cacheTime === null || (typeof cacheTime === "number" && !Number.isFinite(cacheTime))) {
+      this.releaseTimestamps.delete(cacheKey);
       return Infinity;
     }
-    const timeLeft = cacheTime + responseTimestamp - now;
+    const releaseTimestamp = this.releaseTimestamps.get(cacheKey) ?? -Infinity;
+    const timeLeft = cacheTime + Math.max(responseTimestamp, releaseTimestamp) - now;
     // Missing times can't be scheduled, such element is treated as outdated
     return Number.isNaN(timeLeft) ? -1 : timeLeft;
   };
@@ -429,6 +482,8 @@ export class Cache<Adapter extends AdapterInstance> {
   clear = async (): Promise<void> => {
     this.garbageCollectors.forEach((timeout) => clearTimeout(timeout));
     this.garbageCollectors.clear();
+    // Observers stay - the hooks using the elements are still mounted
+    this.releaseTimestamps.clear();
     this.storage.clear();
 
     await this.runLazyStorage("clear", "*", async (lazyStorage) => {

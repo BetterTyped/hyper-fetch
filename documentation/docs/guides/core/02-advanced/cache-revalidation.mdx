@@ -35,7 +35,8 @@ covers the changes your own app makes.
 In HyperFetch the time-based part is two request options:
 
 - `staleTime` (default 5 minutes): how long a cached response counts as fresh. After that, the next consumer refetches.
-- `cacheTime` (default 5 minutes): how long the entry stays in memory at all before garbage collection.
+- `cacheTime` (default 5 minutes): how long the entry stays in memory once nothing uses it. Entries shown by mounted
+  hooks are never garbage collected, and the time counts from the moment the last of them unmounts.
 
 ```ts title="src/api/users.ts"
 const getUsers = client.createRequest<{

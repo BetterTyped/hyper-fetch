@@ -67,3 +67,26 @@ export const getStores = (client: ClientInstance) => {
   }
   return clientStores;
 };
+
+/**
+ * Keeps the cache entries of the given keys observed - the cache does not collect them.
+ * Each call observes the new keys and stops observing the keys left out. An empty list stops observing everything.
+ */
+export const createCacheObserver = (cache: ClientInstance["cache"]) => {
+  const observed = new Map<string, VoidFunction>();
+
+  return (keys: string[]) => {
+    const current = new Set(keys);
+    observed.forEach((stopObserving, key) => {
+      if (!current.has(key)) {
+        stopObserving();
+        observed.delete(key);
+      }
+    });
+    current.forEach((key) => {
+      if (!observed.has(key)) {
+        observed.set(key, cache.observe(key));
+      }
+    });
+  };
+};

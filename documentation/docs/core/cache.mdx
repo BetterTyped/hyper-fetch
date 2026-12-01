@@ -58,7 +58,7 @@ Only successful responses are stored. A failed refetch keeps the last good `data
 | ----------- | ---------------- | ------------------------------------------------------------------------- |
 | `cache`     | `true`           | Whether the request writes to the cache                                   |
 | `staleTime` | `300000` (5 min) | How long data counts as fresh. Hooks refetch stale data.                  |
-| `cacheTime` | `300000` (5 min) | How long the entry is kept, counted from `responseTimestamp`              |
+| `cacheTime` | `300000` (5 min) | How long the entry is kept once nothing uses it                           |
 
 Change them on the request, for example `staleTime: Time.MIN` or `setCacheTime(Infinity)`. When `cacheTime` passes, the
 entry is removed, but only while the app is online.
@@ -71,6 +71,18 @@ const getSettings = client.createRequest<{ response: Settings }>()({
   staleTime: Time.MIN * 10,
   cacheTime: Time.HOUR,
 });
+```
+
+Entries shown by mounted hooks (`useFetch`, `useCache`, `useSubmit` and the pages of `useInfiniteFetch`) are never
+removed, so removal never makes them fetch again. Once the last of these hooks unmounts, `cacheTime` counts from that
+moment, or from the response if it is later. Code outside of the hooks marks an entry as used with `observe`, which
+takes the storage key (`scopeKey(cacheKey, scope)` for scoped requests):
+
+```ts
+const stopObserving = client.cache.observe(getSettings.cacheKey);
+
+// once the data is no longer shown
+stopObserving();
 ```
 
 ---
@@ -199,7 +211,8 @@ over a `BroadcastChannel`.
 
 :::secondary Summary
 
-- Successful responses are stored by `cacheKey`, fresh for `staleTime` and kept for `cacheTime`, 5 minutes each.
+- Successful responses are stored by `cacheKey`, fresh for `staleTime` and kept for `cacheTime` once no hook uses
+  them, 5 minutes each.
 - `invalidate` marks entries stale and refetches readers. `update` edits an existing entry.
 - On the server only scoped requests are cached. Persist with `lazyStorage` and bump `version` on shape changes.
 

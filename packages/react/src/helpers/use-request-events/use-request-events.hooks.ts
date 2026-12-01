@@ -327,9 +327,13 @@ export const useRequestEvents = <R extends RequestInstance>({
       }
     });
 
+    // The hook shows this data - the cache must not collect it while the hook is mounted
+    const stopObserving = cache.observe(scopeKey(req.cacheKey, req.scope));
+
     const unmount = () => {
       loadingUnmount();
       getResponseUnmount();
+      stopObserving();
     };
 
     clearCacheDataListener();

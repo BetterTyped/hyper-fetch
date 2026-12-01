@@ -50,7 +50,10 @@ one line here in the same change.
 
 - **Cache**: stores responses by `cacheKey`, with optional persistent storage.
 - **`staleTime`**: how long cached data counts as fresh.
-- **`cacheTime`**: how long cached data is kept before it is removed.
+- **`cacheTime`**: how long cached data is kept once nothing uses it. It counts from the response or from the moment
+  the last observer stops, whichever is later.
+- **Observer**: a consumer, such as a mounted `useFetch`, that marks a cache entry as used with `cache.observe()`.
+  Observed entries are never garbage collected.
 - **Invalidation**: marking cached data stale with `cache.invalidate()` so consumers refetch it.
 
 ## Managers and extensions
