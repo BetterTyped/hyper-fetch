@@ -322,9 +322,11 @@ collection(PostSchema, { key: "id" })
 - A `syncChanges` subscription alone makes a subset live. This is how [`firestoreCollection`](/docs/db/firestore) keeps
   every query live through `onSnapshot`.
 
-A sync never makes rows appear on its own: a query always loads through a loader first (see
-[Loader, sync or ingest?](/docs/guides/db/basics/thinking-in-collections#loader-sync-or-ingest)). Prefer one topic per
-filter value, such as per team, over one global topic, so each view only receives its own events.
+An insert, update or delete sync never makes rows appear on its own: a query loads through a loader first (see
+[Loader, sync or ingest?](/docs/guides/db/basics/thinking-in-collections#loader-sync-or-ingest)). When the server has
+no request for the list and sends it over the socket, a **snapshot sync** loads the collection instead (see
+[Socket-only collections](/docs/guides/db/patterns/socket-only-collections)). Prefer one topic per filter value, such
+as per team, over one global topic, so each view only receives its own events.
 
 ---
 
@@ -349,6 +351,13 @@ Teamboard's feed updates the moment anyone changes a post.
   title="Pagination and infinite scroll"
   description="Cursor and limit loaders, live windows with useLiveInfiniteQuery, and new rows inside loaded pages."
   to="/docs/guides/db/basics/infinite-scroll"
+/>
+
+<LinkCard
+  type="guides"
+  title="Socket-only collections"
+  description="Load a collection from snapshot events, with no request for the list."
+  to="/docs/guides/db/patterns/socket-only-collections"
 />
 
 <LinkCard

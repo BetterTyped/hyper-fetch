@@ -4,12 +4,15 @@ import type { ListenerInstance } from "@hyper-fetch/sockets";
 import type { InferSchemaInput, InferSchemaOutput, StandardSchemaV1 } from "../schema/schema.types";
 import type {
   AnyRequestPatch,
+  ChangesListenMismatch,
   CollectionConfig,
   CollectionOptions,
   DefaultRows,
   DeleteMutation,
+  DescribeChangesSnapshot,
   DescribeLoader,
   DescribeMutations,
+  DescribeSnapshot,
   Inferred,
   IngestConfig,
   IngestOptions,
@@ -18,15 +21,20 @@ import type {
   IsExactRow,
   IsIngestRow,
   IsPartialRow,
+  IsSnapshotRow,
   IsSyncRow,
   IsWriteHandled,
   KeyFieldOf,
+  ListenMismatch,
   LoaderConfig,
   LoaderDescriptor,
   LoaderOptions,
   MutationConfig,
   MutationDescriptor,
+  RequestLoaderConfig,
   RowMismatch,
+  SnapshotRows,
+  SnapshotSyncOptions,
   SyncChangesOptions,
   SyncConfig,
   SyncMessage,
@@ -90,8 +98,8 @@ export class Collection<
         Mutations
       >
     : RowMismatch<Inferred<Mapped, DefaultRows<Req>>, Row> {
-    const loaderOptions = (options ?? {}) as Omit<LoaderConfig, "kind" | "request">;
-    let kind: LoaderConfig["kind"] = "list";
+    const loaderOptions = (options ?? {}) as Omit<RequestLoaderConfig, "kind" | "request">;
+    let kind: RequestLoaderConfig["kind"] = "list";
     if (loaderOptions.byKey) {
       kind = "byKey";
     } else if (loaderOptions.byKeys) {
@@ -147,7 +155,7 @@ export class Collection<
       const listRequest = resourceNode.$get;
       const endpoint = String(listRequest.requestOptions.endpoint);
       const pathParams = [...endpoint.matchAll(/:([A-Za-z0-9_]+)/g)].map((match) => match[1]);
-      const where: NonNullable<LoaderConfig["where"]> = {};
+      const where: NonNullable<RequestLoaderConfig["where"]> = {};
       pathParams.forEach((param) => {
         where[param] = { eq: (value: unknown) => ({ params: { [param]: value } }), required: true };
       });
@@ -157,10 +165,10 @@ export class Collection<
       loaders.push({
         kind: "list",
         request: listRequest,
-        rows: list.rows as LoaderConfig["rows"],
+        rows: list.rows as RequestLoaderConfig["rows"],
         where,
-        cursor: list.cursor as LoaderConfig["cursor"],
-        page: list.page as LoaderConfig["page"],
+        cursor: list.cursor as RequestLoaderConfig["cursor"],
+        page: list.page as RequestLoaderConfig["page"],
       });
     }
     loaders.push({ kind: "byKey", request: itemNode.$get, byKey: toKeyPatch });
@@ -187,15 +195,32 @@ export class Collection<
   /**
    * Keeps rows current from a listener. `insert` messages carry complete rows, `update` messages the key and some
    * fields, and `delete` messages the key. One listener can sync several collections.
+   *
+   * A `snapshot` sync loads the collection instead: every message carries all rows of the sync's filters, so queries
+   * need no loader. They are `loading` until the first snapshot, and each snapshot replaces the rows of the one before.
+   *
+   * @example
+   * collection(PositionSchema, { key: "id" })
+   *   .sync(onSnapshot, { type: "snapshot", rows: (message) => message.items, listen: "always" })
+   *   .sync(onPositionChanged, { type: "update" });
    */
   sync<Listener extends ListenerInstance, Type extends SyncType, Mapped>(
     listener: Listener,
     options: SyncOptions<Row, KeyField, Listener, Type, Mapped>,
   ): IsSyncRow<Row, KeyField, Type, Inferred<Mapped, SyncMessage<Listener>>> extends true
     ? Collection<Row, Input, KeyField, Loaders, Mutations>
-    : RowMismatch<Inferred<Mapped, SyncMessage<Listener>>, Row> {
+    : RowMismatch<Inferred<Mapped, SyncMessage<Listener>>, Row>;
+  sync<Listener extends ListenerInstance, Mapped, Fields extends keyof Row & string = never, Listen = unknown>(
+    listener: Listener,
+    options: SnapshotSyncOptions<Row, Listener, Mapped, Fields, Listen>,
+  ): IsExactRow<Inferred<Mapped, SnapshotRows<SyncMessage<Listener>>>, Row> extends true
+    ? [ListenMismatch<Listen, Fields, true>] extends [never]
+      ? Collection<Row, Input, KeyField, Loaders | DescribeSnapshot<Fields>, Mutations>
+      : ListenMismatch<Listen, Fields, true>
+    : RowMismatch<Inferred<Mapped, SnapshotRows<SyncMessage<Listener>>>, Row>;
+  sync(listener: ListenerInstance, options: object): unknown {
     const sync = { ...options, listener } as SyncConfig;
-    return new Collection({ ...this.config, syncs: [...this.config.syncs, sync] }) as never;
+    return new Collection(addSync(this.config, sync));
   }
 
   /**
@@ -220,15 +245,37 @@ export class Collection<
    * Keeps rows current from a listener whose events carry several changes at once, such as a Firestore snapshot.
    * `changes` reads the complete rows to write and the keys to delete. With `notation`, the sync covers every subset
    * by sending its conditions to the listener. Adapter presets such as `firestoreCollection` use it.
+   *
+   * With `snapshot`, the sync also loads the collection: the events that carry all rows, such as the first event of
+   * a subscription, replace the rows, so queries need no loader.
+   *
+   * @example
+   * collection(PositionSchema, { key: "id" }).syncChanges(onPositions, {
+   *   snapshot: ({ data }) => (data.type === "snapshot" ? data.items : undefined),
+   *   changes: ({ data }) => ({
+   *     upsert: data.type === "upsert" ? [data.item] : [],
+   *     delete: data.type === "delete" ? [data.id] : [],
+   *   }),
+   * });
    */
-  syncChanges<Listener extends ListenerInstance, Mapped>(
+  syncChanges<
+    Listener extends ListenerInstance,
+    Mapped,
+    Snapshot,
+    Fields extends keyof Row & string = never,
+    Listen = unknown,
+  >(
     listener: Listener,
-    options: SyncChangesOptions<Row, KeyField, Listener, Mapped>,
+    options: SyncChangesOptions<Row, KeyField, Listener, Mapped, Snapshot, Fields, Listen>,
   ): ([Mapped] extends [never] ? true : IsExactRow<Mapped, Row>) extends true
-    ? Collection<Row, Input, KeyField, Loaders, Mutations>
+    ? IsSnapshotRow<Snapshot, Row> extends true
+      ? [ChangesListenMismatch<Listen, Fields, Snapshot>] extends [never]
+        ? Collection<Row, Input, KeyField, Loaders | DescribeChangesSnapshot<Snapshot, Fields>, Mutations>
+        : ChangesListenMismatch<Listen, Fields, Snapshot>
+      : RowMismatch<Snapshot, Row>
     : RowMismatch<Mapped, Row> {
     const sync = { ...options, type: "changes", listener } as SyncConfig;
-    return new Collection({ ...this.config, syncs: [...this.config.syncs, sync] }) as never;
+    return new Collection(addSync(this.config, sync)) as never;
   }
 
   /**
@@ -287,6 +334,41 @@ export class Collection<
 export type CollectionInstance = {
   readonly config: CollectionConfig;
   readonly __types?: { row: any; input: any; key: any; loaders: any; mutations: any };
+};
+
+/**
+ * Adds a sync to a collection's config. One that delivers snapshots also becomes a source of rows among the loaders,
+ * at its place in the chain. Options that cannot work together fail here, when the collection is defined.
+ */
+const addSync = (config: CollectionConfig, sync: SyncConfig): CollectionConfig => {
+  const { topic } = sync.listener;
+  const fields = Object.keys(sync.where ?? {});
+  const loadsRows = sync.type === "snapshot" || Boolean(sync.snapshot);
+  if (sync.notation && fields.length > 0) {
+    throw new Error(`The sync on "${topic}" has \`where\` and \`notation\`. Both pick its subscription, so use one.`);
+  }
+  if (sync.snapshot && (sync.notation || sync.byKey)) {
+    throw new Error(
+      `The sync on "${topic}" has \`snapshot\` with \`notation\` or \`byKey\`. A snapshot holds all rows of the ` +
+        `sync's \`where\` filters, so it cannot be read for other conditions or for one row.`,
+    );
+  }
+  if (sync.listen === "always" && !loadsRows) {
+    throw new Error(`The sync on "${topic}" always listens, so it needs \`snapshot\` to load rows.`);
+  }
+  if (sync.listen === "always" && fields.length > 0) {
+    throw new Error(
+      `The sync on "${topic}" always listens, so it cannot have \`where\`: no query gives it the values.`,
+    );
+  }
+  const syncs = [...config.syncs, sync];
+  if (!loadsRows) {
+    return { ...config, syncs };
+  }
+  const where = Object.fromEntries(
+    fields.map((field) => [field, { eq: sync.where![field].eq, required: true as const }]),
+  );
+  return { ...config, syncs, loaders: [...config.loaders, { kind: "list", sync, where }] };
 };
 
 const emptyConfig = (options: CollectionOptions<any, string>, schema?: StandardSchemaV1): CollectionConfig => ({

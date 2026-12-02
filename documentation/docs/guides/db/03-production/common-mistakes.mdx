@@ -114,6 +114,22 @@ useLiveQuery(db.postSummary.where((post) => eq(post.teamId, teamId)));
 
 `.local()` never sends a request and never starts syncs. Use it for views over rows other queries load.
 
+### Missing a snapshot the server sends on connect
+
+```ts
+// ❌ Nobody listens when the socket connects, so the snapshot passes and the query times out
+collection(TaskSchema, { key: "id" }).sync(onTasks, { type: "snapshot" });
+
+// ✅ Listen from createDb on, so the rows are there before the first query mounts
+collection(TaskSchema, { key: "id" }).sync(onTasks, {
+  type: "snapshot",
+  listen: "always",
+});
+```
+
+A snapshot sync listens while a query uses it by default, which fits a server that sends the snapshot to each new
+subscriber. See [Socket-only collections](/docs/guides/db/patterns/socket-only-collections).
+
 ### Memoizing queries
 
 ```tsx

@@ -11,46 +11,68 @@ import { z } from "zod";
 
 import { FirebaseAdapter, FirebaseSocketsAdapter } from "../../../src/adapter";
 import { firestoreCollection } from "../../../src/db";
-import { deleteCollectionForBrowser } from "../../utils/browser/clean.browser";
-import { firestoreDbBrowser } from "../../utils/browser/initialize.firestore.browser";
+import { firestoreDbBrowser, openFirestoreBrowser } from "../../utils/browser/initialize.firestore.browser";
 
-const path = "db-posts";
+/**
+ * The Firestore emulator corrupts a connection's listen stream when the connection adds a listener while the emulator
+ * is still reporting a write to it. The collection adds one whenever a document leaves a query, and a write made on
+ * the same connection shows that before the server has the write. So:
+ *
+ * - Writes from outside the db go through a second connection, as another client's would. A listener hears of them
+ *   only once the emulator has reported them in full.
+ * - Every test gets a connection and a collection of its own, so a write that a test makes through the db cannot break
+ *   the stream the next test reads from.
+ */
+const writer = firestoreDbBrowser;
+
+let collections = 0;
 
 const PostSchema = z.object({ id: z.string(), teamId: z.number(), title: z.string().min(1), likes: z.number() });
 
-const seed = async () => {
-  await deleteCollectionForBrowser(firestoreDbBrowser, path);
-  await setDoc(doc(firestoreDbBrowser, path, "1"), { teamId: 1, title: "One", likes: 1 });
-  await setDoc(doc(firestoreDbBrowser, path, "2"), { teamId: 1, title: "Two", likes: 2 });
-  await setDoc(doc(firestoreDbBrowser, path, "9"), { teamId: 2, title: "Nine", likes: 9 });
+const seed = async (path: string) => {
+  await setDoc(doc(writer, path, "1"), { teamId: 1, title: "One", likes: 1 });
+  await setDoc(doc(writer, path, "2"), { teamId: 1, title: "Two", likes: 2 });
+  await setDoc(doc(writer, path, "9"), { teamId: 2, title: "Nine", likes: 9 });
 };
 
-const setup = () => {
-  const client = new Client({ url: "" }).setAdapter(FirebaseAdapter(firestoreDbBrowser));
-  const socket = new Socket({ url: "", adapter: FirebaseSocketsAdapter(firestoreDbBrowser) });
+const setup = async () => {
+  collections += 1;
+  const path = `db-posts-${Date.now()}-${collections}`;
+  await seed(path);
+  const { db: firestore, close } = openFirestoreBrowser();
+  const client = new Client({ url: "" }).setAdapter(FirebaseAdapter(firestore));
+  const socket = new Socket({ url: "", adapter: FirebaseSocketsAdapter(firestore) });
   const Post = firestoreCollection(PostSchema, { client, socket, path, key: "id" });
   const db = createDb({ post: Post });
   const errors: DbErrorEvent[] = [];
   db.onError((event) => errors.push(event));
-  return { db, errors };
+  return { db, errors, path, close };
+};
+
+/** Reads a document as the server has it, on a connection that holds no pending write and no listener */
+const readFromServer = async (path: string, id: string) => {
+  const { db: firestore, close } = openFirestoreBrowser();
+  const snapshot = await getDoc(doc(firestore, path, id));
+  await close();
+  return snapshot.data();
 };
 
 const ids = (state: { data?: { id: string }[] }) => state.data?.map((post) => post.id);
 
 describe("Firestore [ @hyper-fetch/db collection ]", () => {
-  let context = setup();
+  let context: Awaited<ReturnType<typeof setup>>;
 
   beforeEach(async () => {
-    await seed();
-    context = setup();
+    context = await setup();
   });
 
-  afterEach(() => {
+  afterEach(async () => {
     context.db.destroy();
+    await context.close();
   });
 
   it("sends conditions and orders as Firestore constraints and stays live", async () => {
-    const { db } = context;
+    const { db, path } = context;
     const query = db.post
       .where((post) => and(eq(post.teamId, 1), gt(post.likes, 0)))
       .orderBy((post) => post.likes, "desc");
@@ -60,29 +82,29 @@ describe("Firestore [ @hyper-fetch/db collection ]", () => {
     expect(ids(query.getSnapshot())).toStrictEqual(["2", "1"]);
     await waitForExpect(() => expect(query.getSnapshot().stale).toBe(false));
 
-    await setDoc(doc(firestoreDbBrowser, path, "3"), { teamId: 1, title: "Three", likes: 3 });
+    await setDoc(doc(writer, path, "3"), { teamId: 1, title: "Three", likes: 3 });
     await waitForExpect(() => expect(ids(query.getSnapshot())).toStrictEqual(["3", "2", "1"]));
 
-    await updateDoc(doc(firestoreDbBrowser, path, "1"), { title: "Renamed" });
+    await updateDoc(doc(writer, path, "1"), { title: "Renamed" });
     await waitForExpect(() => expect(query.getSnapshot().data?.[2].title).toBe("Renamed"));
 
-    await updateDoc(doc(firestoreDbBrowser, path, "2"), { teamId: 2 });
+    await updateDoc(doc(writer, path, "2"), { teamId: 2 });
     await waitForExpect(() => expect(ids(query.getSnapshot())).toStrictEqual(["3", "1"]));
 
-    await deleteDoc(doc(firestoreDbBrowser, path, "1"));
+    await deleteDoc(doc(writer, path, "1"));
     await waitForExpect(() => expect(ids(query.getSnapshot())).toStrictEqual(["3"]));
     unsubscribe();
   });
 
   it("writes through Firestore and shows the change from its snapshot", async () => {
-    const { db } = context;
+    const { db, path } = context;
     const query = db.post.where((post) => eq(post.teamId, 1));
     const unsubscribe = query.subscribe(() => {});
     await waitForExpect(() => expect(query.getSnapshot().status).toBe("ready"));
 
     expect(await db.post.insert({ id: "5", teamId: 1, title: "Five", likes: 5 })).toMatchObject({ success: true });
     await waitForExpect(() => expect(ids(query.getSnapshot())).toContain("5"));
-    expect((await getDoc(doc(firestoreDbBrowser, path, "5"))).data()).toStrictEqual({
+    expect(await readFromServer(path, "5")).toStrictEqual({
       teamId: 1,
       title: "Five",
       likes: 5,
@@ -99,7 +121,7 @@ describe("Firestore [ @hyper-fetch/db collection ]", () => {
   });
 
   it("reads documents by key and an empty query", async () => {
-    const { db } = context;
+    const { db, path } = context;
     const one = db.post.findOne("9");
     const missing = db.post.findOne("404");
     const empty = db.post.where((post) => eq(post.teamId, 7));
@@ -111,16 +133,16 @@ describe("Firestore [ @hyper-fetch/db collection ]", () => {
     await waitForExpect(() => expect(empty.getSnapshot()).toMatchObject({ status: "ready", data: [] }));
     expect(one.explain().syncs).toStrictEqual([{ type: "changes", topic: `${path}/9` }]);
 
-    await updateDoc(doc(firestoreDbBrowser, path, "9"), { title: "Nine live" });
+    await updateDoc(doc(writer, path, "9"), { title: "Nine live" });
     await waitForExpect(() => expect(one.getSnapshot().data?.title).toBe("Nine live"));
-    await deleteDoc(doc(firestoreDbBrowser, path, "9"));
+    await deleteDoc(doc(writer, path, "9"));
     await waitForExpect(() => expect(one.getSnapshot().data).toBeUndefined());
     unsubscribes.forEach((unsubscribe) => unsubscribe());
   });
 
   it("validates documents from Firestore against the schema", async () => {
-    const { db, errors } = context;
-    await setDoc(doc(firestoreDbBrowser, path, "6"), { teamId: 1, title: "", likes: 6 });
+    const { db, errors, path } = context;
+    await setDoc(doc(writer, path, "6"), { teamId: 1, title: "", likes: 6 });
     const query = db.post.where((post) => eq(post.teamId, 1));
     const unsubscribe = query.subscribe(() => {});
     await waitForExpect(() => expect(query.getSnapshot().status).toBe("ready"));

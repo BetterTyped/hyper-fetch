@@ -1,10 +1,12 @@
 /* oxlint-disable max-lines -- a generated fixture of 50 collections */
-/* A db of 50 collections that uses every typed feature. `scripts/type-budget.mjs` type-checks it and fails when
+/* A db of 50 collections that uses every typed feature, and one more that loads from socket snapshots. `scripts/type-budget.mjs` type-checks it and fails when
  * the instantiations grow past the budget, so a type change that slows `tsc` for large apps is caught in CI. */
 import { Client } from "@hyper-fetch/core";
 import { and, collection, createDb, eq, gt, inArray, op, rowType } from "@hyper-fetch/db";
+import { Socket } from "@hyper-fetch/sockets";
 
 const client = new Client({ url: "http://localhost:5000" });
+const socket = new Socket({ url: "ws://localhost:5000" });
 
 type Row0 = {
   id: number;
@@ -1958,6 +1960,24 @@ const C49 = collection(rowType<Row49>(), { key: "id" })
     },
   });
 
+type Row50 = Row0 & { accountId: number };
+type Stream50 = { type: "snapshot"; items: Row50[] } | { type: "upsert"; item: Row50 } | { type: "delete"; id: number };
+const snapshot50 = socket.createListener<{ items: Row50[] }>()({ topic: "c50/snapshot" });
+const changed50 = socket.createListener<Partial<Row50> & { id: number }>()({ topic: "c50/changed" });
+const account50 = socket.createListener<Row50[]>()({ topic: "accounts/:accountId/c50" });
+const stream50 = socket.createListener<Stream50>()({ topic: "c50/stream" });
+const C50 = collection(rowType<Row50>(), { key: "id" })
+  .sync(snapshot50, { type: "snapshot", rows: (message) => message.items, listen: "always" })
+  .sync(account50, { type: "snapshot", where: { accountId: { eq: (accountId) => ({ params: { accountId } }) } } })
+  .sync(changed50, { type: "update" })
+  .syncChanges(stream50, {
+    snapshot: ({ data }) => (data.type === "snapshot" ? data.items : undefined),
+    changes: ({ data }) => ({
+      upsert: data.type === "upsert" ? [data.item] : [],
+      delete: data.type === "delete" ? [data.id] : [],
+    }),
+  });
+
 export const db = createDb(
   {
     c0: C0,
@@ -2010,6 +2030,7 @@ export const db = createDb(
     c47: C47,
     c48: C48,
     c49: C49,
+    c50: C50,
   },
   {
     orderBy: (field, direction) => ({
@@ -2474,3 +2495,10 @@ export const tx = () =>
     t.c0.update(1, { likes: 1 });
     t.c1.update(2, { title: "a" });
   });
+export const q50 = db.c50
+  .where((row) => and(eq(row.accountId, 1), gt(row.likes, 2)))
+  .orderBy((row) => row.createdAt, "desc")
+  .select((row) => ({ id: row.id, title: row.title }))
+  .join("parent", db.c0, (row) => row.parentId);
+export const one50Query = db.c50.findOne(1).join("siblings", db.c50, { by: (row) => row.accountId, on: "accountId" });
+export const local50 = db.c50.local().where((row) => inArray(row.id, [1, 2]));

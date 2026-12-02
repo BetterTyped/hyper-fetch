@@ -8,19 +8,22 @@ import type {
 } from "@hyper-fetch/db";
 import { expectTypeOf } from "vitest";
 
-import type { Post, PostSummary } from "../../utils/fixtures";
+import type { Post, PostStreamEvent, PostSummary } from "../../utils/fixtures";
 import {
   PostSchema,
   PostSummarySchema,
   createHttpClient,
   createListeners,
   createRequests,
+  createSnapshotListeners,
   createSocket,
 } from "../../utils/fixtures";
 
 const client = createHttpClient();
 const requests = createRequests(client);
-const listeners = createListeners(createSocket());
+const socket = createSocket();
+const listeners = createListeners(socket);
+const snapshots = createSnapshotListeners(socket);
 
 const byTeam = { teamId: { eq: (teamId: number) => ({ params: { teamId } }), required: true as const } };
 
@@ -154,6 +157,158 @@ describe("db [ Types ]", () => {
       createDb({ Detail, Summary });
       // @ts-expect-error a changed post is not a complete row
       createDb({ partialInsert });
+    });
+  });
+
+  describe("snapshot syncs", () => {
+    const byTeamTopic = { teamId: { eq: (teamId: number) => ({ params: { teamId } }) } };
+    const changes = () => ({ upsert: [], delete: [] });
+
+    it("serves lists and findOne from a snapshot of every row, with no loader", () => {
+      const Posts = collection(PostSchema, { key: "id" }).sync(snapshots.onPosts, { type: "snapshot" });
+      const db = createDb({ post: Posts });
+      db.post.where((post) => and(gt(post.likes, 3), eq(post.teamId, 1))).subscribe(() => {});
+      db.post
+        .where((post) => or(eq(post.id, 1), eq(post.id, 2)))
+        .orderBy((post) => post.likes)
+        .subscribe(() => {});
+      db.post.findOne(1).subscribe(() => {});
+      expectTypeOf(db.post.findOne(1).getSnapshot().data).toEqualTypeOf<Post | undefined>();
+      db.post.join("liked", db.post, (post) => post.likes).subscribe(() => {});
+    });
+
+    it("reads the rows of a message with `rows`, typed by the listener", () => {
+      const Posts = collection(PostSchema, { key: "id" }).sync(snapshots.onWrappedPosts, {
+        type: "snapshot",
+        rows: (message) => {
+          expectTypeOf(message).toEqualTypeOf<{ items: Post[]; total: number }>();
+          return message.items;
+        },
+        listen: "always",
+        resumes: true,
+      });
+      createDb({ post: Posts })
+        .post.orderBy((post) => post.likes)
+        .subscribe(() => {});
+    });
+
+    it("rejects a message that is not a list of rows, and rows of another type", () => {
+      const notList = collection(PostSchema, { key: "id" }).sync(snapshots.onWrappedPosts, { type: "snapshot" });
+      expectTypeOf(notList).toHaveProperty("rowMismatch");
+      expectTypeOf(notList.rowMismatch.received).toBeNever();
+      // @ts-expect-error the message is an object, so the rows need `rows`
+      createDb({ post: notList });
+
+      const summaries = collection(PostSummarySchema, { key: "id" }).sync(snapshots.onPosts, { type: "snapshot" });
+      expectTypeOf(summaries.rowMismatch.received).toEqualTypeOf<Post>();
+      // @ts-expect-error a post has a `body`, which a summary row does not
+      createDb({ summary: summaries });
+
+      const mapped = collection(PostSchema, { key: "id" }).sync(snapshots.onWrappedPosts, {
+        type: "snapshot",
+        rows: (message) => message.items.map(({ body: _body, ...summary }) => summary),
+      });
+      // @ts-expect-error the mapped rows lack `body`
+      createDb({ post: mapped });
+    });
+
+    it("needs the filters of a scoped snapshot, which does not serve findOne", () => {
+      const Posts = collection(PostSchema, { key: "id" }).sync(snapshots.onTeamPosts, {
+        type: "snapshot",
+        where: {
+          teamId: {
+            eq: (teamId) => {
+              expectTypeOf(teamId).toEqualTypeOf<number>();
+              return { params: { teamId } };
+            },
+          },
+        },
+      });
+      const db = createDb({ post: Posts });
+      db.post.where((post) => and(eq(post.teamId, 1), gt(post.likes, 3))).subscribe(() => {});
+      // @ts-expect-error the snapshot is of one team, so the query must say which
+      db.post.where((post) => gt(post.likes, 3)).subscribe(() => {});
+      // @ts-expect-error no loader reads by key, and no snapshot holds every row
+      db.post.findOne(1).subscribe(() => {});
+
+      collection(PostSchema, { key: "id" }).sync(snapshots.onTeamPosts, {
+        type: "snapshot",
+        // @ts-expect-error `missing` is not a field of the row
+        where: { missing: { eq: (teamId: number) => ({ params: { teamId } }) } },
+      });
+    });
+
+    it("rejects a sync that always listens and has filters", () => {
+      const pinned = collection(PostSchema, { key: "id" }).sync(snapshots.onTeamPosts, {
+        type: "snapshot",
+        where: byTeamTopic,
+        listen: "always",
+      });
+      expectTypeOf(pinned).toHaveProperty("optionsMismatch");
+      // @ts-expect-error no query gives a sync that always listens its filter values
+      createDb({ post: pinned });
+
+      const stream = collection(PostSchema, { key: "id" }).syncChanges(snapshots.onTeamStream, {
+        snapshot: ({ data }) => (data.type === "snapshot" ? data.items : undefined),
+        changes,
+        where: byTeamTopic,
+        listen: "always",
+      });
+      expectTypeOf(stream).toHaveProperty("optionsMismatch");
+
+      const noRows = collection(PostSchema, { key: "id" }).syncChanges(snapshots.onPostStream, {
+        changes,
+        listen: "always",
+      });
+      expectTypeOf(noRows).toHaveProperty("optionsMismatch");
+    });
+
+    it("serves queries from a changes stream only when it carries snapshots", () => {
+      const withSnapshot = collection(PostSchema, { key: "id" }).syncChanges(snapshots.onPostStream, {
+        snapshot: ({ data }) => {
+          expectTypeOf(data).toEqualTypeOf<PostStreamEvent>();
+          return data.type === "snapshot" ? data.items : undefined;
+        },
+        changes: ({ data }) => ({
+          upsert: data.type === "upsert" ? [data.item] : [],
+          delete: data.type === "delete" ? [data.id] : [],
+        }),
+        listen: "always",
+      });
+      const scoped = collection(PostSchema, { key: "id" }).syncChanges(snapshots.onTeamStream, {
+        snapshot: ({ data }) => (data.type === "snapshot" ? data.items : undefined),
+        changes,
+        where: byTeamTopic,
+      });
+      const withoutSnapshot = collection(PostSchema, { key: "id" }).syncChanges(snapshots.onPostStream, { changes });
+      const db = createDb({ stream: withSnapshot, scoped, plain: withoutSnapshot });
+      db.stream.where((post) => gt(post.likes, 3)).subscribe(() => {});
+      db.stream.findOne(1).subscribe(() => {});
+      db.scoped.where((post) => eq(post.teamId, 1)).subscribe(() => {});
+      // @ts-expect-error the stream is of one team
+      db.scoped.where((post) => gt(post.likes, 3)).subscribe(() => {});
+      // @ts-expect-error a changes sync without `snapshot` loads no rows, so the collection has no loader
+      db.plain.where((post) => gt(post.likes, 3)).subscribe(() => {});
+
+      const wrongRows = collection(PostSummarySchema, { key: "id" }).syncChanges(snapshots.onPostStream, {
+        snapshot: ({ data }) => (data.type === "snapshot" ? data.items : undefined),
+        changes,
+      });
+      // @ts-expect-error the snapshot's rows are posts, not summaries
+      createDb({ summary: wrongRows });
+    });
+
+    it("keeps the types of the other syncs, and pages a snapshot on the client", () => {
+      const Posts = collection(PostSchema, { key: "id" })
+        .sync(snapshots.onPosts, { type: "snapshot" })
+        .sync(listeners.onAnyPostChanged, { type: "update" })
+        .sync(listeners.onAnyPostDeleted, { type: "delete", key: (message) => message.postId });
+      const db = createDb({ post: Posts });
+      const feed = db.post.orderBy((post) => post.likes).infinite({ pageSize: 10 });
+      expectTypeOf(feed.getSnapshot().pages).toEqualTypeOf<Post[][]>();
+      const partialInsert = Posts.sync(listeners.onAnyPostChanged, { type: "insert" });
+      // @ts-expect-error a changed post is not a complete row
+      createDb({ post: partialInsert });
     });
   });
 

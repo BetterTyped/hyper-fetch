@@ -187,6 +187,19 @@ describe("db [ Syncs ]", () => {
     unsubscribeDetail();
   });
 
+  it("loads a joined row by key when attaching it starts the joined collection's syncs", async () => {
+    const { db, api } = context;
+    api.get("/teams/:teamId/posts", () => ({ data: [toSummary(createPost(1))] }));
+    api.get("/posts/:postId", ({ params }) => ({ data: createPost(Number(params.postId)) }));
+    // No query reads `full` yet, so the join's key subset is the first to start its syncs
+    const query = db.summary.where((post) => eq(post.teamId, 1)).join("full", db.full, (post) => post.id);
+    const unsubscribe = query.subscribe(() => {});
+    await vi.waitFor(() => expect(query.getSnapshot().data?.[0].full?.body).toBe("Body of post 1"));
+    send("posts/changed", { id: 1, body: "Live" });
+    await vi.waitFor(() => expect(query.getSnapshot().data?.[0].full?.body).toBe("Live"));
+    unsubscribe();
+  });
+
   it("syncs one listener into several collections", async () => {
     const { db, api } = context;
     api.get("/teams/:teamId/posts", () => ({ data: [toSummary(createPost(1))] }));

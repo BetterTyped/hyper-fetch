@@ -32,6 +32,8 @@ places, or has to work offline.
 - 🧭 **Query data, not endpoints** - `db.post.where(...)` picks the loader, sends what the backend serves, filters the
   rest
 - 🔁 **One write, every view** - Mutations, socket events and ingested responses update every live query at once
+- 🛰️ **Socket-only collections** - `.sync(listener, { type: "snapshot" })` loads a collection from snapshot events, with
+  no REST endpoint
 - 🛡️ **Rows that never lie** - A loader, sync or mutation whose rows don't match the schema does not compile
 - ⚡ **Optimistic without rollback code** - Writes show instantly and revert exactly what they changed on failure
 - 🕰️ **Late responses can't win** - Writes are ordered per field, by `version` or by when the request was sent
@@ -78,6 +80,8 @@ db.post.update(1, { title: "Renamed" }); // every query showing post 1 updates a
 - **[Overview](https://hyperfetch.bettertyped.com/docs/db/overview)** - Collections, loaders, syncs and live queries
 - **[Quick Start](https://hyperfetch.bettertyped.com/docs/db/quick-start)** - From a request to a live query
 - **[Related Data](https://hyperfetch.bettertyped.com/docs/db/related-data)** - Links, normalizing and joins
+- **[Socket-Only Collections](https://hyperfetch.bettertyped.com/docs/guides/db/patterns/socket-only-collections)** -
+  Collections loaded from WebSocket snapshots
 - **[Firestore](https://hyperfetch.bettertyped.com/docs/db/firestore)** - A whole collection from one call
 - **[Server Rendering](https://hyperfetch.bettertyped.com/docs/db/server-rendering)** - A db per request, hydrated on
   the client

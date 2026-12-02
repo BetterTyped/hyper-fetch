@@ -265,8 +265,13 @@ export class CollectionRuntime {
           listener,
           host: {
             tick: this.db.tick,
+            readSnapshot: this.readSnapshot,
             applySyncMessage: this.applySyncMessage,
-            onLiveChange: () => this.getSubsets().forEach((item) => item.notify()),
+            applyRows: this.applyRows,
+            onLiveChange: () => this.getSubsets().forEach((item) => item.onLiveChange()),
+            onEnd: (ended, error) => {
+              this.getSnapshotSubsets(ended).forEach((item) => item.onListenerEnd(ended.listener.topic, error));
+            },
             onRemove: (removed) => this.subscriptions.delete(removed.id),
           },
         });
@@ -287,6 +292,8 @@ export class CollectionRuntime {
    *   a listener on the whole collection for one row is wasteful and, on Firestore, billed.
    * - A sync with `where` covers subsets whose values fill every field it declares: the sent `eq` conditions of a list,
    *   or the fields of the row a key subset holds, so a post read by key joins its team's subscription.
+   * - A `snapshot` sync covers only the subset that loads from it. Its messages are whole lists, which mean nothing to
+   *   a subset another loader serves.
    */
   private getSyncTarget = ({
     sync,
@@ -299,6 +306,9 @@ export class CollectionRuntime {
     subset: BaseSubset;
     eqValues: Record<string, unknown>;
   }): { id: string; patches: ListenerPatch[] } | undefined => {
+    if (sync.type === "snapshot" && subset.loader.sync !== sync) {
+      return undefined;
+    }
     if (subset instanceof KeySubset && sync.byKey) {
       return { id: stableStringify([index, "key", subset.key]), patches: [sync.byKey(subset.key)] };
     }
@@ -326,16 +336,58 @@ export class CollectionRuntime {
     };
   };
 
-  /** Applies a `changes` event: complete rows to write and keys to delete */
-  private applyChanges = (sync: SyncConfig, message: unknown, stamp: Stamp) => {
-    const { upsert, delete: deleted, refetch = [] } = sync.changes!(message);
+  /** The subsets that load from a subscription's snapshots */
+  private getSnapshotSubsets = (subscription: SyncSubscription): ListSubset[] => {
+    return subscription
+      .getUsers()
+      .filter((user): user is ListSubset => user instanceof ListSubset && user.loader.sync === subscription.sync);
+  };
+
+  /** Reads the rows of a snapshot, or `undefined` from an event of a `changes` sync that is not one */
+  private readSnapshotRows = (sync: SyncConfig, message: unknown): readonly unknown[] | undefined => {
+    if (sync.type !== "snapshot") {
+      return sync.snapshot!(message);
+    }
+    const rows = sync.rows ? sync.rows(message) : message;
+    if (!Array.isArray(rows)) {
+      throw new TypeError(`The snapshot on "${sync.listener.topic}" is not a list of rows. Read them with \`rows\`.`);
+    }
+    return rows;
+  };
+
+  /**
+   * Reads a message as a snapshot and gives it to the subsets that load from the subscription. When none does, such
+   * as when another loader serves the queries, the rows are returned to be written like inserts. A snapshot that
+   * cannot be read fails the load of those subsets and is reported, and the next one still applies.
+   */
+  readSnapshot = (subscription: SyncSubscription, message: unknown, stamp: Stamp) => {
+    const { sync } = subscription;
+    if (sync.type !== "snapshot" && !sync.snapshot) {
+      return { taken: false };
+    }
+    const subsets = this.getSnapshotSubsets(subscription);
+    try {
+      const rows = this.readSnapshotRows(sync, message);
+      if (!rows || subsets.length === 0) {
+        return { taken: false, rows };
+      }
+      subsets.forEach((subset) => subset.applySnapshot([...rows], stamp));
+    } catch (error) {
+      this.db.emitError({ type: "sync", error, collection: this.name });
+      subsets.forEach((subset) => subset.failSnapshot(error));
+    }
+    return { taken: true };
+  };
+
+  /** Applies complete rows to write and keys to delete */
+  private applyChanges = (changes: ReturnType<NonNullable<SyncConfig["changes"]>>, stamp: Stamp) => {
+    const { upsert, delete: deleted, refetch = [] } = changes;
     refetch.forEach((key) => this.fetchByKey(key));
     const apply = (rows: Row[]) => {
       this.db.batch(() => {
         rows.forEach((row) => {
           const key = row[this.config.key] as RowKey;
-          this.writeServerRows([row], true, stamp);
-          this.noteInsert(key);
+          this.writeSyncInsert(row, stamp);
           this.db.notifySyncWrite(this.name, key);
         });
         deleted.forEach((key) => {
@@ -352,11 +404,19 @@ export class CollectionRuntime {
     }
   };
 
-  /** Applies one sync event */
   /** Applies a sync event. A mapping that throws on one event is reported, and the next events still apply. */
   applySyncMessage = (sync: SyncConfig, message: unknown, stamp: Stamp) => {
+    this.report(() => this.applySyncEvent(sync, message, stamp));
+  };
+
+  /** Writes the complete rows of a snapshot that no subset loads from, like inserts */
+  applyRows = (rows: readonly unknown[], stamp: Stamp) => {
+    this.report(() => this.applyChanges({ upsert: rows, delete: [] }, stamp));
+  };
+
+  private report = (apply: () => void) => {
     try {
-      this.applySyncEvent(sync, message, stamp);
+      apply();
     } catch (error) {
       this.db.emitError({ type: "sync", error, collection: this.name });
     }
@@ -365,7 +425,7 @@ export class CollectionRuntime {
   private applySyncEvent = (sync: SyncConfig, message: unknown, stamp: Stamp) => {
     const keyField = this.config.key;
     if (sync.type === "changes") {
-      this.applyChanges(sync, message, stamp);
+      this.applyChanges(sync.changes!(message), stamp);
       return;
     }
     if (sync.type === "delete") {
@@ -381,8 +441,7 @@ export class CollectionRuntime {
         rows.forEach((row) => {
           const key = row[keyField] as RowKey;
           if (sync.type === "insert") {
-            this.writeServerRows([row], true, stamp);
-            this.noteInsert(key);
+            this.writeSyncInsert(row, stamp);
           } else if (this.store.hasServerRow(key)) {
             this.store.write(key, row, { complete: false, stamp });
             this.listSubsets.forEach((subset) => subset.excluded.delete(key));
@@ -398,6 +457,17 @@ export class CollectionRuntime {
       rows.then(apply);
     } else {
       apply(rows);
+    }
+  };
+
+  /** Writes a complete row a sync event carries, and tells the lists and the writes that wait for a new row */
+  private writeSyncInsert = (row: Row, stamp: Stamp) => {
+    const key = row[this.config.key] as RowKey;
+    const created = !this.store.hasServerRow(key);
+    this.writeServerRows([row], true, stamp);
+    this.noteInsert(key);
+    if (created) {
+      this.db.notifySyncInsert(this.name);
     }
   };
 
@@ -448,7 +518,7 @@ export class CollectionRuntime {
   destroy = () => {
     this.cleanups.forEach((cleanup) => cleanup());
     this.cleanups = [];
-    this.getSubsets().forEach((subset) => subset.cancelGc());
+    this.getSubsets().forEach((subset) => subset.stop());
     this.subscriptions.forEach((subscription) => {
       subscription.getUsers().forEach((user) => subscription.removeUser(user));
     });
@@ -488,7 +558,8 @@ export class CollectionRuntime {
     const { generation } = this.db;
     this.db.trackRequest(seq);
     try {
-      const request: RequestInstance = applyRequestPatches(loader.request.setCache(false), [patch]);
+      // Only loaders with a request read by key
+      const request: RequestInstance = applyRequestPatches(loader.request!.setCache(false), [patch]);
       const response = await request.send();
       const items = response.success ? this.readItems(loader, response.data) : [];
       const rows = await this.prepareServerRows(items);

@@ -5,10 +5,11 @@ import type { UseLiveQueryReturnType } from "./use-live-query.types";
 
 /**
  * Reads a `@hyper-fetch/db` query and keeps the component current as the collection changes. The query starts at a
- * collection, as in `db.post.where(...)`, and loads through the loader the db picks for it.
+ * collection, as in `db.post.where(...)`, and loads through the loader the db picks for it. A collection with a
+ * snapshot sync loads from its socket instead: the state is `loading` until the first snapshot arrives.
  *
  * A query is data, so a query rebuilt on every render with the same structure is the same query: the hook takes no
- * dependency array. It does not compile when no loader of the collection can serve the query.
+ * dependency array. It does not compile when no loader or snapshot sync of the collection can serve the query.
  *
  * @example
  * const { data, status, error } = useLiveQuery(

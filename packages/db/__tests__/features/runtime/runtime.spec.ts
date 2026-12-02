@@ -119,12 +119,13 @@ describe("Tabs", () => {
 
 describe("SyncSubscription", () => {
   const createFakeListener = () => {
-    const lifecycle: { onStart?: () => void; onEnd?: () => void; callback?: (event: { data: unknown }) => void } = {};
+    type OnEnd = (data: { error: Error | null }) => void;
+    const lifecycle: { onStart?: () => void; onEnd?: OnEnd; callback?: (event: { data: unknown }) => void } = {};
     const unsubscribe = vi.fn();
     const listener = {
       topic: "topic",
       socket: { adapter: { connected: true } },
-      listen: (callback: (event: { data: unknown }) => void, options: { onStart: () => void; onEnd: () => void }) => {
+      listen: (callback: (event: { data: unknown }) => void, options: { onStart: () => void; onEnd: OnEnd }) => {
         lifecycle.callback = callback;
         lifecycle.onStart = options.onStart;
         lifecycle.onEnd = options.onEnd;
@@ -139,8 +140,11 @@ describe("SyncSubscription", () => {
     const applied: unknown[] = [];
     const host = {
       tick: () => 1,
+      readSnapshot: () => ({ taken: false }),
       applySyncMessage: (_sync: unknown, message: unknown) => applied.push(message),
+      applyRows: vi.fn(),
       onLiveChange: vi.fn(),
+      onEnd: vi.fn(),
       onRemove: vi.fn(),
     };
     const subscription = new SyncSubscription({ id: "id", sync: { listener, type: "update" }, listener, host });
@@ -149,9 +153,10 @@ describe("SyncSubscription", () => {
     subscription.addUser(first);
     lifecycle.onStart!();
     expect(subscription.isLive()).toBeTrue();
-    lifecycle.onEnd!();
+    lifecycle.onEnd!({ error: null });
     expect(subscription.isLive()).toBeFalse();
     expect(host.onLiveChange).toHaveBeenCalledTimes(2);
+    expect(host.onEnd).toHaveBeenCalledWith(subscription, null);
 
     subscription.addUser(second);
     subscription.beginLoad(first);
@@ -167,6 +172,41 @@ describe("SyncSubscription", () => {
     subscription.removeUser(second);
     expect(unsubscribe).toHaveBeenCalledOnce();
     expect(host.onRemove).toHaveBeenCalledWith(subscription);
+  });
+
+  it("listens once when the listener starts inside `listen` and the start adds another user", () => {
+    const listen = vi.fn();
+    const listener = {
+      topic: "topic",
+      socket: { adapter: { connected: true } },
+      // A connected socket starts the listener before `listen` returns
+      listen: (_callback: unknown, options: { onStart: () => void }) => {
+        listen();
+        options.onStart();
+        return vi.fn();
+      },
+    } as unknown as ListenerInstance;
+    const second = {};
+    const host = {
+      tick: () => 1,
+      readSnapshot: () => ({ taken: false }),
+      applySyncMessage: vi.fn(),
+      applyRows: vi.fn(),
+      // What a start notifies can reach the subscription again, as a query that attaches a joined row does
+      onLiveChange: (): void => subscription.addUser(second),
+      onEnd: vi.fn(),
+      onRemove: vi.fn(),
+    };
+    const subscription: SyncSubscription = new SyncSubscription({
+      id: "id",
+      sync: { listener, type: "update" },
+      listener,
+      host,
+    });
+    subscription.addUser({});
+    expect(listen).toHaveBeenCalledOnce();
+    expect(subscription.getUsers()).toHaveLength(2);
+    expect(subscription.isLive()).toBeTrue();
   });
 
   it("clears the timers of sync waits when the db is destroyed", () => {

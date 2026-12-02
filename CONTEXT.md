@@ -95,6 +95,9 @@ one line here in the same change.
   to rows.
 - **Sync**: a listener whose `insert`, `update` or `delete` events change collection rows within the filters it covers.
   A changes sync (`syncChanges`) reads several changes from one event, such as a Firestore snapshot.
+- **Snapshot sync**: a sync whose events carry every row of its filters (`type: "snapshot"`, or `snapshot` on a changes
+  sync). It serves queries like a loader, without a request, so a collection can load from a socket alone. It listens
+  while a query uses it (`listen: "mounted"`) or from `createDb` on (`listen: "always"`).
 - **Ingest**: writing the rows of another request's response into a collection, without making it a loader.
 - **Link**: two collections declared to hold the same records in different shapes, such as `post` and `postSummary`. A
   write or optimistic change to one changes the fields the other has.
@@ -110,12 +113,14 @@ one line here in the same change.
   through one `mutationFn` declared in `createDb`.
 - **Dehydrated state**: the server rows and loaded subsets `db.dehydrate()` returns for server rendering, passed back as
   `createDb(collections, { state })`.
-- **Plan**: how the db serves a query: answered from held rows, or through a loader, with the syncs that keep it live.
+- **Plan**: how the db serves a query: answered from held rows, or through a loader or a snapshot sync, with the syncs
+  that keep it live.
   `query.explain()` returns it.
 - **Operator**: a helper such as `eq` or `gt` that builds a filter expression. Loaders map it to their backend's
   notation, and the db evaluates it on the rows it holds.
 - **Live query**: a query over a collection whose result stays current as the collection changes.
-- **Loaded subset**: the rows one loader returned for one filter, order and range. It owns those rows until released.
+- **Loaded subset**: the rows one loader or snapshot sync returned for one filter, order and range. It owns those rows
+  until released.
 - **Outbox**: the persisted, ordered transactions written offline and replayed when the connection returns.
 
 ## Tooling

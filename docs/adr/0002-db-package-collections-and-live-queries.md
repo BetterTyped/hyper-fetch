@@ -198,6 +198,101 @@ collection(PostSummarySchema, { key: "id" })
   sync covers every subset, because it sends the subset's conditions to the listener the way a loader sends them to its
   request.
 
+#### Snapshot syncs
+
+Some backends have no request for a collection. The server sends every row over the socket, as a **snapshot**, and
+single changes after it. A socket is not asked and answered like a request: it is live, and the server decides when a
+snapshot comes. So the source of such a collection is not a loader. It is a sync that delivers snapshots:
+
+```ts
+// A topic that carries every row, sent once when the socket connects
+collection(PositionSchema, { key: "id" })
+  .sync(onSnapshot, { type: "snapshot", rows: (message) => message.items, listen: "always" })
+  .sync(onPositionChanged, { type: "update" })
+  .sync(onPositionClosed, { type: "delete", key: (message) => message.id });
+
+// One snapshot per account, opened when a query asks for that account
+collection(PositionSchema, { key: "id" }).sync(onAccountPositions, {
+  type: "snapshot",
+  where: { accountId: { eq: (accountId) => ({ params: { accountId } }) } },
+});
+
+// One stream that carries the snapshot and the changes
+collection(PositionSchema, { key: "id" }).syncChanges(onPositions, {
+  snapshot: ({ data }) => (data.type === "snapshot" ? data.items : undefined),
+  changes: ({ data }) => ({
+    upsert: data.type === "upsert" ? [data.item] : [],
+    delete: data.type === "delete" ? [data.id] : [],
+  }),
+});
+```
+
+| Where              | Option             | Meaning                                                                         |
+| ------------------ | ------------------ | ------------------------------------------------------------------------------- |
+| `.sync()`          | `type: "snapshot"` | Every event carries all rows of the sync's filters                              |
+| `.sync()` snapshot | `rows`             | Reads the rows from a message. Without it, the message is the list              |
+| both forms         | `where`            | `eq` filters mapped to listener params or payload. A query has to set them      |
+| both forms         | `listen`           | `"mounted"`, the default: while a query uses it. `"always"`: from `createDb` on |
+| `.syncChanges()`   | `snapshot`         | Returns the rows when an event is a snapshot, `undefined` otherwise             |
+
+The names were chosen with these in mind: `eager` already means a collection whose loader holds every row, and a
+listener is not a loader, so neither word is used for this.
+
+The contract:
+
+1. **Serving.** A snapshot sync stands among the collection's loaders, so the planner picks it the same way: its `where`
+   fields are required `eq` filters, and every other condition, order and limit runs on the held rows. It has no pages,
+   and it cannot serve a server-only operator. An infinite query over it pages the held rows on the client.
+2. **States.** The query is `loading` until the first snapshot. Each snapshot replaces the rows of its subset the way a
+   complete reload does. A snapshot without `where` is every row of the collection, so a row it leaves out is removed
+   as deleted. A scoped snapshot releases the rows it leaves out, and such a row stays while another subset holds it.
+   Without `orderBy`, rows keep the snapshot's order.
+3. **Ordering.** Events apply in arrival order, and a snapshot is the state at the point it arrives.
+   - Events that arrive while a snapshot is validated, or while persisted rows are restored, apply after it.
+   - A newer snapshot replaces an older one that is still being validated.
+   - Events of the same stream that were buffered before a snapshot are dropped, because they are part of it.
+4. **Freshness.** The subset is fresh while its listener is live, and stale while the socket is down. It has no
+   `staleTime`.
+5. **Reconnect.** The rows stay, the query shows `stale`, and the db waits for a new snapshot. `resumes: true` skips
+   the wait, as it does for the other syncs.
+6. **Refetch.** There is nothing to fetch. `refetch()` and focus revalidation resolve at once on a fresh subset. When
+   the server ended the listener, they listen again.
+7. **Timeout.** When the listener is live and no snapshot arrives within `syncTimeout`, the query gets a
+   `SnapshotTimeoutError` that names the topic. With `listen: "mounted"` the message suggests `listen: "always"`. The
+   time counts only while the socket is connected. The listener stays on, and a later snapshot clears the error. The
+   load resolves, it never rejects.
+8. **Listening.** `"mounted"` follows the queries that use the sync and stops `gcTime` after the last one left.
+   `"always"` listens from `createDb` to `destroy`, is never collected, and is for a server that sends the snapshot
+   once, when the socket connects.
+9. **By key.** Without `where`, the sync also serves `findOne(key)` and feeds both kinds of joins onto the collection,
+   when no loader reads by key. Such a `findOne` is `loading` until the snapshot has loaded.
+10. **`.local()`** is unchanged: it never starts a sync. With `listen: "always"` it reads the rows that are there.
+11. **Other declarations.** A `type: "snapshot"` sync is listened to only by the subset that loads from it. When a
+    request loader serves a query and a `syncChanges` stream sends a snapshot, the rows are written like inserts.
+12. **Writes.** `.mutate()` still takes requests. On a row that only a snapshot subset holds:
+    - `onSuccess: "refetch"` keeps the written values, as it does when no list holds the row.
+    - `onSuccess: "sync"` waits for an event that changed the row. A snapshot counts only for the rows it changed or
+      removed, so a snapshot the server built before the write cannot confirm it.
+    - An insert with a temporary key whose response is not the row keeps its optimistic row until the socket adds a
+      row to the collection, for at most `syncTimeout`.
+13. **Persistence and server rendering.** A loaded snapshot subset is stored, restored and dehydrated like any list
+    subset, and shows as stale until the first snapshot. With persistence and no connection, it shows an empty result
+    after `networkTimeout`, as request lists do.
+14. **Failures.** A snapshot that cannot be read, because `rows` throws, the message is not a list, or validation
+    fails, fails the load with that error and is reported through `db.onError` as `type: "sync"`. Rows already held
+    stay. A listener that ends while the query waits fails the load with the server's error, or with a
+    `SnapshotEndedError` when it gave none.
+15. **Invalid declarations throw when the collection is defined:** `listen: "always"` with `where`, because no query
+    gives the values; `listen: "always"` on a `syncChanges` without `snapshot`, because it would load nothing;
+    `snapshot` with `notation` or `byKey`; and `where` with `notation`, because both pick the subscription. The first
+    two are also type errors.
+16. **Known limit.** A snapshot the server built before a write was committed can briefly undo that write on screen.
+    `version` on the collection keeps the fields of an updated row. It does not keep a row that was just inserted and
+    that the snapshot lacks: the row is gone until the next event or snapshot brings it.
+
+A server that sends `{ type, payload }` frames on one channel does not need the `syncChanges` form. The socket adapter's
+`decode` option gives each frame type its own topic.
+
 ### Ingesting other responses
 
 ```ts
@@ -295,8 +390,9 @@ The db plans each query in four steps:
 2. **Pick a loader.** Among the loaders whose required filters the query sets, the db picks the one that can send the
    most of the query's conditions. Ties go to the loader declared first, so the same query always gets the same plan.
    The `where` is split at its top-level `and`: the conditions the loader declares are sent, and the rest run on the
-   returned rows.
-3. **Keep it live.** The subset subscribes to the syncs that cover it before its request is sent.
+   returned rows. A snapshot sync is picked the same way, as a source without a request.
+3. **Keep it live.** The subset subscribes to the syncs that cover it before its request is sent, or before it waits
+   for its snapshot.
 4. **Share.** Queries that need the same subset share it and its request.
 
 `query.explain()` returns the plan: the loader, what is sent, what runs locally and which syncs keep the result live.
@@ -374,7 +470,8 @@ const post = useLiveQuery(db.post.findOne(postId));
 ### Freshness
 
 - A loaded subset is fresh while connected syncs cover its filters with `insert`, `update` and `delete` events.
-  Otherwise it is fresh until its loader's `staleTime` has passed.
+  Otherwise it is fresh until its loader's `staleTime` has passed. A subset that loads from a snapshot sync is fresh
+  while that sync's listener is live, and stale otherwise.
 - When a query mounts, the window regains focus or the connection returns, the db refetches the stale subsets of the
   mounted queries. A refetch replaces the subset's rows and their order. A paginated subset refetches every page it has
   loaded, in order from the first, following each new cursor, and counts as fresh once the last one is back.
@@ -383,8 +480,8 @@ const post = useLiveQuery(db.post.findOne(postId));
 
 ### Loaded subsets and garbage collection
 
-- A query loads a **loaded subset**: the conditions sent to the backend, an order and a range, served by one loader.
-  Loaded subsets own the rows they returned.
+- A query loads a **loaded subset**: the conditions sent to the backend, an order and a range, served by one loader or
+  one snapshot sync. Loaded subsets own the rows they returned.
 - A complete response that no longer returns a row releases it from that subset. The row stays in the collection while
   another subset owns it. Only a delete mutation or a delete event removes a row as deleted.
 - A failed response releases nothing.
@@ -469,7 +566,9 @@ Types are strict. Readable error messages are not a goal: a plain TypeScript err
   `update` sync or ingest carries the key plus schema fields of the same types.
 - A query result has exactly the fields it selects. Selecting, filtering on or sorting by a field the schema lacks is
   the usual "property does not exist" error.
-- A query that sets the required filters of no loader does not compile, unless it is `local()`.
+- A query that sets the required filters of no loader and no snapshot sync does not compile, unless it is `local()`.
+- A snapshot whose rows are not the schema's output type does not compile, and neither does a `type: "snapshot"` sync
+  whose message is not a list and has no `rows`.
 - A query with `limit` or a cursor has to be served completely by one paginated loader: every condition and order sent
   to the backend. Filtering or sorting one page on the client gives wrong results, so anything else does not compile.
 - An operator takes a field reference and a value of that field's type. `gt(post.title, 10)` does not compile.
