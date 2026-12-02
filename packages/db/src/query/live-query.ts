@@ -410,9 +410,10 @@ export class LiveQuery implements SubsetObserver {
         return;
       }
       const subset = collection.getKeySubset(key, loaderIndex);
+      // Recorded first: attaching can start a sync, which notifies the query and runs this again
+      this.joinSubsets.set(id, subset);
       subset.attach(this);
       subset.revalidate();
-      this.joinSubsets.set(id, subset);
     });
   };
 

@@ -22,6 +22,11 @@ export class SyncSubscription {
   private users = new Set<object>();
   private loading = new Set<object>();
   private buffer: { message: unknown; stamp: Stamp }[] = [];
+  /**
+   * Set before the listener is asked to listen. A connected socket starts the listener inside that call, and what the
+   * start notifies can add a user again, which must not listen a second time.
+   */
+  private listening = false;
   private unsubscribe: (() => void) | undefined;
 
   readonly id: string;
@@ -41,9 +46,10 @@ export class SyncSubscription {
 
   addUser = (user: object) => {
     this.users.add(user);
-    if (this.unsubscribe) {
+    if (this.listening) {
       return;
     }
+    this.listening = true;
     // A `changes` sync reads the whole event, such as a Firestore snapshot with its grouped changes
     const toMessage = (event: { data: unknown }) => (this.sync.type === "changes" ? event : event.data);
     this.unsubscribe = this.listener.listen((event: { data: unknown }) => this.receive(toMessage(event)), {
@@ -53,6 +59,7 @@ export class SyncSubscription {
       },
       onEnd: () => {
         this.started = false;
+        this.listening = false;
         this.unsubscribe = undefined;
         this.host.onLiveChange();
       },
@@ -67,6 +74,7 @@ export class SyncSubscription {
     }
     this.unsubscribe?.();
     this.unsubscribe = undefined;
+    this.listening = false;
     this.started = false;
     this.host.onRemove(this);
   };

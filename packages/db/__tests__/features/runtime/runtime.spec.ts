@@ -169,6 +169,38 @@ describe("SyncSubscription", () => {
     expect(host.onRemove).toHaveBeenCalledWith(subscription);
   });
 
+  it("listens once when the listener starts inside `listen` and the start adds another user", () => {
+    const listen = vi.fn();
+    const listener = {
+      topic: "topic",
+      socket: { adapter: { connected: true } },
+      // A connected socket starts the listener before `listen` returns
+      listen: (_callback: unknown, options: { onStart: () => void }) => {
+        listen();
+        options.onStart();
+        return vi.fn();
+      },
+    } as unknown as ListenerInstance;
+    const second = {};
+    const host = {
+      tick: () => 1,
+      applySyncMessage: vi.fn(),
+      // What a start notifies can reach the subscription again, as a query that attaches a joined row does
+      onLiveChange: (): void => subscription.addUser(second),
+      onRemove: vi.fn(),
+    };
+    const subscription: SyncSubscription = new SyncSubscription({
+      id: "id",
+      sync: { listener, type: "update" },
+      listener,
+      host,
+    });
+    subscription.addUser({});
+    expect(listen).toHaveBeenCalledOnce();
+    expect(subscription.getUsers()).toHaveLength(2);
+    expect(subscription.isLive()).toBeTrue();
+  });
+
   it("clears the timers of sync waits when the db is destroyed", () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     try {
