@@ -1,12 +1,16 @@
-import { initializeApp, setLogLevel } from "firebase/app";
+import { deleteApp, initializeApp, setLogLevel } from "firebase/app";
 import { connectFirestoreEmulator, getFirestore } from "firebase/firestore";
 
-const initializeFirestore = () => {
+let connections = 0;
+
+/** Opens a connection of its own to the Firestore emulator. `close` ends it. */
+export const openFirestoreBrowser = () => {
+  connections += 1;
   const app = initializeApp(
     {
       projectId: "demo-test-firestore",
     },
-    Date.now().toString(),
+    `${Date.now()}-${connections}`,
   );
 
   const db = getFirestore(app);
@@ -14,7 +18,7 @@ const initializeFirestore = () => {
 
   setLogLevel("info");
 
-  return db;
+  return { db, close: () => deleteApp(app) };
 };
 
-export const firestoreDbBrowser = initializeFirestore();
+export const firestoreDbBrowser = openFirestoreBrowser().db;
