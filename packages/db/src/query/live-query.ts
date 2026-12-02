@@ -6,7 +6,7 @@ import type { SubsetObserver } from "../subset/base-subset";
 import type { KeySubset } from "../subset/key-subset";
 import type { ListSubset } from "../subset/list-subset";
 import type { QueryPlan } from "./planner";
-import { planQuery } from "./planner";
+import { getSnapshotPlan, planQuery } from "./planner";
 import type { QueryDefinition, QueryExplanation, QueryState } from "./query.types";
 
 const isSameState = (left: QueryState<unknown>, right: QueryState<unknown>) => {
@@ -55,6 +55,8 @@ export class LiveQuery implements SubsetObserver {
   private selections = new Map<RowKey, { row: Row; joined: unknown[]; value: unknown }>();
   /** Key subsets that load the joined rows, by `collection:key` */
   private joinSubsets = new Map<string, KeySubset>();
+  /** The subsets of snapshot syncs that load the joined rows of collections without a key loader, by collection */
+  private joinSources = new Map<string, ListSubset>();
   /** Live queries that load the rows of one-to-many joins, by join name */
   private joinQueries = new Map<string, { key: string; unsubscribe: () => void }>();
   /** The rows of each one-to-many join by the value of its `on` field, built when first read */
@@ -158,10 +160,10 @@ export class LiveQuery implements SubsetObserver {
     if (plan.kind === "one") {
       return {
         kind: "one",
-        loader: plan.loaderIndex,
+        loader: plan.loaderIndex ?? plan.source?.loaderIndex,
         sent: [],
         local: [],
-        answeredLocally: plan.loaderIndex === undefined,
+        answeredLocally: plan.loaderIndex === undefined && !plan.source,
         syncs,
       };
     }
@@ -225,6 +227,11 @@ export class LiveQuery implements SubsetObserver {
         if (!collection.store.get(collection.resolveKey(plan.key)) || !this.keySubset.isFresh()) {
           this.keySubset.revalidate();
         }
+      } else if (plan.source) {
+        // No loader reads by key, so the row comes with the snapshot sync that holds every row
+        this.source = collection.getListSubset(plan.source, { collection: collection.name, orderBy: [], local: false });
+        this.source.attach(this);
+        this.source.revalidate();
       }
     } else if (plan.kind === "list") {
       const container = collection.findContainingSubset(plan);
@@ -244,6 +251,8 @@ export class LiveQuery implements SubsetObserver {
     this.keySubset?.detach(this);
     this.joinSubsets.forEach((subset) => subset.detach(this));
     this.joinSubsets.clear();
+    this.joinSources.forEach((subset) => subset.detach(this));
+    this.joinSources.clear();
     this.joinQueries.forEach((entry) => entry.unsubscribe());
     this.joinQueries.clear();
     this.source = undefined;
@@ -406,7 +415,11 @@ export class LiveQuery implements SubsetObserver {
     });
     needed.forEach(({ collection, key }, id) => {
       const loaderIndex = collection.config.loaders.findIndex((loader) => loader.kind !== "list");
-      if (this.joinSubsets.has(id) || loaderIndex === -1) {
+      if (this.joinSubsets.has(id)) {
+        return;
+      }
+      if (loaderIndex === -1) {
+        this.attachJoinSource(collection);
         return;
       }
       const subset = collection.getKeySubset(key, loaderIndex);
@@ -418,8 +431,24 @@ export class LiveQuery implements SubsetObserver {
   };
 
   /**
+   * Loads the joined rows of a collection that no loader reads by key, from its snapshot sync that holds every row.
+   * A query's joins never change, so `detach` releases the subset.
+   */
+  private attachJoinSource = (collection: CollectionRuntime) => {
+    const plan = getSnapshotPlan(collection.name, collection.config);
+    if (!plan || this.joinSources.has(collection.name)) {
+      return;
+    }
+    const subset = collection.getListSubset(plan, { collection: collection.name, orderBy: [], local: false });
+    this.joinSources.set(collection.name, subset);
+    subset.attach(this);
+    subset.revalidate();
+  };
+
+  /**
    * Loads the rows of one-to-many joins: one query of the joined collection for the values of the whole result, when
-   * one of its list loaders can send `inArray` on the joined field. Otherwise the join reads the rows the db holds.
+   * one of its list loaders can send `inArray` on the joined field, or when a snapshot sync holds every row.
+   * Otherwise the join reads the rows the db holds.
    */
   private syncChildQueries = (joins: JoinDefinition[]) => {
     // A query's joins never change, so `detach` releases these queries
@@ -444,9 +473,12 @@ export class LiveQuery implements SubsetObserver {
       }
       current?.unsubscribe();
       this.joinQueries.delete(join.name);
-      const sendsValues =
-        query.plan.kind === "list" && query.plan.sent.some((node) => node.op === "inArray" && node.field === join.on);
-      if (values.length > 0 && sendsValues) {
+      const joined = this.collection.db.collections.get(join.collection)!;
+      const loads =
+        query.plan.kind === "list" &&
+        (query.plan.sent.some((node) => node.op === "inArray" && node.field === join.on) ||
+          Boolean(joined.config.loaders[query.plan.loaderIndex].sync));
+      if (values.length > 0 && loads) {
         this.joinQueries.set(join.name, { key: query.key, unsubscribe: query.subscribe(() => {}) });
       }
     });
@@ -483,13 +515,15 @@ export class LiveQuery implements SubsetObserver {
       return { ...base, data: this.buildList(), status: "ready" };
     }
     if (plan.kind === "one") {
-      const subset = this.keySubset;
+      const subset = this.keySubset ?? this.getSource();
       const key = collection.resolveKey(plan.key);
       const row = this.members.has(key) && this.passesInnerJoins(key) ? this.select(key) : undefined;
+      // A row that a snapshot sync loads is not known to be missing until the sync's subset exists and has loaded
+      const awaitsSource = Boolean(plan.source) && !subset;
       let status: QueryState<unknown>["status"] = "loading";
-      if (row || !subset || subset.hasLoaded) {
+      if (row || (!awaitsSource && (!subset || subset.hasLoaded))) {
         status = "ready";
-      } else if (subset.error) {
+      } else if (subset?.error) {
         status = "error";
       }
       return {
@@ -529,7 +563,13 @@ export class LiveQuery implements SubsetObserver {
 
   private peekSource = () => {
     const { collection, plan } = this;
-    if (this.source || plan.kind !== "list") {
+    if (this.source) {
+      return;
+    }
+    if (plan.kind === "one") {
+      return plan.source && collection.listSubsets.get(plan.source.subsetId);
+    }
+    if (plan.kind !== "list") {
       return;
     }
     return collection.findContainingSubset(plan) ?? collection.listSubsets.get(plan.subsetId);

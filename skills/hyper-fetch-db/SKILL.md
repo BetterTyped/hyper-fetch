@@ -3,7 +3,7 @@ name: hyper-fetch-db
 description:
   Collections and live queries for HyperFetch (@hyper-fetch/db) - collection() with a Standard Schema or rowType(),
   loaders (load with rows, where, orderBy, cursor, page, limit, fixed, serverOnly, byKey, byKeys), resource() from an
-  SDK, syncs from socket listeners (insert, update, delete, syncChanges), ingest of other responses, normalize of nested
+  SDK, syncs from socket listeners (insert, update, delete, snapshot, syncChanges), ingest of other responses, normalize of nested
   rows, createDb with links, queries (where/orderBy/select/limit/join/findOne/local/infinite,
   eq/gt/gte/lt/lte/inArray/and/or/not, op server-only operators), explain(), optimistic writes with mutate
   (insert/update/delete, onSuccess keep/refetch/sync), db.transaction with named mutationFn, dependsOn, offline outbox,
@@ -11,7 +11,8 @@ description:
   for GraphQL, firestoreCollection from @hyper-fetch/firebase/db, and useLiveQuery, useLiveInfiniteQuery, DbProvider and
   useDb from @hyper-fetch/react. Use when code imports @hyper-fetch/db or calls collection, createDb, useLiveQuery, or
   when the task is normalized or shared client data, a list and detail that must stay in step, related records or joins,
-  live updates from sockets or Firestore into lists, optimistic updates without rollback code, or offline writes.
+  live updates from sockets or Firestore into lists, a collection loaded from WebSocket snapshots with no REST endpoint,
+  optimistic updates without rollback code, or offline writes.
 ---
 
 # HyperFetch DB
@@ -148,6 +149,51 @@ subset's conditions to the listener.
 A message with fields the collection lacks needs a `row` mapping. `incomplete: "refetch"` loads unknown rows by key, and
 `resumes: true` skips the refetch after a reconnect when the adapter resumes from the last event id.
 
+### Snapshot syncs: collections with no list request
+
+When the server sends every row over the socket and has no request that returns the list, a snapshot sync loads the
+collection. It serves queries like a loader, so the collection needs no `.load()`:
+
+```ts
+collection(TaskSchema, { key: "id" })
+  // Every event carries all rows. `rows` reads them; without it the message is the list.
+  .sync(onTasks, { type: "snapshot", rows: (message) => message.items, listen: "always" })
+  .sync(onTaskChanged, { type: "update" })
+  .sync(onTaskRemoved, { type: "delete", key: (message) => message.taskId });
+
+// One snapshot per team: the query has to set `teamId`
+collection(TaskSchema, { key: "id" }).sync(onTeamTasks, {
+  type: "snapshot",
+  where: { teamId: { eq: (teamId: number) => ({ params: { teamId } }) } },
+});
+
+// One stream that carries the snapshot and the changes
+collection(TaskSchema, { key: "id" }).syncChanges(onTaskStream, {
+  snapshot: ({ data }) => (data.type === "snapshot" ? data.items : undefined),
+  changes: ({ data }) => ({
+    upsert: data.type === "upsert" ? [data.item] : [],
+    delete: data.type === "delete" ? [data.id] : [],
+  }),
+});
+```
+
+- `listen: "mounted"` (default) listens while a query uses the sync. `listen: "always"` listens from `createDb` to
+  `destroy`: use it when the server sends the snapshot once, when the socket connects, and create the db before the
+  socket connects. `"always"` cannot have `where`.
+- The query is `loading` until the first snapshot. Each snapshot replaces the rows: a snapshot without `where` removes
+  the rows it leaves out, a scoped one releases them.
+- Without `where`, the sync also serves `findOne(key)` and joins onto the collection. Other conditions, orders and
+  limits run on the held rows. It has no pages and cannot serve a server-only operator.
+- It is fresh while its listener is live and has no `staleTime`. After a reconnect the query stays `stale` and
+  `isFetching` until a new snapshot, unless `resumes: true`. `refetch()` resolves at once.
+- When the listener is live and no snapshot arrives within `syncTimeout` (5000 ms, an option of `createDb`), the query's
+  `error` is a `SnapshotTimeoutError` with `topic` and `timeout`. A listener the server ends first gives its error, or a
+  `SnapshotEndedError`. A later snapshot clears the error.
+- With a request loader on the same collection, the planner picks whichever sends more of the query's conditions, and
+  the one declared first on a tie.
+- Writes still use `.mutate()` with requests. `onSuccess: "sync"` is confirmed by an event or by a snapshot that changed
+  the row; `onSuccess: "refetch"` keeps the written values.
+
 ### Writes
 
 ```ts
@@ -257,6 +303,8 @@ collection(PostSchema, { key: "id" }).load(getPosts, {
 
 - A request used by both `useFetch` and a collection keeps two copies that do not update each other.
 - `.local()` queries never load and never start syncs.
+- A snapshot the server sends once on connect is missed by a `listen: "mounted"` sync: the query times out with a
+  `SnapshotTimeoutError`. Use `listen: "always"`.
 - Without `orderBy`, a new row never joins a paginated list that has more pages.
 - In a paginated list, an insert (pending or saved) shows only when it sorts inside the loaded pages.
 - `insert` of a key the db holds and `update` that changes the key resolve with an error and send nothing.

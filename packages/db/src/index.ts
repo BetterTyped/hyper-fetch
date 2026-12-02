@@ -14,3 +14,4 @@ export * from "./persistence/serializer";
 export type { CollectionSnapshot, SubsetSnapshot } from "./persistence/snapshot";
 export * from "./query/query.types";
 export * from "./schema/schema.types";
+export * from "./sync/sync.errors";

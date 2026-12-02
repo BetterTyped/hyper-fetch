@@ -181,7 +181,18 @@ export type DescribeLoader<Row, Where, Order, Cursor, Limit, ByKey, ByKeys, Load
 
 export type SyncType = "insert" | "update" | "delete";
 
+/**
+ * When a sync's listener is on. `mounted` listens while a query uses the sync and stops once the rows are collected.
+ * `always` listens from `createDb` until the db is destroyed.
+ */
+export type SyncListen = "mounted" | "always";
+
 export type SyncMessage<Listener> = ExtractListenerDeliveredType<Listener>;
+
+/** Maps the `eq` filters of a query to listener params or a subscription payload, for the fields in `Fields` */
+export type SyncWhere<Row, Fields extends keyof Row & string> = {
+  [Field in Fields]: { eq: (value: Row[Field]) => ListenerPatch };
+};
 
 export type SyncOptions<Row, KeyField extends keyof Row, Listener, Type extends SyncType, Mapped> = {
   type: Type;
@@ -205,6 +216,58 @@ export type IsSyncRow<Row, KeyField extends keyof Row, Type extends SyncType, Ma
     ? IsPartialRow<Mapped, Row, KeyField>
     : true;
 
+/**
+ * Options of a snapshot sync, `.sync(listener, { type: "snapshot" })`: a sync whose every event carries all rows of
+ * its filters. It serves queries like a loader, so a collection can load from a socket with no request.
+ */
+export type SnapshotSyncOptions<Row, Listener, Mapped, Fields extends keyof Row & string, Listen> = {
+  /** Every message carries all rows of the sync's filters, so the sync loads the collection without a loader */
+  type: "snapshot";
+  /**
+   * Reads the complete rows from a message, for example from a wrapped list such as `{ items }`. Without it, the
+   * message is the list of rows.
+   */
+  rows?: (message: SyncMessage<Listener>) => readonly Mapped[];
+  /**
+   * Filters a query must set with `eq`, mapped to listener params or a subscription payload. Each set of values has
+   * its own subscription and its own snapshot. Without it, the snapshot holds every row of the collection.
+   */
+  where?: SyncWhere<Row, Fields>;
+  /**
+   * `mounted`, the default, listens while a query uses the sync. `always` listens from `createDb` on, for a server
+   * that sends the snapshot once when the socket connects. A sync with `where` cannot always listen.
+   */
+  listen?: Listen & SyncListen;
+  /** The adapter resumes the subscription from its last event id after a reconnect, so nothing is missed */
+  resumes?: boolean;
+};
+
+/** The rows a snapshot sync writes when it has no `rows` mapping: the elements of the message, which must be a list */
+export type SnapshotRows<Message> = Message extends readonly (infer Item)[] ? Item : never;
+
+/**
+ * What the types know about a snapshot sync. It serves list queries that set its `where` fields with `eq`, and
+ * without `where` it holds every row, so it also serves `findOne`.
+ */
+export type DescribeSnapshot<Fields extends string> =
+  | ListLoaderDescriptor<Fields, `${Fields}:eq`, never, false>
+  | ([Fields] extends [never] ? KeyLoaderDescriptor : never);
+
+/**
+ * What a collection method returns when its options cannot work together. Like `RowMismatch`, it has no collection
+ * methods, so chaining on it and passing it to `createDb` do not compile.
+ */
+export type OptionsMismatch<Reason extends string> = { readonly optionsMismatch: Reason };
+
+/** Why a sync's `listen` cannot work with its other options, or `never` when it can */
+export type ListenMismatch<Listen, Fields, HasSnapshot extends boolean> = [Listen] extends ["always"]
+  ? HasSnapshot extends true
+    ? [Fields] extends [never]
+      ? never
+      : OptionsMismatch<"A sync that always listens cannot have `where`, because no query gives it the values">
+    : OptionsMismatch<"A sync that always listens needs `snapshot`, because without one it loads no rows">
+  : never;
+
 /** The event a listener callback receives: `data` plus adapter details such as Firestore's grouped changes */
 export type SyncEvent<Listener> = Listener extends { listen: (callback: infer Callback, ...rest: any[]) => any }
   ? Callback extends (event: infer Event) => any
@@ -212,7 +275,15 @@ export type SyncEvent<Listener> = Listener extends { listen: (callback: infer Ca
     : never
   : never;
 
-export type SyncChangesOptions<Row, KeyField extends keyof Row, Listener, Mapped> = {
+export type SyncChangesOptions<
+  Row,
+  KeyField extends keyof Row,
+  Listener,
+  Mapped,
+  Snapshot = unknown,
+  Fields extends keyof Row & string = never,
+  Listen = unknown,
+> = {
   /** Reads the complete rows to write and the keys to delete from one event */
   changes: (event: SyncEvent<Listener>) => {
     upsert: readonly Mapped[];
@@ -220,6 +291,22 @@ export type SyncChangesOptions<Row, KeyField extends keyof Row, Listener, Mapped
     /** Rows to load again by key, such as documents that left a filtered query and may have changed or gone */
     refetch?: readonly NonNullable<Row[KeyField]>[];
   };
+  /**
+   * Reads the complete rows from an event that carries all rows of the sync's filters, such as the first event of a
+   * subscription, and returns `undefined` for every other event. With it, the sync loads the collection without a
+   * loader.
+   */
+  snapshot?: (event: SyncEvent<Listener>) => readonly Snapshot[] | undefined;
+  /**
+   * Maps a query's `eq` filters to listener params or a subscription payload. With `snapshot`, a query must set
+   * them, and each set of values has its own subscription and its own snapshot.
+   */
+  where?: SyncWhere<Row, Fields>;
+  /**
+   * `mounted`, the default, listens while a query uses the sync. `always` listens from `createDb` on, and needs
+   * `snapshot` and no `where`.
+   */
+  listen?: Listen & SyncListen;
   /** Turns a subset's sent conditions into listener params, so the sync covers every subset */
   notation?: (conditions: readonly ComparisonNode[]) => ListenerPatch;
   /** Listener params that keep one row read by key live, such as a listener on one document */
@@ -227,6 +314,17 @@ export type SyncChangesOptions<Row, KeyField extends keyof Row, Listener, Mapped
   /** The adapter resumes the subscription from its last event id after a reconnect, so nothing is missed */
   resumes?: boolean;
 };
+
+/** Whether the rows a `snapshot` mapping reads are the collection's rows. A mapping that was not given passes. */
+export type IsSnapshotRow<Snapshot, Row> =
+  IsGiven<Snapshot> extends true ? ([Snapshot] extends [never] ? true : IsExactRow<Snapshot, Row>) : true;
+
+/** The snapshot source a `syncChanges` adds to the collection's loaders, when it has a `snapshot` mapping */
+export type DescribeChangesSnapshot<Snapshot, Fields extends string> =
+  IsGiven<Snapshot> extends true ? DescribeSnapshot<Fields> : never;
+
+/** Why the `listen` of a `syncChanges` cannot work with its other options, or `never` when it can */
+export type ChangesListenMismatch<Listen, Fields, Snapshot> = ListenMismatch<Listen, Fields, IsGiven<Snapshot>>;
 
 export type IngestType = "insert" | "update";
 
@@ -309,9 +407,11 @@ export type DescribeMutations<Input, Row, InsertReq, UpdateReq, DeleteReq> = (Is
 
 /* Erased runtime configuration */
 
-export type LoaderConfig = {
+/** A loader that reads rows with a request */
+export type RequestLoaderConfig = {
   kind: "list" | "byKey" | "byKeys";
   request: RequestInstance;
+  sync?: undefined;
   rows?: (response: unknown) => readonly unknown[];
   where?: Record<string, Partial<Record<ComparisonOperator, unknown>> & { required?: true }>;
   notation?: Notation;
@@ -325,11 +425,44 @@ export type LoaderConfig = {
   byKeys?: (keys: RowKey[]) => AnyRequestPatch;
 };
 
+/**
+ * A snapshot sync as a source of rows. It stands among the loaders, so the planner picks it like a list loader whose
+ * required filters are the sync's `where` fields. It has no request: its rows come with the sync's snapshots.
+ */
+export type SnapshotLoaderConfig = {
+  kind: "list";
+  sync: SyncConfig;
+  request?: undefined;
+  /** The sync's `where` fields, each one required, so the planner needs a query to set them */
+  where: Record<string, Partial<Record<ComparisonOperator, unknown>> & { required?: true }>;
+  rows?: undefined;
+  notation?: undefined;
+  orderBy?: undefined;
+  cursor?: undefined;
+  page?: undefined;
+  limit?: undefined;
+  fixed?: undefined;
+  serverOnly?: undefined;
+  byKey?: undefined;
+  byKeys?: undefined;
+};
+
+/** A source of rows the planner can pick for a query: a request loader, or a snapshot sync */
+export type LoaderConfig = RequestLoaderConfig | SnapshotLoaderConfig;
+
 export type SyncConfig = {
   listener: ListenerInstance;
-  /** `changes` syncs read inserts and deletes from one event, such as a Firestore snapshot */
-  type: SyncType | "changes";
+  /**
+   * `changes` syncs read inserts and deletes from one event, such as a Firestore snapshot. `snapshot` syncs read all
+   * rows of their filters from every event.
+   */
+  type: SyncType | "changes" | "snapshot";
   changes?: (event: unknown) => { upsert: readonly unknown[]; delete: readonly RowKey[]; refetch?: readonly RowKey[] };
+  /** Reads all rows from a `changes` event that carries them, and `undefined` from every other event */
+  snapshot?: (event: unknown) => readonly unknown[] | undefined;
+  /** Reads all rows from a message of a `snapshot` sync */
+  rows?: (message: unknown) => readonly unknown[];
+  listen?: SyncListen;
   /** Covers every subset by turning its sent conditions into listener params, as adapter presets do */
   notation?: (conditions: readonly ComparisonNode[]) => ListenerPatch;
   where?: Record<string, { eq: (value: unknown) => ListenerPatch }>;

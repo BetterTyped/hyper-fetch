@@ -123,8 +123,10 @@ const PostPage = ({ postId }: { postId: string }) => {
 };
 ```
 
-`findOne` reads a row by key through the collection's `byKey` or `byKeys` loader. It shows any row with that key the
-collection holds, however it got there: a list, a socket event or a write. It takes no `where`, `orderBy` or `limit`.
+`findOne` reads a row by key through the collection's `byKey` or `byKeys` loader, or from a
+[snapshot sync](/docs/guides/db/patterns/socket-only-collections) that holds every row. It shows any row with that key
+the collection holds, however it got there: a list, a socket event or a write. It takes no `where`, `orderBy` or
+`limit`.
 
 The feed loads `postSummary`, not `post`, so opening a post from the feed still loads the full post. The
 [list and detail views](/docs/guides/db/patterns/list-and-detail) guide renders the header from the summary at once

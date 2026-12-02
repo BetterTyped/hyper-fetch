@@ -156,7 +156,7 @@ Two rules make the model hold together:
   list that returns summaries without `body` is its own collection, `postSummary`. The
   [list and detail views](/docs/guides/db/patterns/list-and-detail) guide shows how the two stay in step.
 - **Types check the data path.** A loader, sync or write whose rows do not match the schema does not compile, and
-  neither does a query that no loader can serve.
+  neither does a query that no loader or snapshot sync can serve.
 
 ---
 
@@ -220,10 +220,12 @@ Every data source plugs in one of three ways. Pick by what the source is:
 | is a request the db should send **when a query needs rows**          | `.load()`        | `GET /teams/:teamId/posts`, `GET /posts/:id` |
 | **pushes** inserts, updates or deletes as they happen                | `.sync()`        | a WebSocket or SSE topic                     |
 | pushes **batches of changes** in one event                           | `.syncChanges()` | a Firestore snapshot, a CDC stream           |
+| pushes **the whole list**, with no request that returns it           | `.sync()`        | a `snapshot` event after the socket connects |
 | is a request **you** send, whose response happens to contain records | `.ingest()`      | a search endpoint, a "publish" action        |
 
-- A loader is the only one that makes rows appear on its own. Syncs and ingest change or add rows, but a query never
-  waits for them.
+- A loader makes rows appear on its own, and so does a sync of `type: "snapshot"`, which loads a collection that has
+  no list request (see [Socket-only collections](/docs/guides/db/patterns/socket-only-collections)). The other syncs
+  and ingest change or add rows, but a query never waits for them.
 - A collection can have all of them. Most have one or two loaders and a sync per event type.
 - Writes are separate: `.mutate()` declares how `db.post.insert`, `update` and `delete` reach the server. See
   [Optimistic writes](/docs/guides/db/basics/optimistic-writes).

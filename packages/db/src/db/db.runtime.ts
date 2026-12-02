@@ -13,6 +13,7 @@ import { restoreSnapshot, snapshotCollection } from "../persistence/snapshot";
 import type { TabsMessage } from "../persistence/tabs";
 import { Tabs } from "../persistence/tabs";
 import { LiveQuery } from "../query/live-query";
+import { getSourcePlan } from "../query/planner";
 import type { QueryDefinition } from "../query/query.types";
 import type { KeySubset } from "../subset/key-subset";
 import { ListSubset } from "../subset/list-subset";
@@ -29,6 +30,9 @@ import type {
 
 const DEFAULT_GC_TIME = 5 * 60 * 1000;
 const DEFAULT_SYNC_TIMEOUT = 5000;
+
+/** The id that waits for any new row of a collection share. A row's id has the collection's name before a colon. */
+const getInsertId = (collection: string) => JSON.stringify([collection]);
 
 /**
  * The running db. It owns the collections, batches writes into transactions so every query updates once, revalidates
@@ -95,7 +99,11 @@ export class DbRuntime {
       right.link(left);
     });
     this.collections.forEach((collection) => {
-      collection.config.loaders.forEach((loader) => this.watchClient(loader.request.client));
+      collection.config.loaders.forEach((loader) => {
+        if (loader.request) {
+          this.watchClient(loader.request.client);
+        }
+      });
       Object.values(collection.config.mutations).forEach((mutation) => this.watchClient(mutation!.request.client));
     });
 
@@ -118,7 +126,24 @@ export class DbRuntime {
     } else {
       this.ready = Promise.resolve();
     }
+    this.collections.forEach((collection) => this.listenAlways(collection));
   }
+
+  /**
+   * Keeps the subsets of the syncs that always listen. Such a subset is attached from the start and never released,
+   * so its listener is on before the first query, for a server that sends the snapshot once when the socket connects.
+   */
+  private listenAlways = (collection: CollectionRuntime) => {
+    collection.config.loaders.forEach((loader, loaderIndex) => {
+      if (loader.sync?.listen !== "always") {
+        return;
+      }
+      const plan = getSourcePlan(collection.name, loaderIndex);
+      const subset = collection.getListSubset(plan, { collection: collection.name, orderBy: [], local: false });
+      subset.attach({ onSubsetChange: () => {} });
+      subset.revalidate();
+    });
+  };
 
   /** Listens to every change the db makes, once per batch of writes, load or outbox change. Returns the unsubscribe. */
   onChange = (listener: () => void) => {
@@ -284,7 +309,15 @@ export class DbRuntime {
 
   /** A sync event touched a row, which writes with `onSuccess: "sync"` wait for */
   notifySyncWrite = (collection: string, key: RowKey) => {
-    const id = `${collection}:${String(key)}`;
+    this.notifySync(`${collection}:${String(key)}`);
+  };
+
+  /** A sync event or a snapshot brought a row the collection did not hold, which inserts with a temporary key wait for */
+  notifySyncInsert = (collection: string) => {
+    this.notifySync(getInsertId(collection));
+  };
+
+  private notifySync = (id: string) => {
     this.lastSyncWrite.set(id, this.tick());
     const waiters = this.syncWaiters.get(id);
     this.syncWaiters.delete(id);
@@ -293,7 +326,7 @@ export class DbRuntime {
 
   /**
    * Resolves with `true` when a sync event touched the row after `since`, also while the write was in flight, or with
-   * `false` after the timeout
+   * `false` after the timeout. Without a key, it waits for a row the collection did not hold.
    */
   waitForSync = ({
     collection,
@@ -302,11 +335,11 @@ export class DbRuntime {
     timeout,
   }: {
     collection: string;
-    key: RowKey;
+    key?: RowKey;
     since: number;
     timeout: number;
   }): Promise<boolean> => {
-    const id = `${collection}:${String(key)}`;
+    const id = key === undefined ? getInsertId(collection) : `${collection}:${String(key)}`;
     if ((this.lastSyncWrite.get(id) ?? 0) > since) {
       return Promise.resolve(true);
     }
@@ -337,7 +370,7 @@ export class DbRuntime {
     // A connection after an earlier one is a reconnect, whether or not the disconnect was reported
     let connectedBefore = socket.adapter.connected;
     const notifyAll = () => {
-      this.collections.forEach((collection) => collection.getSubsets().forEach((subset) => subset.notify()));
+      this.collections.forEach((collection) => collection.getSubsets().forEach((subset) => subset.onLiveChange()));
     };
     this.cleanups.push(
       socket.events.onDisconnected(notifyAll),

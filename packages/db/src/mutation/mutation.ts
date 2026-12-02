@@ -597,11 +597,20 @@ export class MutationEngine {
     const key = collection.resolveKey(record.key);
     // The server assigned the key, but the response is not the row, so only the lists the row belongs to can tell it
     if (record.op === "insert" && record.temporaryKey && mutation.onSuccess) {
+      const since = this.sentAt.get(record.id)!;
       this.end(record);
       const lists = [...collection.listSubsets.values()].filter(
         (subset) => subset.hasLoaded && subset.matchesSent(record.values),
       );
-      await Promise.all(lists.map((subset) => subset.reload({ waitForWrites: false })));
+      const reloads = lists
+        .filter((subset) => subset.loader.request)
+        .map((subset) => subset.reload({ waitForWrites: false }));
+      // A list that loads from a snapshot sync has no request to reload: the row comes with the socket's next insert
+      // or snapshot, so the optimistic row stays until then
+      const waits = lists.some((subset) => subset.loader.sync)
+        ? [this.db.waitForSync({ collection: record.collection, since, timeout: this.db.syncTimeout })]
+        : [];
+      await Promise.all([...reloads, ...waits]);
       this.db.batch(() => collection.store.removeLayer(record.id));
       this.resolve(record, { success: true, data: response.data, error: null });
       return;
@@ -686,10 +695,13 @@ export class MutationEngine {
     collection.noteInsert(serverKey);
   };
 
-  /** Reloads the subsets that hold the row, after the loads already in flight */
+  /**
+   * Reloads the subsets that hold the row, after the loads already in flight. A subset that loads from a snapshot
+   * sync has no request to reload, so when only such subsets hold the row, the written values are kept.
+   */
   private refetch = async (collection: CollectionRuntime, record: TransactionRecord) => {
     const key = collection.resolveKey(record.key);
-    const subsets = collection.getSubsetsHolding(key);
+    const subsets = collection.getSubsetsHolding(key).filter((subset) => subset.loader.request);
     if (subsets.length === 0) {
       this.db.batch(() => this.writeKept(collection, record));
       return;

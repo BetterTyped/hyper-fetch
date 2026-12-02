@@ -27,7 +27,13 @@ export type ListPlan = {
   subsetId: string;
 };
 
-export type OnePlan = { kind: "one"; key: RowKey; loaderIndex: number | undefined };
+export type OnePlan = {
+  kind: "one";
+  key: RowKey;
+  loaderIndex: number | undefined;
+  /** Without a key loader: the plan of the snapshot sync that holds every row, which then loads the row */
+  source?: ListPlan;
+};
 
 export type LocalPlan = { kind: "local" };
 
@@ -111,6 +117,31 @@ export const getSubsetId = (
   ]);
 };
 
+/** The plan of a snapshot sync without `where`, whose one subset holds every row of the collection */
+export const getSourcePlan = (collectionName: string, loaderIndex: number): ListPlan => {
+  const plan: Omit<ListPlan, "subsetId"> = {
+    kind: "list",
+    loaderIndex,
+    sent: [],
+    local: [],
+    sendOrder: false,
+    sendLimit: false,
+    paginated: false,
+    serverOnly: false,
+  };
+  const definition: QueryDefinition = { collection: collectionName, orderBy: [], local: false };
+  return { ...plan, subsetId: getSubsetId(collectionName, plan, definition) };
+};
+
+/**
+ * The plan of the first snapshot sync that holds every row of a collection. Its subset loads the rows of `findOne`
+ * and of joins when no loader reads by key.
+ */
+export const getSnapshotPlan = (collectionName: string, config: CollectionConfig): ListPlan | undefined => {
+  const loaderIndex = config.loaders.findIndex((loader) => loader.sync && Object.keys(loader.where).length === 0);
+  return loaderIndex === -1 ? undefined : getSourcePlan(collectionName, loaderIndex);
+};
+
 /**
  * Picks how the db serves a query. Among the list loaders whose required filters the query sets, it picks the one that
  * can send the most of the query's top-level conditions; ties go to the loader declared first. A paginated loader is a
@@ -132,7 +163,11 @@ export const planQuery = ({
     const byKey = config.loaders.findIndex((loader) => loader.kind === "byKey");
     const loaderIndex = index === -1 ? byKey : index;
     const usable = !definition.local && loaderIndex !== -1;
-    return { kind: "one", key: definition.one.key, loaderIndex: usable ? loaderIndex : undefined };
+    if (usable) {
+      return { kind: "one", key: definition.one.key, loaderIndex };
+    }
+    const source = definition.local ? undefined : getSnapshotPlan(collectionName, config);
+    return { kind: "one", key: definition.one.key, loaderIndex: undefined, source };
   }
 
   if (definition.local) {

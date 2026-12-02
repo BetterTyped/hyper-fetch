@@ -88,6 +88,23 @@ export const createListeners = (socket: TestSocket) => ({
   onPostChanges: socket.createListener<{ upsert: Post[]; delete: number[] }>()({ topic: "posts/:postId/changes" }),
 });
 
+/** One stream that carries the whole list first and single changes after it */
+export type PostStreamEvent =
+  | { type: "snapshot"; items: Post[] }
+  | { type: "upsert"; item: Post }
+  | { type: "delete"; id: number };
+
+export const createSnapshotListeners = (socket: TestSocket) => ({
+  onPosts: socket.createListener<Post[]>()({ topic: "posts/snapshot" }),
+  onWrappedPosts: socket.createListener<{ items: Post[]; total: number }>()({ topic: "posts/wrapped" }),
+  onTeamPosts: socket.createListener<Post[]>()({ topic: "teams/:teamId/posts/snapshot" }),
+  onPostStream: socket.createListener<PostStreamEvent>()({ topic: "posts/stream" }),
+  onTeamStream: socket.createListener<PostStreamEvent>()({ topic: "teams/:teamId/posts/stream" }),
+});
+
+export type SnapshotListeners = ReturnType<typeof createSnapshotListeners>;
+export type PostListeners = ReturnType<typeof createListeners>;
+
 type RouteContext = { params: Record<string, string>; url: URL; body: unknown };
 type RouteResult = { status?: number; data?: unknown; networkError?: boolean };
 export type RouteResolver = (context: RouteContext) => RouteResult | Promise<RouteResult>;

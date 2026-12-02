@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 
-/** About 25% above the measured 257,186, so ordinary changes pass and a type that explodes does not */
+/** About 20% above the measured 263,513, so ordinary changes pass and a type that explodes does not */
 const BUDGET = 320_000;
 
 const require = createRequire(import.meta.url);

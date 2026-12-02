@@ -7,7 +7,7 @@ import type { UseLiveInfiniteQueryReturnType } from "./use-live-infinite-query.t
  * Reads an ordered `@hyper-fetch/db` query page by page, as a window that `fetchNextPage` widens. Rows the db already
  * holds show at once, and the query's loader loads more only when the window runs past them, so the UI's page size is
  * independent of the backend's. The window stays live: inserts shift rows across pages, and deletes pull the next row
- * in.
+ * in. A collection that loads from a snapshot sync holds every row, so its pages are cut from the held rows.
  *
  * Like `useLiveQuery`, it takes no dependency array. The same query keeps its loaded pages across renders, and a
  * different query or page size starts again from the first page. The query must have `orderBy`.

@@ -5,8 +5,21 @@ import type { Stamp } from "../store/store.types";
 
 export type SyncHost = {
   tick: () => number;
+  /**
+   * Reads a message as a snapshot and gives it to the subsets that load from the subscription. `taken` says they
+   * replaced their rows with it. Otherwise `rows` holds the rows of a snapshot that no subset loads from.
+   */
+  readSnapshot: (
+    subscription: SyncSubscription,
+    message: unknown,
+    stamp: Stamp,
+  ) => { taken: boolean; rows?: readonly unknown[] };
   applySyncMessage: (sync: SyncConfig, message: unknown, stamp: Stamp) => void;
+  /** Writes the complete rows of a snapshot that no subset loads from, like inserts */
+  applyRows: (rows: readonly unknown[], stamp: Stamp) => void;
   onLiveChange: () => void;
+  /** The server ended the subscription, with its error when it failed */
+  onEnd: (subscription: SyncSubscription, error: Error | null) => void;
   onRemove: (subscription: SyncSubscription) => void;
 };
 
@@ -16,12 +29,14 @@ export type SyncHost = {
  *
  * While a subset that uses it is loading, events are buffered and applied after the response, so an `update` for a row
  * that only the response brings is not lost.
+ *
+ * A snapshot is never buffered: it is the state at the point it arrives, so it replaces the events buffered before it.
  */
 export class SyncSubscription {
   started = false;
   private users = new Set<object>();
   private loading = new Set<object>();
-  private buffer: { message: unknown; stamp: Stamp }[] = [];
+  private buffer: (() => void)[] = [];
   /**
    * Set before the listener is asked to listen. A connected socket starts the listener inside that call, and what the
    * start notifies can add a user again, which must not listen a second time.
@@ -57,10 +72,11 @@ export class SyncSubscription {
         this.started = true;
         this.host.onLiveChange();
       },
-      onEnd: () => {
+      onEnd: ({ error }) => {
         this.started = false;
         this.listening = false;
         this.unsubscribe = undefined;
+        this.host.onEnd(this, error);
         this.host.onLiveChange();
       },
     });
@@ -92,16 +108,25 @@ export class SyncSubscription {
     }
     const buffered = this.buffer;
     this.buffer = [];
-    buffered.forEach(({ message, stamp }) => this.host.applySyncMessage(this.sync, message, stamp));
+    buffered.forEach((apply) => apply());
   };
 
   private receive = (message: unknown) => {
     const seq = this.host.tick();
     const stamp: Stamp = { kind: "now", seq, wall: Date.now() };
-    if (this.loading.size > 0) {
-      this.buffer.push({ message, stamp });
+    const { taken, rows } = this.host.readSnapshot(this, message, stamp);
+    if (taken) {
+      // The events before a snapshot are part of it already, and one of them could bring back a row it left out
+      this.buffer = [];
       return;
     }
-    this.host.applySyncMessage(this.sync, message, stamp);
+    const apply = rows
+      ? () => this.host.applyRows(rows, stamp)
+      : () => this.host.applySyncMessage(this.sync, message, stamp);
+    if (this.loading.size > 0) {
+      this.buffer.push(apply);
+      return;
+    }
+    apply();
   };
 }

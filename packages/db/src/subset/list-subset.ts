@@ -4,7 +4,7 @@ import { evaluate } from "../operators/operators.utils";
 import type { ListPlan } from "../query/planner";
 import { getOrderMapping, getWhereMapping } from "../query/planner";
 import type { QueryDefinition } from "../query/query.types";
-import type { Row } from "../store/store.types";
+import type { Row, Stamp } from "../store/store.types";
 import { applyRequestPatches } from "../utils/request.utils";
 import type { LoadOptions } from "./base-subset";
 import { BaseSubset } from "./base-subset";
@@ -24,6 +24,10 @@ export class ListSubset extends BaseSubset {
   hasMore = false;
   /** How many pages a paginated subset has loaded, so a refetch reloads all of them */
   pages = 0;
+  /** When the newest snapshot arrived, so one that finishes validating after a newer one is not written */
+  private snapshotSeq = 0;
+  /** How many snapshots are being validated, which hold the events of the subset's syncs */
+  private snapshotsPending = 0;
 
   readonly listLoader: LoaderConfig;
   readonly plan: ListPlan;
@@ -127,7 +131,95 @@ export class ListSubset extends BaseSubset {
     return pending;
   };
 
-  protected run = (options: LoadOptions) => this.loadPages(true, options.waitForWrites !== false);
+  /** A subset that loads from a snapshot sync has no request: it waits for the sync's next snapshot */
+  protected run = (options: LoadOptions) => {
+    return this.listLoader.sync ? this.waitForSnapshot() : this.loadPages(true, options.waitForWrites !== false);
+  };
+
+  /**
+   * Replaces the subset's rows with a snapshot, the way a complete reload does. A snapshot is the state at the point
+   * it arrived: while the db is restoring or the rows are validated, the events of the subset's syncs wait and apply
+   * after it, and a newer snapshot takes its place.
+   */
+  applySnapshot = (items: unknown[], stamp: Stamp) => {
+    const { db } = this.collection;
+    this.snapshotSeq = stamp.seq;
+    const prepared = db.isReady ? this.collection.prepareServerRows(items) : undefined;
+    if (prepared && !(prepared instanceof Promise)) {
+      this.writeSnapshot(prepared, stamp);
+      return;
+    }
+    this.applySnapshotLater(items, stamp, prepared);
+  };
+
+  private applySnapshotLater = async (items: unknown[], stamp: Stamp, prepared: Promise<Row[]> | undefined) => {
+    const { db } = this.collection;
+    const { generation } = db;
+    this.snapshotsPending += 1;
+    this.holdSyncs();
+    try {
+      await db.ready;
+      const rows = await (prepared ?? this.collection.prepareServerRows(items));
+      // After `clear` the snapshot belongs to the previous user, and a released subset has no rows to replace
+      const current = db.generation === generation && this.collection.listSubsets.get(this.id) === this;
+      if (current && !db.isDestroyed && this.snapshotSeq === stamp.seq) {
+        this.writeSnapshot(rows, stamp);
+      }
+    } catch (error) {
+      db.emitError({ type: "sync", error, collection: this.collection.name });
+      this.failSnapshot(error);
+    } finally {
+      this.snapshotsPending -= 1;
+      if (this.snapshotsPending === 0) {
+        this.releaseSyncs();
+      }
+    }
+  };
+
+  private writeSnapshot = (rows: Row[], stamp: Stamp) => {
+    const { db, store, name } = this.collection;
+    db.batch(() => {
+      const keyField = this.collection.config.key;
+      const before = new Map(rows.map((row) => [row[keyField] as RowKey, store.getServerRow(row[keyField] as RowKey)]));
+      const keys = this.collection.writeServerRows(rows, true, stamp);
+      // A write that changes a row replaces it, so a row that is the same object was left as it was
+      const changed = keys.filter((key) => store.getServerRow(key) !== before.get(key));
+      const created = changed.filter((key) => !before.get(key));
+      this.orderIndex.clear();
+      keys.forEach((key, index) => {
+        this.owned.add(key);
+        this.excluded.delete(key);
+        this.orderIndex.set(key, index);
+      });
+      created.forEach((key) => this.collection.noteInsert(key));
+      const released = this.plan.sent.length === 0 ? this.removeMissing(keys, stamp) : this.release(keys, stamp.seq);
+      // Only a row the snapshot changed or took away confirms a write that waits for the server's event
+      new Set([...changed, ...released]).forEach((key) => db.notifySyncWrite(name, key));
+      if (created.length > 0) {
+        db.notifySyncInsert(name);
+      }
+      this.completeSnapshot();
+      this.collection.markSubsetChanged(this);
+    });
+  };
+
+  /**
+   * Removes the rows a snapshot of the whole collection left out. The server sent every row, so a row it left out is
+   * gone, whoever else holds it, and an older response cannot bring it back. A row written after the snapshot arrived
+   * stays.
+   */
+  private removeMissing = (returned: RowKey[], stamp: Stamp): RowKey[] => {
+    const returnedKeys = new Set(returned);
+    const { store } = this.collection;
+    const missing = store.getServerKeys().filter((key) => !returnedKeys.has(key));
+    return missing.filter((key) => {
+      const removed = store.remove(key, stamp);
+      if (removed) {
+        this.owned.delete(key);
+      }
+      return removed;
+    });
+  };
 
   private buildRequest = (cursor: { value: unknown } | undefined) => {
     const loader = this.listLoader;
@@ -147,7 +239,8 @@ export class ListSubset extends BaseSubset {
     if (cursor && loader.page) {
       patches.push(loader.page(cursor.value));
     }
-    return applyRequestPatches(loader.request.setCache(false), patches);
+    // Only a subset with a request loads pages: one that loads from a snapshot sync waits for its snapshots
+    return applyRequestPatches(loader.request!.setCache(false), patches);
   };
 
   /**
@@ -289,8 +382,9 @@ export class ListSubset extends BaseSubset {
    * nothing else holds that match what it sent, such as a confirmed insert someone else deleted since. The server
    * answered for its conditions, so such a row is not in them.
    */
-  private release = (returned: RowKey[], loadSeq: number) => {
+  private release = (returned: RowKey[], loadSeq: number): RowKey[] => {
     const returnedKeys = new Set(returned);
+    const released: RowKey[] = [];
     const { store } = this.collection;
     // A row written after the load was sent, by a write, an event or another response, is newer than the load knows
     const isNewer = (key: RowKey) => store.getLastSeq(key) > loadSeq;
@@ -307,6 +401,7 @@ export class ListSubset extends BaseSubset {
         const unheld = !this.collection.isHeldByOthers(key, this);
         if (!returnedKeys.has(key) && !isNewer(key) && this.matchesSent(row) && unheld) {
           this.collection.store.drop(key);
+          released.push(key);
         }
       });
     }
@@ -315,28 +410,13 @@ export class ListSubset extends BaseSubset {
         return;
       }
       this.owned.delete(key);
+      released.push(key);
       if (this.collection.isHeldByOthers(key, this)) {
         this.excluded.add(key);
       } else {
         this.collection.store.drop(key);
       }
     });
-  };
-
-  /** With persistence, a subset that restored no rows shows an empty result once the network took too long */
-  private startNetworkTimeout = () => {
-    const { persistence } = this.collection.db;
-    if (!persistence || this.hasLoaded) {
-      return;
-    }
-    return setTimeout(() => {
-      if (this.hasLoaded) {
-        return;
-      }
-      this.hasLoaded = true;
-      this.loadedAt = 0;
-      this.invalidated = true;
-      this.notify();
-    }, persistence.networkTimeout);
+    return released;
   };
 }

@@ -57,7 +57,10 @@ export type DbInspection = {
     subsets: {
       id: string;
       kind: "list" | "key";
-      /** Index of the loader in the collection's chain */
+      /**
+       * Index of what loads the subset, among the collection's loaders and snapshot syncs in the order the chain
+       * declares them
+       */
       loader: number;
       rows: number;
       fresh: boolean;
@@ -65,7 +68,7 @@ export type DbInspection = {
       loading: boolean;
       error: unknown;
       loadedAt: number;
-      /** Queries reading the subset */
+      /** Queries reading the subset. A sync that always listens counts as one for its subset. */
       observers: number;
     }[];
   }[];
@@ -93,7 +96,11 @@ export type DbOptions = DbNotation & {
   state?: DehydratedDb;
   /** How long a loaded subset no query uses is kept. Defaults to five minutes, like the core `cacheTime`. */
   gcTime?: number;
-  /** How long a write with `onSuccess: "sync"` waits for a sync event before it refetches */
+  /**
+   * How long the db waits for the socket, 5 seconds by default: a write with `onSuccess: "sync"` for its sync event
+   * before it refetches, and a query that loads from a snapshot sync for the snapshot, once the listener is live,
+   * before it reports an error
+   */
   syncTimeout?: number;
   /** Persists rows, loaded subsets and the outbox */
   persistence?: DbPersistenceOptions;

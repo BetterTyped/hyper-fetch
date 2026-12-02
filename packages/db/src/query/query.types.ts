@@ -35,16 +35,19 @@ export type QueryState<Data> = {
 /** How the db serves a query, from `query.explain()` */
 export type QueryExplanation = {
   kind: "list" | "one" | "local" | "error";
-  /** Index of the loader in the collection's chain */
+  /**
+   * Index of what loads the query's rows, among the collection's loaders and snapshot syncs in the order the chain
+   * declares them
+   */
   loader?: number;
   /** Conditions sent to the backend */
   sent: SendableNode[];
   /** Conditions evaluated on the rows the db holds */
   local: ExpressionNode[];
-  /** Whether rows the db already holds answer the query, with no request */
+  /** Whether rows the db already holds answer the query, with no request and no wait for a snapshot */
   answeredLocally: boolean;
-  /** The syncs that keep the result live */
-  syncs: { type: "insert" | "update" | "delete" | "changes"; topic: string }[];
+  /** The syncs that keep the result live, or load it with their snapshots */
+  syncs: { type: "insert" | "update" | "delete" | "changes" | "snapshot"; topic: string }[];
   error?: Error;
 };
 

@@ -41,7 +41,7 @@ db.postSummary
 | Field             | Tells you                                                             |
 | ----------------- | --------------------------------------------------------------------- |
 | `kind`            | `list`, `one`, `local`, or `error` when no loader can serve the query |
-| `loader`          | Which loader serves it, as its index in the collection's chain        |
+| `loader`          | Which loader or snapshot sync serves it, as its index among them      |
 | `sent`            | The conditions sent to the backend                                    |
 | `local`           | The conditions run on the returned rows                               |
 | `answeredLocally` | Whether held rows answer it with no request                           |
@@ -99,7 +99,8 @@ A failed load keeps the rows the query showed and sets `error` on it, and the ne
 
 ## Compile errors
 
-A compile error means no loader can serve a query, or a step in the chain produces rows that do not match the schema.
+A compile error means no loader or snapshot sync can serve a query, or a step in the chain produces rows that do not
+match the schema.
 
 ### A query does not compile
 
@@ -166,6 +167,22 @@ Check, in this order:
 4. **Did the mapping fail?** A `row` or `key` mapping that throws is reported as `type: "sync"` in `db.onError`, and the
    next events still apply.
 5. **Is the socket connected?** While it is not, the query reports `stale: true`.
+
+### A socket-only query stays on `loading`, or fails with `SnapshotTimeoutError`
+
+**Symptom:** a query on a collection that loads from a
+[snapshot sync](/docs/guides/db/patterns/socket-only-collections) never leaves `loading`, or its `error` says
+`No snapshot arrived on "tasks/snapshot" within 5000ms`.
+
+**Cause:** the listener is on, but the server sent no snapshot after it started. Most often the server sends the
+snapshot once, when the socket connects, and the sync only listens while a query is mounted.
+
+**Fix:**
+
+- Declare the sync with `listen: "always"`, and create the db before the socket connects.
+- Compare the topic in `explain().syncs` with the topic your server sends to.
+- While the socket is down the query stays `loading` with no error, because the timeout counts only while connected.
+- A snapshot whose `rows` mapping throws, or that is not a list, is reported as `type: "sync"` in `db.onError`.
 
 ### A write to `post` does not show in the feed
 

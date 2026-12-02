@@ -2,6 +2,8 @@
  * A model test: random server writes, deletes and optimistic layers against live queries with random filters, orders
  * and limits. After every step, each query must equal what a naive oracle computes from scratch, both when it is
  * subscribed (and kept current incrementally) and when it is read fresh. Seeds are fixed, so a failure reproduces.
+ *
+ * A second run serves the same queries from a snapshot sync, and adds snapshots that replace every server row.
  */
 import { and, collection, eq, gt, gte, inArray, lt, lte, not, or, rowType } from "@hyper-fetch/db";
 import type { Condition, FieldRef, RowRefs } from "@hyper-fetch/db";
@@ -9,10 +11,15 @@ import type { Condition, FieldRef, RowRefs } from "@hyper-fetch/db";
 import { CollectionHandle } from "../../../src/db/db";
 import { DbRuntime } from "../../../src/db/db.runtime";
 import type { Stamp } from "../../../src/store/store.types";
+import { createFakeSocket } from "../../utils/fake-socket";
+import type { TestSocket } from "../../utils/fixtures";
 import { createRandom } from "../../utils/random";
 import type { Random } from "../../utils/random";
 
 type Item = { id: number; group: number; score: number | null; title: string; note?: string };
+
+/** Only its type is used: the fake socket's listener stands for this one */
+const createItemsListener = (socket: TestSocket) => socket.createListener<Item[]>()({ topic: "items/snapshot" });
 
 const KEYS = [1, 2, 3, 4, 5, 6, 7, 8];
 const TITLES = ["a", "b", "ab", "B", ""];
@@ -224,21 +231,32 @@ const visibleRows = (server: Map<number, Item>, layers: Layer[]): Item[] => {
 
 /* --------------------------------------------------------------- the test */
 
-const runSeed = (seed: number, steps: number) => {
+const runSeed = (seed: number, steps: number, snapshots = false) => {
   const random = createRandom(seed);
-  const runtime = new DbRuntime({ item: collection(rowType<Item>(), { key: "id" }) });
+  const socket = createFakeSocket();
+  const Items = collection(rowType<Item>(), { key: "id" });
+  const runtime = new DbRuntime({
+    item: snapshots
+      ? Items.sync(socket.createListener<ReturnType<typeof createItemsListener>>("items/snapshot"), {
+          type: "snapshot",
+          listen: "always",
+        })
+      : Items,
+  });
   const handle = new CollectionHandle(runtime, "item");
   const runtimeCollection = runtime.collections.get("item")!;
   const { store } = runtimeCollection;
-  let seq = 0;
+  // The db stamps the snapshots, so the model's writes take their place in the same sequence
   const stamp = (): Stamp => {
-    seq += 1;
+    const seq = runtime.tick();
     return { kind: "sent", seq, wall: seq };
   };
+  // The queries load from the snapshot sync, so they are ready once the first one arrived
+  socket.send("items/snapshot", []);
 
   const specs = Array.from({ length: 8 }, () => randomQuery(random));
   const build = (spec: QuerySpec, extraLimit?: number) => {
-    let query: any = handle.local();
+    let query: any = snapshots ? handle : handle.local();
     if (spec.where) {
       query = query.where(spec.where);
     }
@@ -270,9 +288,15 @@ const runSeed = (seed: number, steps: number) => {
 
   const runStep = () => {
     const key = random.pick(KEYS);
-    const action = random.int(0, 9);
+    const action = random.int(0, snapshots ? 11 : 9);
     runtime.batch(() => {
-      if (action <= 2) {
+      if (action >= 10) {
+        const rows = KEYS.filter(() => random.chance(0.5)).map((id) => randomRow(random, id));
+        log.push(`snapshot ${JSON.stringify(rows)}`);
+        server.clear();
+        rows.forEach((row) => server.set(row.id, row));
+        socket.send("items/snapshot", rows);
+      } else if (action <= 2) {
         const row = randomRow(random, key);
         log.push(`server write ${JSON.stringify(row)}`);
         server.set(key, row);
@@ -316,5 +340,9 @@ const runSeed = (seed: number, steps: number) => {
 describe("db [ Model ] live queries against a naive oracle", () => {
   it.each(Array.from({ length: 150 }, (_, index) => index + 1))("seed %i", (seed) => {
     runSeed(seed, 40);
+  });
+
+  it.each(Array.from({ length: 150 }, (_, index) => index + 1))("seed %i, served by a snapshot sync", (seed) => {
+    runSeed(seed, 40, true);
   });
 });
