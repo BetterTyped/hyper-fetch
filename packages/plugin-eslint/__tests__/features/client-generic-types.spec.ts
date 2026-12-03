@@ -42,6 +42,60 @@ ruleTester.run("client-generics-types", clientGenericTypes, {
       `,
       options: [],
     },
+    {
+      // a type reference is checked by TypeScript against the constraint
+      code: `
+      import { createClient } from "@hyper-fetch/core";
+      const someClient = createClient<ClientType>();
+      `,
+    },
+    {
+      // other named imports from core are not createClient
+      code: `
+      import { Client } from "@hyper-fetch/core";
+      const someClient = createClient<{foo: any}>();
+      `,
+    },
+    {
+      // a namespace member that is not createClient
+      code: `
+      import * as HF from "@hyper-fetch/core";
+      const someClient = HF.createSomething<{foo: any}>();
+      `,
+    },
+    {
+      // createClient on an object that is not a HyperFetch import
+      code: `
+      import * as HF from "@hyper-fetch/core";
+      const someClient = other.createClient<{foo: any}>();
+      `,
+    },
+    {
+      // createClient on a nested member
+      code: `
+      import * as HF from "@hyper-fetch/core";
+      const someClient = HF.nested.createClient<{foo: any}>();
+      `,
+    },
+    {
+      // computed access is not followed
+      code: `
+      import * as HF from "@hyper-fetch/core";
+      const someClient = HF["createClient"]<{foo: any}>();
+      `,
+    },
+    {
+      // a private name is never the exported createClient
+      code: `
+      import * as HF from "@hyper-fetch/core";
+      class Factory {
+        #createClient = 1;
+        make() {
+          return HF.#createClient<{foo: any}>();
+        }
+      }
+      `,
+    },
   ],
   invalid: [
     {
@@ -64,6 +118,34 @@ ruleTester.run("client-generics-types", clientGenericTypes, {
       import { createClient } from "@hyper-fetch/core";
       const someClient = createClient<BaseClient & { eror: any }>();`,
       errors: [{ messageId: "unexpectedGenerics", data: { items: "eror" } }],
+    },
+    {
+      // namespace import
+      code: `
+      import * as HF from "@hyper-fetch/core";
+      const someClient = HF.createClient<{eror: any}>();`,
+      errors: [{ messageId: "unexpectedGenerics", data: { items: "eror" } }],
+    },
+    {
+      // default import
+      code: `
+      import HF from "@hyper-fetch/core";
+      const someClient = HF.createClient<{eror: any}>();`,
+      errors: [{ messageId: "unexpectedGenerics", data: { items: "eror" } }],
+    },
+    {
+      // an index signature has no key name, it is reported by its node type
+      code: `
+      import { createClient } from "@hyper-fetch/core";
+      const someClient = createClient<{[key: string]: any}>();`,
+      errors: [{ messageId: "unexpectedGenerics", data: { items: "TSIndexSignature" } }],
+    },
+    {
+      // a computed key that is not a literal is reported by its node type
+      code: `
+      import { createClient } from "@hyper-fetch/core";
+      const someClient = createClient<{[key]: any}>();`,
+      errors: [{ messageId: "unexpectedGenerics", data: { items: "TSPropertySignature" } }],
     },
     {
       // typo check

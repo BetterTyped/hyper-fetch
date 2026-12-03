@@ -1,21 +1,17 @@
 import type { TSESTree } from "@typescript-eslint/utils";
 
 type TypeArguments = TSESTree.TSTypeParameterInstantiation;
-type GenericType = TypeArguments["params"][number];
 type GenericMember = TSESTree.TSTypeLiteral["members"][number];
 
 /**
  * Object parts of a generic: the literal itself, or each literal of an intersection
  * such as `GqlResponse<User> & { payload: Input }`. Type references are left to TypeScript.
  */
-const getObjectParts = (generic: GenericType): TSESTree.TSTypeLiteral[] => {
+const getObjectParts = (generic: TSESTree.TSTypeLiteral | TSESTree.TSIntersectionType): TSESTree.TSTypeLiteral[] => {
   if (generic.type === "TSTypeLiteral") {
     return [generic];
   }
-  if (generic.type === "TSIntersectionType") {
-    return generic.types.filter((part): part is TSESTree.TSTypeLiteral => part.type === "TSTypeLiteral");
-  }
-  return [];
+  return generic.types.filter((part): part is TSESTree.TSTypeLiteral => part.type === "TSTypeLiteral");
 };
 
 /**
