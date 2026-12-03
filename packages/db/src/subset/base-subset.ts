@@ -2,6 +2,7 @@ import type { LoaderConfig, RowKey } from "../collection/collection.types";
 import type { CollectionRuntime } from "../db/collection.runtime";
 import type { SyncSubscription } from "../sync/sync";
 import { SnapshotEndedError, SnapshotTimeoutError } from "../sync/sync.errors";
+import { startTimer } from "../utils/timer.utils";
 
 /** A query attached to a subset, told when the subset's status or rows change */
 export type SubsetObserver = { onSubsetChange: () => void };
@@ -25,7 +26,8 @@ export abstract class BaseSubset {
   subscriptions: SyncSubscription[] = [];
   protected observers = new Set<SubsetObserver>();
   protected pending: Promise<void> | undefined;
-  private gcTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Stops the release that waits for `gcTime`, set while no query uses the subset */
+  private cancelRelease: (() => void) | undefined;
   /** Ends the wait for a snapshot, set while a subset that loads from a snapshot sync waits for one */
   private endWait: (() => void) | undefined;
   private snapshotTimer: ReturnType<typeof setTimeout> | undefined;
@@ -44,10 +46,8 @@ export abstract class BaseSubset {
   }
 
   attach = (observer: SubsetObserver) => {
-    if (this.gcTimer) {
-      clearTimeout(this.gcTimer);
-      this.gcTimer = undefined;
-    }
+    this.cancelRelease?.();
+    this.cancelRelease = undefined;
     this.observers.add(observer);
     if (this.observers.size === 1 && this.subscriptions.length === 0) {
       this.subscriptions = this.collection.subscribeSyncs(this);
@@ -59,7 +59,7 @@ export abstract class BaseSubset {
     if (!this.observers.delete(observer) || this.observers.size > 0) {
       return;
     }
-    this.gcTimer = setTimeout(() => this.dispose(), this.collection.db.gcTime);
+    this.cancelRelease = startTimer(() => this.dispose(), this.collection.gcTime);
   };
 
   /** The values that pick a sync's subscription for the subset, by field */
@@ -80,8 +80,8 @@ export abstract class BaseSubset {
 
   /** Stops the subset's timers and ends its wait for a snapshot, for `destroy` */
   stop = () => {
-    clearTimeout(this.gcTimer);
-    this.gcTimer = undefined;
+    this.cancelRelease?.();
+    this.cancelRelease = undefined;
     this.endWait?.();
   };
 

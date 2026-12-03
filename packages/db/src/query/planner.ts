@@ -35,11 +35,25 @@ export type OnePlan = {
   source?: ListPlan;
 };
 
+/**
+ * A query that sets a required filter with `inArray` on a loader that takes one value at a time. It is served as one
+ * loaded subset per value, so each value shares its subset, request and sync subscription with the queries that ask
+ * for that value alone.
+ */
+export type UnionPlan = {
+  kind: "union";
+  loaderIndex: number;
+  /** One plan per value, each with the value as an `eq` condition */
+  parts: ListPlan[];
+  /** Conditions evaluated on the rows the db holds, the split `inArray` among them */
+  local: ExpressionNode[];
+};
+
 export type LocalPlan = { kind: "local" };
 
 export type ErrorPlan = { kind: "error"; error: Error };
 
-export type QueryPlan = ListPlan | OnePlan | LocalPlan | ErrorPlan;
+export type QueryPlan = ListPlan | UnionPlan | OnePlan | LocalPlan | ErrorPlan;
 
 export const isPaginatedLoader = (loader: LoaderConfig) => Boolean(loader.cursor || loader.limit);
 
@@ -105,7 +119,7 @@ const canSendOrder = (loader: LoaderConfig, field: string, notation: DbNotation 
 export const getSubsetId = (
   collectionName: string,
   plan: Omit<ListPlan, "subsetId">,
-  definition: QueryDefinition,
+  definition: Pick<QueryDefinition, "orderBy" | "limit">,
 ): string => {
   const sent = plan.sent.map((node) => stableStringify(node)).toSorted();
   return stableStringify([
@@ -117,57 +131,135 @@ export const getSubsetId = (
   ]);
 };
 
-/** The plan of a snapshot sync without `where`, whose one subset holds every row of the collection */
-export const getSourcePlan = (collectionName: string, loaderIndex: number): ListPlan => {
+/** A subset that sends no order and no limit takes neither from the query that made it */
+export const SOURCE_DEFINITION: Pick<QueryDefinition, "orderBy" | "limit"> = { orderBy: [] };
+
+/** The plan of a snapshot sync's subset: the one that holds every row, or the one of the `eq` values it is sent */
+export const getSourcePlan = (collectionName: string, loaderIndex: number, sent: SendableNode[] = []): ListPlan => {
   const plan: Omit<ListPlan, "subsetId"> = {
     kind: "list",
     loaderIndex,
-    sent: [],
+    sent,
     local: [],
     sendOrder: false,
     sendLimit: false,
     paginated: false,
     serverOnly: false,
   };
-  const definition: QueryDefinition = { collection: collectionName, orderBy: [], local: false };
-  return { ...plan, subsetId: getSubsetId(collectionName, plan, definition) };
+  return { ...plan, subsetId: getSubsetId(collectionName, plan, SOURCE_DEFINITION) };
 };
 
 /**
- * The plan of the first snapshot sync that holds every row of a collection. Its subset loads the rows of `findOne`
- * and of joins when no loader reads by key.
+ * The plan of the first snapshot sync that loads a row by its key: one without `where`, whose subset holds every row,
+ * or one whose only `where` field is the collection's key, whose subset holds that row. Its subset loads the row of
+ * `findOne` and of joins when no loader reads by key.
  */
-export const getSnapshotPlan = (collectionName: string, config: CollectionConfig): ListPlan | undefined => {
-  const loaderIndex = config.loaders.findIndex((loader) => loader.sync && Object.keys(loader.where).length === 0);
-  return loaderIndex === -1 ? undefined : getSourcePlan(collectionName, loaderIndex);
+export const getSnapshotPlan = (
+  collectionName: string,
+  config: CollectionConfig,
+  key: RowKey,
+): ListPlan | undefined => {
+  const loaderIndex = config.loaders.findIndex((loader) => {
+    const fields = loader.sync ? Object.keys(loader.where) : undefined;
+    return fields && (fields.length === 0 || (fields.length === 1 && fields[0] === config.key));
+  });
+  if (loaderIndex === -1) {
+    return undefined;
+  }
+  const scoped = Object.keys(config.loaders[loaderIndex].where!).length > 0;
+  return getSourcePlan(collectionName, loaderIndex, scoped ? [{ op: "eq", field: config.key, value: key }] : []);
+};
+
+type PlanInput = {
+  collectionName: string;
+  config: CollectionConfig;
+  definition: QueryDefinition;
+  notation: DbNotation | undefined;
+};
+
+/**
+ * How one list loader would serve a set of top-level conditions, or `undefined` when it cannot: a paginated loader has
+ * to send every condition and order, because filtering one page on the client is wrong, and a loader has to send every
+ * server-only operator, because the client cannot evaluate it.
+ */
+const describeLoader = (
+  { config, notation }: PlanInput,
+  loaderIndex: number,
+  { conditions, orderBy, limit }: { conditions: ExpressionNode[] } & Pick<QueryDefinition, "orderBy" | "limit">,
+): Omit<ListPlan, "subsetId"> | undefined => {
+  const loader = config.loaders[loaderIndex];
+  const sent = conditions.filter((node): node is SendableNode => canSend(loader, node, notation));
+  const local = conditions.filter((node) => !canSend(loader, node, notation));
+  const ordersSendable = orderBy.every((order) => canSendOrder(loader, order.field, notation));
+  const paginated = isPaginatedLoader(loader);
+  if (paginated && (local.length > 0 || !ordersSendable)) {
+    return undefined;
+  }
+  if (local.some((node) => containsServerNode(node))) {
+    return undefined;
+  }
+  const serverOnly = new Set(loader.serverOnly);
+  const readFields = [
+    ...conditions.flatMap((node) => getExpressionFields(node)),
+    ...orderBy.map((order) => order.field),
+  ];
+  return {
+    kind: "list",
+    loaderIndex,
+    sent,
+    local,
+    sendOrder: ordersSendable && orderBy.length > 0,
+    sendLimit: Boolean(loader.limit && limit !== undefined),
+    paginated,
+    serverOnly: readFields.some((field) => serverOnly.has(field)) || sent.some((node) => node.op === "server"),
+  };
+};
+
+/** Every way to pick one value from each list, in order */
+const combine = (lists: unknown[][]): unknown[][] => {
+  return lists.reduce<unknown[][]>(
+    (combinations, list) => combinations.flatMap((combination) => list.map((value) => [...combination, value])),
+    [[]],
+  );
+};
+
+const unique = (values: readonly unknown[]): unknown[] => {
+  return [...new Map(values.map((value) => [stableStringify(value), value])).values()];
 };
 
 /**
  * Picks how the db serves a query. Among the list loaders whose required filters the query sets, it picks the one that
  * can send the most of the query's top-level conditions; ties go to the loader declared first. A paginated loader is a
  * candidate only when it can send every condition and order, because filtering one page on the client is wrong.
+ *
+ * A required filter is set by `eq`, or by an `inArray` the loader sends as it is. When no loader takes the query that
+ * way, an `inArray` on a required filter is split: a loader that sends `eq` on the field and is not paginated serves
+ * one subset per value.
  */
-export const planQuery = ({
-  collectionName,
-  config,
-  definition,
-  notation,
-}: {
-  collectionName: string;
-  config: CollectionConfig;
-  definition: QueryDefinition;
-  notation: DbNotation | undefined;
-}): QueryPlan => {
+export const planQuery = (input: PlanInput): QueryPlan => {
+  const { collectionName, config, definition, notation } = input;
   if (definition.one) {
+    const { key } = definition.one;
+    if (definition.local) {
+      return { kind: "one", key, loaderIndex: undefined };
+    }
     const index = config.loaders.findIndex((loader) => loader.kind === "byKeys");
     const byKey = config.loaders.findIndex((loader) => loader.kind === "byKey");
     const loaderIndex = index === -1 ? byKey : index;
-    const usable = !definition.local && loaderIndex !== -1;
-    if (usable) {
-      return { kind: "one", key: definition.one.key, loaderIndex };
+    if (loaderIndex !== -1) {
+      return { kind: "one", key, loaderIndex };
     }
-    const source = definition.local ? undefined : getSnapshotPlan(collectionName, config);
-    return { kind: "one", key: definition.one.key, loaderIndex: undefined, source };
+    const source = getSnapshotPlan(collectionName, config, key);
+    if (source) {
+      return { kind: "one", key, loaderIndex: undefined, source };
+    }
+    return {
+      kind: "error",
+      error: new Error(
+        `No loader of "${collectionName}" reads a row by key, so \`findOne\` cannot load it. ` +
+          "Add a loader with `byKey` or `byKeys`, or read the rows the db holds with `.local()`.",
+      ),
+    };
   }
 
   if (definition.local) {
@@ -181,54 +273,78 @@ export const planQuery = ({
   const eqFields = new Set(
     conditions.filter((node): node is ComparisonNode => node.op === "eq").map((node) => node.field),
   );
+  /** The first top-level `inArray` on each field, which can set a required filter */
+  const inNodes = new Map<string, ComparisonNode>();
+  conditions.forEach((node) => {
+    if (node.op === "inArray" && !inNodes.has(node.field)) {
+      inNodes.set(node.field, node);
+    }
+  });
 
   let best: Omit<ListPlan, "subsetId"> | undefined;
+  /** The best loader that serves the query one value at a time, with the required filters it splits */
+  let split: { fields: string[]; part: Omit<ListPlan, "subsetId"> } | undefined;
+  const toPartConditions = (fields: string[], values: unknown[]): ExpressionNode[] => {
+    return conditions.map((node) => {
+      const index = fields.findIndex((field) => inNodes.get(field) === node);
+      return index === -1 ? node : { op: "eq", field: fields[index], value: values[index] };
+    });
+  };
 
   config.loaders.forEach((loader, loaderIndex) => {
     if (loader.kind !== "list") {
       return;
     }
     const required = Object.keys(loader.where ?? {}).filter((field) => loader.where?.[field]?.required);
-    if (!required.every((field) => eqFields.has(field))) {
+    const unset = required.filter((field) => {
+      const node = inNodes.get(field);
+      return !eqFields.has(field) && !(node && canSend(loader, node, notation));
+    });
+    if (unset.length === 0) {
+      const { orderBy, limit } = definition;
+      const plan = describeLoader(input, loaderIndex, { conditions, orderBy, limit });
+      if (plan && !(best && best.sent.length >= plan.sent.length)) {
+        best = plan;
+      }
       return;
     }
-    const sent = conditions.filter((node): node is SendableNode => canSend(loader, node, notation));
-    const local = conditions.filter((node) => !canSend(loader, node, notation));
-    const ordersSendable = definition.orderBy.every((order) => canSendOrder(loader, order.field, notation));
-    const paginated = isPaginatedLoader(loader);
-    if (paginated && (local.length > 0 || !ordersSendable)) {
+    // Each value becomes an `eq` the loader sends, so the loader has to map `eq`, and pages of several values cannot
+    // be merged into one order
+    const splittable = unset.every((field) => {
+      return inNodes.has(field) && canSend(loader, { op: "eq", field, value: undefined }, notation);
+    });
+    if (!splittable || isPaginatedLoader(loader)) {
       return;
     }
-    // The client cannot evaluate a server-only operator, so a loader that cannot send it cannot serve the query
-    if (local.some((node) => containsServerNode(node))) {
-      return;
+    // Every part differs only in its values, so one part without values tells whether the loader serves them all
+    const part = describeLoader(input, loaderIndex, { conditions: toPartConditions(unset, []), ...SOURCE_DEFINITION });
+    if (part && !(split && split.part.sent.length >= part.sent.length)) {
+      split = { fields: unset, part };
     }
-    if (best && best.sent.length >= sent.length) {
-      return;
-    }
-    const serverOnly = new Set(loader.serverOnly);
-    const readFields = [
-      ...conditions.flatMap((node) => getExpressionFields(node)),
-      ...definition.orderBy.map((order) => order.field),
-    ];
-    best = {
-      kind: "list",
-      loaderIndex,
-      sent,
-      local,
-      sendOrder: ordersSendable && definition.orderBy.length > 0,
-      sendLimit: Boolean(loader.limit && definition.limit !== undefined),
-      paginated,
-      serverOnly: readFields.some((field) => serverOnly.has(field)) || sent.some((node) => node.op === "server"),
-    };
   });
 
-  if (!best) {
-    return {
-      kind: "error",
-      error: new Error(`No loader of "${collectionName}" can serve this query. Set its required filters.`),
-    };
+  if (best) {
+    return { ...best, subsetId: getSubsetId(collectionName, best, definition) };
   }
 
-  return { ...best, subsetId: getSubsetId(collectionName, best, definition) };
+  if (split) {
+    const { fields, part } = split;
+    const values = combine(fields.map((field) => unique(inNodes.get(field)!.value as unknown[])));
+    const parts = values.map((combination) => {
+      // The probe proved the loader serves every part: they differ only in the values
+      const partConditions = toPartConditions(fields, combination);
+      const plan = describeLoader(input, part.loaderIndex, { conditions: partConditions, ...SOURCE_DEFINITION })!;
+      return { ...plan, subsetId: getSubsetId(collectionName, plan, SOURCE_DEFINITION) };
+    });
+    const local = [...fields.map((field) => inNodes.get(field)!), ...part.local];
+    return { kind: "union", loaderIndex: part.loaderIndex, parts, local };
+  }
+
+  return {
+    kind: "error",
+    error: new Error(
+      `No loader of "${collectionName}" can serve this query. Set its required filters, or read the rows the db ` +
+        "holds with `.local()`.",
+    ),
+  };
 };

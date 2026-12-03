@@ -110,6 +110,26 @@ const { data } = useLiveQuery(
   it as the page size.
 - Without `orderBy`, rows keep the order the loader returned them in, and inserted rows go to the end.
 
+### Order values the way your backend does
+
+`gt`, `gte`, `lt`, `lte` and `orderBy` compare numbers by value, strings by code point and dates by instant. A decimal
+or a bigint the API sends as a string would sort as text, so declare how to compare that field on the collection:
+
+```ts title="src/db.ts"
+const Player = collection(PlayerSchema, {
+  key: "id",
+  // highlight-next-line
+  compare: { score: (left, right) => Number(left) - Number(right) },
+});
+
+db.player.orderBy((player) => player.score, "desc"); // "10", "9", "-1"
+db.player.where((player) => gt(player.score, "9")); // "10"
+```
+
+- A comparison gets two present values. `null` and `undefined` always sort first.
+- `eq` and `inArray` still match exact values, so `"9"` and `"9.0"` stay different.
+- A `version` field uses its comparison too.
+
 ### One record
 
 ```tsx title="src/post-page.tsx"
@@ -124,9 +144,12 @@ const PostPage = ({ postId }: { postId: string }) => {
 ```
 
 `findOne` reads a row by key through the collection's `byKey` or `byKeys` loader, or from a
-[snapshot sync](/docs/guides/db/patterns/socket-only-collections) that holds every row. It shows any row with that key
+[snapshot sync](/docs/guides/db/patterns/socket-only-collections) that loads by key. It shows any row with that key
 the collection holds, however it got there: a list, a socket event or a write. It takes no `where`, `orderBy` or
 `limit`.
+
+When nothing loads a collection by key, `findOne` does not compile, and at runtime it reports an error instead of an
+empty result. Add `.local()` to read a row other queries loaded.
 
 The feed loads `postSummary`, not `post`, so opening a post from the feed still loads the full post. The
 [list and detail views](/docs/guides/db/patterns/list-and-detail) guide renders the header from the summary at once

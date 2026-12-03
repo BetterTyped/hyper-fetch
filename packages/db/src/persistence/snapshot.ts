@@ -54,12 +54,7 @@ export const restoreSnapshot = (collection: CollectionRuntime, snapshot: Collect
       collection.store.write(rowKey, row, { complete: true, stamp: { kind: "sent", seq: 0, wall: 0 } });
     });
     snapshot.subsets.forEach((stored) => {
-      const subset = collection.getListSubset(stored.plan, {
-        collection: collection.name,
-        orderBy: stored.definition.orderBy,
-        limit: stored.definition.limit,
-        local: false,
-      });
+      const subset = collection.getListSubset(stored.plan, stored.definition);
       stored.owned.forEach((ownedKey, index) => {
         subset.owned.add(ownedKey);
         subset.orderIndex.set(ownedKey, index);

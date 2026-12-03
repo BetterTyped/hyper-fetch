@@ -58,48 +58,74 @@ export const compareValues = (left: unknown, right: unknown): number => {
 
 const isEmpty = (value: unknown) => value === null || value === undefined;
 
-const evaluateComparison = (node: ComparisonNode, row: Record<string, unknown>): boolean => {
+/** The comparisons a collection declares for its fields, by field */
+export type Comparators = Partial<Record<string, (left: any, right: any) => number>> | undefined;
+
+/**
+ * How to order the values of one field: by the comparison the collection declares for the field, and like
+ * `compareValues` without one. `null` and `undefined` always sort first, so a declared comparison only sees present
+ * values.
+ */
+export const getFieldCompare = (
+  comparators: Comparators,
+  field: string,
+): ((left: unknown, right: unknown) => number) => {
+  const compare = comparators?.[field];
+  if (!compare) {
+    return compareValues;
+  }
+  return (left, right) => (isEmpty(left) || isEmpty(right) ? compareValues(left, right) : compare(left, right));
+};
+
+const evaluateComparison = (node: ComparisonNode, row: Record<string, unknown>, comparators: Comparators): boolean => {
   const value = row[node.field];
+  if (node.op === "eq") {
+    return isEqualValue(value, node.value);
+  }
+  if (node.op === "inArray") {
+    return (node.value as unknown[]).some((item) => isEqualValue(value, item));
+  }
+  if (isEmpty(value)) {
+    return false;
+  }
+  const order = getFieldCompare(comparators, node.field)(value, node.value);
   switch (node.op) {
-    case "eq": {
-      return isEqualValue(value, node.value);
-    }
-    case "inArray": {
-      return (node.value as unknown[]).some((item) => isEqualValue(value, item));
-    }
     case "gt": {
-      return !isEmpty(value) && compareValues(value, node.value) > 0;
+      return order > 0;
     }
     case "gte": {
-      return !isEmpty(value) && compareValues(value, node.value) >= 0;
+      return order >= 0;
     }
     case "lt": {
-      return !isEmpty(value) && compareValues(value, node.value) < 0;
+      return order < 0;
     }
     default: {
-      return !isEmpty(value) && compareValues(value, node.value) <= 0;
+      return order <= 0;
     }
   }
 };
 
-/** Evaluates a filter expression on one row */
-export const evaluate = (node: ExpressionNode, row: Record<string, unknown>): boolean => {
+/**
+ * Evaluates a filter expression on one row. `gt`, `gte`, `lt` and `lte` order values by the comparison the collection
+ * declares for the field, when it declares one.
+ */
+export const evaluate = (node: ExpressionNode, row: Record<string, unknown>, comparators?: Comparators): boolean => {
   switch (node.op) {
     case "and": {
-      return node.items.every((item) => evaluate(item, row));
+      return node.items.every((item) => evaluate(item, row, comparators));
     }
     case "or": {
-      return node.items.some((item) => evaluate(item, row));
+      return node.items.some((item) => evaluate(item, row, comparators));
     }
     case "not": {
-      return !evaluate(node.item, row);
+      return !evaluate(node.item, row, comparators);
     }
     case "server": {
       // Only the server can tell, so the subset that loaded the row decides whether it belongs
       return true;
     }
     default: {
-      return evaluateComparison(node, row);
+      return evaluateComparison(node, row, comparators);
     }
   }
 };

@@ -123,6 +123,13 @@ const { data } = useLiveQuery(
 // data?.[0].author: User | undefined
 ```
 
+### Several teams in one query
+
+```ts
+// `/teams/:teamId/posts` takes one team at a time, so each team loads once and is shared with the single-team queries
+const { data } = useLiveQuery(db.postSummary.where((post) => inArray(post.teamId, teamIds)));
+```
+
 ### Paginated lists
 
 ```ts

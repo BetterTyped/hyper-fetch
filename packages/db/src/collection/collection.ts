@@ -215,7 +215,7 @@ export class Collection<
     options: SnapshotSyncOptions<Row, Listener, Mapped, Fields, Listen>,
   ): IsExactRow<Inferred<Mapped, SnapshotRows<SyncMessage<Listener>>>, Row> extends true
     ? [ListenMismatch<Listen, Fields, true>] extends [never]
-      ? Collection<Row, Input, KeyField, Loaders | DescribeSnapshot<Fields>, Mutations>
+      ? Collection<Row, Input, KeyField, Loaders | DescribeSnapshot<Fields, KeyField>, Mutations>
       : ListenMismatch<Listen, Fields, true>
     : RowMismatch<Inferred<Mapped, SnapshotRows<SyncMessage<Listener>>>, Row>;
   sync(listener: ListenerInstance, options: object): unknown {
@@ -270,7 +270,7 @@ export class Collection<
   ): ([Mapped] extends [never] ? true : IsExactRow<Mapped, Row>) extends true
     ? IsSnapshotRow<Snapshot, Row> extends true
       ? [ChangesListenMismatch<Listen, Fields, Snapshot>] extends [never]
-        ? Collection<Row, Input, KeyField, Loaders | DescribeChangesSnapshot<Snapshot, Fields>, Mutations>
+        ? Collection<Row, Input, KeyField, Loaders | DescribeChangesSnapshot<Snapshot, Fields, KeyField>, Mutations>
         : ChangesListenMismatch<Listen, Fields, Snapshot>
       : RowMismatch<Snapshot, Row>
     : RowMismatch<Mapped, Row> {
@@ -376,6 +376,8 @@ const emptyConfig = (options: CollectionOptions<any, string>, schema?: StandardS
   key: options.key,
   version: options.version,
   validate: options.validate ?? "client",
+  gcTime: options.gcTime,
+  compare: options.compare,
   loaders: [],
   syncs: [],
   ingests: [],

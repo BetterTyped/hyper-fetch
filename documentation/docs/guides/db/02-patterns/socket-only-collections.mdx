@@ -119,8 +119,13 @@ const Task = collection(TaskSchema, { key: "id" }).sync(onTeamTasks, {
 db.task.where((task) => and(eq(task.teamId, "t1"), eq(task.status, "open")));
 ```
 
-- A query has to set `teamId`, or it does not compile. Each team gets its own subscription and snapshot.
+- A query has to set `teamId`, with `eq` or `inArray`, or it does not compile. Each team gets its own subscription
+  and snapshot.
+- `inArray(task.teamId, teamIds)` subscribes one topic per team, shared with the queries of that team alone, and is
+  `ready` once every team sent its snapshot. A team added to the list subscribes only its own topic.
 - A scoped snapshot replaces the rows of its team only.
+- `rows` receives the sync's values, as `rows(message, { where })`, for rows that come without `teamId`.
+- A topic stays subscribed for `gcTime` after its last query left. Set `gcTime` on the collection to leave it sooner.
 - `listen: "always"` cannot have `where`, because no query gives it the values.
 
 ---
@@ -200,6 +205,23 @@ A snapshot sync without `where` holds every row, so it also serves reads by key:
 db.task.findOne("task-1"); // loading until the snapshot, then the row or undefined
 db.comment.join("task", db.task, (comment) => comment.taskId); // joined rows come from the snapshot
 ```
+
+So does a sync whose only `where` field is the collection's key. Each key then has its own snapshot:
+
+```ts
+const onRoom = socket.createListener<Room>()({ topic: "rooms/:roomId" });
+
+const Room = collection(RoomSchema, { key: "id" }).sync(onRoom, {
+  type: "snapshot",
+  rows: (message) => [message],
+  where: { id: { eq: (id) => ({ params: { roomId: id } }) } },
+});
+
+db.room.findOne("r1"); // listens to rooms/r1, like where(eq(room.id, "r1"))
+```
+
+A sync scoped by another field, such as `teamId`, cannot load one row, so `findOne` on it needs a `byKey` loader or
+`.local()`.
 
 Writes still go through requests, declared with `.mutate()`. The socket confirms them:
 

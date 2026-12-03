@@ -98,8 +98,8 @@ db.postSummary.where((post) =>
   or(eq(post.teamId, "t1"), eq(post.teamId, "t2")),
 );
 
-// ✅ One query per value of a required filter
-db.postSummary.where((post) => eq(post.teamId, "t1"));
+// ✅ inArray at the top level: one load per value
+db.postSummary.where((post) => inArray(post.teamId, ["t1", "t2"]));
 ```
 
 ### Expecting `.local()` to load

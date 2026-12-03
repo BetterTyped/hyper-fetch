@@ -47,12 +47,21 @@ export class SyncSubscription {
   readonly id: string;
   readonly sync: SyncConfig;
   readonly listener: ListenerInstance;
+  /** The values of the sync's `where` fields that picked this subscription, by field */
+  readonly where: Record<string, unknown>;
   private readonly host: SyncHost;
 
-  constructor(options: { id: string; sync: SyncConfig; listener: ListenerInstance; host: SyncHost }) {
+  constructor(options: {
+    id: string;
+    sync: SyncConfig;
+    listener: ListenerInstance;
+    where: Record<string, unknown>;
+    host: SyncHost;
+  }) {
     this.id = options.id;
     this.sync = options.sync;
     this.listener = options.listener;
+    this.where = options.where;
     this.host = options.host;
   }
 

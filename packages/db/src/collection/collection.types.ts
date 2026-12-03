@@ -111,14 +111,38 @@ export type Notation = {
   orderBy?: (field: string, direction: SortDirection) => AnyRequestPatch;
 };
 
+/** What a `rows` mapping receives next to the response or message it reads */
+export type RowsContext<Row> = {
+  /**
+   * The values of the `eq` conditions this load sent, by field: the filters a loader mapped to its request, or the
+   * `where` fields of a snapshot sync. Rows that come without them take them from here, such as the posts of
+   * `/teams/:teamId/posts` that carry no `teamId`. A field the load did not send is absent, and a load by key sends
+   * none.
+   */
+  where: Partial<Row>;
+};
+
+/**
+ * A per-field comparison for values the client would order differently from the backend, such as numbers stored as
+ * strings. It returns a negative number when `left` sorts before `right`, a positive one when after, and `0` when
+ * they are equal in order.
+ */
+export type FieldComparators<Row> = {
+  [Field in keyof Row & string]?: (left: NonNullable<Row[Field]>, right: NonNullable<Row[Field]>) => number;
+};
+
 export type LoaderOptions<Row, Key, Req, Mapped, Where, Order, Cursor, Limit, ByKey, ByKeys, LoaderNotation> = {
   /** How the backend writes every operator and order, so the loader sends conditions on any field */
   notation?: LoaderNotation & Notation;
   /**
    * Reads complete rows from a response, for example from a wrapped list such as `{ data: { items }, meta }` or by
-   * reshaping each item. Without it, the response is the list of rows, or the row.
+   * reshaping each item. Without it, the response is the list of rows, or the row. Its second argument holds the
+   * values the load sent, as `where`, for rows that come without them.
+   *
+   * @example
+   * rows: (response, { where }) => response.map((post) => ({ ...post, teamId: where.teamId! })),
    */
-  rows?: (response: ExtractResponseType<Req>) => readonly Mapped[];
+  rows?: (response: ExtractResponseType<Req>, context: RowsContext<Row>) => readonly Mapped[];
   /** The operators the endpoint can serve for each field */
   where?: Where & WhereDeclaration<Row, Req>;
   /** The fields the endpoint can sort by */
@@ -225,9 +249,10 @@ export type SnapshotSyncOptions<Row, Listener, Mapped, Fields extends keyof Row 
   type: "snapshot";
   /**
    * Reads the complete rows from a message, for example from a wrapped list such as `{ items }`. Without it, the
-   * message is the list of rows.
+   * message is the list of rows. Its second argument holds the values of the sync's `where` fields, as `where`, for
+   * rows that come without them.
    */
-  rows?: (message: SyncMessage<Listener>) => readonly Mapped[];
+  rows?: (message: SyncMessage<Listener>, context: RowsContext<Row>) => readonly Mapped[];
   /**
    * Filters a query must set with `eq`, mapped to listener params or a subscription payload. Each set of values has
    * its own subscription and its own snapshot. Without it, the snapshot holds every row of the collection.
@@ -246,12 +271,13 @@ export type SnapshotSyncOptions<Row, Listener, Mapped, Fields extends keyof Row 
 export type SnapshotRows<Message> = Message extends readonly (infer Item)[] ? Item : never;
 
 /**
- * What the types know about a snapshot sync. It serves list queries that set its `where` fields with `eq`, and
- * without `where` it holds every row, so it also serves `findOne`.
+ * What the types know about a snapshot sync. It serves list queries that set its `where` fields. It also serves
+ * `findOne` when it can load one row by key: without `where` it holds every row, and with the collection's key as its
+ * only `where` field each key has its own snapshot.
  */
-export type DescribeSnapshot<Fields extends string> =
+export type DescribeSnapshot<Fields extends string, KeyField extends string = never> =
   | ListLoaderDescriptor<Fields, `${Fields}:eq`, never, false>
-  | ([Fields] extends [never] ? KeyLoaderDescriptor : never);
+  | ([Fields] extends [KeyField] ? KeyLoaderDescriptor : never);
 
 /**
  * What a collection method returns when its options cannot work together. Like `RowMismatch`, it has no collection
@@ -320,8 +346,8 @@ export type IsSnapshotRow<Snapshot, Row> =
   IsGiven<Snapshot> extends true ? ([Snapshot] extends [never] ? true : IsExactRow<Snapshot, Row>) : true;
 
 /** The snapshot source a `syncChanges` adds to the collection's loaders, when it has a `snapshot` mapping */
-export type DescribeChangesSnapshot<Snapshot, Fields extends string> =
-  IsGiven<Snapshot> extends true ? DescribeSnapshot<Fields> : never;
+export type DescribeChangesSnapshot<Snapshot, Fields extends string, KeyField extends string = never> =
+  IsGiven<Snapshot> extends true ? DescribeSnapshot<Fields, KeyField> : never;
 
 /** Why the `listen` of a `syncChanges` cannot work with its other options, or `never` when it can */
 export type ChangesListenMismatch<Listen, Fields, Snapshot> = ListenMismatch<Listen, Fields, IsGiven<Snapshot>>;
@@ -412,7 +438,7 @@ export type RequestLoaderConfig = {
   kind: "list" | "byKey" | "byKeys";
   request: RequestInstance;
   sync?: undefined;
-  rows?: (response: unknown) => readonly unknown[];
+  rows?: (response: unknown, context: RowsContext<Record<string, unknown>>) => readonly unknown[];
   where?: Record<string, Partial<Record<ComparisonOperator, unknown>> & { required?: true }>;
   notation?: Notation;
   orderBy?: Record<string, unknown>;
@@ -461,7 +487,7 @@ export type SyncConfig = {
   /** Reads all rows from a `changes` event that carries them, and `undefined` from every other event */
   snapshot?: (event: unknown) => readonly unknown[] | undefined;
   /** Reads all rows from a message of a `snapshot` sync */
-  rows?: (message: unknown) => readonly unknown[];
+  rows?: (message: unknown, context: RowsContext<Record<string, unknown>>) => readonly unknown[];
   listen?: SyncListen;
   /** Covers every subset by turning its sent conditions into listener params, as adapter presets do */
   notation?: (conditions: readonly ComparisonNode[]) => ListenerPatch;
@@ -498,6 +524,8 @@ export type CollectionConfig = {
   key: string;
   version?: string;
   validate: "client" | "all";
+  gcTime?: number;
+  compare?: Partial<Record<string, (left: any, right: any) => number>>;
   loaders: readonly LoaderConfig[];
   syncs: readonly SyncConfig[];
   ingests: readonly IngestConfig[];
@@ -513,4 +541,19 @@ export type CollectionOptions<Row, KeyField extends string> = {
   version?: Exclude<keyof Row & string, KeyField>;
   /** `client` validates client writes only, `all` validates data from the server too */
   validate?: "client" | "all";
+  /**
+   * How long a loaded subset of this collection is kept after the last query stopped using it, with its rows and its
+   * sync listeners. Without it, the collection uses the `gcTime` of `createDb`. `Infinity` keeps them until the db is
+   * destroyed.
+   */
+  gcTime?: number;
+  /**
+   * How to order the values of a field the client would order differently from the backend. `gt`, `gte`, `lt`, `lte`
+   * and `orderBy` on the field use it, and so does `version`. Without it, numbers compare by value, strings by code
+   * point and dates by instant. `eq` and `inArray` always match exact values.
+   *
+   * @example
+   * collection(PlayerSchema, { key: "id", compare: { score: (left, right) => Number(left) - Number(right) } });
+   */
+  compare?: FieldComparators<Row>;
 };

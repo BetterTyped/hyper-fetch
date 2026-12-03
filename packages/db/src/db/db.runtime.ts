@@ -13,10 +13,11 @@ import { restoreSnapshot, snapshotCollection } from "../persistence/snapshot";
 import type { TabsMessage } from "../persistence/tabs";
 import { Tabs } from "../persistence/tabs";
 import { LiveQuery } from "../query/live-query";
-import { getSourcePlan } from "../query/planner";
+import { SOURCE_DEFINITION, getSourcePlan } from "../query/planner";
 import type { QueryDefinition } from "../query/query.types";
 import type { KeySubset } from "../subset/key-subset";
 import { ListSubset } from "../subset/list-subset";
+import { startTimer } from "../utils/timer.utils";
 import { CollectionRuntime } from "./collection.runtime";
 import type {
   DbErrorEvent,
@@ -49,7 +50,8 @@ export class DbRuntime {
   private changeListeners = new Set<() => void>();
   /** Timers of sync waits, cleared on `destroy` */
   private timers = new Set<ReturnType<typeof setTimeout>>();
-  private queryTimers = new Map<LiveQuery, ReturnType<typeof setTimeout>>();
+  /** Cancels the release of each live query nobody subscribes to */
+  private queryTimers = new Map<LiveQuery, () => void>();
   readonly tabs: Tabs | undefined;
   readonly ready: Promise<void>;
   /** Changes on `clear`, so responses to requests sent before are never written */
@@ -139,7 +141,7 @@ export class DbRuntime {
         return;
       }
       const plan = getSourcePlan(collection.name, loaderIndex);
-      const subset = collection.getListSubset(plan, { collection: collection.name, orderBy: [], local: false });
+      const subset = collection.getListSubset(plan, SOURCE_DEFINITION);
       subset.attach({ onSubsetChange: () => {} });
       subset.revalidate();
     });
@@ -271,18 +273,23 @@ export class DbRuntime {
   };
 
   /**
-   * Forgets a live query nobody subscribes to after `gcTime`, so queries made once, such as each search, do not pile
-   * up and slow every write. A query read again later is made again.
+   * Forgets a live query nobody subscribes to after its collection's `gcTime`, so queries made once, such as each
+   * search, do not pile up and slow every write. A query read again later is made again from the rows the db holds,
+   * so a collection that keeps its rows forever still forgets its unused queries, after the default time.
    */
   releaseLater = (query: LiveQuery) => {
-    clearTimeout(this.queryTimers.get(query));
-    const timer = setTimeout(() => {
-      this.queryTimers.delete(query);
-      if (!query.isActive() && this.liveQueries.get(query.key) === query) {
-        this.liveQueries.delete(query.key);
-      }
-    }, this.gcTime);
-    this.queryTimers.set(query, timer);
+    this.queryTimers.get(query)?.();
+    const { gcTime } = query.collection;
+    const cancel = startTimer(
+      () => {
+        this.queryTimers.delete(query);
+        if (!query.isActive() && this.liveQueries.get(query.key) === query) {
+          this.liveQueries.delete(query.key);
+        }
+      },
+      gcTime === Infinity ? DEFAULT_GC_TIME : gcTime,
+    );
+    this.queryTimers.set(query, cancel);
   };
 
   trackRequest = (seq: number) => {
@@ -437,7 +444,7 @@ export class DbRuntime {
     this.mutations.destroy();
     this.timers.forEach((timer) => clearTimeout(timer));
     this.timers.clear();
-    this.queryTimers.forEach((timer) => clearTimeout(timer));
+    this.queryTimers.forEach((cancel) => cancel());
     this.queryTimers.clear();
     this.liveQueries.clear();
     this.cleanups.forEach((cleanup) => cleanup());

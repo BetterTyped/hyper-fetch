@@ -108,7 +108,8 @@ db.postSummary.join("comments", db.comment, {
 - `type: "inner"` leaves out results without a joined row, also while it loads, and types the row as present.
 - `on` matches a field of the joined collection instead of its key. Each result holds an array, empty when nothing
   matches. The comments of the whole result load in one request, through a loader of `comment` that can send `inArray`
-  on `postId`. Without such a loader, the join reads the comments the db holds.
+  on `postId`. A collection that takes `postId` as a required filter loads one subset per post instead. Without either,
+  the join reads the comments the db holds.
 
 :::note When to use what
 

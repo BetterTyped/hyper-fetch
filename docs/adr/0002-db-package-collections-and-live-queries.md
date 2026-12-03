@@ -77,6 +77,13 @@ const db = createDb({ post: Post, postSummary: PostSummary, user: User });
 - `key` accepts only fields whose values are strings or numbers.
 - `version` is optional. It names a field whose values are numbers, strings or dates and grow with every change on the
   server (see Merging and ordering).
+- `compare` is optional. It declares how to order the values of a field the client would order differently from the
+  backend, such as decimals or bigints sent as strings, as in
+  `compare: { score: (left, right) => Number(left) - Number(right) }`. `gt`, `gte`, `lt`, `lte`, `orderBy` and
+  `version` use it. `eq` and `inArray` always match exact values, and a comparison only sees present values: `null`
+  and `undefined` sort first.
+- `gcTime` is optional. It replaces the db's `gcTime` for the subsets of this collection (see Loaded subsets and garbage
+  collection).
 - By default, validation runs on client writes only, and validation of data from the server can be turned on. Firestore
   collections are the exception and validate incoming data by default (see Adapters).
 - A collection is immutable, like a Request. `.load()`, `.sync()`, `.ingest()` and `.mutate()` return a new collection,
@@ -110,6 +117,11 @@ collection(PostSchema, { key: "id", version: "updatedAt" }).load(getPost, {
 - A loader is a request plus the way to read rows from its response. `rows` maps a response to complete rows, for
   example from a wrapped response such as `{ data: { items }, meta }`, reshaping each item on the way. Without it, the
   response is the list of rows, or the row.
+- `rows` also receives what the load sent: `rows(response, { where })`, where `where` holds the values of the `eq`
+  conditions the loader mapped to its request. Rows that come without them take them from there, such as the posts of
+  `/teams/:teamId/posts` that carry no `teamId`, or a key that is unique only inside its team. A load by key sends no
+  conditions, so its `where` is empty. `where` is typed as `Partial<Row>`: a type that depended on the declared filters
+  would be lost when `rows` is written before `where` in the options.
 - A loader returns complete rows. The type `rows` returns, or the response's item type when there is no `rows`, has to
   be the schema's output type: a missing field, an extra field or a field of another type does not compile.
 - The check is in the return type, because a check among the arguments stops TypeScript from inferring the callbacks'
@@ -117,7 +129,8 @@ collection(PostSchema, { key: "id", version: "updatedAt" }).load(getPost, {
   and `createDb` do not compile.
 - `where` lists the operators the endpoint can serve for each field, and `orderBy` the fields it can sort by. Each one
   maps to request params, query params or a payload (see Operators and backend notation). A filter the endpoint cannot
-  work without, such as `teamId` in `/teams/:teamId/posts`, is marked `required`.
+  work without, such as `teamId` in `/teams/:teamId/posts`, is marked `required`. A query sets a required filter with
+  `eq`, or with `inArray` (see Reads).
 - The db evaluates the same operators on the client. That is how it can tell which loaded subsets a new or changed row
   belongs to without asking the server.
 - An endpoint with conditions the query cannot see, such as a list that leaves out archived posts, declares them as
@@ -241,8 +254,10 @@ listener is not a loader, so neither word is used for this.
 The contract:
 
 1. **Serving.** A snapshot sync stands among the collection's loaders, so the planner picks it the same way: its `where`
-   fields are required `eq` filters, and every other condition, order and limit runs on the held rows. It has no pages,
-   and it cannot serve a server-only operator. An infinite query over it pages the held rows on the client.
+   fields are required filters it takes one value at a time, and every other condition, order and limit runs on the
+   held rows. A query that sets one of them with `inArray` gets one subscription per value (see Reads). It has no
+   pages, and it cannot serve a server-only operator. An infinite query over it pages the held rows on the client.
+   `rows` receives the values of the sync's `where` fields, as `rows(message, { where })`.
 2. **States.** The query is `loading` until the first snapshot. Each snapshot replaces the rows of its subset the way a
    complete reload does. A snapshot without `where` is every row of the collection, so a row it leaves out is removed
    as deleted. A scoped snapshot releases the rows it leaves out, and such a row stays while another subset holds it.
@@ -264,8 +279,11 @@ The contract:
 8. **Listening.** `"mounted"` follows the queries that use the sync and stops `gcTime` after the last one left.
    `"always"` listens from `createDb` to `destroy`, is never collected, and is for a server that sends the snapshot
    once, when the socket connects.
-9. **By key.** Without `where`, the sync also serves `findOne(key)` and feeds both kinds of joins onto the collection,
-   when no loader reads by key. Such a `findOne` is `loading` until the snapshot has loaded.
+9. **By key.** A sync that can load one row by its key also serves `findOne(key)` and feeds the joins onto the
+   collection's key, when no loader reads by key. Without `where` its one snapshot holds every row. With the
+   collection's key as its only `where` field, each key has its own snapshot, and `findOne(key)` shares the subscription
+   of `where(eq(key))`. Such a `findOne` is `loading` until the snapshot has loaded. A sync without `where` also feeds
+   one-to-many joins.
 10. **`.local()`** is unchanged: it never starts a sync. With `listen: "always"` it reads the rows that are there.
 11. **Other declarations.** A `type: "snapshot"` sync is listened to only by the subset that loads from it. When a
     request loader serves a query and a `syncChanges` stream sends a snapshot, the rows are written like inserts.
@@ -349,9 +367,10 @@ db.postSummary.where((post) => eq(post.teamId, teamId)).join("author", db.user, 
   it loads, and the joined row is typed as present.
 - A join can also match a field of the joined collection that is not its key, with `on`, as in
   `db.post.join("comments", db.comment, { by: (post) => post.id, on: "postId" })`. Such a join is one-to-many: each
-  result holds an array of joined rows. The joined rows load through a list loader of the joined collection that can
-  send `inArray` on that field, one request for the keys of the whole result. A collection without such a loader joins
-  the rows it holds.
+  result holds an array of joined rows. The joined rows load as the query `inArray(on, values)` of the joined
+  collection: one request for the values of the whole result when a list loader can send `inArray` on that field, and
+  one load per value when a loader or a snapshot sync takes the field as a required filter. A collection that can load
+  neither way joins the rows it holds.
 - The foreign key's type must fit the joined collection's key, or the query does not compile.
 - The joined rows are loaded through the joined collection's key loader, so the authors of one list arrive in one
   `byKeys` request, and each stays loaded while a result points at it. A collection without a key loader joins the rows
@@ -391,11 +410,19 @@ The db plans each query in four steps:
    most of the query's conditions. Ties go to the loader declared first, so the same query always gets the same plan.
    The `where` is split at its top-level `and`: the conditions the loader declares are sent, and the rest run on the
    returned rows. A snapshot sync is picked the same way, as a source without a request.
+   - A required filter is set by a top-level `eq`, or by a top-level `inArray` the loader can send.
+   - When no loader takes the query that way, an `inArray` on a required filter is split: a loader that sends `eq` on
+     the field serves one subset per value. Each value shares its subset, request and subscription with the queries
+     that ask for that value alone, so a list that grows by one value loads only that value.
+   - A split query is `ready` once every value has loaded, so it never shows a part of its rows. It reports an error
+     when a value failed before that. Without `orderBy`, its rows follow the order of the values.
+   - A paginated loader is never split, because pages of several values have no common order.
 3. **Keep it live.** The subset subscribes to the syncs that cover it before its request is sent, or before it waits
    for its snapshot.
 4. **Share.** Queries that need the same subset share it and its request.
 
 `query.explain()` returns the plan: the loader, what is sent, what runs locally and which syncs keep the result live.
+For a split query it lists the load of each value under `parts`.
 Devtools show the same plan.
 
 What a query returns:
@@ -407,7 +434,11 @@ What a query returns:
   one moved out leaves it.
 - A paginated query shows the rows its loaded pages returned, plus inserted rows that sort inside them. Rows held from
   elsewhere do not join a page, because the db cannot tell which page they belong to.
-- `findOne` shows any row the collection holds with that key.
+- `findOne` shows any row the collection holds with that key. Something has to load the key: a `byKey` or `byKeys`
+  loader, or a snapshot sync that loads by key. Without one, the query reports an error that points to `.local()`,
+  like a list query no loader can serve. It never falls back to a local read on its own.
+- A `findOne` read before anything subscribes is `loading` unless the db already holds the row or knows it is missing,
+  so a first render never shows a missing row that is about to load.
 - Results without `orderBy` keep the order the loader returned, and inserted rows go to the end. Every order ends with
   the key as a tiebreaker, so cursor pages stay stable.
 - `status` tells a first load that failed, when there is nothing to show, from a refresh that failed, when the rows stay
@@ -491,8 +522,10 @@ const post = useLiveQuery(db.post.findOne(postId));
   does not jump while it reloads. When a page fails, the refetch stops, its rows stay, and the query reports the error.
 - A new row joins a paginated subset only when it sorts before the last loaded row, or anywhere once the backend has no
   more pages.
-- When the last query using a subset unmounts, a `gcTime` timer starts. When it fires, the subset is released, and rows
-  no subset owns are removed. The default matches the core `cacheTime` default. Rows touched by pending mutations are
+- When the last query using a subset unmounts, a `gcTime` timer starts. When it fires, the subset is released with its
+  sync listeners, and rows no subset owns are removed. The default matches the core `cacheTime` default. `gcTime` is
+  set in `createDb`, and a collection can set its own, so a socket topic can be left sooner than reference data is
+  dropped. `Infinity` keeps subsets until the db is destroyed. Rows touched by pending mutations are
   kept until those mutations finish.
 
 ### Merging and ordering
@@ -548,9 +581,10 @@ const post = useLiveQuery(db.post.findOne(postId));
   compile. Its subset is never used to answer other queries locally, and it places no new rows: an insert or update that
   may concern it marks it stale instead.
 - Answering locally and placing new rows rely on the client comparing values the way the server does. Comparisons are
-  exact: strings by code point, dates by instant. A field the backend compares differently, for example
-  case-insensitively or by locale, is marked `serverOnly` on the loader. Queries that filter or sort by it are never
-  answered locally, and their subsets refetch instead of placing new rows.
+  exact: strings by code point, dates by instant. A field whose order the client can compute, such as a decimal sent
+  as a string, gets a `compare` on the collection, and stays answerable locally. A field the backend compares in a way
+  the client cannot reproduce, for example case-insensitively or by locale, is marked `serverOnly` on the loader.
+  Queries that filter or sort by it are never answered locally, and their subsets refetch instead of placing new rows.
 
 ```ts
 const gt = (field, value) => ({ queryParams: { [`${field}_gt`]: value } });
@@ -560,13 +594,17 @@ const db = createDb({ post: Post, user: User }, { where: { gt } });
 
 ### Strict typing
 
-Types are strict. Readable error messages are not a goal: a plain TypeScript error is enough.
+Types are strict. A plain TypeScript error is enough, and no error message is encoded as a type. The one hint is the
+property a query that cannot be served lacks, which is named after the reason: `requiredFilters`, `serverOperator`,
+`paginatedLoader` or `keyLoader`.
 
 - A loader, `insert` sync or ingested request that does not produce the schema's output type does not compile. An
   `update` sync or ingest carries the key plus schema fields of the same types.
 - A query result has exactly the fields it selects. Selecting, filtering on or sorting by a field the schema lacks is
   the usual "property does not exist" error.
 - A query that sets the required filters of no loader and no snapshot sync does not compile, unless it is `local()`.
+  `eq` and `inArray` both set a required filter.
+- A `findOne` on a collection nothing loads by key does not compile, unless it is `local()`.
 - A snapshot whose rows are not the schema's output type does not compile, and neither does a `type: "snapshot"` sync
   whose message is not a list and has no `rows`.
 - A query with `limit` or a cursor has to be served completely by one paginated loader: every condition and order sent
@@ -815,7 +853,15 @@ Every backend fills in the same declarations, so the planner treats them alike:
 - **Introspecting Zod, Valibot or ArkType schemas** to find relations. Each library would need its own code, and that
   code would break on their major releases.
 - **Relations declared with strings.** They did not break when a collection was renamed or removed.
-- **Error messages encoded as types.** They are slower to compile and add nothing to correctness.
+- **Error messages encoded as types.** They are slower to compile and add nothing to correctness. Naming the missing
+  property of an unservable query after its reason costs one conditional type and no message strings, so that one hint
+  stays.
+- **Partial results for a query split by `inArray`.** Showing the values that have loaded while others load makes a
+  list grow in steps and hides which rows are still missing. The query is `ready` once every value has loaded.
+- **`gcTime` per `.load()` or `.sync()`.** A subset and its syncs are released together, so a time per declaration
+  would need a rule for which one wins. One time per collection has none.
+- **A silent local read for a `findOne` nothing can load.** It showed `ready` with no row, which reads as "the row
+  does not exist". An error that points to `.local()` says what is wrong.
 - **Persisting requests for offline replay.** Requests hold functions that cannot be serialized.
 - **Merging nested objects field by field.** It mixes the fields of two different objects when the nested object is
   replaced.
