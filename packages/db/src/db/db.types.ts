@@ -94,7 +94,10 @@ export type DbOptions = DbNotation & {
   codecs?: readonly DbCodec[];
   /** Rows and loaded subsets a server rendered with, from `db.dehydrate()`. They show at once and refetch when used. */
   state?: DehydratedDb;
-  /** How long a loaded subset no query uses is kept. Defaults to five minutes, like the core `cacheTime`. */
+  /**
+   * How long a loaded subset no query uses is kept, with its rows and its sync listeners. Defaults to five minutes,
+   * like the core `cacheTime`. `Infinity` keeps them until the db is destroyed.
+   */
   gcTime?: number;
   /**
    * How long the db waits for the socket, 5 seconds by default: a write with `onSuccess: "sync"` for its sync event
