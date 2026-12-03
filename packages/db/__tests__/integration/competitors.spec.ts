@@ -322,7 +322,7 @@ describe("db [ Cases from other client data libraries ]", () => {
       context.api.get("/teams/:teamId/full-posts", () => ({ data: { items: [createPost(0)] } }));
       context.api.patch("/posts/:postId", ({ body }) => ({ data: createPost(0, body as Partial<Post>) }));
       context.api.delete("/posts/:postId", () => ({ data: null }));
-      const zero = context.db.post.findOne(0);
+      const zero = context.db.post.findOne(0).local();
       const list = context.db.post.where((post) => eq(post.teamId, 1));
       const unsubscribe = list.subscribe(() => {});
       await vi.waitFor(() => expect(list.getSnapshot().data).toHaveLength(1));

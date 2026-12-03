@@ -159,15 +159,27 @@ export const planQuery = ({
   notation: DbNotation | undefined;
 }): QueryPlan => {
   if (definition.one) {
+    const { key } = definition.one;
+    if (definition.local) {
+      return { kind: "one", key, loaderIndex: undefined };
+    }
     const index = config.loaders.findIndex((loader) => loader.kind === "byKeys");
     const byKey = config.loaders.findIndex((loader) => loader.kind === "byKey");
     const loaderIndex = index === -1 ? byKey : index;
-    const usable = !definition.local && loaderIndex !== -1;
-    if (usable) {
-      return { kind: "one", key: definition.one.key, loaderIndex };
+    if (loaderIndex !== -1) {
+      return { kind: "one", key, loaderIndex };
     }
-    const source = definition.local ? undefined : getSnapshotPlan(collectionName, config);
-    return { kind: "one", key: definition.one.key, loaderIndex: undefined, source };
+    const source = getSnapshotPlan(collectionName, config);
+    if (source) {
+      return { kind: "one", key, loaderIndex: undefined, source };
+    }
+    return {
+      kind: "error",
+      error: new Error(
+        `No loader of "${collectionName}" reads a row by key, so \`findOne\` cannot load it. ` +
+          "Add a loader with `byKey` or `byKeys`, or read the rows the db holds with `.local()`.",
+      ),
+    };
   }
 
   if (definition.local) {

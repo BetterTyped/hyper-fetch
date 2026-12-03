@@ -515,13 +515,13 @@ export class LiveQuery implements SubsetObserver {
       return { ...base, data: this.buildList(), status: "ready" };
     }
     if (plan.kind === "one") {
-      const subset = this.keySubset ?? this.getSource();
+      const subset = this.getKeySubset() ?? this.getSource();
       const key = collection.resolveKey(plan.key);
       const row = this.members.has(key) && this.passesInnerJoins(key) ? this.select(key) : undefined;
-      // A row that a snapshot sync loads is not known to be missing until the sync's subset exists and has loaded
-      const awaitsSource = Boolean(plan.source) && !subset;
+      // A row that something loads is not known to be missing until that load is back. A local read knows at once.
+      const loads = plan.loaderIndex !== undefined || Boolean(plan.source);
       let status: QueryState<unknown>["status"] = "loading";
-      if (row || (!awaitsSource && (!subset || subset.hasLoaded))) {
+      if (row || !loads || subset?.hasLoaded) {
         status = "ready";
       } else if (subset?.error) {
         status = "error";
@@ -560,6 +560,15 @@ export class LiveQuery implements SubsetObserver {
    * loaded subset that would serve it, read without attaching to it or loading it.
    */
   private getSource = () => this.source ?? this.peeked;
+
+  /** The key subset of a `findOne`, also before anything subscribes, when an earlier query already loaded the key */
+  private getKeySubset = () => {
+    const { plan, collection } = this;
+    if (this.keySubset || plan.kind !== "one" || plan.loaderIndex === undefined) {
+      return this.keySubset;
+    }
+    return collection.keySubsets.get(collection.resolveKey(plan.key));
+  };
 
   private peekSource = () => {
     const { collection, plan } = this;
