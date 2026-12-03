@@ -169,11 +169,6 @@ export type CreateSdkOptions<Schema extends RecursiveSchemaType = RecursiveSchem
 
 const OPTIONAL_REQUEST_FIELDS = Request.OPTIONAL_FIELDS;
 
-const getMethod = (key: string, options?: CreateSdkOptions<any>) => {
-  const { methodTransform = (method: string) => method.toUpperCase() } = options ?? {};
-  return methodTransform(key);
-};
-
 const endpointMatchesPattern = (endpoint: string, pattern: string): boolean => {
   if (pattern === "*") {return true;}
   if (pattern === endpoint) {return true;}
@@ -268,7 +263,12 @@ const applyDefaults = (
 
 const createRecursiveProxy = (
   client: ClientInstance,
-  context: { path: string[]; sdkKeys: string[]; options?: CreateSdkOptions<any> },
+  // `createSdk` resolves the defaults of the options
+  context: {
+    path: string[];
+    sdkKeys: string[];
+    options: CreateSdkOptions<any> & { methodTransform: (method: string) => string };
+  },
 ): any => {
   const { path, sdkKeys, options } = context;
   // eslint-disable-next-line @typescript-eslint/no-empty-function
@@ -287,9 +287,9 @@ const createRecursiveProxy = (
         isMethod = true;
         methodName = key.slice(1);
         pathSegment = `:${key.slice(1)}`;
-      } else if (options?.pathSegments && Object.prototype.hasOwnProperty.call(options.pathSegments, key)) {
+      } else if (options.pathSegments && Object.prototype.hasOwnProperty.call(options.pathSegments, key)) {
         pathSegment = options.pathSegments[key];
-      } else if (options?.camelCaseToKebabCase) {
+      } else if (options.camelCaseToKebabCase) {
         pathSegment = key.replaceAll(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
       }
 
@@ -299,9 +299,9 @@ const createRecursiveProxy = (
 
       // Always create a request assuming this is a method call
       const endpoint = `/${path.join("/")}`;
-      const method = getMethod(isMethod ? methodName : key, options);
+      const method = options.methodTransform(isMethod ? methodName : key);
       let request: RequestInstance = client.createRequest()({ endpoint, method });
-      request = applyDefaults(request, { endpoint, sdkPath, defaults: options?.defaults });
+      request = applyDefaults(request, { endpoint, sdkPath, defaults: options.defaults });
 
       // But also, assume the key is a new path segment for a deeper call
       const newPath = [...path, pathSegment];

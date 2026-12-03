@@ -219,7 +219,9 @@ export const getAdapter = () =>
             onResponseEnd();
             unmountListener();
 
-            const getText = () => ("text" in body ? body.text : new TextDecoder().decode("bytes" in body ? body.bytes : undefined));
+            // Blob and ArrayBuffer bodies are read only from successful responses, an error body is text or bytes
+            const getText = () =>
+              "text" in body ? body.text : new TextDecoder().decode((body as { bytes: Uint8Array }).bytes);
 
             if (response.ok) {
               let data: unknown;

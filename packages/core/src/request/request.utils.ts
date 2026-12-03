@@ -489,11 +489,9 @@ export const sendRequest = async <Request extends RequestInstance>(
       }
     });
 
-    // Linked last - an abort can remove the request synchronously and the listeners above have to observe it
+    // Linked last - an abort can remove the request synchronously and the listeners above have to observe it.
+    // The delivery unlinks the signal right away, so it can't abort a call that already has its response.
     unlinkSignal = linkAbortSignal(signal, () => {
-      if (isDelivered) {
-        return;
-      }
       // The joined request belongs to the other callers as well - only this call stops waiting for it
       if (isJoined) {
         isResolved = true;
