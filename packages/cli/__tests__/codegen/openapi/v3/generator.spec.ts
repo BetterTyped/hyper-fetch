@@ -281,7 +281,9 @@ describe("Generator", () => {
       expect(compact).toContain(
         '$post: RequestModel<{ response: CreatePostResponseType; payload: CreatePostRequestBody; error: CreatePostErrorType; endpoint: "/users/:userId/posts-list" }>;',
       );
-      expect(compact).toContain('$get: RequestModel<{ response: GetResponseType; error: GetErrorType; endpoint: "/" }>;');
+      expect(compact).toContain(
+        '$get: RequestModel<{ response: GetResponseType; error: GetErrorType; endpoint: "/" }>;',
+      );
       expect(compact).toContain("export type SdkSchema = {");
       expect(generatedTypes.join("\n")).toContain(
         "export type GetUsers$userIdPostsListResponseType = Paths.Users$UserIdPostsList.Get.Responses.$200",
@@ -452,6 +454,68 @@ describe("Generator", () => {
 
       const request = OpenapiRequestGenerator.generateHyperFetchRequest(meta, {});
       expect(request).toBe('export const testOperation = client.createRequest()({method: "GET", endpoint: "/test"})');
+    });
+  });
+
+  describe("Request model type", () => {
+    it("should type only the endpoint when the operation has no types", () => {
+      expect(OpenapiRequestGenerator.generateRequestModelType({ id: "getUsers", path: "/users" }, {})).toBe(
+        'RequestModel<{ endpoint: "/users" }>',
+      );
+    });
+
+    it("should mark required query params as required", () => {
+      const types = { GetUsersQueryParams: "export type GetUsersQueryParams = { page: number }" };
+
+      expect(
+        OpenapiRequestGenerator.generateRequestModelType(
+          { id: "getUsers", path: "/users", queryParamsRequired: true },
+          types,
+        ),
+      ).toBe('RequestModel<{ queryParams: GetUsersQueryParams; endpoint: "/users" }>');
+      expect(
+        OpenapiRequestGenerator.generateHyperFetchRequest(
+          { id: "getUsers", path: "/users", method: "GET", queryParamsRequired: true },
+          types,
+        ),
+      ).toBe(
+        'export const getUsers = client.createRequest<{queryParams:GetUsersQueryParams}>()({method: "GET", endpoint: "/users"})',
+      );
+    });
+  });
+
+  describe("Schema tree", () => {
+    it("should quote path keys which cannot be camelCased", async () => {
+      const generator = new OpenapiRequestGenerator({
+        openapi: "3.0.0",
+        info: { title: "Reports", version: "1.0.0" },
+        paths: {
+          "/reports/q-1": {
+            get: {
+              operationId: "getFirstQuarter",
+              responses: {
+                "200": { description: "Report", content: { "application/json": { schema: { type: "string" } } } },
+              },
+            },
+          },
+        },
+      });
+
+      const { sdkSchema } = await generator.generateRequestsFromSchema();
+
+      expect(sdkSchema).toContain('"q-1": {');
+      expect(sdkSchema).toContain('endpoint: "/reports/q-1"');
+    });
+  });
+
+  describe("Schema validation", () => {
+    it("should reject references which end with a slash", async () => {
+      const file = await fsPromises.readFile(path.resolve(__dirname, "../schemas/v3/broken-schema.json"), "utf8");
+      const generator = new OpenapiRequestGenerator(JSON.parse(file));
+
+      await expect(generator.generateRequestsFromSchema()).rejects.toThrow(
+        /Schema validation failed[\s\S]*Invalid reference "#\/components\/schemas\/" - reference path cannot end with '\/'/,
+      );
     });
   });
 });

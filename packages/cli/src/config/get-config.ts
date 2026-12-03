@@ -13,7 +13,7 @@ export async function resolveConfigPaths(cwd: string, config: Omit<Config, "reso
   const tsConfig = await loadConfig(cwd);
 
   if (tsConfig.resultType === "failed") {
-    throw new Error(`Failed to load ${config.tsx ? "tsconfig" : "jsconfig"}.json. ${tsConfig.message ?? ""}`.trim());
+    throw new Error(`Failed to load ${config.tsx ? "tsconfig" : "jsconfig"}.json. ${tsConfig.message}`);
   }
 
   return configSchema.parse({
