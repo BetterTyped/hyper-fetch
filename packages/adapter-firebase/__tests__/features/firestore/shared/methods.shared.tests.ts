@@ -2,6 +2,7 @@ import type { FirebaseAdapter, FirebaseAdapterTypes, FirebaseSocketAdapterTypes 
 
 import { addDocTestSuite } from "./methods/add-doc.test.suite";
 import { deleteDocTestSuite } from "./methods/delete-doc.test.suite";
+import { errorsTestSuite } from "./methods/errors.test.suite";
 import { getDocTestSuite } from "./methods/get-doc.test.suite";
 import { getDocsTestSuite } from "./methods/get-docs.test.suite";
 import { onSnapshotTestSuite } from "./methods/on-snapshot.test.suite";
@@ -15,6 +16,7 @@ export const methodsSharedTestCases = (adapterFunction: () => ReturnType<typeof 
   getDocsTestSuite(adapterFunction);
   setDocTestSuite(adapterFunction);
   updateDocTestSuite(adapterFunction);
+  errorsTestSuite(adapterFunction);
 };
 
 export const socketsMethodsSharedTestCases = (

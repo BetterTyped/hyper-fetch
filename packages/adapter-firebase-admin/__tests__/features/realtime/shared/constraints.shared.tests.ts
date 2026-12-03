@@ -1,7 +1,7 @@
 import { Client } from "@hyper-fetch/core";
 
 import type { FirebaseAdminAdapter, RealtimeDBQueryParams } from "../../../../src";
-import { $endAt, $limitToFirst, $orderByChild, $startAfter, $startAt } from "../../../../src";
+import { $endAt, $limitToFirst, $orderByChild, $orderByKey, $startAfter, $startAt } from "../../../../src";
 import type { Tea } from "../../../utils";
 
 export const constraintsSharedTestCases = (adapterFunction: () => ReturnType<typeof FirebaseAdminAdapter>) => {
@@ -102,6 +102,59 @@ export const constraintsSharedTestCases = (adapterFunction: () => ReturnType<typ
       const { data } = await req.send({ queryParams: { constraints: [$orderByChild("year"), $limitToFirst(2)] } });
 
       expect(data?.map((tea) => tea.year)).toStrictEqual([1980, 2011]);
+    });
+  });
+  describe("key and value ordering", () => {
+    it("should page by key with every cursor", async () => {
+      const client = new Client({ url: "teas/" }).setAdapter(adapterFunction());
+      const req = client.createRequest<{ response: Tea[]; queryParams?: RealtimeDBQueryParams<Tea> }>()({
+        endpoint: "",
+        method: "get",
+      });
+
+      const { data: middle } = await req.send({ queryParams: (c) => c.orderByKey().startAt("3").endBefore("6") });
+      const { data: last } = await req.send({ queryParams: [$orderByKey(), $startAfter("7"), $endAt("9")] });
+
+      expect(middle?.map((tea) => tea.__key)).toStrictEqual(["3", "4", "5"]);
+      expect(last?.map((tea) => tea.__key)).toStrictEqual(["8", "9"]);
+    });
+
+    it("should break ties of the start and end cursors with the key", async () => {
+      const client = new Client({ url: "teas/" }).setAdapter(adapterFunction());
+      const req = client.createRequest<{ response: Tea[]; queryParams?: RealtimeDBQueryParams<Tea> }>()({
+        endpoint: "",
+        method: "get",
+      });
+
+      const { data: between } = await req.send({
+        queryParams: (c) => c.orderByChild("year").startAt(2021, "5").endAt(2022, "0"),
+      });
+      const { data: before } = await req.send({
+        queryParams: (c) => c.orderByChild("year").startAt(2021).endBefore(2021, "6"),
+      });
+
+      expect(between?.map((tea) => tea.name)).toStrictEqual(["Ming Jian GABA Oolong", "Da hong pao", "Bi Luo Chun"]);
+      expect(before?.map((tea) => tea.name)).toStrictEqual(["Hon.yama Sencha", "Ming Jian GABA Oolong"]);
+    });
+
+    it("should order primitive children by their value", async () => {
+      const client = new Client({ url: "scores/" }).setAdapter(adapterFunction());
+      const setReq = client.createRequest<{ response: Record<string, number>; payload: Record<string, number> }>()({
+        endpoint: "",
+        method: "set",
+      });
+      const getReq = client.createRequest<{
+        response: { __key: string }[];
+        queryParams?: RealtimeDBQueryParams<number>;
+      }>()({
+        endpoint: "",
+        method: "get",
+      });
+
+      await setReq.send({ payload: { a: 3, b: 1, c: 2, d: 5 } });
+      const { data } = await getReq.send({ queryParams: (c) => c.orderByValue().startAt(2) });
+
+      expect(data?.map(({ __key }) => __key)).toStrictEqual(["c", "a", "d"]);
     });
   });
 };

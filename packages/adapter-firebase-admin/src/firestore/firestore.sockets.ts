@@ -25,9 +25,8 @@ export const firestoreAdminSockets = (database: Firestore) => {
         throw new Error("Cannot disconnect from Firestore database socket. Use 'app.delete()' instead.");
       };
 
-      const reconnect = () => {
-        onReconnect({ disconnect, connect });
-      };
+      // Returned so `socket.reconnect()` rejects with the disconnect error instead of leaving it unhandled
+      const reconnect = () => onReconnect({ disconnect, connect });
 
       const listen: FirestoreAdminSocketAdapterType["listen"] = (listener, callback) => {
         const fullUrl = socket.url + listener.topic;
@@ -40,11 +39,7 @@ export const firestoreAdminSockets = (database: Firestore) => {
             getConstraints<FirestorePermittedMethods>(listener.queryParams ?? options?.constraints),
           );
         }
-        let unsubscribe = () => {};
-        let unmount = () => {};
-        let clearListeners = () => {};
-
-        unsubscribe = pathRef.onSnapshot(
+        const unsubscribe = pathRef.onSnapshot(
           (snapshot) => {
             const getSnapshotData = (s: DocumentSnapshot) => (s.data() ? { ...s.data(), __key: s.id } : null);
             const response =
@@ -63,13 +58,12 @@ export const firestoreAdminSockets = (database: Firestore) => {
             onError({ error });
           },
         );
-        unmount = onListen({ listener, callback, onUnmount: unsubscribe });
-        clearListeners = () => {
+        const unmount = onListen({ listener, callback, onUnmount: unsubscribe });
+
+        return () => {
           unsubscribe();
           unmount();
         };
-
-        return clearListeners;
       };
 
       const emit = async () => {

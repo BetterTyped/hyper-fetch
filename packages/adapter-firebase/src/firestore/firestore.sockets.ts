@@ -63,15 +63,10 @@ export const firestoreSockets = (database: Firestore): FirestoreSocketAdapterTyp
           } else {
             // `options.constraints` is the deprecated place for constraints, kept working in v10
             const constraints = getConstraints<FirestorePermittedMethods>(listener.queryParams ?? options?.constraints);
-            const queryConstraints =
-              constraints.map((constr: FirestorePermittedMethods) => mapConstraint(constr)) || [];
+            const queryConstraints = constraints.map((constr: FirestorePermittedMethods) => mapConstraint(constr));
             path = query(collection(database, fullUrl), ...queryConstraints);
           }
-          let unsubscribe = () => {};
-          let unmount = () => {};
-          let clearListeners = () => {};
-
-          unsubscribe = onSnapshot(
+          const unsubscribe = onSnapshot(
             path,
             (snapshot: FirestoreSnapshotType<typeof queryType>) => {
               const getDocData = (s: DocumentSnapshot) => (s.data() ? { ...s.data(), __key: s.id } : null);
@@ -91,13 +86,12 @@ export const firestoreSockets = (database: Firestore): FirestoreSocketAdapterTyp
               onError({ error });
             },
           );
-          unmount = onListen({ listener, callback, onUnmount: unsubscribe });
-          clearListeners = () => {
+          const unmount = onListen({ listener, callback, onUnmount: unsubscribe });
+
+          return () => {
             unsubscribe();
             unmount();
           };
-
-          return clearListeners;
         };
 
         const emit = async () => {

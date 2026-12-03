@@ -72,13 +72,6 @@ export const $limit = (num: number) => {
 
 const startEndConstraintsImpl = (constraintType: SharedQueryConstraints) => {
   return (...docOrFields: any[]) => {
-    if (docOrFields.length === 1 && docOrFields[0].query) {
-      return {
-        toString: () => `${constraintType}_${docOrFields[0].query?._query?.memoizedTarget?.memoizedCanonicalId}`,
-        type: constraintType,
-        values: [docOrFields],
-      };
-    }
     return {
       toString: () => `${constraintType}_${docOrFields}`,
       type: constraintType,

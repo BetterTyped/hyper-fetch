@@ -1,6 +1,7 @@
 /* eslint-disable max-params */
 import type { FirebaseAdapter, FirebaseAdapterTypes, FirebaseDBTypes, FirebaseSocketAdapterTypes } from "adapter";
 
+import { errorsTestSuite } from "./methods/errors.test.suite";
 import { getTestSuite } from "./methods/get.test.suite";
 import { onValueTestSuite } from "./methods/on-value.test.suite";
 import { pushTestSuite } from "./methods/push.test.suite";
@@ -14,6 +15,7 @@ export const methodsSharedTestCases = (adapterFunction: () => ReturnType<typeof 
   pushTestSuite(adapterFunction);
   updateTestSuite(adapterFunction);
   removeTestSuite(adapterFunction);
+  errorsTestSuite(adapterFunction);
 };
 
 export const socketsMethodsSharedTestCases = (

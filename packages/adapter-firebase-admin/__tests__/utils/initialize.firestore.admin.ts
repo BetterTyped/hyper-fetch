@@ -1,16 +1,20 @@
-import { initializeApp } from "firebase-admin/app";
+import { deleteApp, initializeApp } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
 
-const initializeFirestore = () => {
+let connections = 0;
+
+/** Opens a connection of its own to the Firestore emulator. `close` ends it. */
+export const openFirestoreAdmin = () => {
+  connections += 1;
   process.env.FIRESTORE_EMULATOR_HOST = "localhost:8080";
   const app = initializeApp(
     {
       projectId: "demo-test-firestore",
     },
-    Date.now().toString(),
+    `${Date.now()}-${connections}`,
   );
 
-  return getFirestore(app);
+  return { db: getFirestore(app), close: () => deleteApp(app) };
 };
 
-export const firestoreDbAdmin = initializeFirestore();
+export const firestoreDbAdmin = openFirestoreAdmin().db;
