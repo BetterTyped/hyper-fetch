@@ -78,6 +78,18 @@ describe("Cache [ Lazy Storage ]", () => {
       expect(data).not.toBeDefined();
       expect(spy).toHaveBeenCalledTimes(1);
     });
+    it("should emit lazy data saved without a cacheKey under its storage key", async () => {
+      // Entries persisted by older versions do not carry their cacheKey
+      const { cacheKey: omittedCacheKey, ...legacyData } = cacheData;
+      lazyStorage.set(omittedCacheKey, legacyData);
+      cache.events.onDataByKey(cacheKey, spy);
+
+      const data = await cache.getLazyResource(cacheKey);
+
+      expect(data).toStrictEqual(legacyData);
+      expect(spy).toHaveBeenCalledTimes(1);
+      expect(spy).toHaveBeenCalledWith(expect.objectContaining({ cacheKey, cached: true }));
+    });
     it("should not emit stale data", async () => {
       await cache.options?.lazyStorage?.set(cacheKey, { ...cacheData, responseTimestamp: Date.now() - staleTime });
       cache.events.onDataByKey(cacheKey, spy);

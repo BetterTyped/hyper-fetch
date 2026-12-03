@@ -80,6 +80,16 @@ describe("Graphql Adapter [ Utils ]", () => {
       expect(result).toBe("not");
     });
 
+    it("should fall back to the text when an anonymous operation starts with a fragment spread", () => {
+      const result = gqlEndpointNameMapper("query { ...UserFields } fragment UserFields on User { name }");
+      expect(result).toBe("UserFields");
+    });
+
+    it("should fall back to the text of a document without an operation", () => {
+      const result = gqlEndpointNameMapper("fragment UserFields on User { name }");
+      expect(result).toBe("fragment");
+    });
+
     it("should return 'graphql-request' when entire fallback string is empty", () => {
       const result = gqlEndpointNameMapper("query");
       expect(result).toBe("graphql-request");

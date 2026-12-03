@@ -169,6 +169,24 @@ describe("Dispatcher [ Retry event ]", () => {
       expect(onRetry).toHaveBeenCalledOnce();
     });
 
+    it("should stop calling a queue listener once it is removed", async () => {
+      const request = client.createRequest()({
+        endpoint: "/retry",
+        retry: 2,
+        retryTime: 100,
+      });
+      const onRetryByQueue = vi.fn();
+      const unmount = client.requestManager.events.onRetryByQueue(request.queryKey, onRetryByQueue);
+
+      request.send();
+      await vi.advanceTimersByTimeAsync(0);
+      unmount();
+      await vi.advanceTimersByTimeAsync(1000);
+
+      expect(fetchSpy).toHaveBeenCalledTimes(3);
+      expect(onRetryByQueue).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ retry: 1 }));
+    });
+
     it("should still retry and rethrow the error outside of the lifecycle when a listener throws", async () => {
       // The thrown errors are reported from a real timer
       vi.useRealTimers();

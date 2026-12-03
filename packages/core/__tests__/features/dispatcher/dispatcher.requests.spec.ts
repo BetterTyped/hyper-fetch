@@ -12,6 +12,9 @@ describe("Dispatcher [ Requests ]", () => {
   let adapter = createAdapter({ callback: adapterSpy });
   let client = new Client({ url: "shared-base-url" }).setAdapter(adapter);
   let dispatcher = createDispatcher(client);
+  // Holds the mocked responses, so the requests stay running while the test inspects them
+  let releaseResponses = () => {};
+  let hold = Promise.resolve();
 
   beforeAll(() => {
     startServer();
@@ -21,8 +24,15 @@ describe("Dispatcher [ Requests ]", () => {
     adapter = createAdapter({ callback: adapterSpy });
     client = new Client({ url: "shared-base-url" }).setAdapter(adapter);
     dispatcher = createDispatcher(client);
+    hold = new Promise<void>((resolve) => {
+      releaseResponses = resolve;
+    });
     resetMocks();
     vi.resetAllMocks();
+  });
+
+  afterEach(() => {
+    releaseResponses();
   });
 
   afterAll(() => {
@@ -41,8 +51,8 @@ describe("Dispatcher [ Requests ]", () => {
     it("should get all running requests", async () => {
       const firstRequest = client.createRequest()({ endpoint: "shared-base-endpoint", queryKey: "test1" });
       const secondRequest = client.createRequest()({ endpoint: "shared-base-endpoint", queryKey: "test2" });
-      mockRequest(firstRequest, { delay: 5 });
-      mockRequest(secondRequest, { delay: 5 });
+      mockRequest(firstRequest, { until: hold });
+      mockRequest(secondRequest, { until: hold });
 
       const firstRequestId = dispatcher.add(firstRequest);
       const secondRequestId = dispatcher.add(secondRequest);
@@ -55,8 +65,8 @@ describe("Dispatcher [ Requests ]", () => {
     it("should get queryKey running requests", async () => {
       const firstRequest = client.createRequest()({ endpoint: "shared-base-endpoint", queryKey: "test1" });
       const secondRequest = client.createRequest()({ endpoint: "shared-base-endpoint", queryKey: "test2" });
-      mockRequest(firstRequest, { delay: 5 });
-      mockRequest(secondRequest, { delay: 5 });
+      mockRequest(firstRequest, { until: hold });
+      mockRequest(secondRequest, { until: hold });
 
       const firstRequestId = dispatcher.add(firstRequest);
       const secondRequestId = dispatcher.add(secondRequest);
@@ -77,8 +87,8 @@ describe("Dispatcher [ Requests ]", () => {
     it("should get single running request", async () => {
       const firstRequest = client.createRequest()({ endpoint: "shared-base-endpoint", queryKey: "test1" });
       const secondRequest = client.createRequest()({ endpoint: "shared-base-endpoint", queryKey: "test2" });
-      mockRequest(firstRequest, { delay: 5 });
-      mockRequest(secondRequest, { delay: 5 });
+      mockRequest(firstRequest, { until: hold });
+      mockRequest(secondRequest, { until: hold });
 
       dispatcher.add(secondRequest);
       const firstRequestId = dispatcher.add(firstRequest);
@@ -92,8 +102,8 @@ describe("Dispatcher [ Requests ]", () => {
       const thirdSpy = vi.fn();
       const firstRequest = client.createRequest()({ endpoint: "shared-base-endpoint", deduplicate: false });
       const secondRequest = client.createRequest()({ endpoint: "shared-base-endpoint", deduplicate: false });
-      mockRequest(firstRequest, { delay: 5 });
-      mockRequest(secondRequest, { delay: 5 });
+      mockRequest(firstRequest, { until: hold });
+      mockRequest(secondRequest, { until: hold });
 
       const firstRequestId = dispatcher.add(firstRequest);
       const secondRequestId = dispatcher.add(secondRequest);
@@ -116,8 +126,8 @@ describe("Dispatcher [ Requests ]", () => {
       const secondSpy = vi.fn();
       const firstRequest = client.createRequest()({ endpoint: "shared-base-endpoint", deduplicate: false });
       const secondRequest = client.createRequest()({ endpoint: "shared-base-endpoint", deduplicate: false });
-      mockRequest(firstRequest, { delay: 5 });
-      mockRequest(secondRequest, { delay: 5 });
+      mockRequest(firstRequest, { until: hold });
+      mockRequest(secondRequest, { until: hold });
 
       dispatcher.add(secondRequest);
       const requestId = dispatcher.add(firstRequest);
@@ -138,8 +148,8 @@ describe("Dispatcher [ Requests ]", () => {
       const thirdSpy = vi.fn();
       const firstRequest = client.createRequest()({ endpoint: "shared-base-endpoint", deduplicate: false });
       const secondRequest = client.createRequest()({ endpoint: "shared-base-endpoint", deduplicate: false });
-      mockRequest(firstRequest, { delay: 5 });
-      mockRequest(secondRequest, { delay: 5 });
+      mockRequest(firstRequest, { until: hold });
+      mockRequest(secondRequest, { until: hold });
 
       const firstRequestId = dispatcher.add(firstRequest);
       const secondRequestId = dispatcher.add(secondRequest);
@@ -163,8 +173,8 @@ describe("Dispatcher [ Requests ]", () => {
       const thirdSpy = vi.fn();
       const firstRequest = client.createRequest()({ endpoint: "shared-base-endpoint", deduplicate: false });
       const secondRequest = client.createRequest()({ endpoint: "shared-base-endpoint", deduplicate: false });
-      mockRequest(firstRequest, { delay: 5 });
-      mockRequest(secondRequest, { delay: 5 });
+      mockRequest(firstRequest, { until: hold });
+      mockRequest(secondRequest, { until: hold });
 
       const firstRequestId = dispatcher.add(firstRequest);
       const secondRequestId = dispatcher.add(secondRequest);
@@ -190,7 +200,7 @@ describe("Dispatcher [ Requests ]", () => {
     describe("When stoping and starting particular requests", () => {
       it("should allow to stop request", async () => {
         const request = client.createRequest()({ endpoint: "shared-base-endpoint" });
-        mockRequest(request, { delay: 500 });
+        mockRequest(request, { until: hold });
 
         const requestId = dispatcher.add(request);
         await sleep(1);

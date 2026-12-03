@@ -62,4 +62,13 @@ describe("Graphql Adapter [ Headers ]", () => {
 
     expect(getSentHeaders().get("content-type")).toBe("application/graphql-response+json");
   });
+
+  it.each([
+    ["a Headers instance", new Headers({ "Content-Type": "application/graphql-response+json" })],
+    ["header tuples", [["Content-Type", "application/graphql-response+json"]] satisfies [string, string][]],
+  ])("should keep the content type given with the request as %s", async (_, headers) => {
+    await client.createRequest()({ endpoint: getUsers, headers }).send();
+
+    expect(getSentHeaders().get("content-type")).toBe("application/graphql-response+json");
+  });
 });

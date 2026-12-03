@@ -732,6 +732,23 @@ describe("Optimistic [ Rollback and commit ]", () => {
       expect(setup.todos()?.[0].done).toBeTrue();
     });
 
+    it("should not refresh a target which had no data with false", async () => {
+      const setup = createSetup();
+      // The page is not loaded, so there is nothing to change
+      const emptyPage = setup.listQuery.setQueryParams({ page: 2 });
+      const request = setup.updateTodo.setParams({ todoId: 1 }).setOptimistic(() => ({
+        updates: [optimistic(emptyPage).patch(1, { done: true })],
+        revalidate: false,
+      }));
+      mockRequest(request, { data: createTodo(1) });
+
+      const response = await request.send({ payload: {} });
+
+      expect(response.success).toBeTrue();
+      expect(setup.invalidate).not.toHaveBeenCalled();
+      expect(readCache(setup.client, emptyPage)).toBeUndefined();
+    });
+
     it("should not refresh a failed mutation with false", async () => {
       const setup = createSetup();
       const request = setup.updateTodo.setParams({ todoId: 1 }).setOptimistic(() => ({

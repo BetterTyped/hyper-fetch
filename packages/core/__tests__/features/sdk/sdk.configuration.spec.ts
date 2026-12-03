@@ -170,6 +170,7 @@ describe("SDK [ Configuration ]", () => {
           offline: true,
           deduplicate: true,
           deduplicateTime: 2000,
+          structuralSharing: false,
         },
       });
 
@@ -186,6 +187,20 @@ describe("SDK [ Configuration ]", () => {
       expect(request.offline).toBe(true);
       expect(request.deduplicate).toBe(true);
       expect(request.deduplicateTime).toBe(2000);
+      expect(request.structuralSharing).toBe(false);
+    });
+
+    it("should skip the entries without a value", () => {
+      const isProduction = false;
+      const sdk = createSdk<TestClient, TestSchema>(client);
+      const configured = sdk.$configure({
+        // Entries switched off by a condition are left undefined
+        "*": isProduction ? { retry: 5 } : undefined,
+        "/posts": { retry: 2 },
+      });
+
+      expect(configured.users.$get.retry).toBe(sdk.users.$get.retry);
+      expect(configured.posts.$get.retry).toBe(2);
     });
 
     it("should not apply deduplicateTime when value is null", () => {
