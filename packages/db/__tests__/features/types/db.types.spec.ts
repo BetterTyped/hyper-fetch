@@ -1,9 +1,10 @@
-import { and, collection, createDb, eq, gt, inArray, or, rowType } from "@hyper-fetch/db";
+import { and, collection, createDb, eq, gt, inArray, op, or, rowType } from "@hyper-fetch/db";
 import type {
   ExtractQueryData,
   ExtractQueryResult,
   InfiniteQueryCheck,
   QueryState,
+  RowsContext,
   ServableQuery,
 } from "@hyper-fetch/db";
 import { expectTypeOf } from "vitest";
@@ -18,6 +19,7 @@ import {
   createSnapshotListeners,
   createSocket,
 } from "../../utils/fixtures";
+import type { Room, RoomListeners } from "../../utils/rooms";
 
 const client = createHttpClient();
 const requests = createRequests(client);
@@ -80,6 +82,62 @@ describe("db [ Types ]", () => {
     });
   });
 
+  describe("collection options", () => {
+    it("takes a gcTime and comparisons typed by their field", () => {
+      type Player = { id: string; score: string | null; joinedAt: Date };
+      collection(rowType<Player>(), {
+        key: "id",
+        gcTime: Infinity,
+        compare: {
+          score: (left, right) => {
+            // The comparison only gets present values
+            expectTypeOf(left).toEqualTypeOf<string>();
+            expectTypeOf(right).toEqualTypeOf<string>();
+            return Number(left) - Number(right);
+          },
+          joinedAt: (left, right) => {
+            expectTypeOf(left).toEqualTypeOf<Date>();
+            return left.getTime() - right.getTime();
+          },
+        },
+      });
+      // @ts-expect-error `missing` is not a field of the row
+      collection(rowType<Player>(), { key: "id", compare: { missing: () => 0 } });
+      // @ts-expect-error a comparison returns a number
+      collection(rowType<Player>(), { key: "id", compare: { score: (left: string, right: string) => left < right } });
+      // @ts-expect-error gcTime is a number of milliseconds
+      collection(rowType<Player>(), { key: "id", gcTime: "5m" });
+    });
+
+    it("gives a rows mapping the values the load sent, wherever the mapping is written", () => {
+      type TeamPost = { id: number; teamId: number; title: string };
+      const getPosts = client.createRequest<{ response: { id: number; title: string }[] }>()({
+        endpoint: "/teams/:teamId/posts",
+      });
+      const before = collection(rowType<TeamPost>(), { key: "id" }).load(getPosts, {
+        rows: (response, context) => {
+          expectTypeOf(context).toEqualTypeOf<RowsContext<TeamPost>>();
+          expectTypeOf(context.where.teamId).toEqualTypeOf<number | undefined>();
+          return response.map((post) => ({ ...post, teamId: context.where.teamId! }));
+        },
+        where: byTeam,
+      });
+      const after = collection(rowType<TeamPost>(), { key: "id" }).load(getPosts, {
+        where: byTeam,
+        rows: (response, { where }) => response.map((post) => ({ ...post, teamId: where.teamId! })),
+      });
+      const db = createDb({ before, after });
+      db.before.where((post) => eq(post.teamId, 1)).subscribe(() => {});
+      db.after.where((post) => eq(post.teamId, 1)).subscribe(() => {});
+
+      collection(rowType<TeamPost>(), { key: "id" }).load(getPosts, {
+        // @ts-expect-error `where` holds fields of the row only
+        rows: (response, { where }) => response.map((post) => ({ ...post, teamId: where.missing })),
+        where: byTeam,
+      });
+    });
+  });
+
   describe("queries", () => {
     const Summary = collection(PostSummarySchema, { key: "id" })
       .load(requests.getTeamPosts, {
@@ -124,6 +182,13 @@ describe("db [ Types ]", () => {
         .subscribe(() => {});
     });
 
+    it("takes a required filter set with inArray, one load per value", () => {
+      db.postSummary.where((post) => inArray(post.teamId, [1, 2])).subscribe(() => {});
+      db.postSummary.where((post) => and(inArray(post.teamId, [1, 2]), gt(post.likes, 3))).subscribe(() => {});
+      // @ts-expect-error an `or` does not set the required filter
+      db.postSummary.where((post) => or(inArray(post.teamId, [1, 2]), gt(post.likes, 3))).subscribe(() => {});
+    });
+
     it("requires a paginated loader to serve every condition", () => {
       db.postSummary.orderBy((post) => post.createdAt).subscribe(() => {});
       // @ts-expect-error `or` runs on the client, and the only loader without required filters is paginated
@@ -157,6 +222,46 @@ describe("db [ Types ]", () => {
       createDb({ Detail, Summary });
       // @ts-expect-error a changed post is not a complete row
       createDb({ partialInsert });
+    });
+  });
+
+  describe("unservable queries", () => {
+    const Posts = collection(PostSchema, { key: "id" })
+      .load(requests.getTeamFullPosts, { rows: (response) => response.items, where: byTeam })
+      .load(requests.searchPosts, {
+        rows: (response) => response.results,
+        where: {
+          title: { search: (text: string) => ({ queryParams: { q: text } }) },
+          createdAt: { eq: (createdAt) => ({ queryParams: { q: createdAt } }), required: true },
+        },
+      });
+    const Feed = collection(PostSchema, { key: "id" }).load(requests.getAllPosts, {
+      rows: (response) => response.items,
+      cursor: (response) => response.next,
+      page: (cursor) => ({ queryParams: { cursor } }),
+    });
+    const db = createDb({ post: Posts, feed: Feed });
+
+    it("names what the query lacks in the property of the compile error", () => {
+      const unfiltered = db.post.where((post) => gt(post.likes, 3));
+      expectTypeOf<ServableQuery<typeof unfiltered>>().toEqualTypeOf<{ requiredFilters: never }>();
+
+      // The loader of the set filter does not declare `search`, and the one that does needs `createdAt`
+      const searched = db.post.where((post) => and(eq(post.teamId, 1), op("search", post.title, "tea")));
+      expectTypeOf<ServableQuery<typeof searched>>().toEqualTypeOf<{ serverOperator: never }>();
+
+      const paged = db.feed.where((post) => gt(post.likes, 3));
+      expectTypeOf<ServableQuery<typeof paged>>().toEqualTypeOf<{ paginatedLoader: never }>();
+
+      const one = db.post.findOne(1);
+      expectTypeOf<ServableQuery<typeof one>>().toEqualTypeOf<{ keyLoader: never }>();
+    });
+
+    it("asks for nothing from a query some loader serves, or a local one", () => {
+      const listed = db.post.where((post) => inArray(post.teamId, [1, 2]));
+      expectTypeOf<ServableQuery<typeof listed>>().toEqualTypeOf<unknown>();
+      const local = db.post.findOne(1).local();
+      expectTypeOf<ServableQuery<typeof local>>().toEqualTypeOf<unknown>();
     });
   });
 
@@ -236,6 +341,62 @@ describe("db [ Types ]", () => {
         // @ts-expect-error `missing` is not a field of the row
         where: { missing: { eq: (teamId: number) => ({ params: { teamId } }) } },
       });
+    });
+
+    it("takes the filters of a scoped snapshot with inArray, one subscription per value", () => {
+      const Posts = collection(PostSchema, { key: "id" }).sync(snapshots.onTeamPosts, {
+        type: "snapshot",
+        where: byTeamTopic,
+      });
+      const db = createDb({ post: Posts });
+      db.post.where((post) => inArray(post.teamId, [1, 2])).subscribe(() => {});
+      db.post
+        .where((post) => and(inArray(post.teamId, [1, 2]), gt(post.likes, 3)))
+        .orderBy((post) => post.likes)
+        .subscribe(() => {});
+    });
+
+    it("serves findOne from a snapshot scoped by the collection's key alone", () => {
+      const onRoom = socket.createListener<Room>()({ topic: "rooms/:roomId" }) satisfies RoomListeners["onRoom"];
+      const onRoomStream = socket.createListener<{ type: "snapshot" | "change"; room: Room }>()({
+        topic: "rooms/:roomId/stream",
+      });
+      const byRoom = { roomId: { eq: (roomId: string) => ({ params: { roomId } }) } };
+      const Rooms = collection(rowType<Room>(), { key: "roomId" }).sync(onRoom, {
+        type: "snapshot",
+        rows: (message, { where }) => {
+          expectTypeOf(where).toEqualTypeOf<Partial<Room>>();
+          return [message];
+        },
+        where: byRoom,
+      });
+      const Streamed = collection(rowType<Room>(), { key: "roomId" }).syncChanges(onRoomStream, {
+        snapshot: ({ data }) => (data.type === "snapshot" ? [data.room] : undefined),
+        changes: ({ data }) => ({ upsert: [data.room], delete: [] }),
+        where: byRoom,
+      });
+      // Without a snapshot, the stream keeps rows live and loads none
+      const Live = collection(rowType<Room>(), { key: "roomId" }).syncChanges(onRoomStream, {
+        changes: ({ data }) => ({ upsert: [data.room], delete: [] }),
+        where: byRoom,
+      });
+      // A second filter makes each snapshot a list, which no key alone picks
+      const Wide = collection(rowType<Room>(), { key: "roomId" }).sync(onRoom, {
+        type: "snapshot",
+        rows: (message) => [message],
+        where: { ...byRoom, online: { eq: (online: number) => ({ payload: { online } }) } },
+      });
+      const db = createDb({ room: Rooms, streamed: Streamed, live: Live, wide: Wide });
+
+      db.room.findOne("a").subscribe(() => {});
+      expectTypeOf(db.room.findOne("a").getSnapshot().data).toEqualTypeOf<Room | undefined>();
+      db.room.where((room) => inArray(room.roomId, ["a", "b"])).subscribe(() => {});
+      db.streamed.findOne("a").subscribe(() => {});
+      db.room.where((room) => eq(room.roomId, "a")).join("same", db.room, (room) => room.roomId);
+      // @ts-expect-error a stream without snapshots loads no row
+      db.live.findOne("a").subscribe(() => {});
+      // @ts-expect-error the snapshot needs `online` too
+      db.wide.findOne("a").subscribe(() => {});
     });
 
     it("rejects a sync that always listens and has filters", () => {
@@ -444,7 +605,7 @@ describe("db [ Types ]", () => {
       expectTypeOf<
         ServableQuery<ReturnType<typeof db.post.where<ReturnType<typeof gt<"likes", number>>>>>
       >().toEqualTypeOf<{
-        servable: never;
+        paginatedLoader: never;
       }>();
     });
   });

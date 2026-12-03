@@ -52,7 +52,9 @@ export const db = createDb({ post: Post });
 - **No schema?** Use `collection(rowType<Post>(), { key: "id" })`, not `collection<Post>(...)`: the key must be
   inferred.
 - **Queries start at a collection**: `db.post.where(...)`, `db.post.findOne(id)`, `db.post.local()`.
-- **Required filters** of a loader must be set as top-level `eq` conditions, or the query does not compile.
+- **Required filters** of a loader must be set at the top level, with `eq` or `inArray`, or the query does not compile.
+  With `inArray`, a loader that takes one value at a time loads one subset per value, shared with the queries of that
+  value alone, and the query is `ready` once every value has loaded. A paginated loader is never split.
 - **Paginated loaders** (with `cursor` or `limit`) must be able to send every condition and order of a query.
 - **Writes never reject.** `await db.post.update(...)` resolves with `{ success, data, error }`.
 
@@ -72,7 +74,22 @@ collection(PostSummarySchema, { key: "id" }).load(getTeamPosts, {
   fixed: { archived: false },
   serverOnly: ["title"],
 });
+
+// Rows that come without what the request sent take it from `where`, the load's `eq` values (a partial row)
+collection(PostSummarySchema, { key: "id" }).load(getTeamPosts, {
+  rows: (response, { where }) => response.data.items.map((post) => ({ ...post, teamId: where.teamId! })),
+  where: { teamId: { eq: (teamId) => ({ params: { teamId } }), required: true } },
+});
+
+// Collection options: its own gcTime, and how to order values the client would order differently from the backend
+collection(PlayerSchema, {
+  key: "id",
+  gcTime: 30_000, // default: the db's gcTime (5 minutes); Infinity keeps subsets until db.destroy()
+  compare: { score: (left, right) => Number(left) - Number(right) }, // gt/gte/lt/lte, orderBy and version use it
+});
 ```
+
+- `compare` only sees present values (`null` and `undefined` sort first). `eq` and `inArray` always match exact values.
 
 ### Queries
 
@@ -182,8 +199,12 @@ collection(TaskSchema, { key: "id" }).syncChanges(onTaskStream, {
   socket connects. `"always"` cannot have `where`.
 - The query is `loading` until the first snapshot. Each snapshot replaces the rows: a snapshot without `where` removes
   the rows it leaves out, a scoped one releases them.
-- Without `where`, the sync also serves `findOne(key)` and joins onto the collection. Other conditions, orders and
-  limits run on the held rows. It has no pages and cannot serve a server-only operator.
+- Without `where`, the sync also serves `findOne(key)` and joins onto the collection. So does a sync whose only `where`
+  field is the collection's key: each key has its own snapshot. A sync scoped by another field does not, and `findOne`
+  on it is a compile error and a runtime error unless it is `.local()`.
+- A `where` field set with `inArray` subscribes one topic per value. `rows(message, { where })` receives the sync's
+  values for rows that come without them.
+- Other conditions, orders and limits run on the held rows. It has no pages and cannot serve a server-only operator.
 - It is fresh while its listener is live and has no `staleTime`. After a reconnect the query stays `stale` and
   `isFetching` until a new snapshot, unless `resumes: true`. `refetch()` resolves at once.
 - When the listener is live and no snapshot arrives within `syncTimeout` (5000 ms, an option of `createDb`), the query's
@@ -310,6 +331,11 @@ collection(PostSchema, { key: "id" }).load(getPosts, {
 - `insert` of a key the db holds and `update` that changes the key resolve with an error and send nothing.
 - Rows are frozen; copy before changing. `undefined` in an update leaves a field, `null` clears it.
 - `findOne(key)` takes no `where`, `orderBy` or `limit`. Inserts in a transaction need their key.
+- `findOne(key)` on a collection nothing loads by key (no `byKey` or `byKeys` loader, no snapshot sync that loads by
+  key) reports an error, it does not read held rows. Use `findOne(key).local()` for that.
+- `inArray` on a required filter sends one request, or opens one subscription, per value, and a one-to-many join onto
+  such a collection does the same per parent row. Declare `inArray` on a list loader to send one request.
+- An unservable query's compile error ends with `requiredFilters`, `paginatedLoader`, `serverOperator` or `keyLoader`.
 - Failures go to `db.onError` with `type` `mutation`, `validation`, `load`, `sync`, `outbox`, `persistence` or
   `subscriber`; nothing throws.
 - `db.clear()` clears every tab; responses to requests sent before it are never written.

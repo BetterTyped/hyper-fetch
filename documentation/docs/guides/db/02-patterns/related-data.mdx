@@ -186,7 +186,9 @@ const { data } = useLiveQuery(
 - The comments of the **whole result** load in **one request**, through a list loader of `comment` that can send
   `inArray` on `postId`. Twenty posts, one `GET /comments`, not twenty.
 - A post without comments gets an empty array, never `undefined`.
-- Without such a loader, the join reads the comments the db holds.
+- When `comment` takes `postId` one value at a time instead, as a required filter of `GET /posts/:postId/comments` or
+  of a topic per post, the join loads one subset per post.
+- Without either, the join reads the comments the db holds.
 - A comment added, changed or removed re-renders only the post it belongs to. The other results keep their identity.
 
 The classic way to get this is the "N+1" request pattern, one comments request per post, or a custom endpoint for each

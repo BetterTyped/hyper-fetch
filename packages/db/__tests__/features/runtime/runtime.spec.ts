@@ -147,7 +147,13 @@ describe("SyncSubscription", () => {
       onEnd: vi.fn(),
       onRemove: vi.fn(),
     };
-    const subscription = new SyncSubscription({ id: "id", sync: { listener, type: "update" }, listener, host });
+    const subscription = new SyncSubscription({
+      id: "id",
+      sync: { listener, type: "update" },
+      listener,
+      where: {},
+      host,
+    });
     const first = {};
     const second = {};
     subscription.addUser(first);
@@ -201,6 +207,7 @@ describe("SyncSubscription", () => {
       id: "id",
       sync: { listener, type: "update" },
       listener,
+      where: {},
       host,
     });
     subscription.addUser({});

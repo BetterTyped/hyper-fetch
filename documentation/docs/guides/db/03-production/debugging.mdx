@@ -106,8 +106,15 @@ match the schema.
 
 **Symptom:** `useLiveQuery(db.postSummary.where(...))` or `.get()` is a type error about the query.
 
-**Cause:** no loader of the collection can serve the query. Either the query does not set a loader's required filter as
-a **top-level `eq`**, or the only loader that fits is paginated and cannot send one of the query's conditions or orders.
+**Cause:** no loader of the collection can serve the query. The error ends with the property the query lacks, which
+names the reason:
+
+| The error names   | Cause                                                              | Fix                                                             |
+| ----------------- | ------------------------------------------------------------------ | --------------------------------------------------------------- |
+| `requiredFilters` | The query sets the required filters of no loader or snapshot sync. | Set them with a top-level `eq` or `inArray`.                    |
+| `paginatedLoader` | The loader that fits is paginated and cannot send everything.      | Declare every field the query filters and sorts by, or drop it. |
+| `serverOperator`  | No loader that fits declares the query's server-only operator.     | Declare the operator on that loader.                            |
+| `keyLoader`       | The query is a `findOne`, and nothing loads the collection by key. | Add a `byKey` or `byKeys` loader.                               |
 
 **Fix:**
 
@@ -115,12 +122,11 @@ a **top-level `eq`**, or the only loader that fits is paginated and cannot send 
 // diff-remove-next-line
 db.postSummary.where((post) => or(eq(post.teamId, "t1"), eq(post.teamId, "t2")));
 // diff-add-next-line
-db.postSummary.where((post) => eq(post.teamId, "t1"));
+db.postSummary.where((post) => inArray(post.teamId, ["t1", "t2"]));
 ```
 
-- Set the required filter with `eq` at the top level, or inside a top-level `and`. Inside `or` or `not` it does not
-  count.
-- For a paginated loader, declare every field the query filters and sorts by, or drop that condition.
+- Set the required filter with `eq` or `inArray` at the top level, or inside a top-level `and`. Inside `or` or `not` it
+  does not count.
 - To read only rows other queries loaded, use `.local()`, which needs no loader.
 
 ### `createDb` does not compile
@@ -267,7 +273,10 @@ All of these except the last one resolve without sending a request.
 | A list refetches on every window focus           | Its subset is stale: no full sync coverage and `staleTime` passed. Raise `staleTime` or add syncs.  |
 | A list reloads after a reconnect                 | Expected: events may have been missed. Use `resumes: true` if your server replays them.             |
 | The same endpoint is called by a hook and the db | `useFetch` and a collection keep separate copies. Read that data through one of them.               |
-| A query loads again after leaving and returning  | Its subset was released after `gcTime`. Raise `gcTime` in `createDb` to keep it longer.             |
+| A query loads again after leaving and returning  | Its subset was released after `gcTime`. Raise `gcTime` in `createDb` or on the collection.          |
+| A query with `inArray` sends a request per value | The loader takes that required filter one value at a time. Declare `inArray` on a list endpoint.    |
+| A one-to-many join sends a request per parent    | The joined collection takes the `on` field one value at a time. Declare `inArray` on a loader.      |
+| A socket topic stays subscribed after unmount    | Its subset is kept for `gcTime`. Lower `gcTime` on that collection.                                 |
 
 ---
 

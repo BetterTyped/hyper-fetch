@@ -48,12 +48,17 @@ export type QueryExplanation = {
   answeredLocally: boolean;
   /** The syncs that keep the result live, or load it with their snapshots */
   syncs: { type: "insert" | "update" | "delete" | "changes" | "snapshot"; topic: string }[];
+  /**
+   * The loads of a query that sets a required filter with `inArray` on a loader that takes one value at a time: one
+   * for each value, with the conditions it sends. Such a query sends nothing as a whole, so its `sent` is empty.
+   */
+  parts?: { sent: SendableNode[]; answeredLocally: boolean }[];
   error?: Error;
 };
 
 /**
- * Whether some loader can serve a query: the query sets its required filters, and a paginated loader can send every
- * condition and order.
+ * Whether some loader can serve a query: the query sets its required filters, with `eq` or `inArray`, and a paginated
+ * loader can send every condition and order.
  */
 export type IsServable<
   Loaders,
@@ -77,9 +82,15 @@ type ServerTokens<Tokens extends string> = Tokens extends `${string}:${Compariso
   ? never
   : Tokens;
 
+/**
+ * The fields a query sets with a top-level `inArray`. Such a field fills a required filter: the loader sends the
+ * `inArray`, or each value is loaded as its own `eq`.
+ */
+type InFields<Tokens extends string> = Tokens extends `${infer Field}:inArray` ? Field : never;
+
 type ServableBy<Loaders, Tokens extends string, Eq extends string, Order extends string> =
   Loaders extends ListLoaderDescriptor<infer Required, infer LoaderTokens, infer LoaderOrder, infer Paginated>
-    ? [Required] extends [Eq]
+    ? [Required] extends [Eq | InFields<Tokens>]
       ? [ServerTokens<Tokens>] extends [LoaderTokens]
         ? Paginated extends true
           ? [Tokens] extends [LoaderTokens]
@@ -91,3 +102,28 @@ type ServableBy<Loaders, Tokens extends string, Eq extends string, Order extends
         : false
       : false
     : false;
+
+/**
+ * What a query that no loader can serve lacks, as an object with that one property. A method that needs a servable
+ * query asks for it, so the compile error names the property:
+ *
+ * - `requiredFilters`: the query sets the required filters of no loader. Set them with `eq` or `inArray`.
+ * - `serverOperator`: no loader whose required filters are set declares the query's server-only operator.
+ * - `paginatedLoader`: the loaders whose required filters are set are paginated, and a paginated loader has to send
+ *   every condition and order of the query.
+ * - `keyLoader`: the query is a `findOne`, and no loader or snapshot sync reads a row by key.
+ *
+ * `.local()` reads the rows the db holds and needs none of them.
+ */
+export type UnservableReason<
+  Loaders,
+  Tokens extends string,
+  Eq extends string,
+  Mode extends "list" | "one",
+> = Mode extends "one"
+  ? { keyLoader: never }
+  : true extends ServableBy<Loaders, never, Eq | InFields<Tokens>, never>
+    ? true extends ServableBy<Loaders, ServerTokens<Tokens>, Eq | InFields<Tokens>, never>
+      ? { paginatedLoader: never }
+      : { serverOperator: never }
+    : { requiredFilters: never };

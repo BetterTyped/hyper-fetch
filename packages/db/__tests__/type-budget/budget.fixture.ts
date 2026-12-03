@@ -1,6 +1,8 @@
 /* oxlint-disable max-lines -- a generated fixture of 50 collections */
-/* A db of 50 collections that uses every typed feature, and one more that loads from socket snapshots. `scripts/type-budget.mjs` type-checks it and fails when
- * the instantiations grow past the budget, so a type change that slows `tsc` for large apps is caught in CI. */
+/* A db of 50 collections that uses every typed feature, one more that loads from socket snapshots, and one that loads
+ * one value at a time and by key from a snapshot, with its own gcTime and comparisons. `scripts/type-budget.mjs`
+ * type-checks it and fails when the instantiations grow past the budget, so a type change that slows `tsc` for large
+ * apps is caught in CI. */
 import { Client } from "@hyper-fetch/core";
 import { and, collection, createDb, eq, gt, inArray, op, rowType } from "@hyper-fetch/db";
 import { Socket } from "@hyper-fetch/sockets";
@@ -1978,6 +1980,18 @@ const C50 = collection(rowType<Row50>(), { key: "id" })
     }),
   });
 
+type Row51 = { roomId: string; online: number; score: string | null };
+const room51 = socket.createListener<Omit<Row51, "roomId">>()({ topic: "rooms/:roomId" });
+const C51 = collection(rowType<Row51>(), {
+  key: "roomId",
+  gcTime: 1000,
+  compare: { score: (left, right) => Number(left) - Number(right) },
+}).sync(room51, {
+  type: "snapshot",
+  rows: (message, { where }) => [{ ...message, roomId: where.roomId! }],
+  where: { roomId: { eq: (roomId) => ({ params: { roomId } }) } },
+});
+
 export const db = createDb(
   {
     c0: C0,
@@ -2031,6 +2045,7 @@ export const db = createDb(
     c48: C48,
     c49: C49,
     c50: C50,
+    c51: C51,
   },
   {
     orderBy: (field, direction) => ({
@@ -2502,3 +2517,9 @@ export const q50 = db.c50
   .join("parent", db.c0, (row) => row.parentId);
 export const one50Query = db.c50.findOne(1).join("siblings", db.c50, { by: (row) => row.accountId, on: "accountId" });
 export const local50 = db.c50.local().where((row) => inArray(row.id, [1, 2]));
+export const q51 = db.c51
+  .where((row) => and(inArray(row.roomId, ["a", "b"]), gt(row.score, "1")))
+  .orderBy((row) => row.score, "desc")
+  .select((row) => ({ id: row.roomId, online: row.online }));
+export const one51Query = db.c51.findOne("a");
+export const stop51 = [q51.subscribe(() => {}), one51Query.subscribe(() => {})];

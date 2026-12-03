@@ -10,7 +10,7 @@ import type {
 import { stableStringify } from "../operators/operators.utils";
 import type { InfiniteQueryOptions } from "./infinite-query";
 import { InfiniteQuery } from "./infinite-query";
-import type { IsServable, QueryDefinition, QueryExplanation, QueryState } from "./query.types";
+import type { IsServable, QueryDefinition, QueryExplanation, QueryState, UnservableReason } from "./query.types";
 
 const createRefs = <Row>(): RowRefs<Row> => {
   return new Proxy(
@@ -261,7 +261,7 @@ export class Query<
   }
 }
 
-/** Fails to compile when no loader can serve the query */
+/** Fails to compile when no loader can serve the query, with an error that names what the query lacks */
 export type ServableCheck<
   Loaders,
   Tokens extends string,
@@ -269,7 +269,10 @@ export type ServableCheck<
   Order extends string,
   Mode extends "list" | "one",
   Local extends boolean,
-> = IsServable<Loaders, Tokens, Eq, Order, Mode, Local> extends true ? unknown : { servable: never };
+> =
+  IsServable<Loaders, Tokens, Eq, Order, Mode, Local> extends true
+    ? unknown
+    : UnservableReason<Loaders, Tokens, Eq, Mode>;
 
 /** Fails to compile for a query without `orderBy` or one that reads one row */
 export type InfiniteCheck<Order extends string, Mode extends "list" | "one"> = [Order] extends [never]

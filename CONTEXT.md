@@ -116,11 +116,17 @@ one line here in the same change.
 - **Plan**: how the db serves a query: answered from held rows, or through a loader or a snapshot sync, with the syncs
   that keep it live.
   `query.explain()` returns it.
+- **Required filter**: a filter a loader or snapshot sync cannot work without, such as `teamId` in
+  `/teams/:teamId/posts`. A query sets it with `eq` or `inArray`.
+- **Split query**: a query that sets a required filter with `inArray` on a loader or snapshot sync that takes one value
+  at a time. It is served by one loaded subset per value, each shared with the queries that ask for that value alone.
+- **Comparison**: a collection's `compare` for one field, which orders values the client would order differently from
+  the backend, such as decimals sent as strings.
 - **Operator**: a helper such as `eq` or `gt` that builds a filter expression. Loaders map it to their backend's
   notation, and the db evaluates it on the rows it holds.
 - **Live query**: a query over a collection whose result stays current as the collection changes.
 - **Loaded subset**: the rows one loader or snapshot sync returned for one filter, order and range. It owns those rows
-  until released.
+  until released, `gcTime` after the last query stopped using it.
 - **Outbox**: the persisted, ordered transactions written offline and replayed when the connection returns.
 
 ## Tooling

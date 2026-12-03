@@ -24,6 +24,8 @@ export class Store {
     private readonly options: {
       keyField: string;
       versionField?: string;
+      /** Orders two values of the version field, when the collection declares its own comparison for it */
+      compareVersion?: (left: unknown, right: unknown) => number;
       onChange: (key: RowKey) => void;
     },
   ) {}
@@ -282,7 +284,7 @@ export class Store {
       if (meta?.version === undefined) {
         return true;
       }
-      const order = compareValues(meta.version, version);
+      const order = (this.options.compareVersion ?? compareValues)(meta.version, version);
       // An equal version says nothing about which write is newer, so the one made later wins
       return order < 0 || (order === 0 && meta.seq <= stamp.seq);
     }

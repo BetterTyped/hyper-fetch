@@ -9,14 +9,14 @@ const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
 const TOPIC = "teams/1/posts/snapshot";
 
-const setup = (options: DbOptions = {}) => {
+const setup = (options: DbOptions = {}, collectionOptions: { gcTime?: number } = {}) => {
   const socket = createFakeSocket();
   const onTeamPosts = socket.createListener<SnapshotListeners["onTeamPosts"]>("teams/:teamId/posts/snapshot");
   const onPosts = socket.createListener<SnapshotListeners["onPosts"]>("posts/snapshot");
   const byTeam = { teamId: { eq: (teamId: number) => ({ params: { teamId } }) } };
   const db = createDb(
     {
-      post: collection(PostSchema, { key: "id" }).sync(onTeamPosts, {
+      post: collection(PostSchema, { key: "id", ...collectionOptions }).sync(onTeamPosts, {
         type: "snapshot",
         where: byTeam,
       }),
@@ -115,6 +115,86 @@ describe("db [ gcTime ]", () => {
 
       // The rows stay, and a query made again reads them
       expect(getQueries()).toHaveLength(0);
+      expect(context.db.post.where((post) => eq(post.teamId, 1)).getSnapshot().data).toHaveLength(1);
+    });
+  });
+
+  describe("when a collection sets its own gcTime", () => {
+    const leaveOther = ({ db, socket }: ReturnType<typeof setup>) => {
+      const unsubscribe = db.other.orderBy((post) => post.id).subscribe(() => {});
+      socket.send("posts/snapshot", [createPost(2)]);
+      unsubscribe();
+    };
+
+    it("releases its subsets after its own time, and the other collections after the db's", () => {
+      const context = start({ gcTime: 5 * MINUTE }, { gcTime: 1000 });
+      useAndLeave(context);
+      leaveOther(context);
+
+      vi.advanceTimersByTime(999);
+      expect(context.socket.count(TOPIC)).toBe(1);
+      vi.advanceTimersByTime(1);
+      expect(context.socket.count(TOPIC)).toBe(0);
+      expect(context.socket.count("posts/snapshot")).toBe(1);
+
+      vi.advanceTimersByTime(5 * MINUTE);
+      expect(context.socket.count("posts/snapshot")).toBe(0);
+    });
+
+    it("keeps its subsets forever with Infinity, while the other collections follow the db", () => {
+      const context = start({ gcTime: 1000 }, { gcTime: Infinity });
+      useAndLeave(context);
+      leaveOther(context);
+
+      vi.advanceTimersByTime(365 * DAY);
+
+      expect(context.socket.count(TOPIC)).toBe(1);
+      expect(context.db.post.local().getSnapshot().data).toHaveLength(1);
+      expect(context.socket.count("posts/snapshot")).toBe(0);
+    });
+
+    it("releases its subsets after its own time when the db keeps everything", () => {
+      const context = start({ gcTime: Infinity }, { gcTime: 1000 });
+      useAndLeave(context);
+      leaveOther(context);
+
+      vi.advanceTimersByTime(1000);
+
+      expect(context.socket.count(TOPIC)).toBe(0);
+      expect(context.socket.count("posts/snapshot")).toBe(1);
+    });
+
+    it("releases immediately after the last query leaves with a gcTime of 0", () => {
+      const context = start({}, { gcTime: 0 });
+      useAndLeave(context);
+
+      vi.advanceTimersByTime(0);
+
+      expect(context.socket.count(TOPIC)).toBe(0);
+    });
+  });
+
+  describe("when nothing subscribes to a live query any more", () => {
+    const getQueries = (db: ReturnType<typeof setup>["db"]) => db.inspect().queries.map((query) => query.collection);
+
+    it("forgets the query after its collection's gcTime", () => {
+      const context = start({ gcTime: 5 * MINUTE }, { gcTime: 1000 });
+      useAndLeave(context);
+      expect(getQueries(context.db)).toStrictEqual(["post"]);
+
+      vi.advanceTimersByTime(1000);
+      expect(getQueries(context.db)).toStrictEqual([]);
+    });
+
+    it("forgets the query of a collection that keeps its rows forever after the default time", () => {
+      const context = start({}, { gcTime: Infinity });
+      useAndLeave(context);
+
+      vi.advanceTimersByTime(5 * MINUTE - 1);
+      expect(getQueries(context.db)).toStrictEqual(["post"]);
+      vi.advanceTimersByTime(1);
+      expect(getQueries(context.db)).toStrictEqual([]);
+      // The rows stay, and a query made again reads them
       expect(context.db.post.where((post) => eq(post.teamId, 1)).getSnapshot().data).toHaveLength(1);
     });
   });

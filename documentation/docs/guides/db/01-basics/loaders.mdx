@@ -114,6 +114,28 @@ The error shows where you use the result, not inside the callback: the loader re
 what it received and what it expected, so hover it to see the difference. Nested records, like the author above, can
 fill their own collection too. See [Related data and joins](/docs/guides/db/patterns/related-data).
 
+### Rows that come without their filter
+
+Some endpoints leave out what the URL already says: `GET /teams/:teamId/posts` returns posts without `teamId`. `rows`
+receives what the load sent as its second argument, so each row takes the value from there:
+
+```ts title="src/db.ts"
+collection(PostSummarySchema, { key: "id" }).load(getTeamPosts, {
+  // highlight-start
+  rows: (response, { where }) =>
+    response.items.map((post) => ({ ...post, teamId: where.teamId! })),
+  // highlight-end
+  where: {
+    teamId: { eq: (teamId) => ({ params: { teamId } }), required: true },
+  },
+});
+```
+
+- `where` holds the values of the `eq` conditions the loader mapped to this request, by field.
+- It is typed as a partial row, so a value the request always carries needs `!`.
+- When ids are unique only inside their parent, build the key from it: `` `${where.teamId}:${post.id}` ``.
+- A load by key sends no conditions, so its `where` is empty.
+
 ---
 
 ## Declaring filters and orders
@@ -163,13 +185,26 @@ the loader.
 ### Required filters
 
 `required: true` marks a filter the endpoint cannot work without, such as `teamId` in `/teams/:teamId/posts`. A query
-that does not set it as a top-level `eq` does not compile, because no loader could serve it:
+that does not set it at the top level, with `eq` or `inArray`, does not compile, because no loader could serve it:
 
 ```ts title="src/feed.tsx"
 // error-next-line
 useLiveQuery(db.postSummary.where((post) => gt(post.likes, 10)));
 // No loader of `postSummary` can serve a query without `teamId`
 ```
+
+With `inArray`, the endpoint still takes one team at a time, so the db loads each value on its own:
+
+```ts title="src/feed.tsx"
+useLiveQuery(db.postSummary.where((post) => inArray(post.teamId, ["t1", "t2"])));
+// GET /teams/t1/posts and GET /teams/t2/posts
+```
+
+- The query is `ready` once every value has loaded, so the list never shows a part of its rows.
+- Each value shares its subset and request with the queries that ask for that value alone. A team added to the list
+  loads only that team.
+- A loader that declares `inArray` on the field gets the whole list in one request instead.
+- A paginated loader is never split, because pages of several values have no common order.
 
 ### One notation for the whole API
 
@@ -310,8 +345,9 @@ A loaded subset decides on its own when to load again:
   as you would for `useFetch`.
 - While one of its syncs is disconnected, it is stale whatever the `staleTime`, because events may be missed.
 - Stale subsets of mounted queries refetch when a query mounts, the window regains focus or the connection returns.
-- A subset no query uses is kept for `gcTime`: default five minutes, change it in `createDb`. Rows that no other subset
-  holds then leave the collection.
+- A subset no query uses is kept for `gcTime`: default five minutes. Change it in `createDb`, or for one collection
+  with `collection(schema, { key: "id", gcTime })`. `Infinity` keeps subsets until the db is destroyed. Rows that no
+  other subset holds then leave the collection.
 
 ```ts title="src/requests.ts"
 const getTeamPosts = client.createRequest<{

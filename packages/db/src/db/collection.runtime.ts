@@ -10,7 +10,7 @@ import type {
   SyncConfig,
 } from "../collection/collection.types";
 import type { ComparisonNode } from "../operators/operators.types";
-import { compareValues, stableStringify } from "../operators/operators.utils";
+import { compareValues, getFieldCompare, stableStringify } from "../operators/operators.utils";
 import type { ListPlan } from "../query/planner";
 import type { QueryDefinition } from "../query/query.types";
 import { Store } from "../store/store";
@@ -35,15 +35,19 @@ export class CollectionRuntime {
   private renderKeys = new Map<RowKey, string>();
   private keyRequests: KeyRequest[] = [];
   private cleanups: (() => void)[] = [];
+  /** How long a loaded subset no query uses is kept: the collection's own time, or the db's */
+  readonly gcTime: number;
 
   constructor(
     readonly db: DbRuntime,
     readonly name: string,
     readonly config: CollectionConfig,
   ) {
+    this.gcTime = config.gcTime ?? db.gcTime;
     this.store = new Store({
       keyField: config.key,
       versionField: config.version,
+      compareVersion: config.version === undefined ? undefined : getFieldCompare(config.compare, config.version),
       onChange: (key) => db.markRowChanged(this, key),
     });
     config.ingests.forEach((ingest) => this.listenToIngest(ingest));
@@ -59,7 +63,7 @@ export class CollectionRuntime {
   /** Resolves a temporary insert key to the key the server assigned, when it has */
   resolveKey = (key: RowKey): RowKey => this.aliases.get(key) ?? key;
 
-  getListSubset = (plan: ListPlan, definition: QueryDefinition): ListSubset => {
+  getListSubset = (plan: ListPlan, definition: Pick<QueryDefinition, "orderBy" | "limit">): ListSubset => {
     const existing = this.listSubsets.get(plan.subsetId);
     if (existing) {
       return existing;
@@ -144,23 +148,34 @@ export class CollectionRuntime {
     subset.notify();
   };
 
-  /** Orders keys by the query's orders, then by the order the loader returned, then by arrival and key */
+  /**
+   * Orders keys by the query's orders, then by the order the loader returned, then by arrival and key. A query read
+   * from several subsets keeps the order of the subsets, and inside each the order its loader returned.
+   */
   createComparator = (
     orderBy: readonly { field: string; direction: SortDirection }[],
-    source: ListSubset | undefined,
+    sources: readonly ListSubset[],
   ) => {
+    const getPosition = (key: RowKey): [number, number] => {
+      const index = sources.findIndex((source) => source.orderIndex.has(key));
+      return index === -1 ? [Number.MAX_SAFE_INTEGER, 0] : [index, sources[index].orderIndex.get(key)!];
+    };
+    const orders = orderBy.map((order) => ({ ...order, compare: getFieldCompare(this.config.compare, order.field) }));
     return (left: RowKey, right: RowKey): number => {
       const leftRow = this.store.get(left);
       const rightRow = this.store.get(right);
-      for (const { field, direction } of orderBy) {
-        const result = compareValues(leftRow?.[field], rightRow?.[field]);
+      for (const { field, direction, compare } of orders) {
+        const result = compare(leftRow?.[field], rightRow?.[field]);
         if (result !== 0) {
           return direction === "desc" ? -result : result;
         }
       }
       if (orderBy.length === 0) {
-        const leftIndex = source?.orderIndex.get(left) ?? Number.MAX_SAFE_INTEGER;
-        const rightIndex = source?.orderIndex.get(right) ?? Number.MAX_SAFE_INTEGER;
+        const [leftSource, leftIndex] = getPosition(left);
+        const [rightSource, rightIndex] = getPosition(right);
+        if (leftSource !== rightSource) {
+          return leftSource - rightSource;
+        }
         if (leftIndex !== rightIndex) {
           return leftIndex - rightIndex;
         }
@@ -171,10 +186,13 @@ export class CollectionRuntime {
     };
   };
 
-  /** Reads the items of a response: the `rows` mapping, or the response itself */
-  readItems = (source: Pick<LoaderConfig, "rows">, data: unknown): unknown[] => {
+  /**
+   * Reads the items of a response: the `rows` mapping, or the response itself. The mapping also gets the `eq` values
+   * the load sent, as `where`.
+   */
+  readItems = (source: Pick<LoaderConfig, "rows">, data: unknown, where: Record<string, unknown> = {}): unknown[] => {
     if (source.rows) {
-      return [...source.rows(data)];
+      return [...source.rows(data, { where })];
     }
     return Array.isArray(data) ? data : [data];
   };
@@ -255,7 +273,7 @@ export class CollectionRuntime {
       if (!target) {
         return;
       }
-      const { id, patches } = target;
+      const { id, patches, where } = target;
       let subscription = this.subscriptions.get(id);
       if (!subscription) {
         const listener = applyListenerPatches(sync.listener, patches);
@@ -263,6 +281,7 @@ export class CollectionRuntime {
           id,
           sync,
           listener,
+          where,
           host: {
             tick: this.db.tick,
             readSnapshot: this.readSnapshot,
@@ -305,12 +324,12 @@ export class CollectionRuntime {
     index: number;
     subset: BaseSubset;
     eqValues: Record<string, unknown>;
-  }): { id: string; patches: ListenerPatch[] } | undefined => {
+  }): { id: string; patches: ListenerPatch[]; where: Record<string, unknown> } | undefined => {
     if (sync.type === "snapshot" && subset.loader.sync !== sync) {
       return undefined;
     }
     if (subset instanceof KeySubset && sync.byKey) {
-      return { id: stableStringify([index, "key", subset.key]), patches: [sync.byKey(subset.key)] };
+      return { id: stableStringify([index, "key", subset.key]), patches: [sync.byKey(subset.key)], where: {} };
     }
     if (sync.notation) {
       if (subset instanceof KeySubset) {
@@ -320,7 +339,7 @@ export class CollectionRuntime {
       const conditions = (subset as ListSubset).plan.sent.filter(
         (node): node is ComparisonNode => node.op !== "server",
       );
-      return { id: stableStringify([index, conditions]), patches: [sync.notation(conditions)] };
+      return { id: stableStringify([index, conditions]), patches: [sync.notation(conditions)], where: {} };
     }
     if (sync.byKey && subset instanceof ListSubset) {
       return undefined;
@@ -333,6 +352,7 @@ export class CollectionRuntime {
     return {
       id: stableStringify([index, values]),
       patches: fields.map((field) => sync.where![field].eq(values[field])),
+      where: values,
     };
   };
 
@@ -344,11 +364,12 @@ export class CollectionRuntime {
   };
 
   /** Reads the rows of a snapshot, or `undefined` from an event of a `changes` sync that is not one */
-  private readSnapshotRows = (sync: SyncConfig, message: unknown): readonly unknown[] | undefined => {
+  private readSnapshotRows = (subscription: SyncSubscription, message: unknown): readonly unknown[] | undefined => {
+    const { sync } = subscription;
     if (sync.type !== "snapshot") {
       return sync.snapshot!(message);
     }
-    const rows = sync.rows ? sync.rows(message) : message;
+    const rows = sync.rows ? sync.rows(message, { where: subscription.where }) : message;
     if (!Array.isArray(rows)) {
       throw new TypeError(`The snapshot on "${sync.listener.topic}" is not a list of rows. Read them with \`rows\`.`);
     }
@@ -367,7 +388,7 @@ export class CollectionRuntime {
     }
     const subsets = this.getSnapshotSubsets(subscription);
     try {
-      const rows = this.readSnapshotRows(sync, message);
+      const rows = this.readSnapshotRows(subscription, message);
       if (!rows || subsets.length === 0) {
         return { taken: false, rows };
       }

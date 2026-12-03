@@ -59,7 +59,7 @@ export abstract class BaseSubset {
     if (!this.observers.delete(observer) || this.observers.size > 0) {
       return;
     }
-    this.cancelRelease = startTimer(() => this.dispose(), this.collection.db.gcTime);
+    this.cancelRelease = startTimer(() => this.dispose(), this.collection.gcTime);
   };
 
   /** The values that pick a sync's subscription for the subset, by field */

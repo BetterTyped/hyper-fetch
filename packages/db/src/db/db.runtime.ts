@@ -13,7 +13,7 @@ import { restoreSnapshot, snapshotCollection } from "../persistence/snapshot";
 import type { TabsMessage } from "../persistence/tabs";
 import { Tabs } from "../persistence/tabs";
 import { LiveQuery } from "../query/live-query";
-import { getSourcePlan } from "../query/planner";
+import { SOURCE_DEFINITION, getSourcePlan } from "../query/planner";
 import type { QueryDefinition } from "../query/query.types";
 import type { KeySubset } from "../subset/key-subset";
 import { ListSubset } from "../subset/list-subset";
@@ -141,7 +141,7 @@ export class DbRuntime {
         return;
       }
       const plan = getSourcePlan(collection.name, loaderIndex);
-      const subset = collection.getListSubset(plan, { collection: collection.name, orderBy: [], local: false });
+      const subset = collection.getListSubset(plan, SOURCE_DEFINITION);
       subset.attach({ onSubsetChange: () => {} });
       subset.revalidate();
     });
@@ -273,12 +273,13 @@ export class DbRuntime {
   };
 
   /**
-   * Forgets a live query nobody subscribes to after `gcTime`, so queries made once, such as each search, do not pile
-   * up and slow every write. A query read again later is made again from the rows the db holds, so a db that keeps
-   * its rows forever still forgets its unused queries, after the default time.
+   * Forgets a live query nobody subscribes to after its collection's `gcTime`, so queries made once, such as each
+   * search, do not pile up and slow every write. A query read again later is made again from the rows the db holds,
+   * so a collection that keeps its rows forever still forgets its unused queries, after the default time.
    */
   releaseLater = (query: LiveQuery) => {
     this.queryTimers.get(query)?.();
+    const { gcTime } = query.collection;
     const cancel = startTimer(
       () => {
         this.queryTimers.delete(query);
@@ -286,7 +287,7 @@ export class DbRuntime {
           this.liveQueries.delete(query.key);
         }
       },
-      this.gcTime === Infinity ? DEFAULT_GC_TIME : this.gcTime,
+      gcTime === Infinity ? DEFAULT_GC_TIME : gcTime,
     );
     this.queryTimers.set(query, cancel);
   };

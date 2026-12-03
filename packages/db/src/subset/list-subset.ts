@@ -58,7 +58,7 @@ export class ListSubset extends BaseSubset {
   matchesSent = (row: Row) => {
     const fixed = this.listLoader.fixed ?? {};
     const fixedMatch = Object.keys(fixed).every((field) => evaluate({ op: "eq", field, value: fixed[field] }, row));
-    return fixedMatch && this.plan.sent.every((node) => evaluate(node, row));
+    return fixedMatch && this.plan.sent.every((node) => evaluate(node, row, this.collection.config.compare));
   };
 
   /** Whether the backend decides membership alone: pages, or a server-only operator the client cannot evaluate */
@@ -111,7 +111,7 @@ export class ListSubset extends BaseSubset {
     if (!this.hasMore) {
       return true;
     }
-    const compare = this.collection.createComparator(this.definition.orderBy, this);
+    const compare = this.collection.createComparator(this.definition.orderBy, [this]);
     const last = [...this.owned].toSorted(compare).pop();
     return last !== undefined && compare(key, last) < 0;
   };
@@ -353,7 +353,7 @@ export class ListSubset extends BaseSubset {
       if (!response.success) {
         return { success: false, error: response.error ?? response };
       }
-      const items = this.collection.readItems(this.listLoader, response.data);
+      const items = this.collection.readItems(this.listLoader, response.data, this.getEqValues());
       const next = this.listLoader.cursor?.(response.data);
       const rows = await this.collection.prepareServerRows(items);
       if (db.generation !== generation) {

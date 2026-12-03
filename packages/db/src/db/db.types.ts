@@ -96,7 +96,7 @@ export type DbOptions = DbNotation & {
   state?: DehydratedDb;
   /**
    * How long a loaded subset no query uses is kept, with its rows and its sync listeners. Defaults to five minutes,
-   * like the core `cacheTime`. `Infinity` keeps them until the db is destroyed.
+   * like the core `cacheTime`. `Infinity` keeps them until the db is destroyed. A collection can set its own `gcTime`.
    */
   gcTime?: number;
   /**
