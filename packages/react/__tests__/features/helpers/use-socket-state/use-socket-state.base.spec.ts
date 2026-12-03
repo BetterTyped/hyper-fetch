@@ -1,6 +1,7 @@
 import { Socket } from "@hyper-fetch/sockets";
 import { createWebsocketMockingServer } from "@hyper-fetch/testing";
-import { act } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
+import { useSocketState } from "helpers";
 
 import { renderUseSocketState } from "../../../utils/use-socket-state.utils";
 
@@ -170,6 +171,30 @@ describe("useSocketState [ Base ]", () => {
       });
 
       expect(renderSpy).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("when the socket changes", () => {
+    it("should take over the connection state of the new socket", () => {
+      const idle = new Socket({ url, adapterOptions: { autoConnect: false } });
+      const open = new Socket({ url, adapterOptions: { autoConnect: false } });
+      const opening = new Socket({ url, adapterOptions: { autoConnect: false } });
+      open.adapter.setConnected(true);
+      opening.adapter.setConnecting(true);
+      const { result, rerender } = renderHook(
+        ({ current }: { current: Socket }) => useSocketState(current, { dependencyTracking: false }),
+        { initialProps: { current: idle } },
+      );
+
+      rerender({ current: open });
+
+      expect(result.current[0].connected).toBeTrue();
+      expect(result.current[0].connecting).toBeFalse();
+
+      rerender({ current: opening });
+
+      expect(result.current[0].connected).toBeFalse();
+      expect(result.current[0].connecting).toBeTrue();
     });
   });
 

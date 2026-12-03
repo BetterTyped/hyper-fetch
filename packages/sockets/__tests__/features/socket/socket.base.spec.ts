@@ -1,7 +1,7 @@
 import { createWebsocketMockingServer, waitForConnection } from "@hyper-fetch/testing";
 import { waitFor } from "@testing-library/dom";
 import { Emitter } from "emitter";
-import { Socket } from "socket";
+import { Socket, createSocketClient } from "socket";
 
 import { createEmitter } from "../../utils/emitter.utils";
 import { createSocket } from "../../utils/socket.utils";
@@ -28,6 +28,15 @@ describe("Socket [ Base ]", () => {
   it("should initialize Socket", async () => {
     const s = new Socket({ url: "ws://localhost:8080" });
     expect(s).toBeDefined();
+  });
+
+  it("should create a websocket socket with createSocketClient", async () => {
+    const created = createSocketClient({ url: "ws://localhost:8080", adapterOptions: { autoConnect: false } });
+
+    expect(created).toBeInstanceOf(Socket);
+    expect(created.url).toBe("ws://localhost:8080");
+    expect(created.adapter.name).toBe("websockets");
+    expect(created.adapter.connecting).toBeFalse();
   });
 
   it("should initialize with autoConnect", async () => {

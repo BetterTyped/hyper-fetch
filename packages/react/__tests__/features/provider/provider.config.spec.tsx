@@ -1,4 +1,5 @@
 import { act, render, renderHook } from "@testing-library/react";
+import { useCache } from "hooks/use-cache";
 import { useFetch } from "hooks/use-fetch";
 import type { ProviderOptionsType, ProviderValueType } from "provider";
 import { Provider, useProvider } from "provider";
@@ -117,6 +118,14 @@ describe("Provider [ Config ]", () => {
       await advance();
 
       expect(calls).toHaveLength(1);
+    });
+    it("should keep the useCache config for hook options passed as undefined", () => {
+      const request = createRequest<{ name: string }>();
+      const { result } = renderHook(() => useCache(request, { initialResponse: undefined }).data, {
+        wrapper: createWrapper({ useCacheConfig: { initialResponse: { data: { name: "From config" } } } }),
+      });
+
+      expect(result.current).toStrictEqual({ name: "From config" });
     });
     it("should use the default options without the provider", async () => {
       const request = createRequest();

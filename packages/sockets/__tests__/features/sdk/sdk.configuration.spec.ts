@@ -395,5 +395,18 @@ describe("Socket SDK [ Configuration ]", () => {
       expect(configured.notifications.$listener.options).toStrictEqual({ fromInit: true });
       expect(configured.chat.messages.$listener.options).toStrictEqual({ fromConfigure: true });
     });
+
+    it("should drop an earlier default that a later $configure sets to undefined", () => {
+      const setGlobal: SocketSdkConfigurationValue = (instance) => instance.setOptions({ global: true });
+      const sdk = createSocketSdk<TestSocket, TestSchema>(socket).$configure({
+        "*": setGlobal,
+        "chat/messages": { options: { chatOnly: true } },
+      });
+
+      const configured = sdk.$configure({ "*": undefined });
+
+      expect(configured.notifications.$listener.options).toBeUndefined();
+      expect(configured.chat.messages.$listener.options).toStrictEqual({ chatOnly: true });
+    });
   });
 });

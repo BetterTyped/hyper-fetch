@@ -766,6 +766,157 @@ describe("Reconnection engine", () => {
     });
   });
 
+  describe("When the adapter opens the transport in an unusual way", () => {
+    it("should report a thrown open as a failed attempt and not retry it", async () => {
+      const socket = createSocket({
+        open: () => {
+          // eslint-disable-next-line @typescript-eslint/only-throw-error
+          throw "Transport crashed";
+        },
+      });
+      const onError = vi.fn();
+      socket.onError(onError);
+      await advance(maxReconnectTime * 2);
+
+      expect(onError).toHaveBeenCalledExactlyOnceWith({ error: new Error("Transport crashed") });
+      expect(socket.adapter.connecting).toBeFalse();
+      expect(socket.adapter.connected).toBeFalse();
+    });
+
+    it("should stop connecting when open returns no transport without reporting why", async () => {
+      const socket = createSocket({ adapterOptions: { autoConnect: false }, open: () => null });
+
+      await socket.connect();
+
+      expect(socket.adapter.connected).toBeFalse();
+      expect(socket.adapter.connecting).toBeFalse();
+    });
+
+    it("should close a transport that reported its loss while opening and retry", async () => {
+      let opened = 0;
+      const socket = createSocket({
+        open: (attempt) => {
+          opened += 1;
+          const transport = new FakeTransport(attempt);
+          if (opened === 1) {
+            transport.serverLost();
+          }
+          return transport;
+        },
+      });
+      const events = track(socket);
+      await settle();
+
+      expect(FakeTransport.instances[0].closed).toBeTrue();
+      expect(socket.adapter.connecting).toBeFalse();
+
+      await advance(reconnectTime);
+      FakeTransport.last.serverReady();
+
+      expect(FakeTransport.instances).toHaveLength(2);
+      expect(events).toStrictEqual(["disconnected", "reconnecting:0", "connected"]);
+    });
+
+    it("should ignore a failing close of a transport that reported its loss while opening", async () => {
+      const socket = createSocket({
+        adapterOptions: { autoConnect: false },
+        open: (attempt) => {
+          const transport = new FakeTransport(attempt);
+          transport.closeResult = "thrown";
+          transport.serverLost();
+          return transport;
+        },
+      });
+
+      await socket.connect();
+
+      expect(socket.adapter.connected).toBeFalse();
+      expect(FakeTransport.last.closed).toBeTrue();
+    });
+
+    it("should retry a loss reported while opening when no transport is returned", async () => {
+      let opened = 0;
+      const socket = createSocket({
+        open: (attempt) => {
+          opened += 1;
+          if (opened === 1) {
+            attempt.lost({ code: 1006 });
+            return null;
+          }
+          return new FakeTransport(attempt);
+        },
+      });
+      await settle();
+
+      expect(socket.adapter.connecting).toBeFalse();
+
+      await advance(reconnectTime);
+      FakeTransport.last.serverReady();
+
+      expect(opened).toBe(2);
+      expect(socket.adapter.connected).toBeTrue();
+    });
+
+    it("should ignore the connection timeout of an attempt that ended without a transport", async () => {
+      const socket = createSocket({
+        adapterOptions: { autoConnect: false },
+        open: (attempt) => {
+          attempt.ready();
+          attempt.interrupted();
+          return null;
+        },
+      });
+      const onError = vi.fn();
+      socket.onError(onError);
+
+      await socket.connect();
+      await advance(connectionTimeout);
+
+      expect(onError).not.toHaveBeenCalled();
+      expect(socket.adapter.connecting).toBeFalse();
+    });
+  });
+
+  describe("When closing the transport fails", () => {
+    it.each(["rejected", "thrown"] as const)("should still disconnect when close() is %s", async (closeResult) => {
+      const socket = await createConnectedSocket();
+      FakeTransport.last.closeResult = closeResult;
+
+      await socket.disconnect();
+
+      expect(FakeTransport.last.closed).toBeTrue();
+      expect(socket.adapter.connected).toBeFalse();
+    });
+  });
+
+  describe("When a callback reacts to a lost connection", () => {
+    it("should not retry when a disconnected callback disconnects the socket", async () => {
+      const socket = await createConnectedSocket();
+      socket.onDisconnected(() => {
+        socket.disconnect();
+      });
+
+      FakeTransport.last.serverLost();
+      await advance(maxReconnectTime * 2);
+
+      expect(FakeTransport.instances).toHaveLength(1);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it("should not report a disconnect for an attempt that is not active anymore", async () => {
+      const socket = createSocket();
+      const events = track(socket);
+      await settle();
+      socket.adapter.setConnecting(false);
+
+      FakeTransport.last.serverLost();
+      await advance(reconnectTime);
+
+      expect(events).toStrictEqual(["reconnecting:0"]);
+      expect(FakeTransport.instances).toHaveLength(2);
+    });
+  });
+
   describe("When the socket is destroyed", () => {
     it("should react to nothing anymore", async () => {
       const socket = await createConnectedSocket();

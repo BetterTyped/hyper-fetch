@@ -85,6 +85,9 @@ describe("useTrackedState [ Request Keys ]", () => {
     it("should not clear in the auto mode when only the query params change", () => {
       expect(getShouldClearState("auto", 'GET_/users_{"page":1}', 'GET_/users_{"page":2}')).toBeFalse();
     });
+    it("should compare whole custom cache keys without query params in the auto mode", () => {
+      expect(getShouldClearState("auto", "users-list", "users-table")).toBeTrue();
+    });
   });
 
   describe("when the request key changes", () => {

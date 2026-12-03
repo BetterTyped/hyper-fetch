@@ -180,6 +180,28 @@ describe("Websocket Adapter [ Base ]", () => {
     expect(result).toBe(undefined);
   });
 
+  it("should remove only the listeners without disableCleanup on clearListeners", () => {
+    class TestWebSocket extends EventTarget {
+      constructor(readonly target: string) {
+        super();
+      }
+    }
+    const websocket = getWebsocketAdapter("ws://localhost:1234", {
+      WebSocket: TestWebSocket as unknown as typeof WebSocket,
+    });
+    const removed = vi.fn();
+    const kept = vi.fn();
+    websocket?.addEventListener("message", removed);
+    websocket?.addEventListener("message", kept, { disableCleanup: true });
+
+    websocket?.clearListeners();
+    websocket?.dispatchEvent(new MessageEvent("message", { data: "1" }));
+
+    expect(removed).not.toHaveBeenCalled();
+    expect(kept).toHaveBeenCalledOnce();
+    expect([...(websocket?.registeredHandlers.keys() ?? [])]).toStrictEqual([kept]);
+  });
+
   it("should return null from getWebsocketAdapter when the runtime has no WebSocket", () => {
     vi.stubGlobal("WebSocket", null);
 

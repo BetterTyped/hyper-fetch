@@ -172,6 +172,23 @@ describe("useFetch [ Scope ]", () => {
       expect(onSuccessA).toHaveBeenCalledOnce();
       expect(onSuccessB).not.toHaveBeenCalled();
     });
+    it("should call onRetry of the matching scope only", async () => {
+      request = createRequest<Data>({ retry: 1, retryTime: 1000 });
+      calls = gateRequest(request);
+      const onRetryA = vi.fn();
+      const onRetryB = vi.fn();
+      renderHook(() => {
+        useFetch(request.setScope("a")).onRetry(onRetryA);
+        useFetch(request.setScope("b")).onRetry(onRetryB);
+      });
+      await advance();
+
+      callOf("a").fail();
+      await settle();
+
+      expect(onRetryA).toHaveBeenCalledOnce();
+      expect(onRetryB).not.toHaveBeenCalled();
+    });
   });
 
   describe("when the scoped cache changes", () => {

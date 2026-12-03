@@ -112,4 +112,39 @@ describe("useRequestEvents [ Base ]", () => {
       expect(deleteSpy).not.toHaveBeenCalled();
     });
   });
+
+  describe("When listeners are attached after unmount", () => {
+    const countListeners = () => {
+      const { requestManager, cache } = request.client;
+      const count = (emitter: typeof cache.emitter | typeof requestManager.emitter) =>
+        emitter.eventNames().reduce((sum, name) => sum + emitter.listenerCount(name), 0);
+      return count(requestManager.emitter) + count(cache.emitter);
+    };
+
+    it("should not attach cache data listeners and return a no-op cleanup", () => {
+      const { result, unmount } = renderUseRequestEvents(request);
+      unmount();
+      const listeners = countListeners();
+
+      const stop = result.current[1].addCacheDataListener(request);
+
+      expect(countListeners()).toBe(listeners);
+      expect(() => stop()).not.toThrow();
+      expect(countListeners()).toBe(listeners);
+    });
+
+    it("should not attach lifecycle listeners and return a no-op cleanup", () => {
+      const { result, unmount } = renderUseRequestEvents(request);
+      unmount();
+      const listeners = countListeners();
+
+      const stopQueue = result.current[1].addLifecycleListeners(request);
+      const stopRequest = result.current[1].addLifecycleListeners(request, "request-id");
+
+      expect(countListeners()).toBe(listeners);
+      expect(() => stopQueue()).not.toThrow();
+      expect(() => stopRequest()).not.toThrow();
+      expect(countListeners()).toBe(listeners);
+    });
+  });
 });

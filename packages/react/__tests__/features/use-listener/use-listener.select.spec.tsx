@@ -108,6 +108,37 @@ describe("useListener [ Select ]", () => {
     expect(effectSpy).toHaveBeenCalledTimes(2);
   });
 
+  it("should give new references to the selected data with structural sharing disabled", async () => {
+    const onEvent = vi.fn();
+    let current: Prices | null = null;
+
+    function Page() {
+      const view = useListener(listener, {
+        select: (value) => ({ btc: value.btc, eth: value.eth }),
+        structuralSharing: false,
+      });
+      view.onEvent(onEvent);
+      current = view.data;
+      return <div data-testid="result">{JSON.stringify(view.data)}</div>;
+    }
+
+    render(<Page />);
+
+    await emit({ btc: { price: 1 }, eth: { price: 1 } }, onEvent, 1);
+    await waitFor(() => {
+      expect(current).not.toBeNull();
+    });
+    const first = current as unknown as Prices;
+    await emit({ btc: { price: 1 }, eth: { price: 2 } }, onEvent, 2);
+    await waitFor(() => {
+      expect(current?.eth.price).toBe(2);
+    });
+    const second = current as unknown as Prices;
+
+    expect(second.btc).toStrictEqual(first.btc);
+    expect(second.btc).not.toBe(first.btc);
+  });
+
   it("should update data on every message without a selector", async () => {
     const onEvent = vi.fn();
     const effectSpy = vi.fn();

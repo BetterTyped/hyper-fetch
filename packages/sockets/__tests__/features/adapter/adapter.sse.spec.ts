@@ -267,6 +267,28 @@ describe("Socket Adapter [ SSE ]", () => {
     expect(socketWithoutAutoConnect.adapter.connected).toBe(false);
   });
 
+  it("should remove only the listeners without disableCleanup on clearListeners", () => {
+    class TestEventSource extends EventTarget {
+      constructor(readonly target: string) {
+        super();
+      }
+    }
+    const eventSource = getServerSentEventsAdapter("http://localhost:1234", {
+      EventSource: TestEventSource as unknown as typeof EventSource,
+    });
+    const removed = vi.fn();
+    const kept = vi.fn();
+    eventSource?.addEventListener("message", removed);
+    eventSource?.addEventListener("message", kept, { disableCleanup: true });
+
+    eventSource?.clearListeners();
+    eventSource?.dispatchEvent(new MessageEvent("message", { data: "1" }));
+
+    expect(removed).not.toHaveBeenCalled();
+    expect(kept).toHaveBeenCalledOnce();
+    expect([...(eventSource?.registeredHandlers.keys() ?? [])]).toStrictEqual([kept]);
+  });
+
   it("should return null from getServerSentEventsAdapter when the runtime has no EventSource", () => {
     const original = globalThis.EventSource;
     globalThis.EventSource = undefined as unknown as typeof EventSource;

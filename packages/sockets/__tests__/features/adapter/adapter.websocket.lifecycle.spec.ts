@@ -249,6 +249,19 @@ describe("Websocket Adapter [ Lifecycle ]", () => {
       expect(websocket.readyState).toBe(ControlledWebSocket.CLOSED);
     });
 
+    it("should finish disconnecting when the transport throws while closing", async () => {
+      const socket = createSocket();
+      const websocket = await openWebSocket();
+      const events = trackEvents(socket);
+      websocket.closeError = new Error("Cannot close");
+
+      await socket.disconnect();
+
+      expect(websocket.closeCalls).toHaveLength(1);
+      expect(socket.adapter.connected).toBeFalse();
+      expect(events).toStrictEqual(["connecting:false", "disconnected"]);
+    });
+
     it("should emit a single disconnected event and no error", async () => {
       const socket = createSocket();
       await openWebSocket();

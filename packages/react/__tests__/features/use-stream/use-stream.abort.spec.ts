@@ -1,3 +1,4 @@
+import type { ClientInstance, ResponseInterceptorType } from "@hyper-fetch/core";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { useStream } from "hooks/use-stream";
 import { StrictMode } from "react";
@@ -5,7 +6,7 @@ import { StrictMode } from "react";
 import { client } from "../../utils";
 
 /** A response body the test writes to chunk by chunk, which records when the reader cancels it */
-const createControlledStream = () => {
+const createControlledStream = ({ failCancel = false }: { failCancel?: boolean } = {}) => {
   const encoder = new TextEncoder();
   let controller: ReadableStreamDefaultController<Uint8Array> | null = null;
   const stream = new ReadableStream<Uint8Array>({
@@ -14,6 +15,10 @@ const createControlledStream = () => {
     },
     cancel() {
       handle.canceled = true;
+      // Some bodies (e.g. of a dropped connection) fail to cancel
+      if (failCancel) {
+        throw new Error("Cannot cancel the body");
+      }
     },
   });
   const handle = {
@@ -22,6 +27,7 @@ const createControlledStream = () => {
     // Like a server, it can't write to a body the client already canceled
     push: (text: string) => !handle.canceled && controller?.enqueue(encoder.encode(text)),
     close: () => !handle.canceled && controller?.close(),
+    fail: (error: Error) => controller?.error(error),
   };
   return handle;
 };
@@ -33,6 +39,7 @@ const createControlledStream = () => {
 describe("useStream [ Abort ]", () => {
   let streams: ReturnType<typeof createControlledStream>[] = [];
   let fetchSpy = vi.spyOn(globalThis, "fetch");
+  let failCancel = false;
 
   const createStreamRequest = () =>
     client.createRequest<{ response: ReadableStream<Uint8Array> }>()({ endpoint: "/stream" });
@@ -40,8 +47,9 @@ describe("useStream [ Abort ]", () => {
   beforeEach(() => {
     client.clear();
     streams = [];
+    failCancel = false;
     fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async () => {
-      const controlled = createControlledStream();
+      const controlled = createControlledStream({ failCancel });
       streams.push(controlled);
       return new Response(controlled.stream, { status: 200 });
     });
@@ -118,5 +126,85 @@ describe("useStream [ Abort ]", () => {
     unmount();
 
     await waitFor(() => expect(streams[0].canceled).toBeTrue());
+  });
+
+  it("should not report the failure of a stream that failed right before reset", async () => {
+    const { result } = await startStream();
+
+    act(() => {
+      streams[0].fail(new Error("Connection dropped"));
+      result.current.reset();
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(result.current).toMatchObject({ text: "", error: null, streaming: false, done: false });
+  });
+
+  it("should stop reading when the body fails to cancel on abort", async () => {
+    failCancel = true;
+    const { result } = await startStream();
+
+    act(() => {
+      result.current.abort();
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(streams[0].canceled).toBeTrue();
+    expect(result.current).toMatchObject({ text: "first ", streaming: false, done: false });
+  });
+
+  it("should ignore the response of a stream aborted while the request was in flight", async () => {
+    let respond: (response: Response) => void = () => null;
+    fetchSpy.mockImplementation(
+      () =>
+        new Promise<Response>((resolve) => {
+          respond = resolve;
+        }),
+    );
+    const { result } = renderHook(() => useStream(createStreamRequest()));
+    act(() => {
+      result.current.start();
+    });
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledOnce());
+
+    act(() => {
+      result.current.abort();
+    });
+    await act(async () => {
+      respond(new Response(createControlledStream().stream, { status: 200 }));
+    });
+
+    expect(result.current).toMatchObject({ text: "", error: null, status: null, streaming: false, done: false });
+  });
+
+  it("should cancel a body that arrives after reset", async () => {
+    failCancel = true;
+    let reset: () => void = () => null;
+    const intercepted = vi.fn();
+    const interceptor: ResponseInterceptorType<ClientInstance> = (response) => {
+      // The run ends after the request finished, while the response is still on its way to the hook
+      intercepted();
+      reset();
+      return response;
+    };
+    client.onResponse(interceptor);
+    try {
+      const { result } = renderHook(() => useStream(createStreamRequest()));
+      reset = result.current.reset;
+
+      act(() => {
+        result.current.start();
+      });
+      await waitFor(() => expect(intercepted).toHaveBeenCalledOnce());
+      await waitFor(() => expect(streams[0].canceled).toBeTrue());
+
+      expect(result.current).toMatchObject({ text: "", streaming: false, done: false, status: null });
+    } finally {
+      client.removeOnResponseInterceptors([interceptor]);
+    }
   });
 });
