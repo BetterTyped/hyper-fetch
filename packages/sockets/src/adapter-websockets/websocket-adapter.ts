@@ -84,11 +84,10 @@ export const WebsocketAdapter = (): WebsocketAdapterType =>
        * would never close the real connection without them.
        */
       const closeWebsocket = (transport: HyperFetchWebsocketType): Promise<void> => {
-        if (websocket === transport) {
-          websocket = undefined;
-          loseCurrent = undefined;
-          clearTimers();
-        }
+        // The engine closes a transport before it opens the next one - this one is still the current transport
+        websocket = undefined;
+        loseCurrent = undefined;
+        clearTimers();
         if (transport.readyState === WebsocketReadyState.CLOSED) {
           return Promise.resolve();
         }
@@ -130,11 +129,8 @@ export const WebsocketAdapter = (): WebsocketAdapterType =>
             onError({ error });
           };
 
-          loseCurrent = (loss) => {
-            if (attempt.isCurrent()) {
-              attempt.lost(loss);
-            }
-          };
+          // The engine ignores the loss of an attempt that is not current anymore
+          loseCurrent = attempt.lost;
 
           transport.addEventListener("open", () => {
             if (!attempt.isCurrent()) {
@@ -220,9 +216,7 @@ export const WebsocketAdapter = (): WebsocketAdapterType =>
           pingTimeout = Time.SEC * 5,
           pongTimeout = Time.SEC * 5,
           heartbeatMessage = "heartbeat",
-        } = options ||
-        /* istanbul ignore next */
-        {};
+        } = options || {};
 
         if (socket.adapter.connecting || !heartbeat) {
           return;

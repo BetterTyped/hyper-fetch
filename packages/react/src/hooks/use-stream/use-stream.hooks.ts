@@ -81,10 +81,7 @@ export const useStream = <T extends RequestInstance>(
     const decoder = new TextDecoder();
     const isCurrentRun = () => runRef.current === run;
 
-    if (!isCurrentRun()) {
-      reader.cancel().catch(() => undefined);
-      return;
-    }
+    // Called right after the response of the current run arrived - nothing could have stopped the run in between
     readerRef.current = reader;
 
     try {

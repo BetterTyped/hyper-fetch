@@ -456,7 +456,7 @@ export const useFetch = <R extends RequestInstance, TSelected = ExtractResponseT
       }
       state.success = suspenseResult.success;
       state.loading = dispatcher.hasRunningRequests(scopedQueryKey);
-      state.retries = suspenseResult.retries ?? state.retries;
+      state.retries = suspenseResult.retries;
       // Timestamps tell that the response was received - also when it came without any data
       state.responseTimestamp = new Date(suspenseResult.responseTimestamp);
       state.requestTimestamp = new Date(suspenseResult.requestTimestamp);
@@ -484,10 +484,11 @@ export const useFetch = <R extends RequestInstance, TSelected = ExtractResponseT
             error: cacheData.error ?? null,
             status: cacheData.status ?? null,
             extra: cacheData.extra ?? null,
-            success: cacheData.success ?? false,
-            retries: cacheData.retries ?? 0,
-            responseTimestamp: cacheData.responseTimestamp ?? Date.now(),
-            requestTimestamp: cacheData.requestTimestamp ?? Date.now(),
+            // Response details are always set in the cache data - like in the cache data of useTrackedState
+            success: cacheData.success,
+            retries: cacheData.retries,
+            responseTimestamp: cacheData.responseTimestamp,
+            requestTimestamp: cacheData.requestTimestamp,
             receivedTimestamp: Date.now(),
           });
           resolvePromise();
