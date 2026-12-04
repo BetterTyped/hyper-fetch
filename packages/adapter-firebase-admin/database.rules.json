@@ -6,6 +6,13 @@
       ".read": true,
       ".write": true,
       ".indexOn": ["origin", "year"]
+    },
+    "scores": {
+      "$client": {
+        "$list": {
+          ".indexOn": ".value"
+        }
+      }
     }
   }
 }

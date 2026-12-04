@@ -8,13 +8,9 @@ import type {
   PermittedConstraints,
   SharedQueryConstraints,
 } from "constraints";
-import type {
-  Unsubscribe as FirestoreUnsubscribe,
-  CollectionReference,
-  DocumentReference,
-  DocumentSnapshot,
-  QuerySnapshot,
-} from "firebase/firestore";
+import type { CollectionReference, DocumentReference, DocumentSnapshot, QuerySnapshot } from "firebase/firestore";
+
+import type { FirestoreAdminOnSnapshotExtra } from "./firestore.socket.types";
 
 export type FirestoreSocketAdapterType = SocketAdapter<never, FirestoreOnSnapshotExtra, FirestoreListenerOptions>;
 
@@ -107,12 +103,11 @@ export type FirestoreExtra = {
   snapshot?: DocumentSnapshot;
 };
 
-export type FirestoreOnSnapshotExtra = {
-  ref?: DocumentReference | CollectionReference;
-  snapshot?: DocumentSnapshot;
-  unsubscribe?: FirestoreUnsubscribe;
-  groupedResult?: { added: DocumentSnapshot[]; modified: DocumentSnapshot[]; removed: DocumentSnapshot[] };
-};
+/**
+ * The `extra` of a Firestore `onSnapshot` listener, the same type as `FirestoreAdminOnSnapshotExtra`. `groupedResult`
+ * holds the document data of each change, not `DocumentSnapshot`s.
+ */
+export type FirestoreOnSnapshotExtra = FirestoreAdminOnSnapshotExtra;
 
 export type FirestoreGetDocsExtra = {
   ref?: CollectionReference;

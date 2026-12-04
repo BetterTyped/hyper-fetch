@@ -164,7 +164,7 @@ untrusted input with your schema library before writing; the Admin SDK will stor
 | `setDoc` response `data`                                | the payload you sent                      | the Admin SDK `WriteResult`                       |
 | Firestore socket `connect` / `disconnect` / `reconnect` | toggle `enableNetwork` / `disableNetwork` | throw - never call them                           |
 | Realtime socket `connect` / `disconnect`                | `goOnline` / `goOffline`                  | `database.goOnline()` / `database.goOffline()`    |
-| Realtime document listener `data`                       | `snapshot.val()`                          | object value plus `__key` (expects object values) |
+| Realtime document listener `data`                       | `snapshot.val()`                          | an object plus `__key`, else `{ __key, __value }` |
 
 ## Server-side realtime listeners
 

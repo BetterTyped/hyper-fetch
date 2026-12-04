@@ -90,7 +90,7 @@ await touchSession
 
 Same as the [web package](/docs/integrations/adapter-firebase/realtime#values-and-lists): an odd-segment path
 (`sessions`) returns an array of children with their `__key`, or `null` when empty, and an even-segment path
-(`sessions/abc`) returns the stored value.
+(`sessions/abc`) returns the stored value. A number, string or boolean child comes back as `{ __key, __value }`.
 
 ---
 
@@ -170,7 +170,8 @@ except:
 :::secondary Summary
 
 - `get` reads; `set` and `update` resolve with the payload, `push` adds `__key`, and `remove` resolves with `null`.
-- Odd-segment paths return lists of objects with `__key`; even-segment paths return the value.
+- Odd-segment paths return lists of children with `__key`, primitives as `{ __key, __value }`; even-segment paths
+  return the value.
 - Queries are a `queryParams` callback, and cursors take a value and an optional tie-breaking key.
 
 :::
