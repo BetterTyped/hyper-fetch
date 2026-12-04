@@ -4,6 +4,7 @@ import type { FirebaseAdminAdapter, FirebaseAdminAdapterTypes, FirebaseAdminSock
 import { errorsTestSuite } from "./methods/errors.test.suite";
 import { getTestSuite } from "./methods/get.test.suite";
 import { onValueTestSuite } from "./methods/on-value.test.suite";
+import { primitivesTestSuite } from "./methods/primitives.test.suite";
 import { pushTestSuite } from "./methods/push.test.suite";
 import { removeTestSuite } from "./methods/remove.test.suite";
 import { setTestSuite } from "./methods/set.test.suite";
@@ -25,4 +26,5 @@ export const socketsMethodsSharedTestCases = (
   coreAdapter: (database: any) => FirebaseAdminAdapterTypes<any>,
 ) => {
   onValueTestSuite(db, seedDbMethod, socketsAdapter, coreAdapter);
+  primitivesTestSuite(db, socketsAdapter, coreAdapter);
 };

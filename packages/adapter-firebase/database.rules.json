@@ -8,7 +8,12 @@
     "scores": {
       ".read": true,
       ".write": true,
-      ".indexOn": ".value"
+      ".indexOn": ".value",
+      "$client": {
+        "$list": {
+          ".indexOn": ".value"
+        }
+      }
     },
     "$other": {
       ".read": "$other !== 'forbidden'",

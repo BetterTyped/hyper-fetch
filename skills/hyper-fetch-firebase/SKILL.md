@@ -160,13 +160,15 @@ await pushMessage.send({ payload: { text: "hi" } }); // data gets __key, extra.k
 ```
 
 - Odd-segment paths (`messages`) return an array of children, each spread into an object with its `__key`, or `null`
-  when there are none. Lists should hold objects: a primitive child comes back as `{ 0: "c", __key: "2" }`.
+  when there are none. A number, string or boolean child comes back as `{ __key, __value }`, so a `scores` list ordered
+  with `orderByValue()` is `{ __key: string; __value: number }[]`.
 - Even-segment paths (`messages/abc`) return `snapshot.val()` as is.
 - `set` replaces, `update` merges, `remove` deletes; `set` with a `null` payload also deletes.
 - Realtime chain: `orderByChild(path)` (nested paths use `/`), `orderByKey()`, `orderByValue()`, `limitToFirst`,
   `limitToLast`, then `equalTo` and the cursors. One `orderBy*` per query, enforced by the types; `equalTo` and cursors
   exist only after it and take the ordered value plus an optional tie key (`.startAfter(2022, "lastKey")`).
-  `orderByChild` needs an `.indexOn` rule, or the request resolves with an `Index not defined` error.
+  `orderByChild` needs an `.indexOn` rule and `orderByValue` needs `".indexOn": ".value"`, or the request resolves with
+  an `Index not defined` error.
 
 ## Realtime listeners
 

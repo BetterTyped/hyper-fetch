@@ -110,14 +110,26 @@ await editMessage
 
 `get` decides how to return data from the number of path segments, the same rule as Firestore documents and collections.
 
-| Path                        | Segments | `data`                                                            |
-| --------------------------- | -------- | ----------------------------------------------------------------- |
-| `rooms`, `rooms/a/messages` | odd      | an array of children, each spread into an object with its `__key` |
-| `rooms/a`, `topics/general` | even     | the stored value as is                                            |
+| Path                        | Segments | `data`                                      |
+| --------------------------- | -------- | ------------------------------------------- |
+| `rooms`, `rooms/a/messages` | odd      | an array of children, each with its `__key` |
+| `rooms/a`, `topics/general` | even     | the stored value as is                      |
 
-A list keeps the order of the query. An empty list is `null` with `status: "emptyResource"`. Each child is spread into
-an object, so a list of plain strings returns entries like `{ 0: "c", __key: "2" }`: store objects, or read such data
-from an even-segment path.
+A list keeps the order of the query. An empty list is `null` with `status: "emptyResource"`. An object child is spread
+into an object with its `__key`. A number, string or boolean child comes back as `{ __key, __value }`:
+
+```ts title="api/scores.ts"
+// scores: { ann: 30, bob: 10, cid: 20 }
+export const getScores = client.createRequest<{
+  response: { __key: string; __value: number }[] | null;
+}>()({
+  endpoint: "/scores",
+  method: "get",
+});
+
+const { data } = await getScores.send({ queryParams: (c) => c.orderByValue() });
+// [{ __key: "bob", __value: 10 }, { __key: "cid", __value: 20 }, { __key: "ann", __value: 30 }]
+```
 
 ---
 
@@ -150,8 +162,8 @@ const { data } = await listMessages.setParams({ roomId: "general" }).send({
 | `equalTo(value, key?)`                        | after an `orderBy*`, `value` has the child's type |
 | `startAt`, `startAfter`, `endAt`, `endBefore` | after an `orderBy*`, with `(value, key?)`        |
 
-`orderByChild` needs an `.indexOn` rule for that child. Without it the request resolves with `status: "error"` and the
-message `Index not defined, add ".indexOn" ...`.
+`orderByChild` needs an `.indexOn` rule for that child, and `orderByValue` needs `".indexOn": ".value"`. Without it the
+request resolves with `status: "error"` and the message `Index not defined, add ".indexOn" ...`.
 
 ### Pagination
 
@@ -220,7 +232,8 @@ Realtime Database requests work the same in
 :::secondary Summary
 
 - `get` reads; `set`, `push`, `update` and `remove` write.
-- Odd-segment paths return lists of objects with `__key`; even-segment paths return the value as is.
+- Odd-segment paths return lists of children with `__key`, primitives as `{ __key, __value }`; even-segment paths
+  return the value as is.
 - Queries are a `queryParams` callback with one `orderBy*`; cursors take a value and an optional tie key.
 - Missing `.indexOn` rules and other Firebase errors arrive in `response.error`.
 
