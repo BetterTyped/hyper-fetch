@@ -246,8 +246,9 @@ const createSocketRecursiveProxy = ({
   sdkKeys: string[];
   options?: CreateSocketSdkOptions<any>;
 }): any => {
-  // eslint-disable-next-line @typescript-eslint/no-empty-function
-  return new Proxy(() => {}, {
+  // An object target - the sdk is never called, and libraries that call function values (React state
+  // initializers, derived atoms) keep it as a value
+  return new Proxy({}, {
     get: (_target, key: string) => {
       if (typeof key === "symbol" || key === "inspect") {
         return;
