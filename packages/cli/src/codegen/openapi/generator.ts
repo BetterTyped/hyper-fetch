@@ -29,10 +29,8 @@ const formatSchema = (obj: any, indent = 1): string => {
       if (typeof value === "string") {
         return `${indentation}${formattedKey}: ${value};`;
       }
-      if (typeof value === "object" && value !== null) {
-        return `${indentation}${formattedKey}: {\n${formatSchema(value, indent + 1)}\n${indentation}};`;
-      }
-      return "";
+      // The schema tree holds only request model types (strings) and nested path levels (objects)
+      return `${indentation}${formattedKey}: {\n${formatSchema(value, indent + 1)}\n${indentation}};`;
     })
     .join("\n");
   return entries;
@@ -86,13 +84,14 @@ export class OpenapiRequestGenerator {
 
   static getSchemaFromUrl = async ({ url, config }: { url: string; config: Config }) => {
     if (isUrl(url)) {
-      const client = createClient<{ error: { code?: string; message: string } }>({ url });
+      // The fetch adapter rejects with `TypeError("fetch failed")`, the network error code is on its `cause`
+      const client = createClient<{ error: { message: string; cause?: { code?: string } } }>({ url });
       const getSchema = client.createRequest<{ response: Document }>()({ endpoint: "" });
       const { data, error } = await getSchema.send();
       if (data) {
         return data;
       }
-      if (error?.code === "ECONNREFUSED") {
+      if (error?.cause?.code === "ECONNREFUSED") {
         throw new Error(`Cannot reach the server: ${url}`);
       }
       throw error || new Error("Failed to fetch schema");
@@ -352,7 +351,9 @@ export const createSdk = <Client extends ClientInstance>(client: Client, options
     const errors: RefError[] = [];
 
     function validateRefs(obj: any, refPath = "") {
-      if (!obj || typeof obj !== "object") {return;}
+      if (!obj || typeof obj !== "object") {
+        return;
+      }
 
       // Check if current object has $ref
       if (obj.$ref && typeof obj.$ref === "string" && obj.$ref.endsWith("/")) {

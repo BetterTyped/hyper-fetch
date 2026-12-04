@@ -52,6 +52,21 @@ describe("Websocket Adapter [ Encode / Decode ]", () => {
 
       await expect(getServer()).toReceiveMessage(JSON.stringify({ topic: "user", data: { name: "Alice" } }));
     });
+
+    it("should receive frames when onConnect drops the adapter options", async () => {
+      const socket = createSocket().onConnect(({ connection }) => ({ ...connection, adapterOptions: undefined }));
+      await waitForConnection(socket);
+      const spy = vi.fn();
+      socket
+        .createListener<{ name: string }>()({ topic: "user" })
+        .listen(({ data }) => spy(data));
+
+      getServer().send(JSON.stringify({ topic: "user", data: { name: "Alice" } }));
+
+      await waitFor(() => {
+        expect(spy).toHaveBeenCalledWith({ name: "Alice" });
+      });
+    });
   });
 
   describe("When using custom decode", () => {
@@ -203,6 +218,25 @@ describe("Websocket Adapter [ Encode / Decode ]", () => {
 
       expect(errorSpy).toHaveBeenCalledWith({ error });
       expect(sendSpy).not.toHaveBeenCalled();
+    });
+
+    it("should report a non-error value thrown by the encoder as an error", async () => {
+      const socket = createSocket({
+        adapterOptions: {
+          encode: () => {
+            // eslint-disable-next-line @typescript-eslint/only-throw-error
+            throw "Cannot encode";
+          },
+        },
+      });
+      await waitForConnection(socket);
+      const errorSpy = vi.fn();
+      socket.onError(errorSpy);
+
+      const sent = await socket.adapter.emit(socket.createEmitter()({ topic: "user" }));
+
+      expect(sent).toBeFalse();
+      expect(errorSpy).toHaveBeenCalledExactlyOnceWith({ error: new Error("Cannot encode") });
     });
   });
 });

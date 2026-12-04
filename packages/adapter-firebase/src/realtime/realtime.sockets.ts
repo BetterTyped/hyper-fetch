@@ -61,10 +61,7 @@ export const realtimeSockets = (database: Database): RealtimeSocketAdapterType =
               mapRealtimeConstraint(constraint),
             );
           const queryConstraints = query(path, ...params);
-          let unsubscribe = () => {};
-          let unmount = () => {};
-          let clearListeners = () => {};
-          unsubscribe = onValue(
+          const unsubscribe = onValue(
             queryConstraints,
             (snapshot) => {
               const response = isDocOrQuery(fullUrl) === "doc" ? snapshot.val() : getOrderedResultRealtime(snapshot);
@@ -77,13 +74,12 @@ export const realtimeSockets = (database: Database): RealtimeSocketAdapterType =
             },
             { onlyOnce },
           );
-          unmount = onListen({ listener, callback, onUnmount: unsubscribe });
-          clearListeners = () => {
+          const unmount = onListen({ listener, callback, onUnmount: unsubscribe });
+
+          return () => {
             unsubscribe();
             unmount();
           };
-
-          return clearListeners;
         };
 
         const emit = async () => {

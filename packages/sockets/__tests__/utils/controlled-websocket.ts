@@ -54,6 +54,8 @@ export class ControlledWebSocket extends EventTarget {
   sent: unknown[] = [];
   /** Arguments of client-side `close()` calls */
   closeCalls: { code?: number; reason?: string }[] = [];
+  /** When set, `close()` throws it - some runtimes fail to close a transport */
+  closeError: Error | null = null;
 
   private pendingClose: { code: number; reason: string; wasClean: boolean } | null = null;
 
@@ -79,6 +81,9 @@ export class ControlledWebSocket extends EventTarget {
 
   close(code?: number, reason?: string) {
     this.closeCalls.push({ code, reason });
+    if (this.closeError) {
+      throw this.closeError;
+    }
     if (this.readyState === ControlledWebSocket.CLOSING || this.readyState === ControlledWebSocket.CLOSED) {
       return;
     }

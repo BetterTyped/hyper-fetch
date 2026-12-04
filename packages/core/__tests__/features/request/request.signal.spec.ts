@@ -226,6 +226,46 @@ describe("Request [ Signal ]", () => {
       );
     });
 
+    it("should roll back the optimistic change of a deduplicated call which stops waiting", async () => {
+      const { request, calls } = setup({ method: "GET" });
+      const deduplicated = request.setDeduplicate(true);
+      const controller = new AbortController();
+      const rollback = vi.fn();
+
+      const first = deduplicated.send();
+      const joined = deduplicated.send({ signal: controller.signal, optimistic: () => ({ rollback }) });
+      await flushPromises();
+      controller.abort();
+
+      await expect(joined).resolves.toHaveProperty("error", abortError);
+      expect(rollback).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ reason: "abort", response: expect.objectContaining({ error: abortError }) }),
+      );
+      await calls[0].succeed({ id: 1 });
+      await expect(first).resolves.toHaveProperty("data", { id: 1 });
+      expect(rollback).toHaveBeenCalledOnce();
+    });
+
+    it("should take a queued call out of the queue when its signal aborts while it is being added", async () => {
+      const { client, request, calls } = setup();
+      const queued = request.setQueued(true);
+      const controller = new AbortController();
+      const onRemove = vi.fn();
+
+      const first = queued.send();
+      const second = queued.send({ signal: controller.signal, onBeforeSent: () => controller.abort(), onRemove });
+      const response = await second;
+      await flushPromises();
+      await calls[0].succeed({ id: 1 });
+
+      expect(response.error).toStrictEqual(abortError);
+      expect(onRemove).toHaveBeenCalledOnce();
+      await expect(first).resolves.toHaveProperty("data", { id: 1 });
+      await flushPromises();
+      expect(calls).toHaveLength(1);
+      expect(client.submitDispatcher.getQueue(queued.queryKey).requests).toHaveLength(0);
+    });
+
     it("should not run the optimistic callback when the signal is aborted already", async () => {
       const { request } = setup();
       const controller = new AbortController();

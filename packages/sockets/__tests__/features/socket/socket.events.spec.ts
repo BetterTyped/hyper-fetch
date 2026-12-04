@@ -157,6 +157,28 @@ describe("Socket [ Events ]", () => {
       expect(spy).not.toHaveBeenCalled();
     });
 
+    it("should remove listener start event handlers when cleanup is called", () => {
+      const cleanup1 = socket.events.onListenerStart(spy);
+      const cleanup2 = socket.events.onListenerStartByTopic(listener, spy);
+
+      cleanup1();
+      cleanup2();
+
+      socket.events.emitListenerStartEvent({ topic: listener.topic });
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    it("should remove listener end event handlers when cleanup is called", () => {
+      const cleanup1 = socket.events.onListenerEnd(spy);
+      const cleanup2 = socket.events.onListenerEndByTopic(listener, spy);
+
+      cleanup1();
+      cleanup2();
+
+      socket.events.emitListenerEndEvent({ topic: listener.topic, error: null });
+      expect(spy).not.toHaveBeenCalled();
+    });
+
     it("should remove emitter start event handlers when cleanup is called", () => {
       const cleanup1 = socket.events.onEmitterStartEvent(spy);
       const cleanup2 = socket.events.onEmitterStartEventByTopic(emitter, spy);

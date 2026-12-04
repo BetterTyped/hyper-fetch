@@ -251,4 +251,35 @@ describe("Delivery [ Latest ]", () => {
     expect(first.mock.calls.map(([m]) => m.data)).toEqual([1, 2]);
     expect(second.mock.calls.map(([m]) => m.data)).toEqual([10]);
   });
+
+  it("should deliver the pending message at once on flush", () => {
+    const { deliver, controller } = setup({ interval: 100 });
+    controller.push(message(1));
+    controller.push(message(2));
+
+    controller.flush?.();
+
+    expect(deliver).toHaveBeenCalledTimes(2);
+    expect(deliver).toHaveBeenLastCalledWith(message(2));
+  });
+
+  it("should deliver nothing on flush when no message is pending", () => {
+    const { deliver, controller } = setup({ interval: 100 });
+    controller.push(message(1));
+
+    controller.flush?.();
+
+    expect(deliver).toHaveBeenCalledExactlyOnceWith(message(1));
+  });
+
+  it("should deliver nothing on flush after dispose", () => {
+    const { deliver, controller } = setup({ interval: 100 });
+    controller.push(message(1));
+    controller.push(message(2));
+    controller.dispose();
+
+    controller.flush?.();
+
+    expect(deliver).toHaveBeenCalledExactlyOnceWith(message(1));
+  });
 });

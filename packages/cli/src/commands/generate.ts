@@ -52,11 +52,8 @@ export const generate = new Command()
       if (!opts.url) {
         opts.url = await input({
           message: "Enter the URL to generate the schema from:",
-          validate: (value) => {
-            const result = z.url("Please enter a valid URL.").safeParse(value);
-            if (result.success) {return true;}
-            return result.error.message;
-          },
+          // The message of a zod error is the JSON of its issues, the prompt shows a readable one instead
+          validate: (value) => z.url().safeParse(value).success || "Please enter a valid URL.",
         });
       }
 
@@ -94,10 +91,6 @@ export const generate = new Command()
           await generator.generateFile({ fileName: options.fileName, config });
           componentSpinner.succeed();
           return process.exit(0);
-        }
-        default: {
-          componentSpinner.fail();
-          throw new Error(`Invalid template: ${options.template}`);
         }
       }
     } catch (error) {

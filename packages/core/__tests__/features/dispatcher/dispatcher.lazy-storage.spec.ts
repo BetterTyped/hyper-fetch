@@ -182,6 +182,66 @@ describe("Dispatcher [ Lazy storage ]", () => {
       });
     });
 
+    it("should skip the empty persisted queues", async () => {
+      const previousClient = createAppClient(lazy, false);
+      previousClient.submitDispatcher.add(createPostRequest(previousClient).setPayload({ name: "John" }));
+      await waitFor(() => {
+        expect(getPersistedRequests(lazy)).toHaveLength(1);
+      });
+      lazy.store.set("empty-queue", { queryKey: "empty-queue", requests: [], stopped: false });
+
+      const client = createAppClient(lazy, false);
+
+      // Both queues are restored in one go, so the empty one was already handled
+      await waitFor(() => {
+        expect(client.submitDispatcher.getQueuesKeys()).toHaveLength(1);
+      });
+      expect(client.submitDispatcher.getQueuesKeys()).not.toContain("empty-queue");
+    });
+
+    it("should restore the persisted requests which are still class instances", async () => {
+      const client = createAppClient(lazy, false);
+      const request = createPostRequest(client).setPayload({ name: "Instance" });
+      // An in-memory lazy storage filled by the app itself keeps the request objects as they are
+      lazy.store.set(request.queryKey, {
+        queryKey: request.queryKey,
+        stopped: false,
+        requests: [{ requestId: "instance", request, retries: 0, timestamp: 1, stopped: false, resolved: false }],
+      });
+
+      const restored = createAppClient(lazy, false);
+
+      await waitFor(() => {
+        expect(restored.submitDispatcher.getQueue(request.queryKey).requests).toHaveLength(1);
+      });
+      expect(restored.submitDispatcher.getQueue(request.queryKey).requests[0].request).toBe(request);
+    });
+
+    it("should not add the restored requests twice when the dispatcher is initialized again", async () => {
+      const previousClient = createAppClient(lazy, false);
+      previousClient.submitDispatcher.add(createPostRequest(previousClient).setPayload({ name: "Restored" }));
+      await waitFor(() => {
+        expect(getPersistedRequests(lazy)).toHaveLength(1);
+      });
+      const client = createAppClient(lazy, false);
+      await waitFor(() => {
+        expect(client.submitDispatcher.getQueuesKeys()).toHaveLength(1);
+      });
+
+      client.submitDispatcher.initialize(client);
+      // The lazy storage operations run in order, so this one is saved once the second restore is done
+      client.submitDispatcher.add(createPostRequest(client).setPayload({ name: "New" }));
+
+      await waitFor(() => {
+        expect(getPersistedRequests(lazy)).toHaveLength(2);
+      });
+      const [queryKey] = client.submitDispatcher.getQueuesKeys();
+      expect(client.submitDispatcher.getQueue(queryKey).requests.map(({ request }) => request.payload)).toStrictEqual([
+        { name: "Restored" },
+        { name: "New" },
+      ]);
+    });
+
     it("should keep the restored requests while the app starts offline", async () => {
       const previousClient = createAppClient(lazy, false);
       previousClient.submitDispatcher.add(createPostRequest(previousClient).setPayload({ name: "John" }));
@@ -200,6 +260,37 @@ describe("Dispatcher [ Lazy storage ]", () => {
       client.appManager.setOnline(true);
       await waitFor(() => {
         expect(fetchSpy).toHaveBeenCalledTimes(1);
+      });
+    });
+  });
+
+  describe("When the storage is changed directly", () => {
+    it("should write the set and deleted queues through to the lazy storage", async () => {
+      const client = createAppClient(lazy, false);
+      const { submitDispatcher } = client;
+      const request = createPostRequest(client).setPayload({ name: "John" });
+      // Queues kept by a persistent sync storage hold their requests as JSON
+      const queue: QueueDataType = {
+        queryKey: request.queryKey,
+        stopped: true,
+        requests: [
+          { requestId: "serialized", request: request.toJSON(), retries: 0, timestamp: 1, stopped: false, resolved: false },
+        ],
+      };
+
+      submitDispatcher.storage.set(request.queryKey, queue);
+
+      expect([...submitDispatcher.storage.entries()]).toStrictEqual([[request.queryKey, queue]]);
+      await waitFor(() => {
+        // Saved as JSON data, which leaves out the undefined fields
+        expect(lazy.store.get(request.queryKey)).toEqual(queue);
+      });
+
+      submitDispatcher.storage.delete(request.queryKey);
+
+      expect([...submitDispatcher.storage.entries()]).toStrictEqual([]);
+      await waitFor(() => {
+        expect(lazy.store.size).toBe(0);
       });
     });
   });

@@ -138,7 +138,8 @@ export const ServerSentEventsAdapter = (): ServerSentEventsAdapterType =>
           sse = eventSource;
 
           // Named events are registered per EventSource - start them again for every topic that has listeners
-          connectionDecode = attempt.connection.adapterOptions?.decode;
+          const decode = attempt.connection.adapterOptions?.decode;
+          connectionDecode = decode;
           namedEvents = new Map();
           adapter.listeners.forEach((callbacks, topic) => {
             if (callbacks.size > 0) {
@@ -169,7 +170,6 @@ export const ServerSentEventsAdapter = (): ServerSentEventsAdapterType =>
             }
           });
 
-          const { decode } = attempt.connection.adapterOptions || {};
           eventSource.addEventListener("message", (newEvent: MessageEvent<SocketData>) => {
             if (!attempt.isCurrent()) {
               return;
@@ -187,9 +187,8 @@ export const ServerSentEventsAdapter = (): ServerSentEventsAdapterType =>
 
           return {
             close: () => {
-              if (sse === eventSource) {
-                sse = undefined;
-              }
+              // The engine closes a transport before it opens the next one - this one is still the current stream
+              sse = undefined;
               // Listeners stay - the engine ignores a detached stream, and a library wrapping EventSource may need its own
               eventSource.close();
             },

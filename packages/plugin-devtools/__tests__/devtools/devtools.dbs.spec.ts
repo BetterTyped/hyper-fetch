@@ -111,4 +111,28 @@ describe("DevtoolsPlugin [ Dbs ]", () => {
     expect(hyperFlow.dbEvents()[2].data).toMatchObject({ dbId: "db", inspection: { version: 4 } });
     expect(typeof hyperFlow.dbEvents()[2].data.timestamp).toBe("number");
   });
+
+  it("does not send the changes made before HyperFlow initializes the app, the snapshot on connect covers them", async () => {
+    const db = createFakeDb();
+    const created = DevtoolsPlugin({ appName: "App", url: `ws://localhost:${hyperFlow.port}`, dbs: [db.db] });
+    plugin = created;
+    new Client({ url: "http://localhost:5000" }).addPlugin(created);
+
+    // Before the connection
+    db.change();
+    await vi.waitFor(() => expect(created.data.eventHandler?.isConnected).toBe(true));
+    // Connected, but the app is not initialized yet
+    db.change();
+    await Promise.resolve();
+    hyperFlow.initializeApp();
+    await vi.waitFor(() => expect(created.data.eventHandler?.isInitialized).toBe(true));
+
+    // The messages come in order - once the next change is there, everything sent before it is there too
+    db.change();
+    await vi.waitFor(() => expect(hyperFlow.dbEvents().at(-1)?.data.inspection).toStrictEqual({ version: 3 }));
+    expect(hyperFlow.dbEvents().map(({ name, data }) => [name, data.inspection])).toStrictEqual([
+      [DbEvents.SNAPSHOT, { version: 2 }],
+      [DbEvents.SNAPSHOT, { version: 3 }],
+    ]);
+  });
 });

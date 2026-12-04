@@ -227,6 +227,31 @@ describe("Emitter [ Sending ]", () => {
       expect(socketErrors).toStrictEqual(["Cannot serialize"]);
     });
 
+    it("should report an emit whose connection closed while the payload was mapped", async () => {
+      const { emitterErrors } = trackFailures();
+      let release: () => void = () => null;
+      const mapping = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+
+      socket
+        .createEmitter<ChatMessage>()({ topic: "chat" })
+        .setPayloadMapper(async (payload) => {
+          await mapping;
+          return payload;
+        })
+        .emit({ payload: { text: "hi" } });
+      await flushPromises();
+      await socket.disconnect();
+      release();
+      await flushPromises();
+
+      expect(websocket.sent).toStrictEqual([]);
+      expect(emitterErrors).toStrictEqual([
+        { message: "Cannot send event when connection is not open", topic: "chat", payload: { text: "hi" } },
+      ]);
+    });
+
     it("should report a rejecting payload mapper and send nothing", async () => {
       const { emitterErrors } = trackFailures();
 

@@ -171,6 +171,37 @@ describe("Axios Adapter [ Lifecycle ]", () => {
       expect(onRequestError).toHaveBeenCalledTimes(1);
     });
 
+    it("should not start a request aborted before it reached the adapter", async () => {
+      const { client, onRequestError } = createSetup();
+      const request = client.createRequest<{ response: { ok: boolean } }>()({ endpoint: "/abort-before-start" });
+      const started = vi.fn();
+      client.requestManager.events.onRequestStart(started);
+      let intercepted = () => {};
+      const reachedInterceptor = new Promise<void>((resolve) => {
+        intercepted = resolve;
+      });
+      let releaseInterceptor = () => {};
+      const interceptorGate = new Promise<void>((resolve) => {
+        releaseInterceptor = resolve;
+      });
+      client.onRequest(async (interceptedRequest) => {
+        intercepted();
+        await interceptorGate;
+        return interceptedRequest;
+      });
+
+      const sent = request.send();
+      await reachedInterceptor;
+      request.abort();
+      releaseInterceptor();
+      const response = await sent;
+
+      expect(response.error).toEqual(getErrorMessage("abort"));
+      expect(response.status).toBe(0);
+      expect(started).not.toHaveBeenCalled();
+      expect(onRequestError).toHaveBeenCalledTimes(1);
+    });
+
     it("should not abort other requests that are in flight", async () => {
       const { client } = createSetup();
       const first = client.createRequest<{ response: { id: number } }>()({ endpoint: "/first" });

@@ -59,6 +59,14 @@ describe("SDK [ Base ]", () => {
     stopServer();
   });
 
+  it("should be an object value, not a function", () => {
+    const sdk = createSdk<TestClient, TestSchema>(client);
+
+    // Libraries call function values (React state initializers, derived atoms) - an sdk has to stay a value
+    expect(typeof sdk).toBe("object");
+    expect(typeof sdk.users).toBe("object");
+  });
+
   it("should create sdk", () => {
     const sdk = createSdk<TestClient, TestSchema>(client);
     expect(sdk).toBeDefined();

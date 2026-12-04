@@ -134,6 +134,44 @@ describe("Socket SSE [ Named events ]", () => {
     expect(callback).toHaveBeenCalledWith(expect.objectContaining({ data: { raw: "7" } }));
   });
 
+  it("should report a failing decode of a named event and deliver nothing", async () => {
+    await socket.disconnect();
+    socket = new Socket({
+      url: "http://named-events",
+      adapter: ServerSentEventsAdapter(),
+      adapterOptions: {
+        decode: () => {
+          throw new Error("Cannot decode");
+        },
+      },
+    });
+    const errors: Error[] = [];
+    socket.onError<Error>(({ error }) => errors.push(error));
+    const source = await openEventSource(2);
+    const callback = vi.fn();
+    socket.createListener<number>()({ topic: "tick" }).listen(callback);
+
+    source.serverSendNamed("tick", "7");
+
+    expect(callback).not.toHaveBeenCalled();
+    expect(errors).toStrictEqual([new Error("Cannot decode")]);
+  });
+
+  it("should not receive named events of a topic nobody listens to after a reconnect", async () => {
+    await openEventSource();
+    const stop = socket.createListener<number>()({ topic: "tick" }).listen(vi.fn());
+    stop();
+    const received = vi.fn();
+    socket.events.onListenerEvent(received);
+
+    const reconnected = socket.reconnect();
+    const source = await openEventSource(2);
+    await reconnected;
+    source.serverSendNamed("tick", "2");
+
+    expect(received).not.toHaveBeenCalled();
+  });
+
   it("should keep delivering unnamed { topic, data } messages", async () => {
     const source = await openEventSource();
     const callback = vi.fn();

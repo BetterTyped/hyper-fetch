@@ -87,6 +87,29 @@ describe("Websocket Adapter [ Heartbeat Timers ]", () => {
       expect(websocket.sent).toStrictEqual(["heartbeat|heartbeat"]);
     });
 
+    it("should report a ping that cannot be sent and still wait for the pong", async () => {
+      const { socket, websocket } = await createConnectedSocket({
+        encode: ({ topic, payload }) => {
+          if (topic === "heartbeat") {
+            throw new Error("Cannot encode the ping");
+          }
+          return JSON.stringify({ topic, data: payload });
+        },
+      });
+      const errors: string[] = [];
+      socket.onError<Error>(({ error }) => errors.push(error.message));
+
+      await vi.advanceTimersByTimeAsync(pingTimeout);
+
+      expect(websocket.sent).toStrictEqual([]);
+      expect(errors).toStrictEqual(["Cannot encode the ping"]);
+      expect(socket.adapter.connected).toBeTrue();
+
+      await vi.advanceTimersByTimeAsync(pongTimeout);
+
+      expect(socket.adapter.connected).toBeFalse();
+    });
+
     it("should use 5 seconds for the ping and the pong timeout by default", async () => {
       const { socket, websocket } = await createConnectedSocket({ pingTimeout: undefined, pongTimeout: undefined });
       socket.onError(() => null);

@@ -200,4 +200,34 @@ describe("Delivery [ Batch ]", () => {
     vi.advanceTimersByTime(0);
     expect(deliver).toHaveBeenCalledWith({ data: [1, 2], extra: { id: 2 } });
   });
+
+  it("should deliver the buffered messages at once on flush", () => {
+    const { deliver, controller } = setup({ interval: 100 });
+    controller.push(message(1));
+    controller.push(message(2));
+
+    controller.flush?.();
+    vi.advanceTimersByTime(100);
+
+    expect(deliver).toHaveBeenCalledExactlyOnceWith({ data: [1, 2], extra: { id: 2 } });
+  });
+
+  it("should deliver nothing on flush when the buffer is empty", () => {
+    const { deliver, controller } = setup({ interval: 100 });
+
+    controller.flush?.();
+
+    expect(deliver).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("should deliver nothing on flush after dispose", () => {
+    const { deliver, controller } = setup({ interval: 100 });
+    controller.push(message(1));
+    controller.dispose();
+
+    controller.flush?.();
+
+    expect(deliver).not.toHaveBeenCalled();
+  });
 });

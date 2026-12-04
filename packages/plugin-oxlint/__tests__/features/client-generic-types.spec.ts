@@ -72,6 +72,11 @@ ruleTester.run("client-generic-types", clientGenericTypes, {
       errors: [{ messageId: "unexpectedGenerics", data: { items: "eror" } }],
     },
     {
+      name: "computed key that is not a literal",
+      code: `${named} const client = createClient<{[key]: any}>();`,
+      errors: [{ messageId: "unexpectedGenerics", data: { items: "[key]: any" } }],
+    },
+    {
       name: "use before the import",
       code: `const client = createClient<{eror: any}>(); ${named}`,
       errors: [{ messageId: "unexpectedGenerics", data: { items: "eror" } }],

@@ -1,8 +1,9 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if true;
+    // `forbidden` is closed so the specs can check how permission errors are reported
+    match /{collection}/{document=**} {
+      allow read, write: if collection != "forbidden";
     }
   }
 }

@@ -159,6 +159,46 @@ describe("Graphql Adapter [ Responses ]", () => {
     });
   });
 
+  describe("when the timeout is 0", () => {
+    const sendWithoutTimeout = () =>
+      client
+        .createRequest<{ response: { a: number } }>()({ endpoint: "query Q { a }", options: { timeout: 0 } })
+        .send();
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("should wait for the response as long as it takes", async () => {
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+      let answer = () => {};
+      fetchSpy.mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            answer = () =>
+              resolve(new Response('{"data":{"a":1}}', { headers: { "content-type": "application/json" } }));
+          }),
+      );
+
+      const sent = sendWithoutTimeout();
+      await vi.waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(1));
+      await vi.advanceTimersByTimeAsync(10 * 60_000);
+      answer();
+
+      expect(await sent).toMatchObject({ data: { a: 1 }, error: null, success: true });
+    });
+
+    it("should return a network failure as a list of errors", async () => {
+      const failure = new TypeError("Failed to fetch");
+      fetchSpy.mockRejectedValue(failure);
+
+      const response = await sendWithoutTimeout();
+
+      expect(response).toMatchObject({ data: null, success: false, status: 0 });
+      expect(response.error).toEqual([failure]);
+    });
+  });
+
   describe("with the error policy", () => {
     const sendWithPolicy = (errorPolicy?: "none" | "all") =>
       client

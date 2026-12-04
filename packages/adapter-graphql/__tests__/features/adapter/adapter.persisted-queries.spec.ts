@@ -107,6 +107,16 @@ describe("Graphql Adapter [ Persisted queries ]", () => {
     expect(response).toMatchObject({ data: null, error: [{ message: "Not allowed" }], success: false });
   });
 
+  it("should find the miss among errors without details", async () => {
+    fetchSpy.mockResolvedValueOnce(json({ errors: [null, ...notFound.errors] })).mockResolvedValueOnce(json(user));
+
+    const response = await createRequest().send();
+
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    expect(sentBody(1)).toEqual({ query, operationName: "GetUser", extensions: { persistedQuery } });
+    expect(response).toMatchObject({ data: user.data, success: true });
+  });
+
   it("should return the error of the registering request", async () => {
     fetchSpy.mockResolvedValueOnce(json(notFound)).mockResolvedValueOnce(json({ errors: [{ message: "Invalid" }] }));
 
@@ -155,6 +165,19 @@ describe("Graphql Adapter [ Persisted queries ]", () => {
   it("should send the full query when the runtime has no Web Crypto", async () => {
     // Insecure contexts expose crypto without subtle
     vi.stubGlobal("crypto", {});
+    fetchSpy.mockResolvedValueOnce(json(user));
+
+    const response = await createRequest().send();
+
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(sentBody(0)).toEqual({ query, operationName: "GetUser" });
+    expect(response).toMatchObject({ data: user.data, success: true });
+  });
+
+  it("should send the full query when the runtime refuses the digest", async () => {
+    vi.stubGlobal("crypto", {
+      subtle: { digest: () => Promise.reject(new Error("The operation is not supported")) },
+    });
     fetchSpy.mockResolvedValueOnce(json(user));
 
     const response = await createRequest().send();

@@ -55,11 +55,6 @@ export const mocker = async <T extends AdapterInstance>({
     progressFunction: typeof onResponseProgress | typeof onRequestProgress,
   ) =>
     new Promise((resolveProgress) => {
-      if (thrown) {
-        resolveProgress(true);
-        return;
-      }
-
       const interval = 20;
       const dataStart = Date.now();
       const intervals = Math.ceil(totalTime / interval);

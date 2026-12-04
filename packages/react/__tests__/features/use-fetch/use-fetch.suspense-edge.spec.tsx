@@ -145,6 +145,22 @@ describe("useFetch [ Suspense Edge Cases ]", () => {
       expect(read()).toStrictEqual({ data: null, error: null, loading: false, success: true });
       expect(calls).toHaveLength(1);
     });
+    it("should finish suspending on a response without a status and extra", async () => {
+      request.setMock(() => ({ data: { value: 1 }, status: null, extra: null }), { requestTime: 0, responseTime: 0 });
+      const Details = () => {
+        const { data, status, extra } = useFetch(request, { suspense: true });
+        return <div data-testid="details">{JSON.stringify({ data, status, extra })}</div>;
+      };
+      render(
+        <Suspense fallback={<Fallback />}>
+          <Details />
+        </Suspense>,
+      );
+      await settle();
+      await settle();
+
+      expect(read("details")).toStrictEqual({ data: { value: 1 }, status: null, extra: null });
+    });
     it("should render the error response once and not request again", async () => {
       render(
         <Suspense fallback={<Fallback />}>
@@ -157,6 +173,36 @@ describe("useFetch [ Suspense Edge Cases ]", () => {
       await advance(5000);
 
       expect(read()).toStrictEqual({ data: null, error: "Failed", loading: false, success: false });
+      expect(calls).toHaveLength(1);
+    });
+  });
+
+  describe("when another component of the key renders with its own initial response", () => {
+    it("should still resolve the suspended component once the response arrives", async () => {
+      const WithInitialResponse = () => {
+        const { data } = useFetch(request, { suspense: true, initialResponse: { data: { value: 0 } } });
+        return <div data-testid="initial">{JSON.stringify(data)}</div>;
+      };
+      render(
+        <>
+          <Suspense fallback={<Fallback />}>
+            <Page request={request} />
+          </Suspense>
+          <Suspense fallback={<Fallback name="initial-fallback" />}>
+            <WithInitialResponse />
+          </Suspense>
+        </>,
+      );
+      await advance();
+
+      expect(screen.getByTestId("fallback")).toBeInTheDocument();
+      expect(read("initial")).toStrictEqual({ value: 0 });
+
+      calls[0].succeed({ value: 1 });
+      await settle();
+      await settle();
+
+      expect(read()).toStrictEqual({ data: { value: 1 }, error: null, loading: false, success: true });
       expect(calls).toHaveLength(1);
     });
   });

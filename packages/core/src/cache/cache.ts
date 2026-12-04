@@ -361,7 +361,8 @@ export class Cache<Adapter extends AdapterInstance> {
       }
       isObserving = false;
 
-      const observers = (this.observers.get(cacheKey) ?? 1) - 1;
+      // The count stays set until its last observer stops, and each observer stops only once
+      const observers = (this.observers.get(cacheKey) as number) - 1;
       if (observers > 0) {
         this.observers.set(cacheKey, observers);
         return;

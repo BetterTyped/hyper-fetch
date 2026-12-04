@@ -1,6 +1,11 @@
 import type { QueryParamsType } from "@hyper-fetch/core";
 import { SocketAdapter } from "adapter";
-import type { ConnectionAttemptType, ConnectionLossType, ShouldReconnectType } from "connection";
+import type {
+  ConnectionAttemptType,
+  ConnectionLossType,
+  ConnectionTransportType,
+  ShouldReconnectType,
+} from "connection";
 import { createReconnectingConnection } from "connection";
 import type { SocketOptionsType } from "socket";
 import { Socket } from "socket";
@@ -10,6 +15,9 @@ export class FakeTransport {
   static instances: FakeTransport[] = [];
 
   closed = false;
+
+  /** How `close()` ends - some runtimes reject or throw while closing */
+  closeResult: "closed" | "rejected" | "thrown" = "closed";
 
   constructor(readonly attempt: ConnectionAttemptType<FakeAdapterType>) {
     FakeTransport.instances.push(this);
@@ -45,6 +53,12 @@ export class FakeTransport {
 
   close() {
     this.closed = true;
+    if (this.closeResult === "thrown") {
+      throw new Error("Cannot close the transport");
+    }
+    return this.closeResult === "rejected"
+      ? Promise.reject(new Error("Cannot close the transport"))
+      : Promise.resolve();
   }
 }
 
@@ -59,7 +73,12 @@ export type FakeAdapterType = SocketAdapter<
 >;
 
 /** A socket adapter built on the reconnection engine, with a fake transport */
-export const FakeAdapter = ({ shouldReconnect }: { shouldReconnect?: ShouldReconnectType } = {}): FakeAdapterType =>
+export type FakeOpenType = (attempt: ConnectionAttemptType<FakeAdapterType>) => ConnectionTransportType | null;
+
+export const FakeAdapter = ({
+  shouldReconnect,
+  open,
+}: { shouldReconnect?: ShouldReconnectType; open?: FakeOpenType } = {}): FakeAdapterType =>
   new SocketAdapter<undefined, FakeAdapterOptionsType, undefined, undefined, QueryParamsType | string>({
     name: "fake",
   }).setConnector((bindings) => {
@@ -68,6 +87,9 @@ export const FakeAdapter = ({ shouldReconnect }: { shouldReconnect?: ShouldRecon
       autoConnect: bindings.adapter.adapterOptions?.autoConnect ?? true,
       shouldReconnect,
       open: (attempt) => {
+        if (open) {
+          return open(attempt);
+        }
         if (attempt.connection.adapterOptions?.failOpen) {
           bindings.onConnectFailed({ error: new Error("Cannot open the transport") });
           return null;
@@ -84,12 +106,16 @@ export const FakeAdapter = ({ shouldReconnect }: { shouldReconnect?: ShouldRecon
   });
 
 export const createFakeSocket = (
-  options?: Partial<SocketOptionsType<FakeAdapterType>> & { shouldReconnectByProtocol?: ShouldReconnectType },
+  options?: Partial<SocketOptionsType<FakeAdapterType>> & {
+    shouldReconnectByProtocol?: ShouldReconnectType;
+    /** Replaces how the adapter opens its transport */
+    open?: FakeOpenType;
+  },
 ) => {
-  const { shouldReconnectByProtocol, ...socketOptions } = options ?? {};
+  const { shouldReconnectByProtocol, open, ...socketOptions } = options ?? {};
   return new Socket<FakeAdapterType>({
     url: "fake://engine",
-    adapter: FakeAdapter({ shouldReconnect: shouldReconnectByProtocol }),
+    adapter: FakeAdapter({ shouldReconnect: shouldReconnectByProtocol, open }),
     ...socketOptions,
   });
 };

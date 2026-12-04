@@ -1,6 +1,6 @@
 import type { ResponseType } from "@hyper-fetch/core";
 import { Client, Time, httpExtra } from "@hyper-fetch/core";
-import { act } from "@testing-library/react";
+import { act, render } from "@testing-library/react";
 import { useFetch } from "hooks/use-fetch";
 import { useSubmit } from "hooks/use-submit";
 import { Hydrate } from "hydrate";
@@ -107,6 +107,73 @@ describe("Hydrate [ Server rendering ]", () => {
       expect(html).toContain("User 2");
       expect(html).toContain("User 3");
       expect(html).toContain("<b>User 2</b>");
+    });
+  });
+
+  describe("given a server mode client rendered in the DOM", () => {
+    it("should serve the hydrated data from the context without storing it", () => {
+      const client = new Client({ url: "http://localhost:3000", mode: "server" });
+      const request = createRequest(client);
+      const data = [request.dehydrate({ response: createResponse({ id: 1, name: "Server user" }) })];
+
+      const { container, unmount } = render(<App client={client} data={data} />);
+
+      expect(container.textContent).toBe("Server user");
+      expect([...client.cache.storage.keys()]).toHaveLength(0);
+      unmount();
+    });
+  });
+
+  describe("given wire data without response timestamps", () => {
+    const setCachedUser = (client: Client, name: string, responseTimestamp: number) => {
+      client.cache.set(createRequest(client), {
+        data: { id: 1, name },
+        error: null,
+        status: 200,
+        success: true,
+        extra: httpExtra,
+        requestTimestamp: responseTimestamp,
+        responseTimestamp,
+        retries: 0,
+        isCanceled: false,
+        isOffline: false,
+        willRetry: false,
+        addedTimestamp: responseTimestamp,
+        triggerTimestamp: responseTimestamp,
+      });
+    };
+
+    /** A payload built by hand on the wire - the response carries no timestamps */
+    const createWirePayload = (client: Client, name: string, timestamp?: number) => {
+      const { requestTimestamp: _request, responseTimestamp: _response, ...response } = createResponse({ id: 1, name });
+      const dehydrated = createRequest(client).dehydrate({ response: createResponse({ id: 1, name }) });
+      if (!dehydrated) {
+        throw new Error("The request was not dehydrated");
+      }
+      const { timestamp: _timestamp, ...item } = dehydrated;
+      return [toWire({ ...item, ...(timestamp === undefined ? {} : { timestamp }), response })];
+    };
+
+    it("should compare the cache with the hydration timestamp", () => {
+      const client = new Client({ url: "http://localhost:3000" });
+      setCachedUser(client, "Cached", Date.now() - 1000);
+
+      const { container, unmount } = render(
+        <App client={client} data={createWirePayload(client, "Hydrated", Date.now())} />,
+      );
+
+      expect(container.textContent).toBe("Hydrated");
+      unmount();
+    });
+
+    it("should keep the cached data when the payload has no timestamp at all", () => {
+      const client = new Client({ url: "http://localhost:3000" });
+      setCachedUser(client, "Cached", Date.now());
+
+      const { container, unmount } = render(<App client={client} data={createWirePayload(client, "Hydrated")} />);
+
+      expect(container.textContent).toBe("Cached");
+      unmount();
     });
   });
 

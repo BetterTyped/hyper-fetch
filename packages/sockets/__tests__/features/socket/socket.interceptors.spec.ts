@@ -211,6 +211,23 @@ describe("Socket [ Interceptors ]", () => {
       expect(spy).toHaveBeenCalledWith({ value: 2 });
     });
 
+    it("should report a non-error value thrown by an interceptor as an error", async () => {
+      const websocket = await connect();
+      const errors: Error[] = [];
+      socket.onError<Error>(({ error }) => errors.push(error));
+      socket.onMessage(() => {
+        // eslint-disable-next-line @typescript-eslint/only-throw-error
+        throw "Cannot map the message";
+      });
+      const spy = vi.fn();
+      socket.createListener<Message>()({ topic: "numbers" }).listen(spy);
+
+      websocket.serverEmit("numbers", { value: 1 });
+
+      expect(spy).not.toHaveBeenCalled();
+      expect(errors).toStrictEqual([new Error("Cannot map the message")]);
+    });
+
     it("should not share interceptors between sockets", async () => {
       const websocket = await connect();
       const other = new Socket({ url: "ws://other" });
@@ -333,6 +350,27 @@ describe("Socket [ Interceptors ]", () => {
       expect(errors.map((error) => error.message)).toStrictEqual(["Cannot sign the message"]);
       expect(emitterErrors).toHaveBeenCalledTimes(1);
       expect(emitterErrors).toHaveBeenCalledWith("Cannot sign the message", "chat");
+    });
+
+    it("should report a non-error value thrown by an interceptor as an error", async () => {
+      const websocket = await connect();
+      const errors: Error[] = [];
+      const emitterErrors = vi.fn();
+      socket.onError<Error>(({ error }) => errors.push(error));
+      socket.events.onEmitterError(({ error }) => emitterErrors(error));
+      socket.onSend(() => {
+        // eslint-disable-next-line @typescript-eslint/only-throw-error
+        throw "Cannot sign the message";
+      });
+
+      socket
+        .createEmitter<{ text: string }>()({ topic: "chat" })
+        .emit({ payload: { text: "hi" } });
+      await flushPromises();
+
+      expect(websocket.sent).toStrictEqual([]);
+      expect(errors).toStrictEqual([new Error("Cannot sign the message")]);
+      expect(emitterErrors).toHaveBeenCalledExactlyOnceWith(new Error("Cannot sign the message"));
     });
 
     it("should report an interceptor that does not return the emitter", async () => {

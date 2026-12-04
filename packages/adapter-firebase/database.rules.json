@@ -1,18 +1,23 @@
 {
   "rules": {
-    ".read": true,
-    ".write": true,
     "teas": {
       ".read": true,
       ".write": true,
       ".indexOn": ["origin", "year"]
     },
     "scores": {
+      ".read": true,
+      ".write": true,
+      ".indexOn": ".value",
       "$client": {
         "$list": {
           ".indexOn": ".value"
         }
       }
+    },
+    "$other": {
+      ".read": "$other !== 'forbidden'",
+      ".write": "$other !== 'forbidden'"
     }
   }
 }

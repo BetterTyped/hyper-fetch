@@ -200,6 +200,47 @@ describe("Http Adapter [ Fetch ]", () => {
     });
   });
 
+  describe("When response.body has no getReader and the text response type is set", () => {
+    it("should return the text without parsing it", async () => {
+      const originalFetch = globalThis.fetch;
+      const text = JSON.stringify({ raw: true });
+      globalThis.fetch = vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        headers: new Headers({ "content-type": "application/json" }),
+        body: null,
+        text: vi.fn().mockResolvedValue(text),
+      });
+
+      try {
+        const adapter = HttpAdapter().initialize(client);
+        const result = await adapter.fetch(request.setOptions({ responseType: "text" }), requestId);
+
+        expect(result.data).toBe(text);
+      } finally {
+        globalThis.fetch = originalFetch;
+      }
+    });
+  });
+
+  describe("When the response has no content type and the blob response type is set", () => {
+    it("should return a blob without a type", async () => {
+      const originalFetch = globalThis.fetch;
+      globalThis.fetch = vi.fn().mockResolvedValue(new Response(new Uint8Array([1, 2, 3])));
+
+      try {
+        const adapter = HttpAdapter().initialize(client);
+        const result = await adapter.fetch(request.setOptions({ responseType: "blob" }), requestId);
+
+        expect(result.data).toBeInstanceOf(Blob);
+        expect(result.data.type).toBe("");
+        expect(new Uint8Array(await result.data.arrayBuffer())).toStrictEqual(new Uint8Array([1, 2, 3]));
+      } finally {
+        globalThis.fetch = originalFetch;
+      }
+    });
+  });
+
   describe("When response.body has no getReader and a binary response type is set", () => {
     const createBinaryResponse = (ok: boolean) => {
       const blob = new Blob(["binary"], { type: "application/octet-stream" });

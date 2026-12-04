@@ -17,14 +17,15 @@ export async function getImportAlias(cwd: string, directory: string): Promise<st
   }
 
   // eslint-disable-next-line no-restricted-syntax
-  for (const [alias, targets] of Object.entries(tsConfig.paths ?? {})) {
+  for (const [alias, targets] of Object.entries(tsConfig.paths)) {
     if (alias.endsWith("/*")) {
       // eslint-disable-next-line no-restricted-syntax
       for (const target of targets) {
         if (target.endsWith("/*")) {
           const targetDirectory = path.resolve(tsConfig.absoluteBaseUrl, target.slice(0, -2));
           const relativePath = path.relative(targetDirectory, directory);
-          if (!relativePath.startsWith("..") && !path.isAbsolute(relativePath)) {
+          // `@api/*` does not match a bare `@api`, so the target directory itself cannot be imported with the alias
+          if (relativePath && !relativePath.startsWith("..") && !path.isAbsolute(relativePath)) {
             return [alias.slice(0, -2), toImportPath(relativePath)].filter(Boolean).join("/");
           }
         }

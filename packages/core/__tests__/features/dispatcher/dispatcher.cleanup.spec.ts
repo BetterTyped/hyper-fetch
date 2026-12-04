@@ -1,6 +1,9 @@
+import type { CacheStorageType } from "cache";
+import { Cache } from "cache";
 import type { ClientInstance } from "client";
 
 import { createControlledClient, flushPromises, isPending } from "../../utils/controlled-adapter.utils";
+import { flushPromises as flushMicrotasks, getThrownErrors } from "../../utils/fixtures.utils";
 
 /**
  * Whatever ends a request - a response, an abort, a removal or a cleared queue - its `send()` promise has to settle
@@ -56,6 +59,35 @@ describe("Dispatcher [ Cleanup ]", () => {
       await calls[0].succeed();
       await sent;
 
+      expectNothingLeft(client);
+    });
+
+    it("should leave nothing behind and rethrow outside of the lifecycle when saving to the cache throws", async () => {
+      // The thrown errors are reported from a real timer
+      vi.useRealTimers();
+      const storageError = new Error("Quota exceeded");
+      const failingStorage: CacheStorageType = {
+        get: () => undefined,
+        set: () => {
+          throw storageError;
+        },
+        keys: () => [],
+        delete: () => undefined,
+        clear: () => undefined,
+      };
+      const { client, calls } = createControlledClient({ cache: () => new Cache({ storage: failingStorage }) });
+      const request = client.createRequest<{ response: unknown }>()({ endpoint: "/cleanup" });
+      let response: unknown;
+
+      const errors = await getThrownErrors(async () => {
+        const sent = request.send();
+        await flushMicrotasks();
+        await calls[0].succeed({ saved: false });
+        response = await sent;
+      });
+
+      expect(errors).toStrictEqual([storageError]);
+      expect(response).toStrictEqual(expect.objectContaining({ data: { saved: false }, success: true }));
       expectNothingLeft(client);
     });
 
@@ -365,6 +397,19 @@ describe("Dispatcher [ Cleanup ]", () => {
 
       expect(dispatcher.getQueuesKeys()).toEqual([]);
       expectNothingLeft(client);
+    });
+
+    it("should remove and report the running requests which are not in any queue", () => {
+      const { createRequest, dispatcher } = setup();
+      const request = createRequest();
+      const onRunningChange = vi.fn();
+      dispatcher.addRunningRequest(request.queryKey, "outside-of-queue", request);
+      dispatcher.events.onRunningRequestsChangeByKey(request.queryKey, onRunningChange);
+
+      dispatcher.clear();
+
+      expect(dispatcher.getAllRunningRequests()).toHaveLength(0);
+      expect(onRunningChange).toHaveBeenCalledExactlyOnceWith({ queryKey: request.queryKey, runningRequests: [] });
     });
 
     it("should accept new requests afterwards", async () => {

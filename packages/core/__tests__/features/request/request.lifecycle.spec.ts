@@ -667,6 +667,33 @@ describe("Request [ Lifecycle ]", () => {
       expect(calls).toHaveLength(0);
       expect(dispatcher.getQueue(request.queryKey).requests).toHaveLength(0);
     });
+
+    it("should give the error without sending when the callback rejects with something else than an error", async () => {
+      const { request, calls } = setup();
+      // eslint-disable-next-line prefer-promise-reject-errors
+      const optimistic = request.setOptimistic(() => Promise.reject("No snapshot"));
+
+      const response = await optimistic.send();
+
+      expect(response.success).toBe(false);
+      expect(response.error.message).toBe("Optimistic callback failed: No snapshot");
+      expect(calls).toHaveLength(0);
+    });
+
+    it("should send the request when a callback written in JavaScript returns nothing", async () => {
+      const { request, calls } = setup();
+      const contexts: unknown[] = [];
+      // Without types nothing stops the callback from only reading the cache
+      const returnsNothing = (() => {}) as unknown as Parameters<typeof request.setOptimistic>[0];
+      const optimistic = request.setOptimistic(returnsNothing);
+
+      const sent = optimistic.send({ onBeforeSent: ({ mutationContext }) => contexts.push(mutationContext) });
+      await flushPromises();
+      await calls[0].succeed("done");
+
+      await expect(sent).resolves.toHaveProperty("data", "done");
+      expect(contexts).toStrictEqual([{}]);
+    });
   });
 
   describe("When nothing answers", () => {

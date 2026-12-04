@@ -217,7 +217,8 @@ export const createReconnectingConnection = <Adapter extends SocketAdapterInstan
 
     generation += 1;
     const id = generation;
-    let resolveAttempt: (connected: boolean) => void = () => null;
+    // Assigned synchronously by the promise executor below
+    let resolveAttempt!: (connected: boolean) => void;
     const result = new Promise<boolean>((resolve) => {
       resolveAttempt = resolve;
     });

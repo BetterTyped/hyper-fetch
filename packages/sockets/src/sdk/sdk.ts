@@ -148,10 +148,6 @@ const isDotPath = (key: string): boolean => {
   return key.includes(".") && !key.includes("/");
 };
 
-const isTopicGroup = (key: string): boolean => {
-  return key.includes("/") || (!key.includes(".") && key !== "*");
-};
-
 const topicMatchesPattern = (topic: string, pattern: string): boolean => {
   if (pattern === "*") {
     return true;
@@ -209,7 +205,8 @@ const applySocketDefaults = ({
       globalEntries.push(entry);
     } else if (isDotPath(entry[0])) {
       pathEntries.push(entry);
-    } else if (isTopicGroup(entry[0])) {
+    } else {
+      // Every other key is a topic group - it has a "/" or no "."
       groupEntries.push(entry);
     }
   }
@@ -249,8 +246,9 @@ const createSocketRecursiveProxy = ({
   sdkKeys: string[];
   options?: CreateSocketSdkOptions<any>;
 }): any => {
-  // eslint-disable-next-line @typescript-eslint/no-empty-function
-  return new Proxy(() => {}, {
+  // An object target - the sdk is never called, and libraries that call function values (React state
+  // initializers, derived atoms) keep it as a value
+  return new Proxy({}, {
     get: (_target, key: string) => {
       if (typeof key === "symbol" || key === "inspect") {
         return;

@@ -218,4 +218,27 @@ describe("Socket Adapter [ Bindings ]", () => {
     expect(connectingSpy).toHaveBeenCalledWith({ connecting: false });
     expect(errorSpy).toHaveBeenCalledWith({ error });
   });
+
+  it("should reset the reconnection attempts when a custom adapter reports an open connection", () => {
+    const connectedSpy = vi.fn();
+    socket.events.onConnected(connectedSpy);
+    socket.adapter.setReconnectionAttempts(3);
+    const { onConnected } = getAdapterBindings(socket);
+
+    onConnected();
+
+    expect(socket.adapter.reconnectionAttempts).toBe(0);
+    expect(socket.adapter.connected).toBeTrue();
+    expect(connectedSpy).toHaveBeenCalledOnce();
+  });
+
+  it("should keep the reconnection attempts when asked to", () => {
+    socket.adapter.setReconnectionAttempts(3);
+    const { onConnected } = getAdapterBindings(socket);
+
+    onConnected({ resetAttempts: false });
+
+    expect(socket.adapter.reconnectionAttempts).toBe(3);
+    expect(socket.adapter.connected).toBeTrue();
+  });
 });

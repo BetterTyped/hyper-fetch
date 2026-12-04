@@ -49,6 +49,15 @@ describe("Socket SDK [ Base ]", () => {
     expect(sdk).toBeDefined();
   });
 
+  it("should be an object value at every path, not a function", () => {
+    const sdk = createSocketSdk<TestSocket, TestSchema>(socket);
+
+    // Libraries call function values (React state initializers, derived atoms) - an sdk has to stay a value
+    expect(typeof sdk).toBe("object");
+    expect(typeof sdk.chat).toBe("object");
+    expect(typeof sdk.chat.$roomId).toBe("object");
+  });
+
   it("should create a listener from the SDK", () => {
     const sdk = createSocketSdk<TestSocket, TestSchema>(socket);
     const listener = sdk.chat.messages.$listener;

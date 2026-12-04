@@ -170,4 +170,26 @@ describe("Request [ $hooks ]", () => {
     expect(listener1).not.toHaveBeenCalled();
     expect(listener2).toHaveBeenCalledTimes(1);
   });
+
+  it("should keep the other listeners when a listener is unsubscribed twice", async () => {
+    const client = new Client({ url: baseUrl });
+    const request = client.createRequest<{ response: { name: string } }>()({
+      endpoint: "/users",
+      method: "GET",
+    });
+
+    const removed = vi.fn();
+    const kept = vi.fn();
+
+    const unsubscribe = request.$hooks.onResponse(removed);
+    request.$hooks.onResponse(kept);
+
+    unsubscribe();
+    unsubscribe();
+
+    await request.send();
+
+    expect(removed).not.toHaveBeenCalled();
+    expect(kept).toHaveBeenCalledTimes(1);
+  });
 });

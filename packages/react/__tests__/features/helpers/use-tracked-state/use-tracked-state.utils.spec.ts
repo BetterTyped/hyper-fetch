@@ -1,5 +1,5 @@
 import { createClient } from "@hyper-fetch/core";
-import { getValidCacheData, getInitialState, initialState } from "helpers";
+import { getValidCacheData, getInitialState, initialState, isStaleCacheData } from "helpers";
 import { isEmpty, isEqual } from "utils";
 
 describe("useTrackedState [ Utils ]", () => {
@@ -114,6 +114,23 @@ describe("useTrackedState [ Utils ]", () => {
 
       // Should return false when comparison throws
       expect(isEqual(obj1, obj2)).toBe(false);
+    });
+  });
+
+  describe("when isStaleCacheData gets triggered", () => {
+    it("should treat data without a response timestamp as stale", () => {
+      expect(isStaleCacheData(Infinity, null)).toBeTrue();
+      expect(isStaleCacheData(Infinity, 0)).toBeTrue();
+    });
+
+    it("should compare the age of the data with the stale time", () => {
+      vi.useFakeTimers({ now: 10_000 });
+
+      expect(isStaleCacheData(1000, 9000)).toBeFalse();
+      expect(isStaleCacheData(1000, 8999)).toBeTrue();
+      expect(isStaleCacheData(1000, new Date(9500))).toBeFalse();
+
+      vi.useRealTimers();
     });
   });
 
