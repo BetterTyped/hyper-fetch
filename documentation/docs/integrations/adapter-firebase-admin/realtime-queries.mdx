@@ -128,7 +128,7 @@ Listeners work the same in [`@hyper-fetch/firebase`](/docs/integrations/adapter-
 | -------------------------------------------- | -------------------------------------------- | ---------------------------------------------- |
 | Socket adapter                               | `FirebaseSocketsAdapter`                     | `FirebaseSocketsAdminAdapter`                  |
 | Firestore socket `connect()`, `disconnect()` | toggle the network of the instance           | throw, stop listeners with their stop function |
-| Realtime document listener `data`            | the value                                    | the value plus `__key`                         |
+| Realtime document listener `data`            | the value                                    | the value with `__key`, like a list item       |
 | Firestore listener `extra`                   | `ref`, `snapshot`, `status`, `groupedResult` | the same, plus `unsubscribe`                   |
 | Documents in `groupedResult`                 | with `__key`                                 | without `__key`                                |
 
@@ -137,8 +137,8 @@ Listeners work the same in [`@hyper-fetch/firebase`](/docs/integrations/adapter-
 ## Limits
 
 The [web limits](/docs/integrations/adapter-firebase/realtime-queries#limits) apply: one listener per topic on a socket,
-and sockets cannot emit. On the Realtime Database, document listeners spread the value into an object with `__key`, so
-store objects at those paths.
+and sockets cannot emit. On the Realtime Database, document listeners return the value with its `__key`, like a list
+item: an object is spread, and a number, string or boolean comes back as `{ __key, __value }`.
 
 ---
 

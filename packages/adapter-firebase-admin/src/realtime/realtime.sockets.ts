@@ -5,7 +5,7 @@ import { getStatus, isDocOrQuery } from "utils";
 
 import { createRealtimeConstraints, getConstraints, resolveConstraints } from "../constraints";
 import type { RealtimePermittedMethods } from "../constraints";
-import { applyRealtimeAdminConstraints, getOrderedResultRealtime } from "./utils";
+import { applyRealtimeAdminConstraints, getOrderedResultRealtime, getRealtimeItem } from "./utils";
 
 export const realtimeSocketsAdmin = (database: Database) => {
   return (
@@ -48,7 +48,7 @@ export const realtimeSocketsAdmin = (database: Database) => {
           );
           const method = onlyOnce === true ? "once" : "on";
           const onValue = (snapshot: DataSnapshot) => {
-            const getSnapshotData = (s: DataSnapshot) => (s.val() ? { ...s.val(), __key: s.key } : null);
+            const getSnapshotData = (s: DataSnapshot) => (s.exists() ? getRealtimeItem(s) : null);
             const response =
               isDocOrQuery(fullUrl) === "doc" ? getSnapshotData(snapshot) : getOrderedResultRealtime(snapshot);
             const status = getStatus(response);

@@ -203,7 +203,7 @@ The two packages share methods, paths, responses and constraints. These are the 
 | Security rules                               | enforced for the signed-in user              | bypassed                                       |
 | Firestore `setDoc` `data`                    | the payload                                  | the Admin SDK `WriteResult`                    |
 | Firestore socket `connect()`, `disconnect()` | toggle the network of the instance           | throw, stop listeners with their stop function |
-| Realtime document listener `data`            | the value                                    | the value plus `__key`                         |
+| Realtime document listener `data`            | the value                                    | the value with `__key`, like a list item       |
 | Firestore listener `extra`                   | `ref`, `snapshot`, `status`, `groupedResult` | the same, plus `unsubscribe`                   |
 | Documents in `groupedResult`                 | with `__key`                                 | without `__key`                                |
 | `@hyper-fetch/db` collections                | `firestoreCollection`                        | not available                                  |
