@@ -90,6 +90,39 @@ the traffic.
 
 ---
 
+## Scaling SSE and WebSockets in production
+
+Both keep a connection open per client, so the server holds them in memory either way. The work of running them at
+scale is mostly the same, with a few differences worth knowing before you pick.
+
+**More than one server instance.** A message published on instance A has to reach clients connected to instance B. With
+either transport, that means a pub/sub layer between instances, such as Redis pub/sub, NATS or Postgres
+`LISTEN`/`NOTIFY`. With SSE, the client's own writes are ordinary HTTP requests that can land on any instance, which
+keeps the write path stateless.
+
+**Load balancer idle timeouts.** A connection with no traffic gets cut by the first hop that thinks it is dead. AWS
+Application Load Balancers, for example, close idle connections after 60 seconds by default
+([AWS: idle timeout](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-load-balancer-attributes.html#connection-idle-timeout)).
+Send something more often than the shortest timeout in the path: a comment line like `: ping` on an SSE stream, a ping
+message on a WebSocket. The HyperFetch `WebsocketAdapter` does this with `heartbeat: true`.
+
+**Serverless platforms.** Many serverless functions can stream a response but cannot hold a WebSocket server. Vercel
+Functions, for one, do not support WebSocket connections
+([Vercel](https://vercel.com/guides/do-vercel-serverless-functions-support-websocket-connections)). A function also has
+a maximum duration, so an SSE stream ends when the function does. That is fine as long as events carry an `id:`:
+`EventSource` reconnects and the server resumes from `Last-Event-ID`. A WebSocket on serverless usually means a managed
+service or a separate long-running server.
+
+**Deploys.** Every deploy drops every connection at once, and every client reconnects at once. `EventSource` waits the
+`retry:` delay the server sent, so give each connection a slightly different value to spread the wave. For WebSockets,
+use backoff with jitter. Both HyperFetch adapters wait a jittered delay between `reconnectTime` and `maxReconnectTime`
+before trying again.
+
+If neither transport fits after this, [WebSocket alternatives](/docs/guides/sockets/websocket-alternatives) covers
+polling, streamed responses, WebTransport and the rest.
+
+---
+
 ## WebSocket vs SSE: which one to pick
 
 | Feature | Pick | Why |
