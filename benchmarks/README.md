@@ -1,0 +1,166 @@
+# HyperFetch benchmarks
+
+Speed, memory, bundle size and type checking cost of HyperFetch next to the libraries people compare it with: axios, ky,
+ofetch, wretch and got for HTTP; TanStack Query, SWR, RTK Query, Apollo Client and urql for data fetching; tRPC, oRPC
+and Hono RPC for typed APIs.
+
+The point is to find where HyperFetch is slow or heavy and fix it, so every number is measured the same way for every
+library, and HyperFetch gets no special treatment.
+
+## Run
+
+The benchmarks have their own install, so their dependencies never touch the monorepo lockfile. HyperFetch is linked
+from `packages/*/dist`, so build it first.
+
+```bash
+pnpm exec nx run-many -t build -p core,react,graphql,axios,sockets
+```
+
+```bash
+cd benchmarks
+pnpm install
+```
+
+```bash
+pnpm bench                      # every suite, then: pnpm render
+pnpm bench runtime data         # some suites
+pnpm bench react --only=hyper-fetch,tanstack-query
+ROUNDS=5 pnpm bench runtime     # more rounds, steadier medians
+pnpm render                     # results/*.json -> images/*.png
+```
+
+The React suite drives Google Chrome. Set `CHROME_PATH` when Chrome is not in its default location.
+
+## Suites
+
+| Suite       | What it measures                                                                                    | Where                     |
+| ----------- | --------------------------------------------------------------------------------------------------- | ------------------------- |
+| `runtime`   | HTTP clients: cost per GET, POST and list read with `fetch` answering from memory, then real HTTP   | Node, process per library |
+| `data`      | Data layers: one request, 200 at once, deduplication, cache reads and writes, heap per entry, leaks | Node, process per library |
+| `startup`   | Data layers: import, client setup and first response in a fresh process                             | Node, process per sample  |
+| `bundle`    | Gzip size of the same small app per stack, with the bytes each package adds                         | esbuild                   |
+| `types`     | `tsc` check time, instantiations and memory, and tsserver autocomplete, hover and diagnostics       | TypeScript 5.9            |
+| `react`     | Mounting 1000 components, refetch, cache pushes, renders per component, unmount, leaks              | Chrome, production React  |
+| `internals` | HyperFetch's hot paths, with the change against the previous run                                    | Node                      |
+
+## What is compared with what
+
+A chart only puts libraries next to each other when they do the same job. What each library has decides where it goes:
+
+| Library                   | HTTP transport        | Cache and deduplication | Request queues | Hooks            |
+| ------------------------- | --------------------- | ----------------------- | -------------- | ---------------- |
+| HyperFetch                | yes, its adapter      | yes                     | yes            | separate package |
+| RTK Query                 | yes, `fetchBaseQuery` | yes                     | no             | built in         |
+| Apollo Client             | yes, GraphQL only     | yes, normalized         | no             | built in         |
+| urql                      | yes, GraphQL only     | by document             | no             | separate package |
+| TanStack Query            | no                    | yes                     | no             | separate package |
+| SWR                       | no                    | yes                     | no             | hooks only       |
+| axios, ky, ofetch, wretch | yes                   | no                      | no             | no               |
+
+Each kind has its own charts:
+
+| Kind                  | Rows                                                                                           | What every row does                                                     |
+| --------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| HTTP clients          | HyperFetch's HTTP adapter, axios, ky, ofetch, wretch, got, and `fetch` as the floor            | Sends the request, parses JSON, returns the data                        |
+| REST data layers      | HyperFetch `request.send()`, TanStack Query, RTK Query                                         | Sends through the library, caches by key, deduplicates concurrent reads |
+| GraphQL clients       | HyperFetch with the GraphQL adapter, Apollo Client, urql                                       | The same, with one query document                                       |
+| React hooks, REST     | HyperFetch `useFetch`, TanStack Query, SWR, RTK Query                                          | A component reads a user with the library's hook and renders it         |
+| React hooks, GraphQL  | HyperFetch `useFetch` with the GraphQL adapter, Apollo Client, urql                            | The same component, with the same query document                        |
+| Types written by hand | HyperFetch `createRequest` and `createSdk`, openapi-fetch, tRPC and Hono with typed validators | The API types are TypeScript types                                      |
+| Types from zod        | HyperFetch with `z.infer`, tRPC, oRPC and Hono with zod validators                             | The API types are inferred from the same zod schemas                    |
+
+Two rules decide the rows of a chart:
+
+- **A timing compares one operation that every row can do.** Sending a request, reading the cache, mounting 1000
+  components. A feature a row does not use during that operation costs nothing, unless the library makes it cost
+  something, and that is what the chart shows.
+- **Size, memory once loaded and cold start compare everything a library brings along.** A row that lacks half of the
+  features is small for that reason, so those charts are built from stacks that do the same job.
+
+What follows from them:
+
+- **An HTTP client is an adapter.** axios, ky and the others are what HyperFetch calls an adapter, so in the HTTP client
+  charts HyperFetch is its adapter called on its own, the way the dispatcher calls it: no queue, cache or deduplication
+  (`src/suites/runtime/clients.ts`). `request.send()` is timed in the data layer charts, against the libraries that have
+  a cache and deduplication too.
+- **TanStack Query and SWR have no HTTP client, so they are given one.** In the timing charts that is `fetch`, the
+  fastest thing they can be given, and the row says so. In the size, memory and cold start charts they are shown twice,
+  with `fetch` and with axios, and so is HyperFetch, with its own adapter and with its axios adapter.
+- **urql is shown as it comes and with what the others have built in.** Its default cache stores whole documents and it
+  has no retries. The size, memory and cold start charts add a second row with Graphcache and the retry exchange.
+- **No bundle chart for bare HTTP clients.** HyperFetch's adapter cannot be imported without the rest of core, so the
+  only honest row would be all of core next to a 2 KB wrapper. The sizes of axios, ky, ofetch and wretch are in
+  `results/bundle.json`, because the stacks are built from them. graphql-request has no cache and is recorded the same
+  way.
+- **Counts are shared, timings are not.** How many requests reach the server and how often a component renders do not
+  depend on the transport, so REST and GraphQL libraries share those two charts.
+
+Where a difference cannot be removed, the row says so under its name: axios runs on its fetch adapter when `fetch` is
+stubbed. Apollo Client normalizes its cache while urql and HyperFetch cache by document; that is each library's default
+and is left as it is.
+
+Apollo Client's React numbers are far from the others for a reason that is its own: every cache write is broadcast to
+every mounted query, so mounting grows with the square of the number of queries (0.24 s for 125 different queries, 13 s
+for 1000). The charts run 1000 components for every library, which is where that shows. With `REACT_N=100` the libraries
+are much closer.
+
+## How it stays fair
+
+- **Idiomatic code only.** Each library is used the way its docs show, with its defaults. The code is in
+  `src/suites/*/clients.ts`, `stores.ts`, `page/libs/*.tsx` and `types/generate.ts`.
+- **Same bytes for everyone.** One set of fixtures feeds the local server and the in-memory `fetch`
+  (`src/shared/fixtures.ts`).
+- **Results are checked before they are timed.** Every client has to return the right user. A cached read that reaches
+  the server fails the run, and so does a cache write that a read does not return.
+- **Isolation.** Each library runs in a fresh Node process or a fresh browser page, the server runs in its own process,
+  and rounds alternate the library order.
+- **Medians, with the spread shown.** The median round is reported, and the chart prints how far a typical round was
+  from it (`±4%`, the median absolute deviation) next to it, plus the distance to the best row (`2.3×`). Real HTTP keeps
+  the best round instead: whatever else the machine is doing can only slow a request down.
+- **Library overhead vs real HTTP.** The `stub` runs replace `fetch` with an in-memory one, which isolates the library's
+  own work. The `network` runs hit a real local server.
+- **Leaks are a check, not a chart.** The heap is measured after a full GC across 20 000 requests and across 12 remounts
+  of 500 components. Run ten times longer, every library here levels off, and what is left in the measured window is a
+  few hundred KB that changes order from run to run, so ranking it would rank noise. A library passes under 1 MB
+  (requests) or 512 KB (remounts), a library above it fails the suite, and the numbers are in `results/data.json` and
+  `results/react.json` under `raw`.
+- **Real types.** Every generated typed API compiles with zero errors, and each usage function carries a
+  `@ts-expect-error` on a field that does not exist, so a library whose types silently became `any` fails the run.
+- **One copy of shared packages.** React, graphql and axios resolve to a single copy in every bundle and every Node
+  process, so nobody pays for a duplicate and every library runs on the same version (`src/shared/esbuild.ts`,
+  `src/shared/single-copies.hook.mjs`).
+- **Bundles as an app ships them.** Each library is imported from its package entry, as an app does, then bundled,
+  tree-shaken and minified by esbuild. The charts draw the gzip size, the one that goes over the wire and the one
+  bundlephobia calls "minified + gzipped". `results/bundle.json` also holds the size before compression, the brotli size
+  and the bytes each package adds. HyperFetch is linked from this checkout, and it is the same single-file build npm
+  serves: the published packages give the same numbers.
+
+## Finding out why
+
+When a chart shows HyperFetch behind, these say where the time or the bytes go:
+
+```bash
+pnpm exec tsx src/profile/profile.ts dedup          # V8 CPU profile of a scenario: send, send:network, dedup, burst, cache.set, cache-first, setParams
+pnpm exec tsx src/profile/react.ts hyper-fetch unmount   # Chrome CPU profile of the React page, by package and function
+pnpm exec tsx src/profile/events.ts                 # listeners, events and timers one request creates
+pnpm exec tsx src/profile/emitter.ts                # the emitter against a Map of Sets as subscribers grow
+pnpm exec tsx src/profile/body-read.ts              # response.json() against the stream reader the adapter uses
+pnpm exec tsx src/suites/bundle/analyze.ts app.ts   # what the bundle of an entry file is made of
+pnpm exec tsx src/suites/bundle/whatif.ts           # bundle sizes if the packages were marked side-effect free
+```
+
+`pnpm bench internals` times HyperFetch's hot paths one by one and prints the change against the previous run, so it is
+the quickest check of whether a change helped.
+
+## Results
+
+`results/*.json` holds the raw numbers and the environment of the last run. `pnpm render` draws every metric to
+`images/<metric>.png` at 3200×1800, ready for posts: one bar per library, or one bar per library and size where a metric
+is measured at several API sizes.
+
+Timings move with whatever else the machine is doing. The runner warns when the load is high, and each result stores the
+load it ran under. Run the numbers you publish on an idle machine, with `ROUNDS=5` or more. Request counts, bundle
+sizes, renders and type instantiations do not depend on the load.
+
+A callout ("1.9× faster than …") is drawn only where HyperFetch leads by 1.3× or more: a smaller lead is within what two
+runs of the same chart differ by. `pnpm standings` prints where HyperFetch stands in every chart of the last run.

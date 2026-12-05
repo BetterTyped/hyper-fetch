@@ -1,0 +1,1376 @@
+{
+  "suite": "types",
+  "metrics": [
+    {
+      "kind": "grouped",
+      "id": "types-check-declared",
+      "eyebrow": "Types written by hand · type checking",
+      "title": "Check time as the API grows",
+      "subtitle": "tsc semantic check time for the API definition and code that calls every endpoint",
+      "unit": "ms",
+      "better": "lower",
+      "groups": [
+        "100 endpoints",
+        "500 endpoints",
+        "1000 endpoints"
+      ],
+      "entries": [
+        {
+          "lib": "hyper-fetch-requests",
+          "values": [
+            290,
+            660,
+            950
+          ],
+          "labels": [
+            "290 ms",
+            "660 ms",
+            "950 ms"
+          ]
+        },
+        {
+          "lib": "hyper-fetch-sdk",
+          "values": [
+            320,
+            700,
+            1100
+          ],
+          "labels": [
+            "320 ms",
+            "700 ms",
+            "1.1 s"
+          ]
+        },
+        {
+          "lib": "openapi-fetch",
+          "values": [
+            360,
+            2420,
+            7760
+          ],
+          "labels": [
+            "360 ms",
+            "2.42 s",
+            "7.76 s"
+          ]
+        },
+        {
+          "lib": "trpc-no-zod",
+          "values": [
+            220,
+            560,
+            910
+          ],
+          "labels": [
+            "220 ms",
+            "560 ms",
+            "910 ms"
+          ]
+        },
+        {
+          "lib": "hono",
+          "values": [
+            530,
+            1700,
+            3650
+          ],
+          "labels": [
+            "530 ms",
+            "1.7 s",
+            "3.65 s"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "grouped",
+      "id": "types-instantiations-declared",
+      "eyebrow": "Types written by hand · type checking",
+      "title": "Type instantiations as the API grows",
+      "subtitle": "How much work the type checker does, from tsc --extendedDiagnostics",
+      "unit": "",
+      "better": "lower",
+      "groups": [
+        "100 endpoints",
+        "500 endpoints",
+        "1000 endpoints"
+      ],
+      "entries": [
+        {
+          "lib": "hyper-fetch-requests",
+          "values": [
+            76369,
+            229329,
+            420529
+          ],
+          "labels": [
+            "76k",
+            "229k",
+            "421k"
+          ]
+        },
+        {
+          "lib": "hyper-fetch-sdk",
+          "values": [
+            94428,
+            284508,
+            522108
+          ],
+          "labels": [
+            "94k",
+            "285k",
+            "522k"
+          ]
+        },
+        {
+          "lib": "openapi-fetch",
+          "values": [
+            98860,
+            473660,
+            942160
+          ],
+          "labels": [
+            "99k",
+            "474k",
+            "942k"
+          ]
+        },
+        {
+          "lib": "trpc-no-zod",
+          "values": [
+            39744,
+            176704,
+            347904
+          ],
+          "labels": [
+            "40k",
+            "177k",
+            "348k"
+          ]
+        },
+        {
+          "lib": "hono",
+          "values": [
+            318728,
+            1104688,
+            2330138
+          ],
+          "labels": [
+            "319k",
+            "1.1M",
+            "2.33M"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "grouped",
+      "id": "types-completion-declared",
+      "eyebrow": "Types written by hand · editor",
+      "title": "Autocomplete as the API grows",
+      "subtitle": "Time for tsserver to offer the last step of an endpoint call after a keystroke",
+      "unit": "ms",
+      "better": "lower",
+      "groups": [
+        "100 endpoints",
+        "500 endpoints",
+        "1000 endpoints"
+      ],
+      "entries": [
+        {
+          "lib": "hyper-fetch-requests",
+          "values": [
+            67.47,
+            73.78,
+            74.49
+          ],
+          "labels": [
+            "67.5 ms",
+            "73.8 ms",
+            "74.5 ms"
+          ]
+        },
+        {
+          "lib": "hyper-fetch-sdk",
+          "values": [
+            78.38,
+            82.86,
+            86.84
+          ],
+          "labels": [
+            "78.4 ms",
+            "82.9 ms",
+            "86.8 ms"
+          ]
+        },
+        {
+          "lib": "openapi-fetch",
+          "values": [
+            46.32,
+            449.62,
+            968.85
+          ],
+          "labels": [
+            "46.3 ms",
+            "450 ms",
+            "969 ms"
+          ]
+        },
+        {
+          "lib": "trpc-no-zod",
+          "values": [
+            69.68,
+            265.69,
+            486.87
+          ],
+          "labels": [
+            "69.7 ms",
+            "266 ms",
+            "487 ms"
+          ]
+        },
+        {
+          "lib": "hono",
+          "values": [
+            270.13,
+            1372.74,
+            3125.94
+          ],
+          "labels": [
+            "270 ms",
+            "1.37 s",
+            "3.13 s"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "grouped",
+      "id": "types-diagnostics-declared",
+      "eyebrow": "Types written by hand · editor",
+      "title": "Red squiggles as the API grows",
+      "subtitle": "Time for tsserver to re-check the file that calls every endpoint after one edit",
+      "unit": "ms",
+      "better": "lower",
+      "groups": [
+        "100 endpoints",
+        "500 endpoints",
+        "1000 endpoints"
+      ],
+      "entries": [
+        {
+          "lib": "hyper-fetch-requests",
+          "values": [
+            149.42,
+            523.62,
+            951.12
+          ],
+          "labels": [
+            "149 ms",
+            "524 ms",
+            "951 ms"
+          ]
+        },
+        {
+          "lib": "hyper-fetch-sdk",
+          "values": [
+            184.89,
+            554.15,
+            975.89
+          ],
+          "labels": [
+            "185 ms",
+            "554 ms",
+            "976 ms"
+          ]
+        },
+        {
+          "lib": "openapi-fetch",
+          "values": [
+            222.14,
+            2570.29,
+            8510.55
+          ],
+          "labels": [
+            "222 ms",
+            "2.57 s",
+            "8.51 s"
+          ]
+        },
+        {
+          "lib": "trpc-no-zod",
+          "values": [
+            98.56,
+            418.67,
+            743.15
+          ],
+          "labels": [
+            "98.6 ms",
+            "419 ms",
+            "743 ms"
+          ]
+        },
+        {
+          "lib": "hono",
+          "values": [
+            327.73,
+            1679.6,
+            3766.08
+          ],
+          "labels": [
+            "328 ms",
+            "1.68 s",
+            "3.77 s"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "bar",
+      "id": "types-memory-declared",
+      "eyebrow": "Types written by hand · type checking",
+      "title": "Compiler memory for 1000 endpoints",
+      "subtitle": "Memory used by tsc to check the project",
+      "unit": "MB",
+      "better": "lower",
+      "entries": [
+        {
+          "lib": "hyper-fetch-requests",
+          "value": 224.18,
+          "label": "224 MB"
+        },
+        {
+          "lib": "hyper-fetch-sdk",
+          "value": 224.16,
+          "label": "224 MB"
+        },
+        {
+          "lib": "openapi-fetch",
+          "value": 253.7,
+          "label": "254 MB"
+        },
+        {
+          "lib": "trpc-no-zod",
+          "value": 183.26,
+          "label": "183 MB"
+        },
+        {
+          "lib": "hono",
+          "value": 591.27,
+          "label": "591 MB"
+        }
+      ]
+    },
+    {
+      "kind": "bar",
+      "id": "types-editor-load-declared",
+      "eyebrow": "Types written by hand · editor",
+      "title": "Opening a file of a 1000 endpoint API",
+      "subtitle": "From opening the file in tsserver until its errors are known, as when VS Code opens it",
+      "unit": "ms",
+      "better": "lower",
+      "entries": [
+        {
+          "lib": "hyper-fetch-requests",
+          "value": 1749.51,
+          "label": "1.75 s"
+        },
+        {
+          "lib": "hyper-fetch-sdk",
+          "value": 1768.71,
+          "label": "1.77 s"
+        },
+        {
+          "lib": "openapi-fetch",
+          "value": 8238.01,
+          "label": "8.24 s"
+        },
+        {
+          "lib": "trpc-no-zod",
+          "value": 1571.81,
+          "label": "1.57 s"
+        },
+        {
+          "lib": "hono",
+          "value": 4554.4,
+          "label": "4.55 s"
+        }
+      ]
+    },
+    {
+      "kind": "bar",
+      "id": "types-hover-declared",
+      "eyebrow": "Types written by hand · editor",
+      "title": "Hover with 1000 endpoints",
+      "subtitle": "Time for tsserver to show the type of a response after a keystroke",
+      "unit": "ms",
+      "better": "lower",
+      "entries": [
+        {
+          "lib": "hyper-fetch-requests",
+          "value": 77.26,
+          "label": "77.3 ms"
+        },
+        {
+          "lib": "hyper-fetch-sdk",
+          "value": 87,
+          "label": "87 ms"
+        },
+        {
+          "lib": "openapi-fetch",
+          "value": 134.64,
+          "label": "135 ms"
+        },
+        {
+          "lib": "trpc-no-zod",
+          "value": 481.39,
+          "label": "481 ms"
+        },
+        {
+          "lib": "hono",
+          "value": 3142.04,
+          "label": "3.14 s"
+        }
+      ]
+    },
+    {
+      "kind": "grouped",
+      "id": "types-check-zod",
+      "eyebrow": "Types inferred from zod · type checking",
+      "title": "Check time as the API grows",
+      "subtitle": "tsc semantic check time for the API definition and code that calls every endpoint",
+      "unit": "ms",
+      "better": "lower",
+      "groups": [
+        "100 endpoints",
+        "500 endpoints",
+        "1000 endpoints"
+      ],
+      "entries": [
+        {
+          "lib": "hyper-fetch-zod",
+          "values": [
+            320,
+            740,
+            1310
+          ],
+          "labels": [
+            "320 ms",
+            "740 ms",
+            "1.31 s"
+          ]
+        },
+        {
+          "lib": "trpc",
+          "values": [
+            420,
+            1490,
+            2830
+          ],
+          "labels": [
+            "420 ms",
+            "1.49 s",
+            "2.83 s"
+          ]
+        },
+        {
+          "lib": "orpc",
+          "values": [
+            430,
+            1320,
+            2470
+          ],
+          "labels": [
+            "430 ms",
+            "1.32 s",
+            "2.47 s"
+          ]
+        },
+        {
+          "lib": "hono-zod",
+          "values": [
+            660,
+            2720,
+            6390
+          ],
+          "labels": [
+            "660 ms",
+            "2.72 s",
+            "6.39 s"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "grouped",
+      "id": "types-instantiations-zod",
+      "eyebrow": "Types inferred from zod · type checking",
+      "title": "Type instantiations as the API grows",
+      "subtitle": "How much work the type checker does, from tsc --extendedDiagnostics",
+      "unit": "",
+      "better": "lower",
+      "groups": [
+        "100 endpoints",
+        "500 endpoints",
+        "1000 endpoints"
+      ],
+      "entries": [
+        {
+          "lib": "hyper-fetch-zod",
+          "values": [
+            97693,
+            334653,
+            630853
+          ],
+          "labels": [
+            "98k",
+            "335k",
+            "631k"
+          ]
+        },
+        {
+          "lib": "trpc",
+          "values": [
+            161446,
+            781366,
+            1556266
+          ],
+          "labels": [
+            "161k",
+            "781k",
+            "1.56M"
+          ]
+        },
+        {
+          "lib": "orpc",
+          "values": [
+            155686,
+            765046,
+            1526746
+          ],
+          "labels": [
+            "156k",
+            "765k",
+            "1.53M"
+          ]
+        },
+        {
+          "lib": "hono-zod",
+          "values": [
+            485166,
+            2119046,
+            4836396
+          ],
+          "labels": [
+            "485k",
+            "2.12M",
+            "4.84M"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "grouped",
+      "id": "types-completion-zod",
+      "eyebrow": "Types inferred from zod · editor",
+      "title": "Autocomplete as the API grows",
+      "subtitle": "Time for tsserver to offer the last step of an endpoint call after a keystroke",
+      "unit": "ms",
+      "better": "lower",
+      "groups": [
+        "100 endpoints",
+        "500 endpoints",
+        "1000 endpoints"
+      ],
+      "entries": [
+        {
+          "lib": "hyper-fetch-zod",
+          "values": [
+            82.11,
+            76.21,
+            81.05
+          ],
+          "labels": [
+            "82.1 ms",
+            "76.2 ms",
+            "81.1 ms"
+          ]
+        },
+        {
+          "lib": "trpc",
+          "values": [
+            248.15,
+            1113.88,
+            2260.67
+          ],
+          "labels": [
+            "248 ms",
+            "1.11 s",
+            "2.26 s"
+          ]
+        },
+        {
+          "lib": "orpc",
+          "values": [
+            199.16,
+            902.62,
+            1866.63
+          ],
+          "labels": [
+            "199 ms",
+            "903 ms",
+            "1.87 s"
+          ]
+        },
+        {
+          "lib": "hono-zod",
+          "values": [
+            448.66,
+            2214.17,
+            5726.38
+          ],
+          "labels": [
+            "449 ms",
+            "2.21 s",
+            "5.73 s"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "grouped",
+      "id": "types-diagnostics-zod",
+      "eyebrow": "Types inferred from zod · editor",
+      "title": "Red squiggles as the API grows",
+      "subtitle": "Time for tsserver to re-check the file that calls every endpoint after one edit",
+      "unit": "ms",
+      "better": "lower",
+      "groups": [
+        "100 endpoints",
+        "500 endpoints",
+        "1000 endpoints"
+      ],
+      "entries": [
+        {
+          "lib": "hyper-fetch-zod",
+          "values": [
+            205.71,
+            662.22,
+            1328.36
+          ],
+          "labels": [
+            "206 ms",
+            "662 ms",
+            "1.33 s"
+          ]
+        },
+        {
+          "lib": "trpc",
+          "values": [
+            294.9,
+            1331.14,
+            2667.63
+          ],
+          "labels": [
+            "295 ms",
+            "1.33 s",
+            "2.67 s"
+          ]
+        },
+        {
+          "lib": "orpc",
+          "values": [
+            250.15,
+            1142,
+            2449.83
+          ],
+          "labels": [
+            "250 ms",
+            "1.14 s",
+            "2.45 s"
+          ]
+        },
+        {
+          "lib": "hono-zod",
+          "values": [
+            537.42,
+            2688.06,
+            6740.39
+          ],
+          "labels": [
+            "537 ms",
+            "2.69 s",
+            "6.74 s"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "bar",
+      "id": "types-memory-zod",
+      "eyebrow": "Types inferred from zod · type checking",
+      "title": "Compiler memory for 1000 endpoints",
+      "subtitle": "Memory used by tsc to check the project",
+      "unit": "MB",
+      "better": "lower",
+      "entries": [
+        {
+          "lib": "hyper-fetch-zod",
+          "value": 278.5,
+          "label": "279 MB"
+        },
+        {
+          "lib": "trpc",
+          "value": 556.83,
+          "label": "557 MB"
+        },
+        {
+          "lib": "orpc",
+          "value": 559.04,
+          "label": "559 MB"
+        },
+        {
+          "lib": "hono-zod",
+          "value": 1020.69,
+          "label": "1021 MB"
+        }
+      ]
+    },
+    {
+      "kind": "bar",
+      "id": "types-editor-load-zod",
+      "eyebrow": "Types inferred from zod · editor",
+      "title": "Opening a file of a 1000 endpoint API",
+      "subtitle": "From opening the file in tsserver until its errors are known, as when VS Code opens it",
+      "unit": "ms",
+      "better": "lower",
+      "entries": [
+        {
+          "lib": "hyper-fetch-zod",
+          "value": 2205.95,
+          "label": "2.21 s"
+        },
+        {
+          "lib": "trpc",
+          "value": 3516.2,
+          "label": "3.52 s"
+        },
+        {
+          "lib": "orpc",
+          "value": 3371.49,
+          "label": "3.37 s"
+        },
+        {
+          "lib": "hono-zod",
+          "value": 7351.32,
+          "label": "7.35 s"
+        }
+      ]
+    },
+    {
+      "kind": "bar",
+      "id": "types-hover-zod",
+      "eyebrow": "Types inferred from zod · editor",
+      "title": "Hover with 1000 endpoints",
+      "subtitle": "Time for tsserver to show the type of a response after a keystroke",
+      "unit": "ms",
+      "better": "lower",
+      "entries": [
+        {
+          "lib": "hyper-fetch-zod",
+          "value": 84.3,
+          "label": "84.3 ms"
+        },
+        {
+          "lib": "trpc",
+          "value": 2250.38,
+          "label": "2.25 s"
+        },
+        {
+          "lib": "orpc",
+          "value": 1886.74,
+          "label": "1.89 s"
+        },
+        {
+          "lib": "hono-zod",
+          "value": 5622.42,
+          "label": "5.62 s"
+        }
+      ]
+    }
+  ],
+  "raw": [
+    {
+      "lib": "hyper-fetch-requests",
+      "resources": 20,
+      "endpoints": 100,
+      "tsc": {
+        "checkMs": 290,
+        "totalMs": 500,
+        "instantiations": 76369,
+        "types": 10631,
+        "memoryMb": 95.3857421875,
+        "errors": []
+      },
+      "editor": {
+        "loadMs": 967.2896665000299,
+        "completionMs": 67.46928099999786,
+        "hoverMs": 70.25360424998507,
+        "diagnosticsMs": 149.42279175001022
+      }
+    },
+    {
+      "lib": "hyper-fetch-sdk",
+      "resources": 20,
+      "endpoints": 100,
+      "tsc": {
+        "checkMs": 320,
+        "totalMs": 540,
+        "instantiations": 94428,
+        "types": 10249,
+        "memoryMb": 133.1015625,
+        "errors": []
+      },
+      "editor": {
+        "loadMs": 1035.5868335000123,
+        "completionMs": 78.3775830000086,
+        "hoverMs": 83.09092674998101,
+        "diagnosticsMs": 184.88764600000286
+      }
+    },
+    {
+      "lib": "openapi-fetch",
+      "resources": 20,
+      "endpoints": 100,
+      "tsc": {
+        "checkMs": 360,
+        "totalMs": 540,
+        "instantiations": 98860,
+        "types": 14026,
+        "memoryMb": 89.2041015625,
+        "errors": []
+      },
+      "editor": {
+        "loadMs": 906.0032709999941,
+        "completionMs": 46.320093749978696,
+        "hoverMs": 20.88070824999886,
+        "diagnosticsMs": 222.13965599999938
+      }
+    },
+    {
+      "lib": "trpc-no-zod",
+      "resources": 20,
+      "endpoints": 100,
+      "tsc": {
+        "checkMs": 220,
+        "totalMs": 420,
+        "instantiations": 39744,
+        "types": 8430,
+        "memoryMb": 86.58984375,
+        "errors": []
+      },
+      "editor": {
+        "loadMs": 875.532083500002,
+        "completionMs": 69.68325025000377,
+        "hoverMs": 74.92387475002033,
+        "diagnosticsMs": 98.56339575001039
+      }
+    },
+    {
+      "lib": "hono",
+      "resources": 20,
+      "endpoints": 100,
+      "tsc": {
+        "checkMs": 530,
+        "totalMs": 770,
+        "instantiations": 318728,
+        "types": 106311,
+        "memoryMb": 170.3974609375,
+        "errors": []
+      },
+      "editor": {
+        "loadMs": 1192.6621459999878,
+        "completionMs": 270.13110400000005,
+        "hoverMs": 263.86907300000894,
+        "diagnosticsMs": 327.72809374998906
+      }
+    },
+    {
+      "lib": "hyper-fetch-zod",
+      "resources": 20,
+      "endpoints": 100,
+      "tsc": {
+        "checkMs": 320,
+        "totalMs": 560,
+        "instantiations": 97693,
+        "types": 12977,
+        "memoryMb": 148.5322265625,
+        "errors": []
+      },
+      "editor": {
+        "loadMs": 1126.4614790000196,
+        "completionMs": 82.10633349999262,
+        "hoverMs": 86.50444774997595,
+        "diagnosticsMs": 205.70978124999965
+      }
+    },
+    {
+      "lib": "trpc",
+      "resources": 20,
+      "endpoints": 100,
+      "tsc": {
+        "checkMs": 420,
+        "totalMs": 650,
+        "instantiations": 161446,
+        "types": 31000,
+        "memoryMb": 125.755859375,
+        "errors": []
+      },
+      "editor": {
+        "loadMs": 1113.99031199998,
+        "completionMs": 248.14565624999523,
+        "hoverMs": 246.5497289999912,
+        "diagnosticsMs": 294.8957085000002
+      }
+    },
+    {
+      "lib": "orpc",
+      "resources": 20,
+      "endpoints": 100,
+      "tsc": {
+        "checkMs": 430,
+        "totalMs": 820,
+        "instantiations": 155686,
+        "types": 30135,
+        "memoryMb": 155.052734375,
+        "errors": []
+      },
+      "editor": {
+        "loadMs": 1247.2682499999937,
+        "completionMs": 199.16430200000468,
+        "hoverMs": 197.33339574998536,
+        "diagnosticsMs": 250.1480417499988
+      }
+    },
+    {
+      "lib": "hono-zod",
+      "resources": 20,
+      "endpoints": 100,
+      "tsc": {
+        "checkMs": 660,
+        "totalMs": 900,
+        "instantiations": 485166,
+        "types": 124766,
+        "memoryMb": 203.185546875,
+        "errors": []
+      },
+      "editor": {
+        "loadMs": 1433.209812999994,
+        "completionMs": 448.6573229999922,
+        "hoverMs": 458.38700025000435,
+        "diagnosticsMs": 537.4207809999934
+      }
+    },
+    {
+      "lib": "hyper-fetch-requests",
+      "resources": 100,
+      "endpoints": 500,
+      "tsc": {
+        "checkMs": 660,
+        "totalMs": 920,
+        "instantiations": 229329,
+        "types": 27111,
+        "memoryMb": 157.59375,
+        "errors": []
+      },
+      "editor": {
+        "loadMs": 1365.6048545000085,
+        "completionMs": 73.77553124999395,
+        "hoverMs": 75.5456664999947,
+        "diagnosticsMs": 523.6226767500193
+      }
+    },
+    {
+      "lib": "hyper-fetch-sdk",
+      "resources": 100,
+      "endpoints": 500,
+      "tsc": {
+        "checkMs": 700,
+        "totalMs": 930,
+        "instantiations": 284508,
+        "types": 21849,
+        "memoryMb": 170.5986328125,
+        "errors": []
+      },
+      "editor": {
+        "loadMs": 1442.4738329999964,
+        "completionMs": 82.85971900001459,
+        "hoverMs": 87.82797950001259,
+        "diagnosticsMs": 554.1481769999809
+      }
+    },
+    {
+      "lib": "openapi-fetch",
+      "resources": 100,
+      "endpoints": 500,
+      "tsc": {
+        "checkMs": 2420,
+        "totalMs": 2610,
+        "instantiations": 473660,
+        "types": 61386,
+        "memoryMb": 188.65625,
+        "errors": []
+      },
+      "editor": {
+        "loadMs": 3094.0426045000786,
+        "completionMs": 449.6205000000191,
+        "hoverMs": 74.63404175001779,
+        "diagnosticsMs": 2570.287249750021
+      }
+    },
+    {
+      "lib": "trpc-no-zod",
+      "resources": 100,
+      "endpoints": 500,
+      "tsc": {
+        "checkMs": 560,
+        "totalMs": 800,
+        "instantiations": 176704,
+        "types": 29950,
+        "memoryMb": 143.9111328125,
+        "errors": []
+      },
+      "editor": {
+        "loadMs": 1324.949250500009,
+        "completionMs": 265.6944165000168,
+        "hoverMs": 270.4942914999556,
+        "diagnosticsMs": 418.66569774996606
+      }
+    },
+    {
+      "lib": "hono",
+      "resources": 100,
+      "endpoints": 500,
+      "tsc": {
+        "checkMs": 1700,
+        "totalMs": 1910,
+        "instantiations": 1104688,
+        "types": 298151,
+        "memoryMb": 300.5732421875,
+        "errors": []
+      },
+      "editor": {
+        "loadMs": 2523.4567289999686,
+        "completionMs": 1372.7386349999579,
+        "hoverMs": 1384.1575727500021,
+        "diagnosticsMs": 1679.595083000022
+      }
+    },
+    {
+      "lib": "hyper-fetch-zod",
+      "resources": 100,
+      "endpoints": 500,
+      "tsc": {
+        "checkMs": 740,
+        "totalMs": 1000,
+        "instantiations": 334653,
+        "types": 36897,
+        "memoryMb": 180.7822265625,
+        "errors": []
+      },
+      "editor": {
+        "loadMs": 1575.0013749999925,
+        "completionMs": 76.2118122500251,
+        "hoverMs": 80.97677074998501,
+        "diagnosticsMs": 662.219624749996
+      }
+    },
+    {
+      "lib": "trpc",
+      "resources": 100,
+      "endpoints": 500,
+      "tsc": {
+        "checkMs": 1490,
+        "totalMs": 1740,
+        "instantiations": 781366,
+        "types": 139240,
+        "memoryMb": 329.1865234375,
+        "errors": []
+      },
+      "editor": {
+        "loadMs": 2206.367750000034,
+        "completionMs": 1113.8803540000226,
+        "hoverMs": 1104.973176999978,
+        "diagnosticsMs": 1331.1351977500308
+      }
+    },
+    {
+      "lib": "orpc",
+      "resources": 100,
+      "endpoints": 500,
+      "tsc": {
+        "checkMs": 1320,
+        "totalMs": 1640,
+        "instantiations": 765046,
+        "types": 141415,
+        "memoryMb": 315.837890625,
+        "errors": []
+      },
+      "editor": {
+        "loadMs": 2193.4876045000274,
+        "completionMs": 902.6192190000147,
+        "hoverMs": 899.2896245000011,
+        "diagnosticsMs": 1142.0018022500153
+      }
+    },
+    {
+      "lib": "hono-zod",
+      "resources": 100,
+      "endpoints": 500,
+      "tsc": {
+        "checkMs": 2720,
+        "totalMs": 3020,
+        "instantiations": 2119046,
+        "types": 380046,
+        "memoryMb": 502.8642578125,
+        "errors": []
+      },
+      "editor": {
+        "loadMs": 3573.2573749999865,
+        "completionMs": 2214.16890650001,
+        "hoverMs": 2247.0367185000505,
+        "diagnosticsMs": 2688.0553332499985
+      }
+    },
+    {
+      "lib": "hyper-fetch-requests",
+      "resources": 200,
+      "endpoints": 1000,
+      "tsc": {
+        "checkMs": 950,
+        "totalMs": 1180,
+        "instantiations": 420529,
+        "types": 47711,
+        "memoryMb": 224.1787109375,
+        "errors": []
+      },
+      "editor": {
+        "loadMs": 1749.5073540000012,
+        "completionMs": 74.48537474987097,
+        "hoverMs": 77.2634375000489,
+        "diagnosticsMs": 951.1221249999944
+      }
+    },
+    {
+      "lib": "hyper-fetch-sdk",
+      "resources": 200,
+      "endpoints": 1000,
+      "tsc": {
+        "checkMs": 1100,
+        "totalMs": 1330,
+        "instantiations": 522108,
+        "types": 36349,
+        "memoryMb": 224.162109375,
+        "errors": []
+      },
+      "editor": {
+        "loadMs": 1768.7098540000152,
+        "completionMs": 86.83923949993914,
+        "hoverMs": 87.00382299994817,
+        "diagnosticsMs": 975.8853125000023
+      }
+    },
+    {
+      "lib": "openapi-fetch",
+      "resources": 200,
+      "endpoints": 1000,
+      "tsc": {
+        "checkMs": 7760,
+        "totalMs": 7970,
+        "instantiations": 942160,
+        "types": 120586,
+        "memoryMb": 253.701171875,
+        "errors": []
+      },
+      "editor": {
+        "loadMs": 8238.008604500093,
+        "completionMs": 968.8469064999954,
+        "hoverMs": 134.64320825005416,
+        "diagnosticsMs": 8510.552978999971
+      }
+    },
+    {
+      "lib": "trpc-no-zod",
+      "resources": 200,
+      "endpoints": 1000,
+      "tsc": {
+        "checkMs": 910,
+        "totalMs": 1140,
+        "instantiations": 347904,
+        "types": 56850,
+        "memoryMb": 183.2587890625,
+        "errors": []
+      },
+      "editor": {
+        "loadMs": 1571.809041999979,
+        "completionMs": 486.8737189999083,
+        "hoverMs": 481.3933542498853,
+        "diagnosticsMs": 743.1508645000285
+      }
+    },
+    {
+      "lib": "hono",
+      "resources": 200,
+      "endpoints": 1000,
+      "tsc": {
+        "checkMs": 3650,
+        "totalMs": 3880,
+        "instantiations": 2330138,
+        "types": 537943,
+        "memoryMb": 591.2744140625,
+        "errors": []
+      },
+      "editor": {
+        "loadMs": 4554.402437500074,
+        "completionMs": 3125.938728750043,
+        "hoverMs": 3142.0429792499635,
+        "diagnosticsMs": 3766.076218500035
+      }
+    },
+    {
+      "lib": "hyper-fetch-zod",
+      "resources": 200,
+      "endpoints": 1000,
+      "tsc": {
+        "checkMs": 1310,
+        "totalMs": 1600,
+        "instantiations": 630853,
+        "types": 66797,
+        "memoryMb": 278.5029296875,
+        "errors": []
+      },
+      "editor": {
+        "loadMs": 2205.947395999916,
+        "completionMs": 81.05367699998897,
+        "hoverMs": 84.30223950004438,
+        "diagnosticsMs": 1328.3611252498813
+      }
+    },
+    {
+      "lib": "trpc",
+      "resources": 200,
+      "endpoints": 1000,
+      "tsc": {
+        "checkMs": 2830,
+        "totalMs": 3110,
+        "instantiations": 1556266,
+        "types": 274540,
+        "memoryMb": 556.833984375,
+        "errors": []
+      },
+      "editor": {
+        "loadMs": 3516.1991460000863,
+        "completionMs": 2260.6702082499396,
+        "hoverMs": 2250.3839792500366,
+        "diagnosticsMs": 2667.6345415000105
+      }
+    },
+    {
+      "lib": "orpc",
+      "resources": 200,
+      "endpoints": 1000,
+      "tsc": {
+        "checkMs": 2470,
+        "totalMs": 2810,
+        "instantiations": 1526746,
+        "types": 280515,
+        "memoryMb": 559.0419921875,
+        "errors": []
+      },
+      "editor": {
+        "loadMs": 3371.4906249999767,
+        "completionMs": 1866.6258537500398,
+        "hoverMs": 1886.7443335000426,
+        "diagnosticsMs": 2449.8334792500245
+      }
+    },
+    {
+      "lib": "hono-zod",
+      "resources": 200,
+      "endpoints": 1000,
+      "tsc": {
+        "checkMs": 6390,
+        "totalMs": 6660,
+        "instantiations": 4836396,
+        "types": 699138,
+        "memoryMb": 1020.6943359375,
+        "errors": []
+      },
+      "editor": {
+        "loadMs": 7351.323479000013,
+        "completionMs": 5726.382604000042,
+        "hoverMs": 5622.423822999874,
+        "diagnosticsMs": 6740.38938550005
+      }
+    }
+  ],
+  "date": "2026-12-05T15:49:25.447Z",
+  "env": {
+    "node": "v24.15.0",
+    "cpu": "Apple M1 Pro",
+    "cores": 10,
+    "memoryGb": 16,
+    "platform": "darwin arm64",
+    "load": 5.1,
+    "versions": {
+      "@hyper-fetch/axios": "0.0.0",
+      "@hyper-fetch/core": "0.0.0",
+      "@hyper-fetch/graphql": "0.0.0",
+      "@hyper-fetch/react": "0.0.0",
+      "@hyper-fetch/sockets": "0.0.0",
+      "@apollo/client": "4.3.9",
+      "@fontsource/figtree": "5.3.0",
+      "@fontsource/jetbrains-mono": "5.3.0",
+      "@hono/zod-validator": "0.9.1",
+      "@orpc/client": "1.17.3",
+      "@orpc/contract": "1.17.3",
+      "@orpc/server": "1.17.3",
+      "@reduxjs/toolkit": "2.16.0",
+      "@resvg/resvg-js": "2.6.2",
+      "@tanstack/query-core": "5.108.4",
+      "@tanstack/react-query": "5.108.4",
+      "@trpc/client": "11.36.3",
+      "@trpc/server": "11.36.3",
+      "@types/node": "22.20.7",
+      "@types/react": "19.2.14",
+      "@types/react-dom": "19.2.3",
+      "@urql/core": "6.0.3",
+      "@urql/exchange-graphcache": "9.0.2",
+      "@urql/exchange-retry": "2.0.0",
+      "axios": "1.22.0",
+      "esbuild": "0.28.2",
+      "got": "16.2.0",
+      "graphql": "16.15.0",
+      "graphql-request": "7.4.0",
+      "graphql-tag": "2.12.7",
+      "hono": "4.13.23",
+      "ky": "2.2.0",
+      "ofetch": "1.5.1",
+      "openapi-fetch": "0.17.0",
+      "puppeteer-core": "26.0.0",
+      "react": "19.2.5",
+      "react-dom": "19.2.5",
+      "react-redux": "9.3.1",
+      "rxjs": "7.8.2",
+      "satori": "0.64.3",
+      "simple-icons": "16.39.0",
+      "swr": "2.5.1",
+      "tinybench": "2.9.0",
+      "tsx": "4.23.15",
+      "typescript": "5.9.3",
+      "urql": "5.0.4",
+      "wretch": "3.0.9",
+      "zod": "4.6.7"
+    }
+  }
+}

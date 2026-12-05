@@ -1,0 +1,7 @@
+# Makes this folder its own pnpm root. Without it, `pnpm add` here installs into the monorepo's workspace: it writes a
+# `benchmarks` entry into the root lockfile and swaps the libraries under test for the versions the monorepo pins.
+packages: []
+
+# urql's packages ask for `@urql/core` by range, and one copy is what an app has
+overrides:
+  "@urql/core": 6.0.3

@@ -1,0 +1,923 @@
+{
+  "suite": "startup",
+  "metrics": [
+    {
+      "kind": "bar",
+      "id": "startup-load-rest",
+      "eyebrow": "REST data layers · cold start",
+      "title": "Import and set up the client",
+      "subtitle": "Time to load the library and create its client in a fresh Node process",
+      "unit": "ms",
+      "better": "lower",
+      "entries": [
+        {
+          "lib": "hyper-fetch",
+          "tag": "with fetch",
+          "value": 23.1,
+          "label": "23.1 ms",
+          "spread": 4.3
+        },
+        {
+          "lib": "hyper-fetch-axios",
+          "tag": "with axios",
+          "value": 142.6,
+          "label": "142.6 ms",
+          "spread": 11.6
+        },
+        {
+          "lib": "tanstack-query",
+          "tag": "with fetch",
+          "value": 28.8,
+          "label": "28.8 ms",
+          "spread": 9.8
+        },
+        {
+          "lib": "tanstack-query",
+          "tag": "with axios",
+          "value": 136.9,
+          "label": "136.9 ms",
+          "spread": 8.6
+        },
+        {
+          "lib": "rtk-query",
+          "value": 41.4,
+          "label": "41.4 ms",
+          "spread": 9.8
+        }
+      ]
+    },
+    {
+      "kind": "bar",
+      "id": "startup-first-request-rest",
+      "eyebrow": "REST data layers · cold start",
+      "title": "Import to first response",
+      "subtitle": "Load the library, create its client and finish the first read, in a fresh Node process",
+      "unit": "ms",
+      "better": "lower",
+      "entries": [
+        {
+          "lib": "hyper-fetch",
+          "tag": "with fetch",
+          "value": 49.3,
+          "label": "49.3 ms",
+          "spread": 7.2
+        },
+        {
+          "lib": "hyper-fetch-axios",
+          "tag": "with axios",
+          "value": 157.1,
+          "label": "157.1 ms",
+          "spread": 10.2
+        },
+        {
+          "lib": "tanstack-query",
+          "tag": "with fetch",
+          "value": 50.3,
+          "label": "50.3 ms",
+          "spread": 8.1
+        },
+        {
+          "lib": "tanstack-query",
+          "tag": "with axios",
+          "value": 148.1,
+          "label": "148.1 ms",
+          "spread": 7.4
+        },
+        {
+          "lib": "rtk-query",
+          "value": 65.8,
+          "label": "65.8 ms",
+          "spread": 5.8
+        }
+      ]
+    },
+    {
+      "kind": "bar",
+      "id": "startup-load-graphql",
+      "eyebrow": "GraphQL clients · cold start",
+      "title": "Import and set up the client",
+      "subtitle": "Time to load the library and create its client in a fresh Node process",
+      "unit": "ms",
+      "better": "lower",
+      "entries": [
+        {
+          "lib": "hyper-fetch-graphql",
+          "value": 97,
+          "label": "97 ms",
+          "spread": 6.3
+        },
+        {
+          "lib": "apollo",
+          "value": 294.9,
+          "label": "294.9 ms",
+          "spread": 8.6
+        },
+        {
+          "lib": "urql",
+          "tag": "document cache",
+          "value": 12.6,
+          "label": "12.6 ms",
+          "spread": 2.8
+        },
+        {
+          "lib": "urql",
+          "tag": "with Graphcache and retry",
+          "value": 20,
+          "label": "20 ms",
+          "spread": 5
+        }
+      ]
+    },
+    {
+      "kind": "bar",
+      "id": "startup-first-request-graphql",
+      "eyebrow": "GraphQL clients · cold start",
+      "title": "Import to first response",
+      "subtitle": "Load the library, create its client and finish the first read, in a fresh Node process",
+      "unit": "ms",
+      "better": "lower",
+      "entries": [
+        {
+          "lib": "hyper-fetch-graphql",
+          "value": 127.1,
+          "label": "127.1 ms",
+          "spread": 5.2
+        },
+        {
+          "lib": "apollo",
+          "value": 325.3,
+          "label": "325.3 ms",
+          "spread": 8.1
+        },
+        {
+          "lib": "urql",
+          "tag": "document cache",
+          "value": 34.9,
+          "label": "34.9 ms",
+          "spread": 2.7
+        },
+        {
+          "lib": "urql",
+          "tag": "with Graphcache and retry",
+          "value": 43.8,
+          "label": "43.8 ms",
+          "spread": 3.4
+        }
+      ]
+    }
+  ],
+  "raw": {
+    "hyper-fetch": [
+      {
+        "lib": "hyper-fetch",
+        "loadMs": 23.088416999999993,
+        "firstRequestMs": 27.693290999999988
+      },
+      {
+        "lib": "hyper-fetch",
+        "loadMs": 26.225375,
+        "firstRequestMs": 30.686791999999997
+      },
+      {
+        "lib": "hyper-fetch",
+        "loadMs": 25.009500000000003,
+        "firstRequestMs": 29.64120899999999
+      },
+      {
+        "lib": "hyper-fetch",
+        "loadMs": 24.081291000000007,
+        "firstRequestMs": 28.798375000000007
+      },
+      {
+        "lib": "hyper-fetch",
+        "loadMs": 25.517375,
+        "firstRequestMs": 28.07179099999999
+      },
+      {
+        "lib": "hyper-fetch",
+        "loadMs": 25.151291999999998,
+        "firstRequestMs": 25.365375
+      },
+      {
+        "lib": "hyper-fetch",
+        "loadMs": 23.36116700000001,
+        "firstRequestMs": 32.97220800000001
+      },
+      {
+        "lib": "hyper-fetch",
+        "loadMs": 23.084417000000002,
+        "firstRequestMs": 23.841082999999998
+      },
+      {
+        "lib": "hyper-fetch",
+        "loadMs": 22.892416999999995,
+        "firstRequestMs": 24.026083
+      },
+      {
+        "lib": "hyper-fetch",
+        "loadMs": 22.400374999999997,
+        "firstRequestMs": 23.45125
+      },
+      {
+        "lib": "hyper-fetch",
+        "loadMs": 21.911417,
+        "firstRequestMs": 23.346625000000003
+      },
+      {
+        "lib": "hyper-fetch",
+        "loadMs": 21.599041999999997,
+        "firstRequestMs": 22.828000000000003
+      },
+      {
+        "lib": "hyper-fetch",
+        "loadMs": 21.764207999999996,
+        "firstRequestMs": 23.42675
+      },
+      {
+        "lib": "hyper-fetch",
+        "loadMs": 22.333583000000004,
+        "firstRequestMs": 27.010084000000006
+      },
+      {
+        "lib": "hyper-fetch",
+        "loadMs": 22.958457999999993,
+        "firstRequestMs": 22.967292000000015
+      }
+    ],
+    "hyper-fetch-axios": [
+      {
+        "lib": "hyper-fetch-axios",
+        "loadMs": 163.70879100000002,
+        "firstRequestMs": 13.906083999999993
+      },
+      {
+        "lib": "hyper-fetch-axios",
+        "loadMs": 163.42000000000002,
+        "firstRequestMs": 17.175583000000017
+      },
+      {
+        "lib": "hyper-fetch-axios",
+        "loadMs": 130.005833,
+        "firstRequestMs": 14.232125000000025
+      },
+      {
+        "lib": "hyper-fetch-axios",
+        "loadMs": 163.14379200000002,
+        "firstRequestMs": 21.952833
+      },
+      {
+        "lib": "hyper-fetch-axios",
+        "loadMs": 142.62041599999998,
+        "firstRequestMs": 14.447417000000002
+      },
+      {
+        "lib": "hyper-fetch-axios",
+        "loadMs": 145.275958,
+        "firstRequestMs": 21.188125000000014
+      },
+      {
+        "lib": "hyper-fetch-axios",
+        "loadMs": 133.491083,
+        "firstRequestMs": 17.135167000000024
+      },
+      {
+        "lib": "hyper-fetch-axios",
+        "loadMs": 155.496875,
+        "firstRequestMs": 16.02041700000001
+      },
+      {
+        "lib": "hyper-fetch-axios",
+        "loadMs": 163.916792,
+        "firstRequestMs": 16.94787500000001
+      },
+      {
+        "lib": "hyper-fetch-axios",
+        "loadMs": 123.01124999999999,
+        "firstRequestMs": 13.687459000000018
+      },
+      {
+        "lib": "hyper-fetch-axios",
+        "loadMs": 121.55645799999999,
+        "firstRequestMs": 14.378083000000004
+      },
+      {
+        "lib": "hyper-fetch-axios",
+        "loadMs": 123.266208,
+        "firstRequestMs": 13.615916999999996
+      },
+      {
+        "lib": "hyper-fetch-axios",
+        "loadMs": 126.10437500000002,
+        "firstRequestMs": 14.86545799999999
+      },
+      {
+        "lib": "hyper-fetch-axios",
+        "loadMs": 128.69599999999997,
+        "firstRequestMs": 19.649625000000015
+      },
+      {
+        "lib": "hyper-fetch-axios",
+        "loadMs": 148.06345799999997,
+        "firstRequestMs": 15.650959
+      }
+    ],
+    "tanstack-query": [
+      {
+        "lib": "tanstack-query",
+        "loadMs": 35.55829200000001,
+        "firstRequestMs": 20.721374999999995
+      },
+      {
+        "lib": "tanstack-query",
+        "loadMs": 26.207042,
+        "firstRequestMs": 21.959083000000007
+      },
+      {
+        "lib": "tanstack-query",
+        "loadMs": 26.631458999999992,
+        "firstRequestMs": 22.50604100000001
+      },
+      {
+        "lib": "tanstack-query",
+        "loadMs": 28.826375000000013,
+        "firstRequestMs": 21.610332999999983
+      },
+      {
+        "lib": "tanstack-query",
+        "loadMs": 28.436583,
+        "firstRequestMs": 20.087917000000004
+      },
+      {
+        "lib": "tanstack-query",
+        "loadMs": 36.688584000000006,
+        "firstRequestMs": 23.568124999999995
+      },
+      {
+        "lib": "tanstack-query",
+        "loadMs": 29.054625,
+        "firstRequestMs": 30.719541000000007
+      },
+      {
+        "lib": "tanstack-query",
+        "loadMs": 38.095167000000004,
+        "firstRequestMs": 23.470540999999983
+      },
+      {
+        "lib": "tanstack-query",
+        "loadMs": 30.84008399999999,
+        "firstRequestMs": 23.714375000000004
+      },
+      {
+        "lib": "tanstack-query",
+        "loadMs": 25.167208000000002,
+        "firstRequestMs": 20.98245899999999
+      },
+      {
+        "lib": "tanstack-query",
+        "loadMs": 25.802624999999992,
+        "firstRequestMs": 20.650208000000006
+      },
+      {
+        "lib": "tanstack-query",
+        "loadMs": 25.54724999999999,
+        "firstRequestMs": 19.787125000000003
+      },
+      {
+        "lib": "tanstack-query",
+        "loadMs": 30.113499999999988,
+        "firstRequestMs": 20.187334000000007
+      },
+      {
+        "lib": "tanstack-query",
+        "loadMs": 26.012791000000007,
+        "firstRequestMs": 20.215958999999998
+      },
+      {
+        "lib": "tanstack-query",
+        "loadMs": 31.696291999999985,
+        "firstRequestMs": 21.976291000000003
+      }
+    ],
+    "tanstack-query-axios": [
+      {
+        "lib": "tanstack-query-axios",
+        "loadMs": 148.87479100000002,
+        "firstRequestMs": 10.248166999999995
+      },
+      {
+        "lib": "tanstack-query-axios",
+        "loadMs": 127.77175,
+        "firstRequestMs": 13.085000000000008
+      },
+      {
+        "lib": "tanstack-query-axios",
+        "loadMs": 132.168833,
+        "firstRequestMs": 9.774957999999998
+      },
+      {
+        "lib": "tanstack-query-axios",
+        "loadMs": 150.57204099999998,
+        "firstRequestMs": 10.835834000000006
+      },
+      {
+        "lib": "tanstack-query-axios",
+        "loadMs": 136.92675,
+        "firstRequestMs": 11.184042000000005
+      },
+      {
+        "lib": "tanstack-query-axios",
+        "loadMs": 162.98204199999998,
+        "firstRequestMs": 15.952083000000016
+      },
+      {
+        "lib": "tanstack-query-axios",
+        "loadMs": 152.020084,
+        "firstRequestMs": 14.966540999999978
+      },
+      {
+        "lib": "tanstack-query-axios",
+        "loadMs": 155.075625,
+        "firstRequestMs": 11.639415999999983
+      },
+      {
+        "lib": "tanstack-query-axios",
+        "loadMs": 265.000125,
+        "firstRequestMs": 20.17741699999999
+      },
+      {
+        "lib": "tanstack-query-axios",
+        "loadMs": 125.18666600000002,
+        "firstRequestMs": 9.819249999999982
+      },
+      {
+        "lib": "tanstack-query-axios",
+        "loadMs": 121.176375,
+        "firstRequestMs": 9.897291999999993
+      },
+      {
+        "lib": "tanstack-query-axios",
+        "loadMs": 129.10375,
+        "firstRequestMs": 9.809249999999992
+      },
+      {
+        "lib": "tanstack-query-axios",
+        "loadMs": 130.993917,
+        "firstRequestMs": 9.593792000000008
+      },
+      {
+        "lib": "tanstack-query-axios",
+        "loadMs": 128.772541,
+        "firstRequestMs": 10.285167000000001
+      },
+      {
+        "lib": "tanstack-query-axios",
+        "loadMs": 140.53916600000002,
+        "firstRequestMs": 11.004916999999978
+      }
+    ],
+    "rtk-query": [
+      {
+        "lib": "rtk-query",
+        "loadMs": 47.956042,
+        "firstRequestMs": 23.685167000000007
+      },
+      {
+        "lib": "rtk-query",
+        "loadMs": 40.953625,
+        "firstRequestMs": 24.801333999999997
+      },
+      {
+        "lib": "rtk-query",
+        "loadMs": 42.16137499999999,
+        "firstRequestMs": 23.450292000000005
+      },
+      {
+        "lib": "rtk-query",
+        "loadMs": 55.804458,
+        "firstRequestMs": 25.011583
+      },
+      {
+        "lib": "rtk-query",
+        "loadMs": 48.45604200000001,
+        "firstRequestMs": 27.76454099999998
+      },
+      {
+        "lib": "rtk-query",
+        "loadMs": 54.18445800000001,
+        "firstRequestMs": 31.68025
+      },
+      {
+        "lib": "rtk-query",
+        "loadMs": 40.44591700000001,
+        "firstRequestMs": 24.400750000000002
+      },
+      {
+        "lib": "rtk-query",
+        "loadMs": 45.507583999999994,
+        "firstRequestMs": 23.819208000000003
+      },
+      {
+        "lib": "rtk-query",
+        "loadMs": 78.86987500000001,
+        "firstRequestMs": 41.11904200000001
+      },
+      {
+        "lib": "rtk-query",
+        "loadMs": 40.195916999999994,
+        "firstRequestMs": 25.639375000000015
+      },
+      {
+        "lib": "rtk-query",
+        "loadMs": 37.18350000000001,
+        "firstRequestMs": 24.3305
+      },
+      {
+        "lib": "rtk-query",
+        "loadMs": 35.85816700000001,
+        "firstRequestMs": 23.587082999999993
+      },
+      {
+        "lib": "rtk-query",
+        "loadMs": 38.939083,
+        "firstRequestMs": 24.309332999999995
+      },
+      {
+        "lib": "rtk-query",
+        "loadMs": 40.11150000000001,
+        "firstRequestMs": 21.932458999999994
+      },
+      {
+        "lib": "rtk-query",
+        "loadMs": 41.428583,
+        "firstRequestMs": 27.229749999999996
+      }
+    ],
+    "hyper-fetch-graphql": [
+      {
+        "lib": "hyper-fetch-graphql",
+        "loadMs": 125.40354099999999,
+        "firstRequestMs": 28.175292000000013
+      },
+      {
+        "lib": "hyper-fetch-graphql",
+        "loadMs": 90.905792,
+        "firstRequestMs": 28.20237499999999
+      },
+      {
+        "lib": "hyper-fetch-graphql",
+        "loadMs": 103.522791,
+        "firstRequestMs": 29.164000000000016
+      },
+      {
+        "lib": "hyper-fetch-graphql",
+        "loadMs": 120.88812499999999,
+        "firstRequestMs": 31.609666000000004
+      },
+      {
+        "lib": "hyper-fetch-graphql",
+        "loadMs": 105.67225,
+        "firstRequestMs": 27.831457999999998
+      },
+      {
+        "lib": "hyper-fetch-graphql",
+        "loadMs": 101.240084,
+        "firstRequestMs": 31.154832999999996
+      },
+      {
+        "lib": "hyper-fetch-graphql",
+        "loadMs": 111.6045,
+        "firstRequestMs": 31.24362500000001
+      },
+      {
+        "lib": "hyper-fetch-graphql",
+        "loadMs": 96.53816699999999,
+        "firstRequestMs": 30.576000000000022
+      },
+      {
+        "lib": "hyper-fetch-graphql",
+        "loadMs": 108.39245799999999,
+        "firstRequestMs": 28.201458000000002
+      },
+      {
+        "lib": "hyper-fetch-graphql",
+        "loadMs": 90.26420800000001,
+        "firstRequestMs": 29.343499999999977
+      },
+      {
+        "lib": "hyper-fetch-graphql",
+        "loadMs": 92.345,
+        "firstRequestMs": 27.940833999999995
+      },
+      {
+        "lib": "hyper-fetch-graphql",
+        "loadMs": 96.99854199999999,
+        "firstRequestMs": 27.626083000000023
+      },
+      {
+        "lib": "hyper-fetch-graphql",
+        "loadMs": 92.63958400000001,
+        "firstRequestMs": 27.89908299999999
+      },
+      {
+        "lib": "hyper-fetch-graphql",
+        "loadMs": 93.72895899999999,
+        "firstRequestMs": 28.823875000000015
+      },
+      {
+        "lib": "hyper-fetch-graphql",
+        "loadMs": 95.49791699999999,
+        "firstRequestMs": 31.019082999999995
+      }
+    ],
+    "apollo": [
+      {
+        "lib": "apollo",
+        "loadMs": 425.597458,
+        "firstRequestMs": 30.372292000000016
+      },
+      {
+        "lib": "apollo",
+        "loadMs": 279.897083,
+        "firstRequestMs": 32.67345899999998
+      },
+      {
+        "lib": "apollo",
+        "loadMs": 320.395125,
+        "firstRequestMs": 32.22358299999996
+      },
+      {
+        "lib": "apollo",
+        "loadMs": 324.23116699999997,
+        "firstRequestMs": 34.34991600000001
+      },
+      {
+        "lib": "apollo",
+        "loadMs": 294.948125,
+        "firstRequestMs": 29.11975000000001
+      },
+      {
+        "lib": "apollo",
+        "loadMs": 295.437625,
+        "firstRequestMs": 33.93616599999996
+      },
+      {
+        "lib": "apollo",
+        "loadMs": 425.12858299999994,
+        "firstRequestMs": 37.81679200000008
+      },
+      {
+        "lib": "apollo",
+        "loadMs": 282.840209,
+        "firstRequestMs": 42.41262499999999
+      },
+      {
+        "lib": "apollo",
+        "loadMs": 294.57608300000004,
+        "firstRequestMs": 30.426249999999982
+      },
+      {
+        "lib": "apollo",
+        "loadMs": 276.965417,
+        "firstRequestMs": 31.828750000000014
+      },
+      {
+        "lib": "apollo",
+        "loadMs": 268.73,
+        "firstRequestMs": 30.038584000000014
+      },
+      {
+        "lib": "apollo",
+        "loadMs": 258.311416,
+        "firstRequestMs": 31.304709000000003
+      },
+      {
+        "lib": "apollo",
+        "loadMs": 383.90833299999997,
+        "firstRequestMs": 31.45866699999999
+      },
+      {
+        "lib": "apollo",
+        "loadMs": 283.221834,
+        "firstRequestMs": 31.123666000000014
+      },
+      {
+        "lib": "apollo",
+        "loadMs": 713.777167,
+        "firstRequestMs": 36.117166999999995
+      }
+    ],
+    "urql": [
+      {
+        "lib": "urql",
+        "loadMs": 13.576833000000008,
+        "firstRequestMs": 21.958082999999988
+      },
+      {
+        "lib": "urql",
+        "loadMs": 12.570542000000003,
+        "firstRequestMs": 24.413832999999997
+      },
+      {
+        "lib": "urql",
+        "loadMs": 12.247625,
+        "firstRequestMs": 21.685041999999996
+      },
+      {
+        "lib": "urql",
+        "loadMs": 12.345290999999989,
+        "firstRequestMs": 24.23708400000001
+      },
+      {
+        "lib": "urql",
+        "loadMs": 13.317999999999998,
+        "firstRequestMs": 21.937124999999995
+      },
+      {
+        "lib": "urql",
+        "loadMs": 12.047208999999995,
+        "firstRequestMs": 21.13825
+      },
+      {
+        "lib": "urql",
+        "loadMs": 12.217666999999992,
+        "firstRequestMs": 23.54625
+      },
+      {
+        "lib": "urql",
+        "loadMs": 13.474874999999997,
+        "firstRequestMs": 21.756040999999996
+      },
+      {
+        "lib": "urql",
+        "loadMs": 12.693624999999997,
+        "firstRequestMs": 21.206958
+      },
+      {
+        "lib": "urql",
+        "loadMs": 12.569333,
+        "firstRequestMs": 22.317707999999996
+      },
+      {
+        "lib": "urql",
+        "loadMs": 11.898750000000007,
+        "firstRequestMs": 21.907749999999993
+      },
+      {
+        "lib": "urql",
+        "loadMs": 12.24475000000001,
+        "firstRequestMs": 21.454291999999995
+      },
+      {
+        "lib": "urql",
+        "loadMs": 12.605999999999995,
+        "firstRequestMs": 21.618334000000004
+      },
+      {
+        "lib": "urql",
+        "loadMs": 12.134833,
+        "firstRequestMs": 22.250041999999993
+      },
+      {
+        "lib": "urql",
+        "loadMs": 14.364041,
+        "firstRequestMs": 28.031542
+      }
+    ],
+    "urql-graphcache": [
+      {
+        "lib": "urql-graphcache",
+        "loadMs": 20.095875000000007,
+        "firstRequestMs": 24.264416999999995
+      },
+      {
+        "lib": "urql-graphcache",
+        "loadMs": 22.627916999999997,
+        "firstRequestMs": 22.683208000000008
+      },
+      {
+        "lib": "urql-graphcache",
+        "loadMs": 19.789541999999997,
+        "firstRequestMs": 29.093333000000015
+      },
+      {
+        "lib": "urql-graphcache",
+        "loadMs": 19.2945,
+        "firstRequestMs": 22.648125000000007
+      },
+      {
+        "lib": "urql-graphcache",
+        "loadMs": 19.139959000000005,
+        "firstRequestMs": 24.677041000000003
+      },
+      {
+        "lib": "urql-graphcache",
+        "loadMs": 20.207583,
+        "firstRequestMs": 23.300708999999998
+      },
+      {
+        "lib": "urql-graphcache",
+        "loadMs": 18.842375000000004,
+        "firstRequestMs": 24.020541999999992
+      },
+      {
+        "lib": "urql-graphcache",
+        "loadMs": 18.900582999999997,
+        "firstRequestMs": 22.905083000000005
+      },
+      {
+        "lib": "urql-graphcache",
+        "loadMs": 19.01599999999999,
+        "firstRequestMs": 23.146375000000006
+      },
+      {
+        "lib": "urql-graphcache",
+        "loadMs": 20.14133299999999,
+        "firstRequestMs": 27.404250000000005
+      },
+      {
+        "lib": "urql-graphcache",
+        "loadMs": 21.01124999999999,
+        "firstRequestMs": 24.106667000000016
+      },
+      {
+        "lib": "urql-graphcache",
+        "loadMs": 20.011207999999996,
+        "firstRequestMs": 23.732041999999993
+      },
+      {
+        "lib": "urql-graphcache",
+        "loadMs": 22.051791999999992,
+        "firstRequestMs": 23.264791000000002
+      },
+      {
+        "lib": "urql-graphcache",
+        "loadMs": 23.262500000000003,
+        "firstRequestMs": 25.454415999999995
+      },
+      {
+        "lib": "urql-graphcache",
+        "loadMs": 18.966834000000006,
+        "firstRequestMs": 22.80024999999999
+      }
+    ]
+  },
+  "date": "2026-12-05T14:51:22.067Z",
+  "env": {
+    "node": "v24.15.0",
+    "cpu": "Apple M1 Pro",
+    "cores": 10,
+    "memoryGb": 16,
+    "platform": "darwin arm64",
+    "load": 6.6,
+    "versions": {
+      "@hyper-fetch/axios": "0.0.0",
+      "@hyper-fetch/core": "0.0.0",
+      "@hyper-fetch/graphql": "0.0.0",
+      "@hyper-fetch/react": "0.0.0",
+      "@hyper-fetch/sockets": "0.0.0",
+      "@apollo/client": "4.3.9",
+      "@fontsource/figtree": "5.3.0",
+      "@fontsource/jetbrains-mono": "5.3.0",
+      "@hono/zod-validator": "0.9.1",
+      "@orpc/client": "1.17.3",
+      "@orpc/contract": "1.17.3",
+      "@orpc/server": "1.17.3",
+      "@reduxjs/toolkit": "2.16.0",
+      "@resvg/resvg-js": "2.6.2",
+      "@tanstack/query-core": "5.108.4",
+      "@tanstack/react-query": "5.108.4",
+      "@trpc/client": "11.36.3",
+      "@trpc/server": "11.36.3",
+      "@types/node": "22.20.7",
+      "@types/react": "19.2.14",
+      "@types/react-dom": "19.2.3",
+      "@urql/core": "6.0.3",
+      "@urql/exchange-graphcache": "9.0.2",
+      "@urql/exchange-retry": "2.0.0",
+      "axios": "1.22.0",
+      "esbuild": "0.28.2",
+      "got": "16.2.0",
+      "graphql": "16.15.0",
+      "graphql-request": "7.4.0",
+      "graphql-tag": "2.12.7",
+      "hono": "4.13.23",
+      "ky": "2.2.0",
+      "ofetch": "1.5.1",
+      "openapi-fetch": "0.17.0",
+      "puppeteer-core": "26.0.0",
+      "react": "19.2.5",
+      "react-dom": "19.2.5",
+      "react-redux": "9.3.1",
+      "rxjs": "7.8.2",
+      "satori": "0.64.3",
+      "simple-icons": "16.39.0",
+      "swr": "2.5.1",
+      "tinybench": "2.9.0",
+      "tsx": "4.23.15",
+      "typescript": "5.9.3",
+      "urql": "5.0.4",
+      "wretch": "3.0.9",
+      "zod": "4.6.7"
+    }
+  }
+}

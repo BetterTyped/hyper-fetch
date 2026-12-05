@@ -1,0 +1,71 @@
+{
+  "name": "hyper-fetch-benchmarks",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Benchmarks for HyperFetch against other clients and data fetching libraries: speed, memory, bundle size and type checking",
+  "type": "module",
+  "packageManager": "pnpm@10.11.0",
+  "scripts": {
+    "bench": "tsx src/run.ts",
+    "render": "tsx src/render/render.ts",
+    "standings": "tsx src/standings.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@hyper-fetch/axios": "link:../packages/adapter-axios",
+    "@hyper-fetch/core": "link:../packages/core",
+    "@hyper-fetch/graphql": "link:../packages/adapter-graphql",
+    "@hyper-fetch/react": "link:../packages/react",
+    "@hyper-fetch/sockets": "link:../packages/sockets"
+  },
+  "devDependencies": {
+    "@apollo/client": "^4.3.9",
+    "@fontsource/figtree": "^5.3.0",
+    "@fontsource/jetbrains-mono": "^5.3.0",
+    "@hono/zod-validator": "^0.9.1",
+    "@orpc/client": "^1.16.4",
+    "@orpc/contract": "^1.16.4",
+    "@orpc/server": "^1.16.4",
+    "@reduxjs/toolkit": "^2.16.0",
+    "@resvg/resvg-js": "^2.6.2",
+    "@tanstack/query-core": "^5.108.4",
+    "@tanstack/react-query": "^5.108.4",
+    "@trpc/client": "11.36.3",
+    "@trpc/server": "11.36.3",
+    "@types/node": "^22.19.17",
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.3",
+    "@urql/core": "6.0.3",
+    "@urql/exchange-graphcache": "9.0.2",
+    "@urql/exchange-retry": "^2.0.0",
+    "axios": "^1.15.2",
+    "esbuild": "^0.28.2",
+    "got": "^16.2.0",
+    "graphql": "^16.13.2",
+    "graphql-request": "^7.4.0",
+    "graphql-tag": "^2.12.6",
+    "hono": "^4.13.19",
+    "ky": "^2.2.0",
+    "ofetch": "^1.5.1",
+    "openapi-fetch": "^0.17.0",
+    "puppeteer-core": "^26.0.0",
+    "react": "19.2.5",
+    "react-dom": "19.2.5",
+    "react-redux": "^9.3.1",
+    "rxjs": "^7.8.2",
+    "satori": "^0.64.3",
+    "simple-icons": "^16.39.0",
+    "swr": "^2.5.1",
+    "tinybench": "^2.9.0",
+    "tsx": "^4.23.15",
+    "typescript": "5.9.3",
+    "urql": "5.0.4",
+    "wretch": "^3.0.9",
+    "zod": "^4.6.7"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  }
+}

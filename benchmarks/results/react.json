@@ -1,0 +1,2460 @@
+{
+  "suite": "react",
+  "metrics": [
+    {
+      "kind": "bar",
+      "id": "react-requests-shared",
+      "eyebrow": "React hooks",
+      "title": "Requests for 1000 components",
+      "subtitle": "Requests sent when 1000 components that read the same user mount together",
+      "unit": "requests",
+      "better": "lower",
+      "entries": [
+        {
+          "lib": "hyper-fetch",
+          "value": 1,
+          "label": "1 request"
+        },
+        {
+          "lib": "tanstack-query",
+          "value": 1,
+          "label": "1 request"
+        },
+        {
+          "lib": "swr",
+          "value": 1,
+          "label": "1 request"
+        },
+        {
+          "lib": "rtk-query",
+          "value": 1,
+          "label": "1 request"
+        },
+        {
+          "lib": "hyper-fetch-graphql",
+          "value": 1,
+          "label": "1 request"
+        },
+        {
+          "lib": "apollo",
+          "value": 1,
+          "label": "1 request"
+        },
+        {
+          "lib": "urql",
+          "value": 1,
+          "label": "1 request"
+        }
+      ]
+    },
+    {
+      "kind": "bar",
+      "id": "react-renders",
+      "eyebrow": "React hooks",
+      "title": "Renders per component",
+      "subtitle": "Renders per component from mount until its data shows, 1000 different users",
+      "unit": "renders",
+      "better": "lower",
+      "entries": [
+        {
+          "lib": "hyper-fetch",
+          "value": 2,
+          "label": "2"
+        },
+        {
+          "lib": "tanstack-query",
+          "value": 2,
+          "label": "2"
+        },
+        {
+          "lib": "swr",
+          "value": 2,
+          "label": "2"
+        },
+        {
+          "lib": "rtk-query",
+          "value": 3,
+          "label": "3"
+        },
+        {
+          "lib": "hyper-fetch-graphql",
+          "value": 2,
+          "label": "2"
+        },
+        {
+          "lib": "apollo",
+          "value": 2,
+          "label": "2"
+        },
+        {
+          "lib": "urql",
+          "value": 2,
+          "label": "2"
+        }
+      ]
+    },
+    {
+      "kind": "bar",
+      "id": "react-mount-shared-rest",
+      "eyebrow": "React hooks \u00b7 REST",
+      "title": "1000 components, one resource",
+      "subtitle": "Mounting 1000 components that read the same user, until all of them show it",
+      "unit": "ms",
+      "better": "lower",
+      "entries": [
+        {
+          "lib": "hyper-fetch",
+          "value": 106.4,
+          "label": "106 ms",
+          "detail": "2 renders",
+          "spread": 2.8
+        },
+        {
+          "lib": "tanstack-query",
+          "value": 43.9,
+          "label": "43.9 ms",
+          "detail": "2 renders",
+          "spread": 4.8
+        },
+        {
+          "lib": "swr",
+          "value": 41.2,
+          "label": "41.2 ms",
+          "detail": "2 renders",
+          "spread": 7.8
+        },
+        {
+          "lib": "rtk-query",
+          "value": 89.8,
+          "label": "89.8 ms",
+          "detail": "3 renders",
+          "spread": 7.7
+        }
+      ]
+    },
+    {
+      "kind": "bar",
+      "id": "react-mount-distinct-rest",
+      "eyebrow": "React hooks \u00b7 REST",
+      "title": "1000 components, 1000 resources",
+      "subtitle": "Mounting 1000 components that each read a different user, until all show their data",
+      "unit": "ms",
+      "better": "lower",
+      "entries": [
+        {
+          "lib": "hyper-fetch",
+          "value": 300.6,
+          "label": "301 ms",
+          "detail": "2 renders",
+          "spread": 3.3
+        },
+        {
+          "lib": "tanstack-query",
+          "value": 205.2,
+          "label": "205 ms",
+          "detail": "2 renders",
+          "spread": 1.6
+        },
+        {
+          "lib": "swr",
+          "value": 176.3,
+          "label": "176 ms",
+          "detail": "2 renders",
+          "spread": 2
+        },
+        {
+          "lib": "rtk-query",
+          "value": 816.1,
+          "label": "816 ms",
+          "detail": "3 renders",
+          "spread": 7.7
+        }
+      ]
+    },
+    {
+      "kind": "bar",
+      "id": "react-remount-rest",
+      "eyebrow": "React hooks \u00b7 REST",
+      "title": "Coming back to a cached screen",
+      "subtitle": "Remounting 1000 components whose data is already cached, until all show it",
+      "unit": "ms",
+      "better": "lower",
+      "entries": [
+        {
+          "lib": "hyper-fetch",
+          "value": 15,
+          "label": "15 ms",
+          "detail": "1 render",
+          "spread": 0.7
+        },
+        {
+          "lib": "tanstack-query",
+          "value": 6.3,
+          "label": "6.3 ms",
+          "detail": "1 render",
+          "spread": 6.3
+        },
+        {
+          "lib": "swr",
+          "value": 9,
+          "label": "9 ms",
+          "detail": "1 render",
+          "spread": 5.6
+        },
+        {
+          "lib": "rtk-query",
+          "value": 9.3,
+          "label": "9.3 ms",
+          "detail": "1 render",
+          "spread": 7.5
+        }
+      ]
+    },
+    {
+      "kind": "bar",
+      "id": "react-refetch-shared-rest",
+      "eyebrow": "React hooks \u00b7 REST",
+      "title": "Refetching 1000 subscribers",
+      "subtitle": "Invalidate a user read by 1000 components, until all show the new version",
+      "unit": "ms",
+      "better": "lower",
+      "entries": [
+        {
+          "lib": "hyper-fetch",
+          "value": 28.7,
+          "label": "28.7 ms",
+          "detail": "1 render",
+          "spread": 3.8
+        },
+        {
+          "lib": "tanstack-query",
+          "value": 9.2,
+          "label": "9.2 ms",
+          "detail": "1 render",
+          "spread": 4.3
+        },
+        {
+          "lib": "swr",
+          "value": 11.8,
+          "label": "11.8 ms",
+          "detail": "1 render",
+          "spread": 14.4
+        },
+        {
+          "lib": "rtk-query",
+          "value": 24.9,
+          "label": "24.9 ms",
+          "detail": "1 render",
+          "spread": 18.5
+        }
+      ]
+    },
+    {
+      "kind": "bar",
+      "id": "react-refetch-distinct-rest",
+      "eyebrow": "React hooks \u00b7 REST",
+      "title": "Refetching 1000 queries",
+      "subtitle": "Invalidate 1000 different users on screen, until all show the new version",
+      "unit": "ms",
+      "better": "lower",
+      "entries": [
+        {
+          "lib": "hyper-fetch",
+          "value": 195.1,
+          "label": "195 ms",
+          "detail": "1 render",
+          "spread": 2.8
+        },
+        {
+          "lib": "tanstack-query",
+          "value": 146.6,
+          "label": "147 ms",
+          "detail": "1 render",
+          "spread": 3.5
+        },
+        {
+          "lib": "swr",
+          "value": 129.9,
+          "label": "130 ms",
+          "detail": "1 render",
+          "spread": 2.8
+        },
+        {
+          "lib": "rtk-query",
+          "value": 670.6,
+          "label": "671 ms",
+          "detail": "2 renders",
+          "spread": 4.4
+        }
+      ]
+    },
+    {
+      "kind": "bar",
+      "id": "react-cache-write-rest",
+      "eyebrow": "React hooks \u00b7 REST",
+      "title": "Pushing new data to the screen",
+      "subtitle": "Write a user into the cache by hand, until 1000 components show it, as a websocket push does",
+      "unit": "ms",
+      "better": "lower",
+      "entries": [
+        {
+          "lib": "hyper-fetch",
+          "value": 25.4,
+          "label": "25.4 ms",
+          "detail": "1 render",
+          "spread": 1.6
+        },
+        {
+          "lib": "tanstack-query",
+          "value": 6.2,
+          "label": "6.2 ms",
+          "detail": "1 render",
+          "spread": 6.5
+        },
+        {
+          "lib": "swr",
+          "value": 10.9,
+          "label": "10.9 ms",
+          "detail": "1 render",
+          "spread": 6.4
+        },
+        {
+          "lib": "rtk-query",
+          "value": 22.5,
+          "label": "22.5 ms",
+          "detail": "1 render",
+          "spread": 4.9
+        }
+      ]
+    },
+    {
+      "kind": "bar",
+      "id": "react-unmount-rest",
+      "eyebrow": "React hooks \u00b7 REST",
+      "title": "Unmounting 1000 components",
+      "subtitle": "Time to unmount 1000 components and clean up their subscriptions",
+      "unit": "ms",
+      "better": "lower",
+      "entries": [
+        {
+          "lib": "hyper-fetch",
+          "value": 33,
+          "label": "33 ms",
+          "spread": 1.8
+        },
+        {
+          "lib": "tanstack-query",
+          "value": 3.9,
+          "label": "3.9 ms",
+          "spread": 5.1
+        },
+        {
+          "lib": "swr",
+          "value": 3.6,
+          "label": "3.6 ms",
+          "spread": 8.3
+        },
+        {
+          "lib": "rtk-query",
+          "value": 8,
+          "label": "8 ms",
+          "spread": 1.2
+        }
+      ]
+    },
+    {
+      "kind": "bar",
+      "id": "react-mount-shared-graphql",
+      "eyebrow": "React hooks \u00b7 GraphQL",
+      "title": "1000 components, one resource",
+      "subtitle": "Mounting 1000 components that read the same user, until all of them show it",
+      "unit": "ms",
+      "better": "lower",
+      "entries": [
+        {
+          "lib": "hyper-fetch-graphql",
+          "value": 127.4,
+          "label": "127 ms",
+          "detail": "2 renders",
+          "spread": 1.3
+        },
+        {
+          "lib": "apollo",
+          "value": 2359.3,
+          "label": "2.36 s",
+          "detail": "2 renders",
+          "spread": 3.5
+        },
+        {
+          "lib": "urql",
+          "value": 63.9,
+          "label": "63.9 ms",
+          "detail": "2 renders",
+          "spread": 3.1
+        }
+      ]
+    },
+    {
+      "kind": "bar",
+      "id": "react-mount-distinct-graphql",
+      "eyebrow": "React hooks \u00b7 GraphQL",
+      "title": "1000 components, 1000 resources",
+      "subtitle": "Mounting 1000 components that each read a different user, until all show their data",
+      "unit": "ms",
+      "better": "lower",
+      "entries": [
+        {
+          "lib": "hyper-fetch-graphql",
+          "value": 325.1,
+          "label": "325 ms",
+          "detail": "2 renders",
+          "spread": 2.9
+        },
+        {
+          "lib": "apollo",
+          "value": 13308,
+          "label": "13.3 s",
+          "detail": "2 renders",
+          "spread": 1.1
+        },
+        {
+          "lib": "urql",
+          "value": 191.5,
+          "label": "192 ms",
+          "detail": "2 renders",
+          "spread": 2.5
+        }
+      ]
+    },
+    {
+      "kind": "bar",
+      "id": "react-remount-graphql",
+      "eyebrow": "React hooks \u00b7 GraphQL",
+      "title": "Coming back to a cached screen",
+      "subtitle": "Remounting 1000 components whose data is already cached, until all show it",
+      "unit": "ms",
+      "better": "lower",
+      "entries": [
+        {
+          "lib": "hyper-fetch-graphql",
+          "value": 30.2,
+          "label": "30.2 ms",
+          "detail": "1 render",
+          "spread": 2.3
+        },
+        {
+          "lib": "apollo",
+          "value": 12.4,
+          "label": "12.4 ms",
+          "detail": "1 render",
+          "spread": 7.3
+        },
+        {
+          "lib": "urql",
+          "value": 8.3,
+          "label": "8.3 ms",
+          "detail": "1 render",
+          "spread": 3.6
+        }
+      ]
+    },
+    {
+      "kind": "bar",
+      "id": "react-refetch-shared-graphql",
+      "eyebrow": "React hooks \u00b7 GraphQL",
+      "title": "Refetching 1000 subscribers",
+      "subtitle": "Invalidate a user read by 1000 components, until all show the new version",
+      "unit": "ms",
+      "better": "lower",
+      "entries": [
+        {
+          "lib": "hyper-fetch-graphql",
+          "value": 314.9,
+          "label": "315 ms",
+          "detail": "1 render",
+          "spread": 3.7
+        },
+        {
+          "lib": "apollo",
+          "value": 2141.4,
+          "label": "2.14 s",
+          "detail": "2 renders",
+          "spread": 3.3
+        },
+        {
+          "lib": "urql",
+          "value": 18.1,
+          "label": "18.1 ms",
+          "detail": "3 renders",
+          "spread": 6.1
+        }
+      ]
+    },
+    {
+      "kind": "bar",
+      "id": "react-refetch-distinct-graphql",
+      "eyebrow": "React hooks \u00b7 GraphQL",
+      "title": "Refetching 1000 queries",
+      "subtitle": "Invalidate 1000 different users on screen, until all show the new version",
+      "unit": "ms",
+      "better": "lower",
+      "entries": [
+        {
+          "lib": "hyper-fetch-graphql",
+          "value": 215.8,
+          "label": "216 ms",
+          "detail": "1 render",
+          "spread": 2.6
+        },
+        {
+          "lib": "apollo",
+          "value": 2921.6,
+          "label": "2.92 s",
+          "detail": "2 renders",
+          "spread": 6.6
+        },
+        {
+          "lib": "urql",
+          "value": 169.9,
+          "label": "170 ms",
+          "detail": "3 renders",
+          "spread": 1.3
+        }
+      ]
+    },
+    {
+      "kind": "bar",
+      "id": "react-cache-write-graphql",
+      "eyebrow": "React hooks \u00b7 GraphQL",
+      "title": "Pushing new data to the screen",
+      "subtitle": "Write a user into the cache by hand, until 1000 components show it, as a websocket push does",
+      "unit": "ms",
+      "better": "lower",
+      "entries": [
+        {
+          "lib": "hyper-fetch-graphql",
+          "value": 31.4,
+          "label": "31.4 ms",
+          "detail": "1 render",
+          "spread": 4.8
+        },
+        {
+          "lib": "apollo",
+          "value": 34.4,
+          "label": "34.4 ms",
+          "detail": "1 render",
+          "spread": 4.1
+        }
+      ]
+    },
+    {
+      "kind": "bar",
+      "id": "react-unmount-graphql",
+      "eyebrow": "React hooks \u00b7 GraphQL",
+      "title": "Unmounting 1000 components",
+      "subtitle": "Time to unmount 1000 components and clean up their subscriptions",
+      "unit": "ms",
+      "better": "lower",
+      "entries": [
+        {
+          "lib": "hyper-fetch-graphql",
+          "value": 28.9,
+          "label": "28.9 ms",
+          "spread": 3.8
+        },
+        {
+          "lib": "apollo",
+          "value": 3,
+          "label": "3 ms",
+          "spread": 3.3
+        },
+        {
+          "lib": "urql",
+          "value": 3.4,
+          "label": "3.4 ms",
+          "spread": 5.9
+        }
+      ]
+    }
+  ],
+  "raw": {
+    "samples": {
+      "hyper-fetch": {
+        "shared": [
+          {
+            "ms": 122.90000009536743,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 105.69999992847443,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 109.39999997615814,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 105.70000004768372,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 115.39999997615814,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 94.39999997615814,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 106.39999997615814,
+            "calls": 1,
+            "rendersPerComponent": 2
+          }
+        ],
+        "refetchShared": [
+          {
+            "ms": 28.700000047683716,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 28.600000023841858,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 29.200000047683716,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 27.59999990463257,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 30.5,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 26.5,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 30.5,
+            "calls": 1,
+            "rendersPerComponent": 1
+          }
+        ],
+        "cacheWrite": [
+          {
+            "ms": 25.399999976158142,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 23.700000047683716,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 25.700000047683716,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 21.899999976158142,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 25.800000071525574,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 23.799999952316284,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 25.600000023841858,
+            "rendersPerComponent": 1
+          }
+        ],
+        "unmount": [
+          {
+            "ms": 33
+          },
+          {
+            "ms": 33.800000071525574
+          },
+          {
+            "ms": 33.60000002384186
+          },
+          {
+            "ms": 32.5
+          },
+          {
+            "ms": 31.799999952316284
+          },
+          {
+            "ms": 31.40000009536743
+          },
+          {
+            "ms": 33.60000002384186
+          }
+        ],
+        "distinct": [
+          {
+            "ms": 292.09999990463257,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 316.5,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 310.39999997615814,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 307.5,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 300.60000002384186,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 281.2000000476837,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 266.10000002384186,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          }
+        ],
+        "refetchDistinct": [
+          {
+            "ms": 182.60000002384186,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 188,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 195.09999990463257,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 197.79999995231628,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 196.70000004768372,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 200.60000002384186,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 173.40000009536743,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          }
+        ],
+        "remount": [
+          {
+            "ms": 14.399999976158142,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 15,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 15.099999904632568,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 14.899999976158142,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 15.100000023841858,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 29.299999952316284,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 13.899999976158142,
+            "calls": 0,
+            "rendersPerComponent": 1
+          }
+        ]
+      },
+      "tanstack-query": {
+        "shared": [
+          {
+            "ms": 44.700000047683716,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 47.5,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 46,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 41.39999997615814,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 43.90000009536743,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 42.39999997615814,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 39.300000071525574,
+            "calls": 1,
+            "rendersPerComponent": 2
+          }
+        ],
+        "refetchShared": [
+          {
+            "ms": 9.200000047683716,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 9.600000023841858,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 9.200000047683716,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 8.699999928474426,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 9,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 12.900000095367432,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 7.899999976158142,
+            "calls": 1,
+            "rendersPerComponent": 1
+          }
+        ],
+        "cacheWrite": [
+          {
+            "ms": 6.199999928474426,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 6.100000023841858,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 6.899999976158142,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 6.600000023841858,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 6.599999904632568,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 6.199999928474426,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 5.699999928474426,
+            "rendersPerComponent": 1
+          }
+        ],
+        "unmount": [
+          {
+            "ms": 3.899999976158142
+          },
+          {
+            "ms": 3.600000023841858
+          },
+          {
+            "ms": 3.9000000953674316
+          },
+          {
+            "ms": 4.099999904632568
+          },
+          {
+            "ms": 4
+          },
+          {
+            "ms": 4.199999928474426
+          },
+          {
+            "ms": 3.600000023841858
+          }
+        ],
+        "distinct": [
+          {
+            "ms": 199.29999995231628,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 208.29999995231628,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 205.20000004768372,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 208.20000004768372,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 208.5,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 192.5,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 186.79999995231628,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          }
+        ],
+        "refetchDistinct": [
+          {
+            "ms": 146.60000002384186,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 145.69999992847443,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 178.79999995231628,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 151.79999995231628,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 151.70000004768372,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 135,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 137.59999990463257,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          }
+        ],
+        "remount": [
+          {
+            "ms": 6.300000071525574,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 6.199999928474426,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 16.200000047683716,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 6.799999952316284,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 6.700000047683716,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 6.200000047683716,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 5.900000095367432,
+            "calls": 0,
+            "rendersPerComponent": 1
+          }
+        ]
+      },
+      "swr": {
+        "shared": [
+          {
+            "ms": 45.700000047683716,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 44.799999952316284,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 44.39999997615814,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 38.39999997615814,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 41.200000047683716,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 40.60000002384186,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 37.39999997615814,
+            "calls": 1,
+            "rendersPerComponent": 2
+          }
+        ],
+        "refetchShared": [
+          {
+            "ms": 13.899999976158142,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 11,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 13.799999952316284,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 9.600000023841858,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 13,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 11.799999952316284,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 10.100000023841858,
+            "calls": 1,
+            "rendersPerComponent": 1
+          }
+        ],
+        "cacheWrite": [
+          {
+            "ms": 11.600000023841858,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 10.399999976158142,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 11.5,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 10.200000047683716,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 11.799999952316284,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 10.899999976158142,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 8.200000047683716,
+            "rendersPerComponent": 1
+          }
+        ],
+        "unmount": [
+          {
+            "ms": 4.100000023841858
+          },
+          {
+            "ms": 3.600000023841858
+          },
+          {
+            "ms": 3.899999976158142
+          },
+          {
+            "ms": 3.200000047683716
+          },
+          {
+            "ms": 3.600000023841858
+          },
+          {
+            "ms": 3.5
+          },
+          {
+            "ms": 3.200000047683716
+          }
+        ],
+        "distinct": [
+          {
+            "ms": 188,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 176.29999995231628,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 175.39999997615814,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 171.89999997615814,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 179.79999995231628,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 178.29999995231628,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 159.90000009536743,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          }
+        ],
+        "refetchDistinct": [
+          {
+            "ms": 134.5,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 132.5,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 129.89999997615814,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 126.29999995231628,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 133.5,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 129,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 119.29999995231628,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          }
+        ],
+        "remount": [
+          {
+            "ms": 9.5,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 8.899999976158142,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 9.399999976158142,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 8.399999976158142,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 9.600000023841858,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 9,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 8,
+            "calls": 0,
+            "rendersPerComponent": 1
+          }
+        ]
+      },
+      "rtk-query": {
+        "shared": [
+          {
+            "ms": 96.70000004768372,
+            "calls": 1,
+            "rendersPerComponent": 3
+          },
+          {
+            "ms": 91.70000004768372,
+            "calls": 1,
+            "rendersPerComponent": 3
+          },
+          {
+            "ms": 89.79999995231628,
+            "calls": 1,
+            "rendersPerComponent": 3
+          },
+          {
+            "ms": 81.20000004768372,
+            "calls": 1,
+            "rendersPerComponent": 3
+          },
+          {
+            "ms": 99.5,
+            "calls": 1,
+            "rendersPerComponent": 3
+          },
+          {
+            "ms": 89.39999997615814,
+            "calls": 1,
+            "rendersPerComponent": 3
+          },
+          {
+            "ms": 82.19999992847443,
+            "calls": 1,
+            "rendersPerComponent": 3
+          }
+        ],
+        "refetchShared": [
+          {
+            "ms": 29.5,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 24.899999976158142,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 19.100000023841858,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 23.300000071525574,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 16.5,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 32.10000002384186,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 29,
+            "calls": 1,
+            "rendersPerComponent": 1
+          }
+        ],
+        "cacheWrite": [
+          {
+            "ms": 22.5,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 21.700000047683716,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 21.5,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 23.799999952316284,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 24.700000047683716,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 21.40000009536743,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 23.700000047683716,
+            "rendersPerComponent": 1
+          }
+        ],
+        "unmount": [
+          {
+            "ms": 8
+          },
+          {
+            "ms": 8.399999976158142
+          },
+          {
+            "ms": 8
+          },
+          {
+            "ms": 7.199999928474426
+          },
+          {
+            "ms": 8
+          },
+          {
+            "ms": 8.199999928474426
+          },
+          {
+            "ms": 8.099999904632568
+          }
+        ],
+        "distinct": [
+          {
+            "ms": 816.1000000238419,
+            "calls": 1000,
+            "rendersPerComponent": 3
+          },
+          {
+            "ms": 830.3999999761581,
+            "calls": 1000,
+            "rendersPerComponent": 3
+          },
+          {
+            "ms": 749.4000000953674,
+            "calls": 1000,
+            "rendersPerComponent": 3
+          },
+          {
+            "ms": 711.7999999523163,
+            "calls": 1000,
+            "rendersPerComponent": 3
+          },
+          {
+            "ms": 896.3999999761581,
+            "calls": 1000,
+            "rendersPerComponent": 3
+          },
+          {
+            "ms": 793,
+            "calls": 1000,
+            "rendersPerComponent": 3
+          },
+          {
+            "ms": 878.8999999761581,
+            "calls": 1000,
+            "rendersPerComponent": 3
+          }
+        ],
+        "refetchDistinct": [
+          {
+            "ms": 664.2000000476837,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 676.8999999761581,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 711.0999999046326,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 583.3999999761581,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 699.8999999761581,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 581.5999999046326,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 670.6000000238419,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          }
+        ],
+        "remount": [
+          {
+            "ms": 10.899999976158142,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 8.799999952316284,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 9.299999952316284,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 8.600000023841858,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 10,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 9.100000023841858,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 10.199999928474426,
+            "calls": 0,
+            "rendersPerComponent": 1
+          }
+        ]
+      },
+      "hyper-fetch-graphql": {
+        "shared": [
+          {
+            "ms": 127.39999997615814,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 125.69999992847443,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 134.20000004768372,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 126.10000002384186,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 141.60000002384186,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 126.39999997615814,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 139.19999992847443,
+            "calls": 1,
+            "rendersPerComponent": 2
+          }
+        ],
+        "refetchShared": [
+          {
+            "ms": 303.10000002384186,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 272.39999997615814,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 368.2000000476837,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 320,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 333.7999999523163,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 314.89999997615814,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 313.1999999284744,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          }
+        ],
+        "cacheWrite": [
+          {
+            "ms": 30.200000047683716,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 54.5,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 31.40000009536743,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 31.399999976158142,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 32.89999997615814,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 29.799999952316284,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 47.89999997615814,
+            "rendersPerComponent": 1
+          }
+        ],
+        "unmount": [
+          {
+            "ms": 27.300000071525574
+          },
+          {
+            "ms": 33.10000002384186
+          },
+          {
+            "ms": 28.90000009536743
+          },
+          {
+            "ms": 28.799999952316284
+          },
+          {
+            "ms": 30
+          },
+          {
+            "ms": 28.299999952316284
+          },
+          {
+            "ms": 34.90000009536743
+          }
+        ],
+        "distinct": [
+          {
+            "ms": 318.7000000476837,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 360.60000002384186,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 315.60000002384186,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 314.8000000715256,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 325.09999990463257,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 326.60000002384186,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 349.2999999523163,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          }
+        ],
+        "refetchDistinct": [
+          {
+            "ms": 214.09999990463257,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 248.70000004768372,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 210.10000002384186,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 206.29999995231628,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 220.10000002384186,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 215.79999995231628,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 227.5,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          }
+        ],
+        "remount": [
+          {
+            "ms": 29.5,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 31.600000023841858,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 29.800000071525574,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 30,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 31.299999952316284,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 30.199999928474426,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 31.200000047683716,
+            "calls": 0,
+            "rendersPerComponent": 1
+          }
+        ]
+      },
+      "apollo": {
+        "shared": [
+          {
+            "ms": 2143.8000000715256,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 2401.600000023842,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 2113.100000023842,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 2369.1999999284744,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 2270,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 2441.399999976158,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 2359.2999999523163,
+            "calls": 1,
+            "rendersPerComponent": 2
+          }
+        ],
+        "refetchShared": [
+          {
+            "ms": 2075,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 2141.4000000953674,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 2001.3999999761581,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 2308.5999999046326,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 2129.899999976158,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 2211.8000000715256,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 2300,
+            "calls": 1,
+            "rendersPerComponent": 2
+          }
+        ],
+        "cacheWrite": [
+          {
+            "ms": 33,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 33.89999997615814,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 33.299999952316284,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 42.5,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 34.39999997615814,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 36.5,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 40.5,
+            "rendersPerComponent": 1
+          }
+        ],
+        "unmount": [
+          {
+            "ms": 2.899999976158142
+          },
+          {
+            "ms": 2.899999976158142
+          },
+          {
+            "ms": 3
+          },
+          {
+            "ms": 3.5
+          },
+          {
+            "ms": 3
+          },
+          {
+            "ms": 3
+          },
+          {
+            "ms": 4.600000023841858
+          }
+        ],
+        "distinct": [
+          {
+            "ms": 13308,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 12776.099999904633,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 13424.100000023842,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 13155.899999976158,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 13327.100000023842,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 13500.700000047684,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 12969.899999976158,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          }
+        ],
+        "refetchDistinct": [
+          {
+            "ms": 3159.3000000715256,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 3026.8000000715256,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 2971.5,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 2729.7000000476837,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 2631.1999999284744,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 2695.2999999523163,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 2921.600000023842,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          }
+        ],
+        "remount": [
+          {
+            "ms": 15.100000023841858,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 11.5,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 18.90000009536743,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 11.5,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 12.399999976158142,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 12.200000047683716,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 13.399999976158142,
+            "calls": 0,
+            "rendersPerComponent": 1
+          }
+        ]
+      },
+      "urql": {
+        "shared": [
+          {
+            "ms": 66.89999997615814,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 61.89999997615814,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 64.90000009536743,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 63.89999997615814,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 60,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 55.200000047683716,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 64.69999992847443,
+            "calls": 1,
+            "rendersPerComponent": 2
+          }
+        ],
+        "refetchShared": [
+          {
+            "ms": 14.700000047683716,
+            "calls": 1,
+            "rendersPerComponent": 3
+          },
+          {
+            "ms": 17.200000047683716,
+            "calls": 1,
+            "rendersPerComponent": 3
+          },
+          {
+            "ms": 20.899999976158142,
+            "calls": 1,
+            "rendersPerComponent": 3
+          },
+          {
+            "ms": 18.100000023841858,
+            "calls": 1,
+            "rendersPerComponent": 3
+          },
+          {
+            "ms": 19.600000023841858,
+            "calls": 1,
+            "rendersPerComponent": 3
+          },
+          {
+            "ms": 17,
+            "calls": 1,
+            "rendersPerComponent": 3
+          },
+          {
+            "ms": 18.100000023841858,
+            "calls": 1,
+            "rendersPerComponent": 3
+          }
+        ],
+        "cacheWrite": [null, null, null, null, null, null, null],
+        "unmount": [
+          {
+            "ms": 3
+          },
+          {
+            "ms": 3.399999976158142
+          },
+          {
+            "ms": 3.0999999046325684
+          },
+          {
+            "ms": 3.5
+          },
+          {
+            "ms": 2.899999976158142
+          },
+          {
+            "ms": 3.5
+          },
+          {
+            "ms": 3.600000023841858
+          }
+        ],
+        "distinct": [
+          {
+            "ms": 186.70000004768372,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 191.5,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 195,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 199.39999997615814,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 185.5,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 194.29999995231628,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 183.10000002384186,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          }
+        ],
+        "refetchDistinct": [
+          {
+            "ms": 168.30000007152557,
+            "calls": 1000,
+            "rendersPerComponent": 3
+          },
+          {
+            "ms": 174.90000009536743,
+            "calls": 1000,
+            "rendersPerComponent": 3
+          },
+          {
+            "ms": 172.10000002384186,
+            "calls": 1000,
+            "rendersPerComponent": 3
+          },
+          {
+            "ms": 163.60000002384186,
+            "calls": 1000,
+            "rendersPerComponent": 3
+          },
+          {
+            "ms": 169.89999997615814,
+            "calls": 1000,
+            "rendersPerComponent": 3
+          },
+          {
+            "ms": 170.89999997615814,
+            "calls": 1000,
+            "rendersPerComponent": 3
+          },
+          {
+            "ms": 157.89999997615814,
+            "calls": 1000,
+            "rendersPerComponent": 3
+          }
+        ],
+        "remount": [
+          {
+            "ms": 9,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 8.5,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 8.699999928474426,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 8.300000071525574,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 8.100000023841858,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 8,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 7.899999976158142,
+            "calls": 0,
+            "rendersPerComponent": 1
+          }
+        ]
+      }
+    },
+    "memory": {
+      "hyper-fetch": [
+        [0, 0],
+        [1, 1.771],
+        [2, 1.923],
+        [3, 1.955],
+        [4, 1.967],
+        [5, 1.991],
+        [6, 2.008],
+        [7, 2.012],
+        [8, 2.014],
+        [9, 2.034],
+        [10, 2.035],
+        [11, 2.037],
+        [12, 2.037],
+        [13, 2.041],
+        [14, 2.041],
+        [15, 2.043]
+      ],
+      "tanstack-query": [
+        [0, 0],
+        [1, 1.309],
+        [2, 1.357],
+        [3, 1.373],
+        [4, 1.379],
+        [5, 1.389],
+        [6, 1.4],
+        [7, 1.4],
+        [8, 1.41],
+        [9, 1.436],
+        [10, 1.439],
+        [11, 1.44],
+        [12, 1.441],
+        [13, 1.441],
+        [14, 1.442],
+        [15, 1.442]
+      ],
+      "swr": [
+        [0, 0],
+        [1, 1.639],
+        [2, 2.028],
+        [3, 1.704],
+        [4, 1.683],
+        [5, 1.697],
+        [6, 1.689],
+        [7, 1.703],
+        [8, 2.044],
+        [9, 1.753],
+        [10, 1.732],
+        [11, 1.724],
+        [12, 1.734],
+        [13, 1.731],
+        [14, 1.729],
+        [15, 1.731]
+      ],
+      "rtk-query": [
+        [0, 0],
+        [1, 2.782],
+        [2, 2.793],
+        [3, 2.829],
+        [4, 2.843],
+        [5, 2.863],
+        [6, 2.869],
+        [7, 2.87],
+        [8, 2.872],
+        [9, 2.935],
+        [10, 2.94],
+        [11, 2.954],
+        [12, 2.949],
+        [13, 2.952],
+        [14, 2.951],
+        [15, 2.949]
+      ],
+      "hyper-fetch-graphql": [
+        [0, 0],
+        [1, 1.833],
+        [2, 2.017],
+        [3, 2.039],
+        [4, 2.058],
+        [5, 2.086],
+        [6, 2.099],
+        [7, 2.105],
+        [8, 2.108],
+        [9, 2.129],
+        [10, 2.129],
+        [11, 2.13],
+        [12, 2.132],
+        [13, 2.136],
+        [14, 2.138],
+        [15, 2.138]
+      ],
+      "apollo": [
+        [0, 0],
+        [1, 7.547],
+        [2, 7.579],
+        [3, 7.609],
+        [4, 7.623],
+        [5, 7.631],
+        [6, 7.647],
+        [7, 7.647],
+        [8, 7.655],
+        [9, 7.677],
+        [10, 7.681],
+        [11, 7.673],
+        [12, 7.689],
+        [13, 7.685],
+        [14, 7.69],
+        [15, 7.687]
+      ],
+      "urql": [
+        [0, 0],
+        [1, 3.069],
+        [2, 1.338],
+        [3, 1.356],
+        [4, 1.385],
+        [5, 1.397],
+        [6, 1.399],
+        [7, 1.4],
+        [8, 1.408],
+        [9, 1.424],
+        [10, 1.425],
+        [11, 1.431],
+        [12, 1.432],
+        [13, 1.438],
+        [14, 1.439],
+        [15, 1.439]
+      ]
+    },
+    "failures": [],
+    "leak": [
+      {
+        "lib": "hyper-fetch",
+        "kb": 90,
+        "passed": true
+      },
+      {
+        "lib": "tanstack-query",
+        "kb": 71,
+        "passed": true
+      },
+      {
+        "lib": "swr",
+        "kb": 28,
+        "passed": true
+      },
+      {
+        "lib": "rtk-query",
+        "kb": 123,
+        "passed": true
+      },
+      {
+        "lib": "hyper-fetch-graphql",
+        "kb": 101,
+        "passed": true
+      },
+      {
+        "lib": "apollo",
+        "kb": 80,
+        "passed": true
+      },
+      {
+        "lib": "urql",
+        "kb": 85,
+        "passed": true
+      }
+    ]
+  },
+  "date": "2026-12-05T15:13:49.111Z",
+  "env": {
+    "node": "v24.15.0",
+    "cpu": "Apple M1 Pro",
+    "cores": 10,
+    "memoryGb": 16,
+    "platform": "darwin arm64",
+    "load": 9.7,
+    "versions": {
+      "@hyper-fetch/axios": "0.0.0",
+      "@hyper-fetch/core": "0.0.0",
+      "@hyper-fetch/graphql": "0.0.0",
+      "@hyper-fetch/react": "0.0.0",
+      "@hyper-fetch/sockets": "0.0.0",
+      "@apollo/client": "4.3.9",
+      "@fontsource/figtree": "5.3.0",
+      "@fontsource/jetbrains-mono": "5.3.0",
+      "@hono/zod-validator": "0.9.1",
+      "@orpc/client": "1.17.3",
+      "@orpc/contract": "1.17.3",
+      "@orpc/server": "1.17.3",
+      "@reduxjs/toolkit": "2.16.0",
+      "@resvg/resvg-js": "2.6.2",
+      "@tanstack/query-core": "5.108.4",
+      "@tanstack/react-query": "5.108.4",
+      "@trpc/client": "11.36.3",
+      "@trpc/server": "11.36.3",
+      "@types/node": "22.20.7",
+      "@types/react": "19.2.14",
+      "@types/react-dom": "19.2.3",
+      "@urql/core": "6.0.3",
+      "@urql/exchange-graphcache": "9.0.2",
+      "@urql/exchange-retry": "2.0.0",
+      "axios": "1.22.0",
+      "esbuild": "0.28.2",
+      "got": "16.2.0",
+      "graphql": "16.15.0",
+      "graphql-request": "7.4.0",
+      "graphql-tag": "2.12.7",
+      "hono": "4.13.23",
+      "ky": "2.2.0",
+      "ofetch": "1.5.1",
+      "openapi-fetch": "0.17.0",
+      "puppeteer-core": "26.0.0",
+      "react": "19.2.5",
+      "react-dom": "19.2.5",
+      "react-redux": "9.3.1",
+      "rxjs": "7.8.2",
+      "satori": "0.64.3",
+      "simple-icons": "16.39.0",
+      "swr": "2.5.1",
+      "tinybench": "2.9.0",
+      "tsx": "4.23.15",
+      "typescript": "5.9.3",
+      "urql": "5.0.4",
+      "wretch": "3.0.9",
+      "zod": "4.6.7"
+    }
+  }
+}

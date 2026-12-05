@@ -37,6 +37,11 @@ one; `pnpm test:examples` and `pnpm examples` check them. The other folders in `
 `videos/` holds the launch videos, one per release post, built with Remotion outside the pnpm workspace. The
 `launch-videos` skill has the format.
 
+`benchmarks/` compares HyperFetch with the libraries people weigh it against (speed, memory, bundle size, type checking
+cost, React hooks) and draws the charts, outside the pnpm workspace. `benchmarks/README.md` has the commands, and
+`benchmarks/OPTIMIZATION.md` the findings and the order to fix them in. For a `perf` change, run the suite named for it
+there before and after.
+
 ## Verification
 
 Work is finished when everything the branch affects is green. Run this from the repo root:
