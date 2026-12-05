@@ -1,7 +1,7 @@
 ---
 sidebar_position: 14
-title: WebRTC vs WebSocket, plus gRPC, MQTT and alternatives
-description: WebRTC vs WebSocket explained. Peer-to-peer media versus client-server messages, why WebRTC signaling runs over WebSocket, and how gRPC and MQTT compare.
+title: "WebRTC vs WebSocket: Peer to Peer vs Client-Server"
+description: WebRTC vs WebSocket explained. Peer-to-peer media versus client-server messages, why WebRTC signaling runs over WebSocket, and how gRPC and MQTT compare with both.
 sidebar_label: WebRTC vs WebSocket
 ---
 
@@ -9,15 +9,14 @@ sidebar_label: WebRTC vs WebSocket
 
 WebRTC connects two browsers directly, peer to peer, for audio, video and low-latency data. A WebSocket connects a client
 to a server and carries messages through it. They are partners more than competitors: most WebRTC apps set up the call
-over a WebSocket and send the media over WebRTC. This guide explains that split and compares WebSocket with gRPC, MQTT
-and other alternatives.
+over a WebSocket and send the media over WebRTC. This guide explains that split and how gRPC and MQTT compare.
 
 :::secondary What you'll learn
 
 1.  What **WebRTC** does that a WebSocket cannot, and the other way round.
 2.  Why **WebRTC signaling** usually runs over a WebSocket, with a typed example.
 3.  How **gRPC vs WebSocket** and **WebSocket vs MQTT** compare.
-4.  Which **WebSocket alternatives** exist, and where HyperFetch fits among them.
+4.  Where **HyperFetch** fits next to a WebRTC call.
 
 :::
 
@@ -178,20 +177,11 @@ MQTT client library over WebSocket. HyperFetch does not speak MQTT.
 
 ---
 
-## WebSocket alternatives
+## Other options besides WebRTC
 
-| Option | Direction | Good for | Watch out for |
-| --- | --- | --- | --- |
-| [Server-Sent Events](/docs/guides/sockets/sse-vs-websocket) | Server to client | Feeds, notifications, AI token streams | Text only, and HTTP/2 matters |
-| [Polling](/docs/guides/sockets/http-vs-websocket) | Client asks | Data that changes every few seconds or less often | Requests that come back empty |
-| WebTransport | Both | Multiple streams and unreliable datagrams over HTTP/3 | Newer, secure contexts only |
-| WebRTC data channel | Peer to peer | Low-latency data between users | Signaling, NAT traversal |
-| gRPC streaming | Both, between services | Typed service-to-service streams | Browsers only get unary and server streaming |
-| MQTT | Through a broker | IoT and device fleets | Needs a broker, and WebSocket in the browser |
-
-MDN calls WebTransport "a modern update to WebSockets" over HTTP/3, with multiple streams and UDP-like datagrams.
-Browser support is recent, so check the compatibility table before relying on it
-([MDN: WebTransport API](https://developer.mozilla.org/en-US/docs/Web/API/WebTransport_API)).
+WebRTC is one of several options people weigh against a WebSocket. Server-Sent Events, polling, a streamed response
+and WebTransport cover most of the others, and [WebSocket alternatives](/docs/guides/sockets/websocket-alternatives)
+compares them all in one table, with when to keep the socket.
 
 ---
 
@@ -229,11 +219,11 @@ happens when the connection drops.
 
 :::success Congratulations!
 
-You can now place WebRTC, WebSocket and their alternatives.
+You can now choose between WebRTC and a WebSocket, or use both.
 
 - You know that **WebRTC** is peer to peer for media, and a **WebSocket** client to server for messages.
 - You can run **WebRTC signaling** over a typed socket.
-- You know where **gRPC**, **MQTT** and **WebTransport** fit.
+- You know where **gRPC** and **MQTT** fit next to them.
 - You know that HyperFetch carries **signaling and client-server realtime**, not media.
 
 :::
