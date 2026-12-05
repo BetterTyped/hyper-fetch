@@ -83,7 +83,10 @@ poll the same endpoint. At that point a socket, or SSE, sends one message per ch
 interval.
 
 Long polling sits in between: the server holds the request open until it has something to say, answers, and the client
-immediately asks again. It works through any proxy, but every message still costs a full request.
+immediately asks again. It works through any proxy, but every message still costs a full request. It is also the
+fallback Socket.IO uses when a WebSocket is blocked, as [Socket.IO vs WebSocket](/docs/guides/sockets/socketio-vs-websocket)
+describes. [WebSocket alternatives](/docs/guides/sockets/websocket-alternatives) compares polling with SSE, streamed
+responses and WebTransport.
 
 In HyperFetch, polling is two options on `useFetch`:
 
