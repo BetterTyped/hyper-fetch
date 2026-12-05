@@ -63,6 +63,9 @@ Before the global existed, every Node.js WebSocket client went through
 server, and its README states plainly that it "does not work in the browser". Install it with `npm install ws` (and
 `@types/ws` for TypeScript).
 
+Neither the global nor `ws` can talk to a Socket.IO server, because Socket.IO wraps every message in its own packet
+format. [Socket.IO vs WebSocket](/docs/guides/sockets/socketio-vs-websocket) shows what goes over the wire.
+
 ```ts title="client.ts"
 import WebSocket from "ws";
 

@@ -115,6 +115,9 @@ retries at the same moment, and when it comes back it takes all of them at once.
 - **Fresh credentials** per attempt, since the token from an hour ago may have expired.
 - **Resubscribing** to whatever the server needs to know about after a new connection.
 
+Socket.IO ships this loop built in, which is one reason teams pick it over a plain socket. The trade-offs are in
+[Socket.IO vs WebSocket](/docs/guides/sockets/socketio-vs-websocket).
+
 ```ts title="A hand-written reconnect loop"
 let delay = 1000;
 let closedByUser = false;
