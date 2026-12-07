@@ -306,6 +306,10 @@ The callbacks are `onBeforeSent`, `onRequestStart`, `onResponseStart`, `onUpload
 the error is thrown from a timer, where `window.onerror` or `uncaughtException` handlers see it. `$hooks` are not part
 of `toJSON()`.
 
+A call reads the hooks when it starts and listens only for the events that have a callback, so a request sent without
+progress callbacks does no progress work. Add hooks before `send()`, or inside `onBeforeSent` on the request it
+receives at the latest.
+
 ---
 
 ## Methods

@@ -29,6 +29,8 @@ export interface RequestHooks<R extends RequestInstance> {
   onRemove: (cb: (eventData: RequestEventType<R>) => void) => () => void;
   /** @internal Invoke all registered listeners for a given hook */
   __emit: (name: HookName, data: any) => void;
+  /** @internal Tell if a hook has any listener - a call subscribes only to the events somebody listens for */
+  __has: (name: HookName) => boolean;
   /** @internal Get a snapshot of all registered listeners (used by clone) */
   __snapshot: () => Record<HookName, ((...args: any[]) => void)[]>;
 }
@@ -87,6 +89,9 @@ export function createRequestHooks<R extends RequestInstance>(
       listeners[name].forEach((cb) => {
         cb(data);
       });
+    },
+    __has(name: HookName) {
+      return listeners[name].length > 0;
     },
     __snapshot() {
       const snap = {} as Record<HookName, ((...args: any[]) => void)[]>;

@@ -205,7 +205,8 @@ const unsubscribe = getUser.$hooks.onResponse(({ response }) => analytics.track(
 Available: `onBeforeSent`, `onRequestStart`, `onResponseStart`, `onUploadProgress`, `onDownloadProgress`, `onRetry`,
 `onResponse`, `onRemove`. They fire for every `send()` of the instance and of clones created **after** registration (clones take a
 copy). Register once on the module-level request, never inside a render or a loop, and keep the unsubscribe function.
-Not serialized by `toJSON`.
+A call reads the hooks when it starts, so the latest place to add one for a call is its `onBeforeSent`, on the
+`request` that callback receives. Not serialized by `toJSON`.
 
 ## Reusable typing
 

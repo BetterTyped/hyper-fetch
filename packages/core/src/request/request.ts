@@ -118,6 +118,9 @@ export class Request<
    *
    * Each method registers a callback and returns an unsubscribe function.
    * Multiple listeners per hook are supported.
+   *
+   * A call reads the hooks when it starts and listens only for the events which have one. Add them before
+   * `send()` / `exec()`, or to the request given to `onBeforeSent` at the latest.
    */
   $hooks: RequestHooks<RequestInstance> = createRequestHooks();
 
@@ -740,11 +743,13 @@ export class Request<
 
     // Listen for aborting
     requestManager.addAbortController(abortKey, requestId);
-    const unmountCallbacks = subscribeRequestCallbacks({ request, requestId, options });
 
     const beforeSentData = { requestId, request };
     runUserCode(() => options?.onBeforeSent?.(beforeSentData));
     runUserCode(() => $hooks.__emit("onBeforeSent", beforeSentData));
+
+    // After `onBeforeSent`, so the hooks added there are listened for
+    const unmountCallbacks = subscribeRequestCallbacks({ request, requestId, options });
 
     // The signal of the caller only triggers the controller of this call
     const unlinkSignal = linkAbortSignal(signal, () => requestManager.abortByRequestId(abortKey, requestId));

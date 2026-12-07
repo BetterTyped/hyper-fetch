@@ -205,7 +205,9 @@ export const mapResponseForSend = async <Request extends RequestInstance>(
 
 /**
  * Passes the lifecycle events of one request id to the callbacks given to `send()` / `exec()` and to the request
- * `$hooks`. Returns the function that removes the listeners.
+ * `$hooks`. Only the events which have a callback or a hook are listened for, so it has to be called after
+ * `onBeforeSent` - the last place to add hooks to the request which is being sent. Returns the function that removes
+ * the listeners.
  */
 export const subscribeRequestCallbacks = <Request extends RequestInstance>({
   request,
@@ -218,37 +220,56 @@ export const subscribeRequestCallbacks = <Request extends RequestInstance>({
   options: RequestSendActionsType<Request> | undefined;
   mutationContext?: OptimisticCallbackResult<any>;
 }) => {
-  const { requestManager } = request.client;
+  const { events } = request.client.requestManager;
   const { $hooks } = request;
+  const unmounts: VoidFunction[] = [];
 
-  const unmounts = [
-    requestManager.events.onRequestStartById<Request>(requestId, (data) => {
-      const enriched = { ...data, mutationContext };
-      runUserCode(() => options?.onRequestStart?.(enriched));
-      runUserCode(() => $hooks.__emit("onRequestStart", enriched));
-    }),
-    requestManager.events.onResponseStartById<Request>(requestId, (data) => {
-      const enriched = { ...data, mutationContext };
-      runUserCode(() => options?.onResponseStart?.(enriched));
-      runUserCode(() => $hooks.__emit("onResponseStart", enriched));
-    }),
-    requestManager.events.onUploadProgressById<Request>(requestId, (data) => {
-      const enriched = { ...data, mutationContext };
-      runUserCode(() => options?.onUploadProgress?.(enriched));
-      runUserCode(() => $hooks.__emit("onUploadProgress", enriched));
-    }),
-    requestManager.events.onDownloadProgressById<Request>(requestId, (data) => {
-      const enriched = { ...data, mutationContext };
-      runUserCode(() => options?.onDownloadProgress?.(enriched));
-      runUserCode(() => $hooks.__emit("onDownloadProgress", enriched));
-    }),
-    // Failed attempts which are retried do not reach `onResponse` - this is how they are announced
-    requestManager.events.onRetryById<Request>(requestId, (data) => {
-      const enriched = { ...data, mutationContext };
-      runUserCode(() => options?.onRetry?.(enriched));
-      runUserCode(() => $hooks.__emit("onRetry", enriched));
-    }),
-  ];
+  if (options?.onRequestStart || $hooks.__has("onRequestStart")) {
+    unmounts.push(
+      events.onRequestStartById<Request>(requestId, (data) => {
+        const enriched = { ...data, mutationContext };
+        runUserCode(() => options?.onRequestStart?.(enriched));
+        runUserCode(() => $hooks.__emit("onRequestStart", enriched));
+      }),
+    );
+  }
+  if (options?.onResponseStart || $hooks.__has("onResponseStart")) {
+    unmounts.push(
+      events.onResponseStartById<Request>(requestId, (data) => {
+        const enriched = { ...data, mutationContext };
+        runUserCode(() => options?.onResponseStart?.(enriched));
+        runUserCode(() => $hooks.__emit("onResponseStart", enriched));
+      }),
+    );
+  }
+  if (options?.onUploadProgress || $hooks.__has("onUploadProgress")) {
+    unmounts.push(
+      events.onUploadProgressById<Request>(requestId, (data) => {
+        const enriched = { ...data, mutationContext };
+        runUserCode(() => options?.onUploadProgress?.(enriched));
+        runUserCode(() => $hooks.__emit("onUploadProgress", enriched));
+      }),
+    );
+  }
+  if (options?.onDownloadProgress || $hooks.__has("onDownloadProgress")) {
+    unmounts.push(
+      events.onDownloadProgressById<Request>(requestId, (data) => {
+        const enriched = { ...data, mutationContext };
+        runUserCode(() => options?.onDownloadProgress?.(enriched));
+        runUserCode(() => $hooks.__emit("onDownloadProgress", enriched));
+      }),
+    );
+  }
+  // Failed attempts which are retried do not reach `onResponse` - this is how they are announced
+  if (options?.onRetry || $hooks.__has("onRetry")) {
+    unmounts.push(
+      events.onRetryById<Request>(requestId, (data) => {
+        const enriched = { ...data, mutationContext };
+        runUserCode(() => options?.onRetry?.(enriched));
+        runUserCode(() => $hooks.__emit("onRetry", enriched));
+      }),
+    );
+  }
 
   return () => unmounts.forEach((unmount) => unmount());
 };

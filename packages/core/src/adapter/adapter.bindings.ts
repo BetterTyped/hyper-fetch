@@ -1,6 +1,14 @@
 import type { ResponseSuccessType, ResponseErrorType, ProgressDataType, ProgressType, AdapterInstance } from "adapter";
 import { getErrorMessage, RequestProcessingError } from "adapter";
 import type { LoggerMethods } from "managers";
+import {
+  getDownloadProgressByIdKey,
+  getDownloadProgressByQueryKey,
+  getDownloadProgressKey,
+  getUploadProgressByIdKey,
+  getUploadProgressByQueryKey,
+  getUploadProgressKey,
+} from "managers";
 import type { RequestInstance, ProgressEventType } from "request";
 import { getProgressData, scopeKey } from "request";
 import type {
@@ -106,11 +114,27 @@ export const getAdapterBindings = async <T extends AdapterInstance>({
     return Math.max(total, loaded, previousTotal);
   };
 
+  // Progress is counted for the ones who listen: asked with every event, as listeners come and go during a transfer
+  const hasListeners = (...events: string[]) => {
+    const { emitter } = requestManager;
+    return emitter.emitCallbacks.length > 0 || events.some((event) => emitter.listenerCount(event) > 0);
+  };
+
   const handleRequestProgress = (
     startTimestamp: number,
     progressTimestamp: number,
     progressEvent: ProgressEventType,
   ) => {
+    if (
+      !hasListeners(
+        getUploadProgressByIdKey(requestId),
+        getUploadProgressByQueryKey(request.queryKey),
+        getUploadProgressKey(),
+      )
+    ) {
+      return;
+    }
+
     const progress = getProgressData(new Date(startTimestamp), new Date(progressTimestamp), progressEvent);
 
     if (!isSameProgress(previousRequestProgress, progress)) {
@@ -124,6 +148,16 @@ export const getAdapterBindings = async <T extends AdapterInstance>({
     progressTimestamp: number,
     progressEvent: ProgressEventType,
   ) => {
+    if (
+      !hasListeners(
+        getDownloadProgressByIdKey(requestId),
+        getDownloadProgressByQueryKey(request.queryKey),
+        getDownloadProgressKey(),
+      )
+    ) {
+      return;
+    }
+
     const progress = getProgressData(new Date(startTimestamp), new Date(progressTimestamp), progressEvent);
 
     if (!isSameProgress(previousResponseProgress, progress)) {
