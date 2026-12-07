@@ -31,6 +31,8 @@ export interface RequestHooks<R extends RequestInstance> {
   __emit: (name: HookName, data: any) => void;
   /** @internal Tell if a hook has any listener - a call subscribes only to the events somebody listens for */
   __has: (name: HookName) => boolean;
+  /** @internal Tell if any hook has a listener - a clone copies the hooks only when there is something to copy */
+  __hasAny: () => boolean;
   /** @internal Get a snapshot of all registered listeners (used by clone) */
   __snapshot: () => Record<HookName, ((...args: any[]) => void)[]>;
 }
@@ -92,6 +94,9 @@ export function createRequestHooks<R extends RequestInstance>(
     },
     __has(name: HookName) {
       return listeners[name].length > 0;
+    },
+    __hasAny() {
+      return HOOK_NAMES.some((name) => listeners[name].length > 0);
     },
     __snapshot() {
       const snap = {} as Record<HookName, ((...args: any[]) => void)[]>;

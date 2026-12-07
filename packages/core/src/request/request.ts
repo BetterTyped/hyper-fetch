@@ -625,7 +625,10 @@ export class Request<
     cloned.unstable_mock = this.unstable_mock;
     cloned.isMockerEnabled = this.isMockerEnabled;
     cloned.optimistic = this.optimistic;
-    cloned.$hooks = createRequestHooks(this.$hooks.__snapshot());
+    // A new request starts with its own empty hooks - they are replaced only when there is something to inherit
+    if (this.$hooks.__hasAny()) {
+      cloned.$hooks = createRequestHooks(this.$hooks.__snapshot());
+    }
 
     return cloned;
   }

@@ -13,10 +13,15 @@ import type {
 } from "dispatcher";
 import { getRequestType, canRetryRequest, getDispatcherEvents, DispatcherMode } from "dispatcher";
 import type { ResponseDetailsType, LoggerMethods } from "managers";
+import {
+  getRequestDeduplicatedByCacheKey,
+  getRequestDeduplicatedByQueryKey,
+  getRequestDeduplicatedKey,
+} from "managers";
 import { isStaleOptimisticResponse } from "optimistic";
 import type { RequestInstance, RequestJSON } from "request";
 import { Request, scopeKey } from "request";
-import { EventEmitter, throwOutsideLifecycle } from "utils";
+import { EventEmitter, getUniqueRequestId, throwOutsideLifecycle } from "utils";
 
 /**
  * Dispatcher controls and manages the requests that are going to be executed with adapter. It manages them based on the options provided with request.
@@ -646,6 +651,24 @@ export class Dispatcher<Adapter extends AdapterInstance> {
     };
   };
 
+  /**
+   * Whether anything is going to hear about a call which joins the given request. The events by the id of the joining
+   * call can be listened for only when the client creates predictable ids, so with a custom id mapper it is always
+   * true. The observers of the emitter (devtools) and the debug logs get every joining call as well.
+   */
+  private getIsDeduplicationObserved = (joinedRequest: RequestInstance) => {
+    const { emitter } = this.client.requestManager;
+
+    return (
+      this.client.debug ||
+      this.client.unstable_requestIdMapper !== getUniqueRequestId ||
+      emitter.emitCallbacks.length > 0 ||
+      emitter.listenerCount(getRequestDeduplicatedKey()) > 0 ||
+      emitter.listenerCount(getRequestDeduplicatedByCacheKey(joinedRequest.cacheKey)) > 0 ||
+      emitter.listenerCount(getRequestDeduplicatedByQueryKey(joinedRequest.queryKey)) > 0
+    );
+  };
+
   // *********************************************************************
   // *********************************************************************
   // Dispatching
@@ -658,14 +681,34 @@ export class Dispatcher<Adapter extends AdapterInstance> {
   add = (request: RequestInstance) => {
     const queryKey = scopeKey(request.queryKey, request.scope);
 
+    const queue = this.getQueue(queryKey);
+    const latestRequest: ResolvedQueueItemType | undefined = queue.requests[queue.requests.length - 1];
+    const requestType = getRequestType(request, latestRequest);
+
+    // A call which joins a request in flight gets the id of that request. Nothing is stored for it - its own id
+    // exists for the deduplication events and the logs, so it is created only when one of them is going to use it.
+    if (requestType === DispatcherMode.DEDUPLICATED && latestRequest) {
+      if (this.getIsDeduplicationObserved(latestRequest.request)) {
+        const requestId = this.client.unstable_requestIdMapper(request);
+        this.logger.debug({
+          title: "Adding request to queue",
+          type: "system",
+          extra: { requestType, request, requestId },
+        });
+        this.client.requestManager.events.emitDeduplicated({
+          request: latestRequest.request,
+          requestId,
+          deduplicatedRequest: request,
+        });
+      }
+      // Return the running requestId to fulfill the events
+      return latestRequest.requestId;
+    }
+
     // Create dump of the request to allow storing it in localStorage, AsyncStorage or any other
     // This way we don't save the Class but the instruction of the request to be done
     const storageItem = this.createStorageItem(request);
     const { requestId } = storageItem;
-
-    const queue = this.getQueue(queryKey);
-    const [latestRequest] = queue.requests.slice(-1);
-    const requestType = getRequestType(request, latestRequest);
 
     this.logger.debug({ title: "Adding request to queue", type: "system", extra: { requestType, request, requestId } });
 
@@ -684,15 +727,6 @@ export class Dispatcher<Adapter extends AdapterInstance> {
         this.addQueueItem(queryKey, storageItem);
         this.flushQueue(queryKey);
         return requestId;
-      }
-      case DispatcherMode.DEDUPLICATED: {
-        this.client.requestManager.events.emitDeduplicated({
-          request: latestRequest.request,
-          requestId,
-          deduplicatedRequest: request,
-        });
-        // Return the running requestId to fulfill the events
-        return latestRequest.requestId;
       }
       default: {
         this.addQueueItem(queryKey, storageItem);

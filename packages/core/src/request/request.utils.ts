@@ -384,12 +384,14 @@ export const sendRequest = async <Request extends RequestInstance>(
     };
 
     // Settlement and delivery read the same event - the mapper has to run only once per response
-    const mappings = new WeakMap<RequestResponseEventType<Request>, MappedResponse>();
+    let mappedEvent: RequestResponseEventType<Request> | undefined;
+    let mappedResponse: MappedResponse;
     const getMapping = (values: RequestResponseEventType<Request>) => {
-      if (!mappings.has(values)) {
-        mappings.set(values, runResponseMapper(request, values.response));
+      if (mappedEvent !== values) {
+        mappedEvent = values;
+        mappedResponse = runResponseMapper(request, values.response);
       }
-      return mappings.get(values);
+      return mappedResponse;
     };
 
     // Attached ahead of `onBeforeSent`, so listeners added there already observe the settled cache
