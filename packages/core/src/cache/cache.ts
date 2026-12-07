@@ -191,11 +191,18 @@ export class Cache<Adapter extends AdapterInstance> {
    * @returns
    */
   get = <Response, Error>(cacheKey: string): CacheValueType<Response, Error, Adapter> | undefined => {
-    this.getLazyResource<Response, Error>(cacheKey);
+    // The lazy storage is asked only when there is one - reading the memory starts no asynchronous work
+    const hasLazyStorage = !!this.lazyStorage;
+    if (hasLazyStorage) {
+      this.getLazyResource<Response, Error>(cacheKey);
+    }
     const cachedData = this.storage.get<Response, Error, Adapter>(cacheKey);
 
-    // Data saved by another cache version is never returned - the lazy resource check above removes it
+    // Data saved by another cache version is never returned - the lazy resource check removes it
     if (cachedData && cachedData.version !== this.version) {
+      if (!hasLazyStorage) {
+        this.getLazyResource<Response, Error>(cacheKey);
+      }
       return undefined;
     }
     return cachedData;
