@@ -47,8 +47,9 @@ after it. For the opposite behavior, see [cancellation](/docs/guides/core/advanc
 
 ## Turn deduplication on
 
-With the fetch adapter, GET and QUERY requests are deduplicated by default. For other methods or adapters, set
-`deduplicate: true`, and turn it off with `deduplicate: false` or `setDeduplicate(false)`.
+With the fetch adapter, GET and QUERY requests are deduplicated by default. The GraphQL, oRPC and tRPC adapters do the
+same for queries. For other methods or adapters, set `deduplicate: true`, and turn it off with `deduplicate: false` or
+`setDeduplicate(false)`.
 
 ```ts title="src/api/users.ts"
 export const getUsers = client.createRequest<{ response: User[] }>()({

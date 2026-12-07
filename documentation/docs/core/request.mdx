@@ -165,7 +165,8 @@ The dispatcher reads these options from the request. Each has a setter, such as 
 | `offline`     | `true`                     | Requests wait for the connection instead of failing                  |
 | `retry`       | `0`                        | Failed attempts to retry, delayed by `retryTime` (default 500 ms)    |
 
-1. The fetch adapter turns deduplication on for GET and QUERY. Other methods and adapters default to `false`.
+1. The fetch adapter turns deduplication on for GET and QUERY, the GraphQL, oRPC and tRPC adapters for queries. Other
+   methods and adapters default to `false`.
 
 Abort in-flight requests with `request.abort()`, which aborts every request with the same `abortKey`. To abort one call,
 pass `signal` to `send()` or `exec()`: it triggers the controller of that call only, and a queued call is never sent.

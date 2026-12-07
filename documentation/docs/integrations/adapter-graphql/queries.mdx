@@ -115,7 +115,8 @@ export const UserName = ({ userId }: { userId: string }) => {
 };
 ```
 
-Add `deduplicate: true` to the request to merge identical queries that start at the same time into one network call.
+Identical queries with the same variables that are in flight at the same time share one network call. Set
+`deduplicate: false` on the request to send every one of them.
 To refetch a query after a write, see [mutations](/docs/integrations/adapter-graphql/mutations#refetch-queries-after-a-mutation).
 
 ---
