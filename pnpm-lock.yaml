@@ -4124,10 +4124,6 @@ importers:
         version: 1.7.8
 
   packages/core:
-    dependencies:
-      events:
-        specifier: ^3.3.0
-        version: 3.3.0
     devDependencies:
       abortcontroller-polyfill:
         specifier: ^1.7.5
@@ -4569,9 +4565,6 @@ importers:
       '@hyper-fetch/core':
         specifier: workspace:*
         version: link:../core
-      events:
-        specifier: ^3.3.0
-        version: 3.3.0
     devDependencies:
       eventsourcemock:
         specifier: ^2.0.0

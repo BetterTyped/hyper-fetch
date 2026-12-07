@@ -33,9 +33,6 @@
   "peerDependencies": {
     "@hyper-fetch/core": "*"
   },
-  "dependencies": {
-    "events": "^3.3.0"
-  },
   "devDependencies": {
     "eventsourcemock": "^2.0.0"
   },

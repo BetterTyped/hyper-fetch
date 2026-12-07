@@ -1,7 +1,7 @@
 import type { ClientInstance } from "client";
-import EventEmitter from "events";
 import type { LogLevel, LoggerArgs, LoggerOptionsType, LoggerType, LoggerMethods } from "managers";
 import { logger, logLevelOrder } from "managers";
+import { EventEmitter } from "utils";
 
 /**
  * This class is used across the Hyper Fetch library to provide unified logging system with necessary setup per each client.
