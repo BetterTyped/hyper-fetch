@@ -210,4 +210,79 @@ describe("Adapter [ Progress listeners ]", () => {
       expect(loaded).toStrictEqual([50]);
     });
   });
+
+  describe("When the adapter asks what is listened for", () => {
+    const events = ["requestStart", "responseStart", "uploadProgress", "downloadProgress"] as const;
+
+    const subscribe = (bindings: Awaited<ReturnType<typeof setup>>, scope: "id" | "queue" | "any") => {
+      const { events: managerEvents } = bindings.client.requestManager;
+      const { queryKey } = bindings.request;
+      const listener = () => {};
+
+      return {
+        requestStart: {
+          id: () => managerEvents.onRequestStartById(requestId, listener),
+          queue: () => managerEvents.onRequestStartByQueue(queryKey, listener),
+          any: () => managerEvents.onRequestStart(listener),
+        },
+        responseStart: {
+          id: () => managerEvents.onResponseStartById(requestId, listener),
+          queue: () => managerEvents.onResponseStartByQueue(queryKey, listener),
+          any: () => managerEvents.onResponseStart(listener),
+        },
+        uploadProgress: {
+          id: () => managerEvents.onUploadProgressById(requestId, listener),
+          queue: () => managerEvents.onUploadProgressByQueue(queryKey, listener),
+          any: () => managerEvents.onUploadProgress(listener),
+        },
+        downloadProgress: {
+          id: () => managerEvents.onDownloadProgressById(requestId, listener),
+          queue: () => managerEvents.onDownloadProgressByQueue(queryKey, listener),
+          any: () => managerEvents.onDownloadProgress(listener),
+        },
+      } as const satisfies Record<(typeof events)[number], Record<typeof scope, () => VoidFunction>>;
+    };
+
+    it.each(events)("should tell that nothing listens for %s", async (event) => {
+      const bindings = await setup();
+
+      expect(bindings.hasListeners(event)).toBeFalse();
+    });
+
+    describe.each(["id", "queue", "any"] as const)("with a listener of the %s", (scope) => {
+      it.each(events)("should tell that %s is listened for until the listener is removed", async (event) => {
+        const bindings = await setup();
+
+        const unsubscribe = subscribe(bindings, scope)[event][scope]();
+
+        expect(bindings.hasListeners(event)).toBeTrue();
+        expect(events.filter((name) => bindings.hasListeners(name))).toStrictEqual([event]);
+
+        unsubscribe();
+
+        expect(bindings.hasListeners(event)).toBeFalse();
+      });
+    });
+
+    it("should not count the listeners of another request", async () => {
+      const bindings = await setup();
+      const { events: managerEvents } = bindings.client.requestManager;
+      managerEvents.onUploadProgressById("another-request", () => {});
+      managerEvents.onUploadProgressByQueue("another-queue", () => {});
+
+      expect(bindings.hasListeners("uploadProgress")).toBeFalse();
+    });
+
+    it("should tell that everything is listened for by an observer of every event", async () => {
+      const bindings = await setup();
+
+      const unsubscribe = bindings.client.requestManager.emitter.onEmit(() => {});
+
+      expect(events.filter((name) => bindings.hasListeners(name))).toStrictEqual([...events]);
+
+      unsubscribe();
+
+      expect(events.filter((name) => bindings.hasListeners(name))).toStrictEqual([]);
+    });
+  });
 });

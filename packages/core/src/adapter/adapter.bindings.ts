@@ -1,10 +1,23 @@
-import type { ResponseSuccessType, ResponseErrorType, ProgressDataType, ProgressType, AdapterInstance } from "adapter";
+import type {
+  ResponseSuccessType,
+  ResponseErrorType,
+  ProgressDataType,
+  ProgressType,
+  AdapterInstance,
+  AdapterListenedEventType,
+} from "adapter";
 import { getErrorMessage, RequestProcessingError } from "adapter";
 import type { LoggerMethods } from "managers";
 import {
   getDownloadProgressByIdKey,
   getDownloadProgressByQueryKey,
   getDownloadProgressKey,
+  getRequestStarByQueryKey,
+  getRequestStartByIdKey,
+  getRequestStartKey,
+  getResponseStartByIdKey,
+  getResponseStartByQueryKey,
+  getResponseStartKey,
   getUploadProgressByIdKey,
   getUploadProgressByQueryKey,
   getUploadProgressKey,
@@ -114,10 +127,41 @@ export const getAdapterBindings = async <T extends AdapterInstance>({
     return Math.max(total, loaded, previousTotal);
   };
 
-  // Progress is counted for the ones who listen: asked with every event, as listeners come and go during a transfer
-  const hasListeners = (...events: string[]) => {
+  /**
+   * Tells if anything listens for an event of this request right now: a callback or a hook of the call, a listener
+   * of its queue or of every request, or an observer of all the events like the devtools. Adapters use it to skip the
+   * work a transport needs only for reporting, e.g. following the progress of a transfer. Listeners come and go
+   * while the request is running, so ask at the moment the work would be done.
+   */
+  const hasListeners = (event: AdapterListenedEventType): boolean => {
     const { emitter } = requestManager;
-    return emitter.emitCallbacks.length > 0 || events.some((event) => emitter.listenerCount(event) > 0);
+
+    if (emitter.emitCallbacks.length > 0) {
+      return true;
+    }
+
+    const { queryKey } = request;
+    const has = (byId: string, byQueue: string, any: string) =>
+      emitter.listenerCount(byId) > 0 || emitter.listenerCount(byQueue) > 0 || emitter.listenerCount(any) > 0;
+
+    switch (event) {
+      case "requestStart": {
+        return has(getRequestStartByIdKey(requestId), getRequestStarByQueryKey(queryKey), getRequestStartKey());
+      }
+      case "responseStart": {
+        return has(getResponseStartByIdKey(requestId), getResponseStartByQueryKey(queryKey), getResponseStartKey());
+      }
+      case "uploadProgress": {
+        return has(getUploadProgressByIdKey(requestId), getUploadProgressByQueryKey(queryKey), getUploadProgressKey());
+      }
+      default: {
+        return has(
+          getDownloadProgressByIdKey(requestId),
+          getDownloadProgressByQueryKey(queryKey),
+          getDownloadProgressKey(),
+        );
+      }
+    }
   };
 
   const handleRequestProgress = (
@@ -125,13 +169,8 @@ export const getAdapterBindings = async <T extends AdapterInstance>({
     progressTimestamp: number,
     progressEvent: ProgressEventType,
   ) => {
-    if (
-      !hasListeners(
-        getUploadProgressByIdKey(requestId),
-        getUploadProgressByQueryKey(request.queryKey),
-        getUploadProgressKey(),
-      )
-    ) {
+    // Progress is counted for the ones who listen
+    if (!hasListeners("uploadProgress")) {
       return;
     }
 
@@ -148,13 +187,7 @@ export const getAdapterBindings = async <T extends AdapterInstance>({
     progressTimestamp: number,
     progressEvent: ProgressEventType,
   ) => {
-    if (
-      !hasListeners(
-        getDownloadProgressByIdKey(requestId),
-        getDownloadProgressByQueryKey(request.queryKey),
-        getDownloadProgressKey(),
-      )
-    ) {
+    if (!hasListeners("downloadProgress")) {
       return;
     }
 
@@ -461,6 +494,7 @@ export const getAdapterBindings = async <T extends AdapterInstance>({
     getRequestStartTimestamp,
     getResponseStartTimestamp,
     createAbortListener,
+    hasListeners,
     onBeforeRequest,
     onRequestStart,
     onRequestProgress,

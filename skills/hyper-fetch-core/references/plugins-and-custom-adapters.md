@@ -155,6 +155,9 @@ Fetcher bindings (all optional to use, but follow this contract):
 - Progress and lifecycle: `onBeforeRequest`, `onRequestStart`, `onRequestProgress({ total, loaded })`, `onRequestEnd`,
   `onResponseStart`, `onResponseProgress({ total, loaded })`, `onResponseEnd` feed events, progress callbacks and
   plugins.
+- `hasListeners("uploadProgress" | "downloadProgress" | "requestStart" | "responseStart")` tells if anything would
+  receive that event of this request. Use it to skip transport work done only for reporting (e.g. XHR upload
+  listeners). Progress reported through the bindings is already skipped when nothing listens.
 - Abort: `getAbortController()` for the signal, `createAbortListener({ status, extra, onAbort? })` to resolve on abort;
   call its return value to clean up.
 - Mocks (`request.setMock`) are handled by core before your fetcher runs.
