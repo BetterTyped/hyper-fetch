@@ -44,6 +44,9 @@ export class Dispatcher<Adapter extends AdapterInstance> {
   /** Operations of the lazy storage run one after another, so it always ends with the latest state of the queues */
   private lazyOperations: Promise<void> = Promise.resolve();
 
+  /** Message of a request aborted by HyperFetch, kept so it is not read from a new error for every response */
+  private abortMessage = getErrorMessage("abort").message;
+
   private logger: LoggerMethods;
   private client: ClientInstance<{ adapter: Adapter }>;
 
@@ -845,7 +848,7 @@ export class Dispatcher<Adapter extends AdapterInstance> {
     // Or when the request was aborted/canceled
     const isOfflineResponseStatus = !appManager.isOnline;
     // If there is no running request with this id, it means it was cancelled and removed during send
-    const isCancelMessage = getErrorMessage("abort").message === response.error?.message;
+    const isCancelMessage = this.abortMessage === response.error?.message;
     const isCanceled = !this.hasRunningRequest(queryKey, requestId) || isAbortedByUser || isCancelMessage;
     // The browser cancels the requests of an unloading page - the failure says nothing about the request itself
     const isUnloadFailure = !response.success && appManager.isUnloading;

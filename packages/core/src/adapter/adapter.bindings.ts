@@ -29,7 +29,8 @@ export const getAdapterBindings = async <T extends AdapterInstance>({
   // eslint-disable-next-line @typescript-eslint/naming-convention
   const { unstable_payloadMapper } = baseRequest.client.adapter;
 
-  const logger = loggerManager.initialize(baseRequest.client, "Adapter");
+  // The adapter keeps its logger - bindings created without an initialized adapter get their own
+  const logger = baseRequest.client.adapter?.logger ?? loggerManager.initialize(baseRequest.client, "Adapter");
 
   let requestStartTimestamp: null | number = null;
   let responseStartTimestamp: null | number = null;

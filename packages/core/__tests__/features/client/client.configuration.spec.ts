@@ -222,6 +222,20 @@ describe("Client [ Configuration ]", () => {
       expect(modules.has("Cache")).toBeTrue();
     });
 
+    it("should send the logs of the adapter to the new logger", async () => {
+      const logger = vi.fn();
+      const request = client
+        .createRequest<{ response: Data }>()({ endpoint: "/users" })
+        .setMock(() => ({ data: { id: 1 }, status: 200 }));
+
+      await request.send();
+      client.setDebug(true).setLogger(() => new LoggerManager({ logger, level: "debug" }));
+      await request.send();
+
+      const modules = new Set(logger.mock.calls.map(([log]) => log.module));
+      expect(modules.has("Adapter")).toBeTrue();
+    });
+
     it("should pass the client to the logger factory and keep the returned manager", () => {
       const manager = new LoggerManager();
       const factory = vi.fn((_: ClientInstance) => manager);

@@ -47,11 +47,21 @@ export class LoggerManager {
       manager.log(data, client);
     };
 
+    // Logs are called on every request and cache write - without the debug mode they stop before the entry is built
+    const write =
+      (level: LogLevel): LoggerMethods[LogLevel] =>
+      (data) => {
+        if (!client.debug) {
+          return;
+        }
+        log({ ...data, level, module });
+      };
+
     return {
-      error: (data) => log({ ...data, level: "error", module }),
-      warning: (data) => log({ ...data, level: "warning", module }),
-      info: (data) => log({ ...data, level: "info", module }),
-      debug: (data) => log({ ...data, level: "debug", module }),
+      error: write("error"),
+      warning: write("warning"),
+      info: write("info"),
+      debug: write("debug"),
     };
   };
 
