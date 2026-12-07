@@ -19,6 +19,18 @@ import { EventEmitter } from "utils";
 const MAX_TIMER_DELAY = 2_147_483_647;
 
 /**
+ * In Node.js a pending timer keeps the process alive. The garbage collection is housekeeping, so its timers are
+ * detached - a script which got its responses can exit without waiting for their cache time.
+ */
+const detachTimer = (timer: ReturnType<typeof setTimeout>) => {
+  const handle: unknown = timer;
+  if (typeof handle === "object" && handle !== null && "unref" in handle && typeof handle.unref === "function") {
+    handle.unref();
+  }
+  return timer;
+};
+
+/**
  * Cache class handles the data exchange with the dispatchers.
  *
  * @note
@@ -412,15 +424,17 @@ export class Cache<Adapter extends AdapterInstance> {
       const delay = Math.min(timeLeft, MAX_TIMER_DELAY);
       this.garbageCollectors.set(
         cacheKey,
-        setTimeout(() => {
-          this.garbageCollectors.delete(cacheKey);
-          if (delay < timeLeft) {
-            this.scheduleGarbageCollector(cacheKey);
-          } else if (this.client.appManager.isOnline) {
-            this.logger.info({ title: "Garbage collecting cache data", type: "system", extra: { cacheKey } });
-            this.delete(cacheKey);
-          }
-        }, delay),
+        detachTimer(
+          setTimeout(() => {
+            this.garbageCollectors.delete(cacheKey);
+            if (delay < timeLeft) {
+              this.scheduleGarbageCollector(cacheKey);
+            } else if (this.client.appManager.isOnline) {
+              this.logger.info({ title: "Garbage collecting cache data", type: "system", extra: { cacheKey } });
+              this.delete(cacheKey);
+            }
+          }, delay),
+        ),
       );
     }
     // Delete if value is stale and we are online
