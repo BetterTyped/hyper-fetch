@@ -1,8 +1,7 @@
 import type { EmptyTypes, QueryParamsType, RequestInstance } from "@hyper-fetch/core";
 import { getAdapterHeaders, HttpMethods, Request, stringifyKey, stringifyQueryParams } from "@hyper-fetch/core";
-import type { DocumentNode, OperationDefinitionNode } from "graphql";
-import { print, parse } from "graphql";
 
+import { getDocumentHash, getDocumentInfo, getDocumentText } from "./adapter.documents";
 import type { GraphQlEndpointType, GraphqlPersistedQueryType, GraphqlRequestOptionsType } from "./adapter.types";
 import { GraphqlMethod } from "./adapter.types";
 
@@ -118,26 +117,7 @@ export const getRequestValues = <R extends RequestInstance>(
 };
 
 export const gqlEndpointMapper = <E extends GraphQlEndpointType>(endpoint: E): string => {
-  if (typeof endpoint === "string") {
-    return endpoint;
-  }
-  return print(endpoint);
-};
-
-const findOperation = (ast: DocumentNode) => {
-  return ast.definitions.find((def): def is OperationDefinitionNode => def.kind === "OperationDefinition");
-};
-
-const parseDocument = (document: GraphQlEndpointType): DocumentNode | undefined => {
-  if (typeof document !== "string") {
-    return document;
-  }
-  try {
-    return parse(document);
-  } catch {
-    // The server reports an invalid document, the name and the operationName are only a best effort
-    return undefined;
-  }
+  return getDocumentText(endpoint);
 };
 
 /**
@@ -145,85 +125,12 @@ const parseDocument = (document: GraphQlEndpointType): DocumentNode | undefined 
  * Anonymous operations and documents that do not parse have none.
  */
 export const getGqlOperationName = (document: GraphQlEndpointType): string | undefined => {
-  const ast = parseDocument(document);
-
-  return ast ? findOperation(ast)?.name?.value : undefined;
-};
-
-const getOperationLabel = (ast: DocumentNode): string | undefined => {
-  const operationDefinition = findOperation(ast);
-
-  if (operationDefinition) {
-    if (operationDefinition.name?.value) {
-      return operationDefinition.name.value;
-    }
-
-    const selection = operationDefinition.selectionSet.selections[0];
-    if (selection?.kind === "Field") {
-      return selection.name.value;
-    }
-    if (selection?.kind === "InlineFragment" && selection.typeCondition) {
-      return selection.typeCondition.name.value;
-    }
-  }
-
-  return undefined;
+  return getDocumentInfo(document).operationName;
 };
 
 /** Readable name of the document - the operation name or, for anonymous operations, the first selected field */
 export const gqlEndpointNameMapper = (endpoint: GraphQlEndpointType): string => {
-  const ast = parseDocument(endpoint);
-  const name = ast ? getOperationLabel(ast) : undefined;
-
-  if (name) {
-    return name;
-  }
-
-  if (typeof endpoint !== "string") {
-    return "graphql-request";
-  }
-
-  // Fallback for invalid gql queries or something else
-  const clearedQuery = endpoint
-    .replace(/(query|mutation|subscription)/, "")
-    .replaceAll(/[{}().,:]/g, " ")
-    .trim();
-  const [fallbackName] = clearedQuery.split(" ");
-
-  return fallbackName || "graphql-request";
-};
-
-/** FNV-1a - a short and stable fingerprint of a text */
-const hashText = (text: string): string => {
-  let hash = 2_166_136_261; // FNV offset basis
-  for (let index = 0; index < text.length; index += 1) {
-    // Code units, not code points - the loop walks every UTF-16 unit once
-    // eslint-disable-next-line unicorn/prefer-code-point
-    hash ^= text.charCodeAt(index);
-    hash = Math.imul(hash, 16_777_619); // FNV prime
-  }
-  // `>>> 0` reads the 32 bits as unsigned, `Math.trunc` would keep the sign
-  // eslint-disable-next-line unicorn/prefer-math-trunc
-  return (hash >>> 0).toString(36);
-};
-
-/** Printing a DocumentNode is the costly part, and gql documents are created once, so their fingerprint is kept */
-const documentNodeHashes = new WeakMap<DocumentNode, string>();
-
-/** Fingerprint of the document text sent as `query`. Documents with other selections get other fingerprints. */
-const getDocumentHash = (document: GraphQlEndpointType): string => {
-  if (typeof document === "string") {
-    return hashText(document);
-  }
-
-  const known = documentNodeHashes.get(document);
-  if (known) {
-    return known;
-  }
-
-  const hash = hashText(print(document));
-  documentNodeHashes.set(document, hash);
-  return hash;
+  return getDocumentInfo(endpoint).name;
 };
 
 /**
