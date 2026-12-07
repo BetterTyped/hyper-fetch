@@ -264,6 +264,15 @@ export const useTrackedState = <T extends RequestInstance, TData = ExtractRespon
   const getIsWaitingForRetry = (queryKey: string = scopedQueryKey) =>
     !!responseDetails.current?.willRetry && dispatcher.getQueue(queryKey).requests.length > 0;
 
+  /**
+   * The built-in comparison keeps the date already in the state when the timestamp did not change. It is picked here,
+   * before a new date is created only to be compared and dropped. With the comparison turned off or replaced with
+   * a custom function the date is always a new one, as it is their decision whether it has changed.
+   */
+  const getTimestampDate = (previous: Date | null, timestamp: number) => {
+    return deepCompare === true && previous?.getTime() === timestamp ? previous : new Date(timestamp);
+  };
+
   const handleCacheData = (
     cacheData: CacheValueType<ExtractResponseType<T>, ExtractErrorType<T>, ExtractAdapterType<T>>,
   ) => {
@@ -293,8 +302,8 @@ export const useTrackedState = <T extends RequestInstance, TData = ExtractRespon
       success: cacheData.success,
       extra: cacheData.extra as ExtractAdapterExtraType<ExtractAdapterType<T>>,
       retries: cacheData.retries,
-      responseTimestamp: new Date(cacheData.responseTimestamp),
-      requestTimestamp: new Date(cacheData.requestTimestamp),
+      responseTimestamp: getTimestampDate(state.current.responseTimestamp, cacheData.responseTimestamp),
+      requestTimestamp: getTimestampDate(state.current.requestTimestamp, cacheData.requestTimestamp),
       loading: dispatcher.hasRunningRequests(scopedQueryKey) || getIsWaitingForRetry(),
     };
 

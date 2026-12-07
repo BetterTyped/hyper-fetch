@@ -288,6 +288,83 @@ describe("useFetch [ Request Keys ]", () => {
     });
   });
 
+  describe("when the same request instance is passed again", () => {
+    it("should not refetch when rerendered with the same request instance", async () => {
+      const request = userRequest.setParams({ id: 1 });
+      const { rerender } = renderHook(() => useFetch(request));
+      await advance();
+      callFor(1).succeed({ id: 1 });
+      await settle();
+
+      rerender();
+      rerender();
+      await advance();
+
+      expect(calls).toHaveLength(1);
+    });
+    it("should serialize the request once for all of its renders", async () => {
+      const request = userRequest.setParams({ id: 1 });
+      const toJSON = vi.spyOn(request, "toJSON");
+      const { rerender } = renderHook(() => useFetch(request));
+      await advance();
+      callFor(1).succeed({ id: 1 });
+      await settle();
+
+      rerender();
+      rerender();
+
+      expect(toJSON).toHaveBeenCalledTimes(1);
+    });
+    it("should fetch again when the mock of the instance is turned off in place", async () => {
+      const request = userRequest.setParams({ id: 1 });
+      const { rerender } = renderHook(() => useFetch(request));
+      await advance();
+      callFor(1).succeed({ id: 1 });
+      await settle();
+      const add = vi.spyOn(client.fetchDispatcher, "add").mockReturnValue("request-id");
+
+      request.setMockingEnabled(false);
+      rerender();
+      await advance();
+
+      expect(add).toHaveBeenCalledTimes(1);
+      add.mockRestore();
+    });
+    it("should fetch again when the mock of the instance is removed and set in place", async () => {
+      const request = userRequest.setParams({ id: 1 });
+      const { rerender } = renderHook(() => useFetch(request));
+      await advance();
+      callFor(1).succeed({ id: 1 });
+      await settle();
+      const add = vi.spyOn(client.fetchDispatcher, "add").mockReturnValue("request-id");
+
+      request.clearMock();
+      rerender();
+      await advance();
+      expect(add).toHaveBeenCalledTimes(1);
+
+      request.setMock(() => ({ data: { id: 1 }, status: 200 }));
+      rerender();
+      await advance();
+
+      expect(add).toHaveBeenCalledTimes(2);
+      add.mockRestore();
+    });
+    it("should not fetch again when the mock of the instance did not change", async () => {
+      const request = userRequest.setParams({ id: 1 });
+      const { rerender } = renderHook(() => useFetch(request));
+      await advance();
+      callFor(1).succeed({ id: 1 });
+      await settle();
+
+      request.setMockingEnabled(true);
+      rerender();
+      await advance();
+
+      expect(calls).toHaveLength(1);
+    });
+  });
+
   describe("when query params change", () => {
     const listRequest = () => createRequest<{ page: number }, any, "/users">({ endpoint: "/users" });
 
