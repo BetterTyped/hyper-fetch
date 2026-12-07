@@ -27,8 +27,8 @@
         },
         {
           "lib": "hyper-fetch-graphql",
-          "value": 1000,
-          "label": "1,000 requests"
+          "value": 1,
+          "label": "1 request"
         },
         {
           "lib": "apollo",
@@ -45,36 +45,36 @@
     {
       "kind": "bar",
       "id": "data-request-rest",
-      "eyebrow": "REST data layers \u00b7 requests",
+      "eyebrow": "REST data layers · requests",
       "title": "Cost of one request",
       "subtitle": "One read that reaches the server and lands in the cache, with fetch answering from memory",
-      "unit": "\u00b5s",
+      "unit": "µs",
       "better": "lower",
       "entries": [
         {
           "lib": "hyper-fetch",
-          "value": 55.73,
-          "label": "55.73 \u00b5s",
-          "spread": 2.4
+          "value": 25.5,
+          "label": "25.5 µs",
+          "spread": 1.1
         },
         {
           "lib": "tanstack-query",
-          "value": 14.82,
-          "label": "14.82 \u00b5s",
-          "spread": 0.3
+          "value": 14.27,
+          "label": "14.27 µs",
+          "spread": 0.8
         },
         {
           "lib": "rtk-query",
-          "value": 695.48,
-          "label": "695.48 \u00b5s",
-          "spread": 4.7
+          "value": 590.64,
+          "label": "590.64 µs",
+          "spread": 0.4
         }
       ]
     },
     {
       "kind": "bar",
       "id": "data-burst-rest",
-      "eyebrow": "REST data layers \u00b7 requests",
+      "eyebrow": "REST data layers · requests",
       "title": "200 different requests at once",
       "subtitle": "Time to settle 200 parallel reads of 200 different users, with fetch answering from memory",
       "unit": "ms",
@@ -82,28 +82,28 @@
       "entries": [
         {
           "lib": "hyper-fetch",
-          "value": 13.07,
-          "label": "13.1 ms",
-          "spread": 0.1
+          "value": 5.61,
+          "label": "5.6 ms",
+          "spread": 2.1
         },
         {
           "lib": "tanstack-query",
-          "value": 3.45,
-          "label": "3.5 ms",
-          "spread": 0.5
+          "value": 3.24,
+          "label": "3.2 ms",
+          "spread": 2.3
         },
         {
           "lib": "rtk-query",
-          "value": 116.77,
-          "label": "117 ms",
-          "spread": 2.1
+          "value": 96.84,
+          "label": "96.8 ms",
+          "spread": 1
         }
       ]
     },
     {
       "kind": "bar",
       "id": "data-dedup-time-rest",
-      "eyebrow": "REST data layers \u00b7 deduplication",
+      "eyebrow": "REST data layers · deduplication",
       "title": "Time to answer 1000 identical reads",
       "subtitle": "1000 callers ask for the same user in the same tick, until every caller has the data",
       "unit": "ms",
@@ -111,86 +111,86 @@
       "entries": [
         {
           "lib": "hyper-fetch",
-          "value": 41.9,
-          "label": "41.9 ms",
-          "spread": 14
+          "value": 7.5,
+          "label": "7.5 ms",
+          "spread": 11.3
         },
         {
           "lib": "tanstack-query",
-          "value": 2.3,
-          "label": "2.3 ms",
-          "spread": 24.6
+          "value": 1.9,
+          "label": "1.9 ms",
+          "spread": 17.2
         },
         {
           "lib": "rtk-query",
-          "value": 21.8,
-          "label": "21.8 ms",
-          "spread": 9.2
+          "value": 20,
+          "label": "20 ms",
+          "spread": 12.5
         }
       ]
     },
     {
       "kind": "bar",
       "id": "data-cache-read-rest",
-      "eyebrow": "REST data layers \u00b7 cache",
+      "eyebrow": "REST data layers · cache",
       "title": "Reading data that is already cached",
       "subtitle": "One cache-first read of a user that is in the cache. A read that reaches the server fails the run.",
-      "unit": "\u00b5s",
+      "unit": "µs",
       "better": "lower",
       "entries": [
         {
           "lib": "hyper-fetch",
-          "value": 1.7,
-          "label": "1.7 \u00b5s",
-          "spread": 1.8
+          "value": 1.14,
+          "label": "1.14 µs",
+          "spread": 0.4
         },
         {
           "lib": "tanstack-query",
-          "value": 0.88,
-          "label": "0.88 \u00b5s",
-          "spread": 0.5
+          "value": 0.81,
+          "label": "0.81 µs",
+          "spread": 1.4
         },
         {
           "lib": "rtk-query",
-          "value": 10.13,
-          "label": "10.13 \u00b5s",
-          "spread": 0.3
+          "value": 9.95,
+          "label": "9.95 µs",
+          "spread": 0.6
         }
       ]
     },
     {
       "kind": "bar",
       "id": "data-cache-write-rest",
-      "eyebrow": "REST data layers \u00b7 cache",
+      "eyebrow": "REST data layers · cache",
       "title": "Writing a response into the cache",
       "subtitle": "One user put into the cache by hand, as a websocket push does",
-      "unit": "\u00b5s",
+      "unit": "µs",
       "better": "lower",
       "entries": [
         {
           "lib": "hyper-fetch",
-          "value": 2.37,
-          "label": "2.37 \u00b5s",
-          "spread": 4.1
+          "value": 1.17,
+          "label": "1.17 µs",
+          "spread": 0.4
         },
         {
           "lib": "tanstack-query",
-          "value": 0.99,
-          "label": "0.99 \u00b5s",
-          "spread": 3.4
+          "value": 0.91,
+          "label": "0.91 µs",
+          "spread": 1.1
         },
         {
           "lib": "rtk-query",
-          "value": 322.25,
-          "label": "322.25 \u00b5s",
-          "spread": 11.8
+          "value": 257.52,
+          "label": "257.52 µs",
+          "spread": 2.8
         }
       ]
     },
     {
       "kind": "bar",
       "id": "memory-per-entry-rest",
-      "eyebrow": "REST data layers \u00b7 memory",
+      "eyebrow": "REST data layers · memory",
       "title": "Heap kept per cached response",
       "subtitle": "Heap growth after reading 5000 different users, divided by 5000, after a full GC",
       "unit": "KB",
@@ -198,20 +198,20 @@
       "entries": [
         {
           "lib": "hyper-fetch",
-          "value": 2.72,
-          "label": "2.72 KB",
+          "value": 2.69,
+          "label": "2.69 KB",
           "spread": 0.1
         },
         {
           "lib": "tanstack-query",
           "value": 2.33,
           "label": "2.33 KB",
-          "spread": 0
+          "spread": 0.1
         },
         {
           "lib": "rtk-query",
-          "value": 2.48,
-          "label": "2.48 KB",
+          "value": 2.49,
+          "label": "2.49 KB",
           "spread": 0.1
         }
       ]
@@ -219,7 +219,7 @@
     {
       "kind": "bar",
       "id": "memory-footprint-rest",
-      "eyebrow": "REST data layers \u00b7 memory",
+      "eyebrow": "REST data layers · memory",
       "title": "Heap used once the library is loaded",
       "subtitle": "Heap after importing the library and creating its client, before the first request",
       "unit": "MB",
@@ -228,30 +228,30 @@
         {
           "lib": "hyper-fetch",
           "tag": "with fetch",
-          "value": 1.16,
-          "label": "1.16 MB",
-          "spread": 0
+          "value": 0.9,
+          "label": "0.9 MB",
+          "spread": 0.3
         },
         {
           "lib": "hyper-fetch-axios",
           "tag": "with axios",
-          "value": 5.73,
-          "label": "5.73 MB",
-          "spread": 0.1
+          "value": 5.72,
+          "label": "5.72 MB",
+          "spread": 1.5
         },
         {
           "lib": "tanstack-query",
           "tag": "with fetch",
           "value": 1.2,
           "label": "1.2 MB",
-          "spread": 0.1
+          "spread": 6.4
         },
         {
           "lib": "tanstack-query",
           "tag": "with axios",
-          "value": 5.98,
-          "label": "5.98 MB",
-          "spread": 0.2
+          "value": 6.21,
+          "label": "6.21 MB",
+          "spread": 0.3
         },
         {
           "lib": "rtk-query",
@@ -264,36 +264,36 @@
     {
       "kind": "bar",
       "id": "data-request-graphql",
-      "eyebrow": "GraphQL clients \u00b7 requests",
+      "eyebrow": "GraphQL clients · requests",
       "title": "Cost of one request",
       "subtitle": "One read that reaches the server and lands in the cache, with fetch answering from memory",
-      "unit": "\u00b5s",
+      "unit": "µs",
       "better": "lower",
       "entries": [
         {
           "lib": "hyper-fetch-graphql",
-          "value": 84.39,
-          "label": "84.39 \u00b5s",
-          "spread": 0.7
+          "value": 33.08,
+          "label": "33.08 µs",
+          "spread": 1
         },
         {
           "lib": "apollo",
-          "value": 116.26,
-          "label": "116.26 \u00b5s",
-          "spread": 2.7
+          "value": 94.11,
+          "label": "94.11 µs",
+          "spread": 1.4
         },
         {
           "lib": "urql",
-          "value": 33.02,
-          "label": "33.02 \u00b5s",
-          "spread": 3.8
+          "value": 30.26,
+          "label": "30.26 µs",
+          "spread": 1
         }
       ]
     },
     {
       "kind": "bar",
       "id": "data-burst-graphql",
-      "eyebrow": "GraphQL clients \u00b7 requests",
+      "eyebrow": "GraphQL clients · requests",
       "title": "200 different requests at once",
       "subtitle": "Time to settle 200 parallel reads of 200 different users, with fetch answering from memory",
       "unit": "ms",
@@ -301,28 +301,28 @@
       "entries": [
         {
           "lib": "hyper-fetch-graphql",
-          "value": 18.65,
-          "label": "18.7 ms",
-          "spread": 0.5
+          "value": 7.6,
+          "label": "7.6 ms",
+          "spread": 3.2
         },
         {
           "lib": "apollo",
-          "value": 21.66,
-          "label": "21.7 ms",
-          "spread": 0.1
+          "value": 20.1,
+          "label": "20.1 ms",
+          "spread": 0.9
         },
         {
           "lib": "urql",
-          "value": 12.43,
-          "label": "12.4 ms",
-          "spread": 3.4
+          "value": 11,
+          "label": "11 ms",
+          "spread": 1.3
         }
       ]
     },
     {
       "kind": "bar",
       "id": "data-dedup-time-graphql",
-      "eyebrow": "GraphQL clients \u00b7 deduplication",
+      "eyebrow": "GraphQL clients · deduplication",
       "title": "Time to answer 1000 identical reads",
       "subtitle": "1000 callers ask for the same user in the same tick, until every caller has the data",
       "unit": "ms",
@@ -330,80 +330,80 @@
       "entries": [
         {
           "lib": "hyper-fetch-graphql",
-          "value": 506,
-          "label": "506 ms",
-          "spread": 2.5
+          "value": 9.5,
+          "label": "9.5 ms",
+          "spread": 10.4
         },
         {
           "lib": "apollo",
-          "value": 105.7,
-          "label": "106 ms",
-          "spread": 19.6
+          "value": 71.6,
+          "label": "71.6 ms",
+          "spread": 14.6
         },
         {
           "lib": "urql",
-          "value": 5.6,
-          "label": "5.6 ms",
-          "spread": 33.6
+          "value": 4.5,
+          "label": "4.5 ms",
+          "spread": 33.3
         }
       ]
     },
     {
       "kind": "bar",
       "id": "data-cache-read-graphql",
-      "eyebrow": "GraphQL clients \u00b7 cache",
+      "eyebrow": "GraphQL clients · cache",
       "title": "Reading data that is already cached",
       "subtitle": "One cache-first read of a user that is in the cache. A read that reaches the server fails the run.",
-      "unit": "\u00b5s",
+      "unit": "µs",
       "better": "lower",
       "entries": [
         {
           "lib": "hyper-fetch-graphql",
-          "value": 14.07,
-          "label": "14.07 \u00b5s",
-          "spread": 0.8
+          "value": 1.3,
+          "label": "1.3 µs",
+          "spread": 0.3
         },
         {
           "lib": "apollo",
-          "value": 4.77,
-          "label": "4.77 \u00b5s",
-          "spread": 0.7
+          "value": 4.73,
+          "label": "4.73 µs",
+          "spread": 0.4
         },
         {
           "lib": "urql",
-          "value": 3.27,
-          "label": "3.27 \u00b5s",
-          "spread": 0.7
+          "value": 3.09,
+          "label": "3.09 µs",
+          "spread": 0.6
         }
       ]
     },
     {
       "kind": "bar",
       "id": "data-cache-write-graphql",
-      "eyebrow": "GraphQL clients \u00b7 cache",
+      "eyebrow": "GraphQL clients · cache",
       "title": "Writing a response into the cache",
       "subtitle": "One user put into the cache by hand, as a websocket push does",
-      "unit": "\u00b5s",
+      "unit": "µs",
       "better": "lower",
       "entries": [
         {
           "lib": "hyper-fetch-graphql",
-          "value": 15.93,
-          "label": "15.93 \u00b5s",
-          "spread": 0.3
+          "value": 1.49,
+          "label": "1.49 µs",
+          "spread": 1.3
         },
         {
           "lib": "apollo",
-          "value": 27.82,
-          "label": "27.82 \u00b5s",
-          "spread": 0.2
+          "value": 27.19,
+          "label": "27.19 µs",
+          "spread": 1.3
         }
       ]
     },
     {
       "kind": "bar",
       "id": "memory-per-entry-graphql",
-      "eyebrow": "GraphQL clients \u00b7 memory",
+      "eyebrow": "GraphQL clients · memory",
       "title": "Heap kept per cached response",
       "subtitle": "Heap growth after reading 5000 different users, divided by 5000, after a full GC",
       "unit": "KB",
@@ -411,28 +411,28 @@
       "entries": [
         {
           "lib": "hyper-fetch-graphql",
-          "value": 3.24,
-          "label": "3.24 KB",
-          "spread": 0.2
+          "value": 3.23,
+          "label": "3.23 KB",
+          "spread": 0
         },
         {
           "lib": "apollo",
           "value": 21.05,
           "label": "21.05 KB",
-          "spread": 0.6
+          "spread": 0
         },
         {
           "lib": "urql",
-          "value": 1.97,
-          "label": "1.97 KB",
-          "spread": 0.3
+          "value": 1.95,
+          "label": "1.95 KB",
+          "spread": 0.2
         }
       ]
     },
     {
       "kind": "bar",
       "id": "memory-footprint-graphql",
-      "eyebrow": "GraphQL clients \u00b7 memory",
+      "eyebrow": "GraphQL clients · memory",
       "title": "Heap used once the library is loaded",
       "subtitle": "Heap after importing the library and creating its client, before the first request",
       "unit": "MB",
@@ -440,29 +440,29 @@
       "entries": [
         {
           "lib": "hyper-fetch-graphql",
-          "value": 4.48,
-          "label": "4.48 MB",
+          "value": 4.38,
+          "label": "4.38 MB",
           "spread": 0
         },
         {
           "lib": "apollo",
-          "value": 9.95,
-          "label": "9.95 MB",
-          "spread": 0
+          "value": 9.96,
+          "label": "9.96 MB",
+          "spread": 0.1
         },
         {
           "lib": "urql",
           "tag": "document cache",
           "value": 0.35,
           "label": "0.35 MB",
-          "spread": 0
+          "spread": 0.7
         },
         {
           "lib": "urql",
           "tag": "with Graphcache and retry",
           "value": 0.6,
           "label": "0.6 MB",
-          "spread": 0.4
+          "spread": 0.2
         }
       ]
     }
@@ -471,120 +471,120 @@
     "request-rest": [
       {
         "lib": "hyper-fetch",
-        "value": 55.73,
-        "label": "55.73 \u00b5s",
-        "spread": 2.4
+        "value": 25.5,
+        "label": "25.5 µs",
+        "spread": 1.1
       },
       {
         "lib": "tanstack-query",
-        "value": 14.82,
-        "label": "14.82 \u00b5s",
-        "spread": 0.3
+        "value": 14.27,
+        "label": "14.27 µs",
+        "spread": 0.8
       },
       {
         "lib": "rtk-query",
-        "value": 695.48,
-        "label": "695.48 \u00b5s",
-        "spread": 4.7
+        "value": 590.64,
+        "label": "590.64 µs",
+        "spread": 0.4
       }
     ],
     "burst-rest": [
       {
         "lib": "hyper-fetch",
-        "value": 13.07,
-        "label": "13.1 ms",
-        "spread": 0.1
+        "value": 5.61,
+        "label": "5.6 ms",
+        "spread": 2.1
       },
       {
         "lib": "tanstack-query",
-        "value": 3.45,
-        "label": "3.5 ms",
-        "spread": 0.5
+        "value": 3.24,
+        "label": "3.2 ms",
+        "spread": 2.3
       },
       {
         "lib": "rtk-query",
-        "value": 116.77,
-        "label": "117 ms",
-        "spread": 2.1
+        "value": 96.84,
+        "label": "96.8 ms",
+        "spread": 1
       }
     ],
     "dedup-rest": [
       {
         "lib": "hyper-fetch",
-        "value": 41.9,
-        "label": "41.9 ms",
-        "spread": 14
+        "value": 7.5,
+        "label": "7.5 ms",
+        "spread": 11.3
       },
       {
         "lib": "tanstack-query",
-        "value": 2.3,
-        "label": "2.3 ms",
-        "spread": 24.6
+        "value": 1.9,
+        "label": "1.9 ms",
+        "spread": 17.2
       },
       {
         "lib": "rtk-query",
-        "value": 21.8,
-        "label": "21.8 ms",
-        "spread": 9.2
+        "value": 20,
+        "label": "20 ms",
+        "spread": 12.5
       }
     ],
     "cache-read-rest": [
       {
         "lib": "hyper-fetch",
-        "value": 1.7,
-        "label": "1.7 \u00b5s",
-        "spread": 1.8
+        "value": 1.14,
+        "label": "1.14 µs",
+        "spread": 0.4
       },
       {
         "lib": "tanstack-query",
-        "value": 0.88,
-        "label": "0.88 \u00b5s",
-        "spread": 0.5
+        "value": 0.81,
+        "label": "0.81 µs",
+        "spread": 1.4
       },
       {
         "lib": "rtk-query",
-        "value": 10.13,
-        "label": "10.13 \u00b5s",
-        "spread": 0.3
+        "value": 9.95,
+        "label": "9.95 µs",
+        "spread": 0.6
       }
     ],
     "cache-write-rest": [
       {
         "lib": "hyper-fetch",
-        "value": 2.37,
-        "label": "2.37 \u00b5s",
-        "spread": 4.1
+        "value": 1.17,
+        "label": "1.17 µs",
+        "spread": 0.4
       },
       {
         "lib": "tanstack-query",
-        "value": 0.99,
-        "label": "0.99 \u00b5s",
-        "spread": 3.4
+        "value": 0.91,
+        "label": "0.91 µs",
+        "spread": 1.1
       },
       {
         "lib": "rtk-query",
-        "value": 322.25,
-        "label": "322.25 \u00b5s",
-        "spread": 11.8
+        "value": 257.52,
+        "label": "257.52 µs",
+        "spread": 2.8
       }
     ],
     "retained-rest": [
       {
         "lib": "hyper-fetch",
-        "value": 2.72,
-        "label": "2.72 KB",
+        "value": 2.69,
+        "label": "2.69 KB",
         "spread": 0.1
       },
       {
         "lib": "tanstack-query",
         "value": 2.33,
         "label": "2.33 KB",
-        "spread": 0
+        "spread": 0.1
       },
       {
         "lib": "rtk-query",
-        "value": 2.48,
-        "label": "2.48 KB",
+        "value": 2.49,
+        "label": "2.49 KB",
         "spread": 0.1
       }
     ],
@@ -592,30 +592,30 @@
       {
         "lib": "hyper-fetch",
         "tag": "with fetch",
-        "value": 1.16,
-        "label": "1.16 MB",
-        "spread": 0
+        "value": 0.9,
+        "label": "0.9 MB",
+        "spread": 0.3
       },
       {
         "lib": "hyper-fetch-axios",
         "tag": "with axios",
-        "value": 5.73,
-        "label": "5.73 MB",
-        "spread": 0.1
+        "value": 5.72,
+        "label": "5.72 MB",
+        "spread": 1.5
       },
       {
         "lib": "tanstack-query",
         "tag": "with fetch",
         "value": 1.2,
         "label": "1.2 MB",
-        "spread": 0.1
+        "spread": 6.4
       },
       {
         "lib": "tanstack-query",
         "tag": "with axios",
-        "value": 5.98,
-        "label": "5.98 MB",
-        "spread": 0.2
+        "value": 6.21,
+        "label": "6.21 MB",
+        "spread": 0.3
       },
       {
         "lib": "rtk-query",
@@ -627,176 +627,176 @@
     "leak-rest": [
       {
         "lib": "hyper-fetch",
-        "kb": 276,
+        "kb": -71,
         "passed": true
       },
       {
         "lib": "tanstack-query",
-        "kb": -25,
+        "kb": 67,
         "passed": true
       },
       {
         "lib": "rtk-query",
-        "kb": 126,
+        "kb": -1486,
         "passed": true
       }
     ],
     "request-graphql": [
       {
         "lib": "hyper-fetch-graphql",
-        "value": 84.39,
-        "label": "84.39 \u00b5s",
-        "spread": 0.7
+        "value": 33.08,
+        "label": "33.08 µs",
+        "spread": 1
       },
       {
         "lib": "apollo",
-        "value": 116.26,
-        "label": "116.26 \u00b5s",
-        "spread": 2.7
+        "value": 94.11,
+        "label": "94.11 µs",
+        "spread": 1.4
       },
       {
         "lib": "urql",
-        "value": 33.02,
-        "label": "33.02 \u00b5s",
-        "spread": 3.8
+        "value": 30.26,
+        "label": "30.26 µs",
+        "spread": 1
       }
     ],
     "burst-graphql": [
       {
         "lib": "hyper-fetch-graphql",
-        "value": 18.65,
-        "label": "18.7 ms",
-        "spread": 0.5
+        "value": 7.6,
+        "label": "7.6 ms",
+        "spread": 3.2
       },
       {
         "lib": "apollo",
-        "value": 21.66,
-        "label": "21.7 ms",
-        "spread": 0.1
+        "value": 20.1,
+        "label": "20.1 ms",
+        "spread": 0.9
       },
       {
         "lib": "urql",
-        "value": 12.43,
-        "label": "12.4 ms",
-        "spread": 3.4
+        "value": 11,
+        "label": "11 ms",
+        "spread": 1.3
       }
     ],
     "dedup-graphql": [
       {
         "lib": "hyper-fetch-graphql",
-        "value": 506,
-        "label": "506 ms",
-        "spread": 2.5
+        "value": 9.5,
+        "label": "9.5 ms",
+        "spread": 10.4
       },
       {
         "lib": "apollo",
-        "value": 105.7,
-        "label": "106 ms",
-        "spread": 19.6
+        "value": 71.6,
+        "label": "71.6 ms",
+        "spread": 14.6
       },
       {
         "lib": "urql",
-        "value": 5.6,
-        "label": "5.6 ms",
-        "spread": 33.6
+        "value": 4.5,
+        "label": "4.5 ms",
+        "spread": 33.3
       }
     ],
     "cache-read-graphql": [
       {
         "lib": "hyper-fetch-graphql",
-        "value": 14.07,
-        "label": "14.07 \u00b5s",
-        "spread": 0.8
+        "value": 1.3,
+        "label": "1.3 µs",
+        "spread": 0.3
       },
       {
         "lib": "apollo",
-        "value": 4.77,
-        "label": "4.77 \u00b5s",
-        "spread": 0.7
+        "value": 4.73,
+        "label": "4.73 µs",
+        "spread": 0.4
       },
       {
         "lib": "urql",
-        "value": 3.27,
-        "label": "3.27 \u00b5s",
-        "spread": 0.7
+        "value": 3.09,
+        "label": "3.09 µs",
+        "spread": 0.6
       }
     ],
     "cache-write-graphql": [
       {
         "lib": "hyper-fetch-graphql",
-        "value": 15.93,
-        "label": "15.93 \u00b5s",
-        "spread": 0.3
+        "value": 1.49,
+        "label": "1.49 µs",
+        "spread": 1.3
       },
       {
         "lib": "apollo",
-        "value": 27.82,
-        "label": "27.82 \u00b5s",
-        "spread": 0.2
+        "value": 27.19,
+        "label": "27.19 µs",
+        "spread": 1.3
       }
     ],
     "retained-graphql": [
       {
         "lib": "hyper-fetch-graphql",
-        "value": 3.24,
-        "label": "3.24 KB",
-        "spread": 0.2
+        "value": 3.23,
+        "label": "3.23 KB",
+        "spread": 0
       },
       {
         "lib": "apollo",
         "value": 21.05,
         "label": "21.05 KB",
-        "spread": 0.6
+        "spread": 0
       },
       {
         "lib": "urql",
-        "value": 1.97,
-        "label": "1.97 KB",
-        "spread": 0.3
+        "value": 1.95,
+        "label": "1.95 KB",
+        "spread": 0.2
       }
     ],
     "footprint-graphql": [
       {
         "lib": "hyper-fetch-graphql",
-        "value": 4.48,
-        "label": "4.48 MB",
+        "value": 4.38,
+        "label": "4.38 MB",
         "spread": 0
       },
       {
         "lib": "apollo",
-        "value": 9.95,
-        "label": "9.95 MB",
-        "spread": 0
+        "value": 9.96,
+        "label": "9.96 MB",
+        "spread": 0.1
       },
       {
         "lib": "urql",
         "tag": "document cache",
         "value": 0.35,
         "label": "0.35 MB",
-        "spread": 0
+        "spread": 0.7
       },
       {
         "lib": "urql",
         "tag": "with Graphcache and retry",
         "value": 0.6,
         "label": "0.6 MB",
-        "spread": 0.4
+        "spread": 0.2
       }
     ],
     "leak-graphql": [
       {
         "lib": "hyper-fetch-graphql",
-        "kb": 295,
+        "kb": 338,
         "passed": true
       },
       {
         "lib": "apollo",
-        "kb": 155,
+        "kb": 78,
         "passed": true
       },
       {
         "lib": "urql",
-        "kb": -37,
+        "kb": 108,
         "passed": true
       }
     ],
@@ -818,8 +818,8 @@
       },
       {
         "lib": "hyper-fetch-graphql",
-        "value": 1000,
-        "label": "1,000 requests"
+        "value": 1,
+        "label": "1 request"
       },
       {
         "lib": "apollo",
@@ -835,55 +835,55 @@
     "leakHttp": [
       {
         "lib": "fetch",
-        "kb": 104,
+        "kb": 159,
         "passed": true
       },
       {
         "lib": "hyper-fetch",
-        "kb": 183,
+        "kb": 194,
         "passed": true
       },
       {
         "lib": "hyper-fetch-axios",
-        "kb": 422,
+        "kb": 300,
         "passed": true
       },
       {
         "lib": "axios",
-        "kb": 267,
+        "kb": 281,
         "passed": true
       },
       {
         "lib": "ky",
-        "kb": 207,
+        "kb": -97,
         "passed": true
       },
       {
         "lib": "ofetch",
-        "kb": -52,
+        "kb": 340,
         "passed": true
       },
       {
         "lib": "wretch",
-        "kb": -103,
+        "kb": -67,
         "passed": true
       },
       {
         "lib": "got",
-        "kb": 139,
+        "kb": 143,
         "passed": true
       }
     ],
     "failures": []
   },
-  "date": "2026-12-05T15:00:09.964Z",
+  "date": "2026-12-07T20:00:33.174Z",
   "env": {
     "node": "v24.15.0",
     "cpu": "Apple M1 Pro",
     "cores": 10,
     "memoryGb": 16,
     "platform": "darwin arm64",
-    "load": 7.9,
+    "load": 10.2,
     "versions": {
       "@hyper-fetch/axios": "0.0.0",
       "@hyper-fetch/core": "0.0.0",

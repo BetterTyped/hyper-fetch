@@ -18,66 +18,66 @@
         {
           "lib": "hyper-fetch-requests",
           "values": [
-            290,
-            660,
-            950
+            260,
+            540,
+            860
           ],
           "labels": [
-            "290 ms",
-            "660 ms",
-            "950 ms"
+            "260 ms",
+            "540 ms",
+            "860 ms"
           ]
         },
         {
           "lib": "hyper-fetch-sdk",
           "values": [
-            320,
-            700,
-            1100
+            300,
+            620,
+            970
           ],
           "labels": [
-            "320 ms",
-            "700 ms",
-            "1.1 s"
+            "300 ms",
+            "620 ms",
+            "970 ms"
           ]
         },
         {
           "lib": "openapi-fetch",
           "values": [
-            360,
-            2420,
-            7760
+            310,
+            2310,
+            7120
           ],
           "labels": [
-            "360 ms",
-            "2.42 s",
-            "7.76 s"
+            "310 ms",
+            "2.31 s",
+            "7.12 s"
           ]
         },
         {
           "lib": "trpc-no-zod",
           "values": [
-            220,
-            560,
-            910
+            210,
+            520,
+            920
           ],
           "labels": [
-            "220 ms",
-            "560 ms",
-            "910 ms"
+            "210 ms",
+            "520 ms",
+            "920 ms"
           ]
         },
         {
           "lib": "hono",
           "values": [
-            530,
-            1700,
-            3650
+            440,
+            1510,
+            3550
           ],
           "labels": [
-            "530 ms",
-            "1.7 s",
-            "3.65 s"
+            "440 ms",
+            "1.51 s",
+            "3.55 s"
           ]
         }
       ]
@@ -99,9 +99,9 @@
         {
           "lib": "hyper-fetch-requests",
           "values": [
-            76369,
-            229329,
-            420529
+            76413,
+            229373,
+            420573
           ],
           "labels": [
             "76k",
@@ -112,12 +112,12 @@
         {
           "lib": "hyper-fetch-sdk",
           "values": [
-            94428,
-            284508,
-            522108
+            94532,
+            284612,
+            522212
           ],
           "labels": [
-            "94k",
+            "95k",
             "285k",
             "522k"
           ]
@@ -180,66 +180,66 @@
         {
           "lib": "hyper-fetch-requests",
           "values": [
-            67.47,
-            73.78,
-            74.49
+            62.33,
+            65.55,
+            66.43
           ],
           "labels": [
-            "67.5 ms",
-            "73.8 ms",
-            "74.5 ms"
+            "62.3 ms",
+            "65.6 ms",
+            "66.4 ms"
           ]
         },
         {
           "lib": "hyper-fetch-sdk",
           "values": [
-            78.38,
-            82.86,
-            86.84
+            71.73,
+            76.87,
+            75.72
           ],
           "labels": [
-            "78.4 ms",
-            "82.9 ms",
-            "86.8 ms"
+            "71.7 ms",
+            "76.9 ms",
+            "75.7 ms"
           ]
         },
         {
           "lib": "openapi-fetch",
           "values": [
-            46.32,
-            449.62,
-            968.85
+            45.16,
+            409.99,
+            940.98
           ],
           "labels": [
-            "46.3 ms",
-            "450 ms",
-            "969 ms"
+            "45.2 ms",
+            "410 ms",
+            "941 ms"
           ]
         },
         {
           "lib": "trpc-no-zod",
           "values": [
-            69.68,
-            265.69,
-            486.87
+            66.08,
+            239.04,
+            455.48
           ],
           "labels": [
-            "69.7 ms",
-            "266 ms",
-            "487 ms"
+            "66.1 ms",
+            "239 ms",
+            "455 ms"
           ]
         },
         {
           "lib": "hono",
           "values": [
-            270.13,
-            1372.74,
-            3125.94
+            246.52,
+            1139.34,
+            2947.48
           ],
           "labels": [
-            "270 ms",
-            "1.37 s",
-            "3.13 s"
+            "247 ms",
+            "1.14 s",
+            "2.95 s"
           ]
         }
       ]
@@ -261,66 +261,66 @@
         {
           "lib": "hyper-fetch-requests",
           "values": [
-            149.42,
-            523.62,
-            951.12
+            138.78,
+            453.88,
+            815.77
           ],
           "labels": [
-            "149 ms",
-            "524 ms",
-            "951 ms"
+            "139 ms",
+            "454 ms",
+            "816 ms"
           ]
         },
         {
           "lib": "hyper-fetch-sdk",
           "values": [
-            184.89,
-            554.15,
-            975.89
+            161.16,
+            503.83,
+            853.91
           ],
           "labels": [
-            "185 ms",
-            "554 ms",
-            "976 ms"
+            "161 ms",
+            "504 ms",
+            "854 ms"
           ]
         },
         {
           "lib": "openapi-fetch",
           "values": [
-            222.14,
-            2570.29,
-            8510.55
+            208.41,
+            2400.18,
+            8072.54
           ],
           "labels": [
-            "222 ms",
-            "2.57 s",
-            "8.51 s"
+            "208 ms",
+            "2.4 s",
+            "8.07 s"
           ]
         },
         {
           "lib": "trpc-no-zod",
           "values": [
-            98.56,
-            418.67,
-            743.15
+            92.74,
+            359.31,
+            717.13
           ],
           "labels": [
-            "98.6 ms",
-            "419 ms",
-            "743 ms"
+            "92.7 ms",
+            "359 ms",
+            "717 ms"
           ]
         },
         {
           "lib": "hono",
           "values": [
-            327.73,
-            1679.6,
-            3766.08
+            311.23,
+            1407.91,
+            3609.39
           ],
           "labels": [
-            "328 ms",
-            "1.68 s",
-            "3.77 s"
+            "311 ms",
+            "1.41 s",
+            "3.61 s"
           ]
         }
       ]
@@ -336,28 +336,28 @@
       "entries": [
         {
           "lib": "hyper-fetch-requests",
-          "value": 224.18,
+          "value": 224.34,
           "label": "224 MB"
         },
         {
           "lib": "hyper-fetch-sdk",
-          "value": 224.16,
-          "label": "224 MB"
+          "value": 224.59,
+          "label": "225 MB"
         },
         {
           "lib": "openapi-fetch",
-          "value": 253.7,
-          "label": "254 MB"
+          "value": 255.27,
+          "label": "255 MB"
         },
         {
           "lib": "trpc-no-zod",
-          "value": 183.26,
+          "value": 183.38,
           "label": "183 MB"
         },
         {
           "lib": "hono",
-          "value": 591.27,
-          "label": "591 MB"
+          "value": 589.78,
+          "label": "590 MB"
         }
       ]
     },
@@ -372,28 +372,28 @@
       "entries": [
         {
           "lib": "hyper-fetch-requests",
-          "value": 1749.51,
-          "label": "1.75 s"
+          "value": 1557.7,
+          "label": "1.56 s"
         },
         {
           "lib": "hyper-fetch-sdk",
-          "value": 1768.71,
-          "label": "1.77 s"
-        },
-        {
-          "lib": "openapi-fetch",
-          "value": 8238.01,
-          "label": "8.24 s"
-        },
-        {
-          "lib": "trpc-no-zod",
-          "value": 1571.81,
+          "value": 1571.69,
           "label": "1.57 s"
         },
         {
+          "lib": "openapi-fetch",
+          "value": 7793.7,
+          "label": "7.79 s"
+        },
+        {
+          "lib": "trpc-no-zod",
+          "value": 1525.9,
+          "label": "1.53 s"
+        },
+        {
           "lib": "hono",
-          "value": 4554.4,
-          "label": "4.55 s"
+          "value": 4404.42,
+          "label": "4.4 s"
         }
       ]
     },
@@ -408,28 +408,28 @@
       "entries": [
         {
           "lib": "hyper-fetch-requests",
-          "value": 77.26,
-          "label": "77.3 ms"
+          "value": 68.48,
+          "label": "68.5 ms"
         },
         {
           "lib": "hyper-fetch-sdk",
-          "value": 87,
-          "label": "87 ms"
+          "value": 76.69,
+          "label": "76.7 ms"
         },
         {
           "lib": "openapi-fetch",
-          "value": 134.64,
-          "label": "135 ms"
+          "value": 128.87,
+          "label": "129 ms"
         },
         {
           "lib": "trpc-no-zod",
-          "value": 481.39,
-          "label": "481 ms"
+          "value": 462.57,
+          "label": "463 ms"
         },
         {
           "lib": "hono",
-          "value": 3142.04,
-          "label": "3.14 s"
+          "value": 2981.99,
+          "label": "2.98 s"
         }
       ]
     },
@@ -450,53 +450,53 @@
         {
           "lib": "hyper-fetch-zod",
           "values": [
-            320,
-            740,
+            280,
+            670,
             1310
           ],
           "labels": [
-            "320 ms",
-            "740 ms",
+            "280 ms",
+            "670 ms",
             "1.31 s"
           ]
         },
         {
           "lib": "trpc",
           "values": [
-            420,
-            1490,
-            2830
+            410,
+            1320,
+            2860
           ],
           "labels": [
-            "420 ms",
-            "1.49 s",
-            "2.83 s"
+            "410 ms",
+            "1.32 s",
+            "2.86 s"
           ]
         },
         {
           "lib": "orpc",
           "values": [
-            430,
-            1320,
-            2470
+            350,
+            1240,
+            3100
           ],
           "labels": [
-            "430 ms",
-            "1.32 s",
-            "2.47 s"
+            "350 ms",
+            "1.24 s",
+            "3.1 s"
           ]
         },
         {
           "lib": "hono-zod",
           "values": [
-            660,
-            2720,
-            6390
+            610,
+            2360,
+            7680
           ],
           "labels": [
-            "660 ms",
-            "2.72 s",
-            "6.39 s"
+            "610 ms",
+            "2.36 s",
+            "7.68 s"
           ]
         }
       ]
@@ -518,9 +518,9 @@
         {
           "lib": "hyper-fetch-zod",
           "values": [
-            97693,
-            334653,
-            630853
+            97737,
+            334697,
+            630897
           ],
           "labels": [
             "98k",
@@ -586,53 +586,53 @@
         {
           "lib": "hyper-fetch-zod",
           "values": [
-            82.11,
-            76.21,
-            81.05
+            67.45,
+            68.94,
+            91.27
           ],
           "labels": [
-            "82.1 ms",
-            "76.2 ms",
-            "81.1 ms"
+            "67.5 ms",
+            "68.9 ms",
+            "91.3 ms"
           ]
         },
         {
           "lib": "trpc",
           "values": [
-            248.15,
-            1113.88,
-            2260.67
+            225.18,
+            991.4,
+            2401.89
           ],
           "labels": [
-            "248 ms",
-            "1.11 s",
-            "2.26 s"
+            "225 ms",
+            "991 ms",
+            "2.4 s"
           ]
         },
         {
           "lib": "orpc",
           "values": [
-            199.16,
-            902.62,
-            1866.63
+            181.18,
+            837.99,
+            2395.34
           ],
           "labels": [
-            "199 ms",
-            "903 ms",
-            "1.87 s"
+            "181 ms",
+            "838 ms",
+            "2.4 s"
           ]
         },
         {
           "lib": "hono-zod",
           "values": [
-            448.66,
-            2214.17,
-            5726.38
+            382.3,
+            1898.98,
+            7419.6
           ],
           "labels": [
-            "449 ms",
-            "2.21 s",
-            "5.73 s"
+            "382 ms",
+            "1.9 s",
+            "7.42 s"
           ]
         }
       ]
@@ -654,53 +654,53 @@
         {
           "lib": "hyper-fetch-zod",
           "values": [
-            205.71,
-            662.22,
-            1328.36
+            172.01,
+            583.3,
+            1577.59
           ],
           "labels": [
-            "206 ms",
-            "662 ms",
-            "1.33 s"
+            "172 ms",
+            "583 ms",
+            "1.58 s"
           ]
         },
         {
           "lib": "trpc",
           "values": [
-            294.9,
-            1331.14,
-            2667.63
+            263.68,
+            1181.3,
+            2967.27
           ],
           "labels": [
-            "295 ms",
-            "1.33 s",
-            "2.67 s"
+            "264 ms",
+            "1.18 s",
+            "2.97 s"
           ]
         },
         {
           "lib": "orpc",
           "values": [
-            250.15,
-            1142,
-            2449.83
+            228.51,
+            1061.22,
+            4165.65
           ],
           "labels": [
-            "250 ms",
-            "1.14 s",
-            "2.45 s"
+            "229 ms",
+            "1.06 s",
+            "4.17 s"
           ]
         },
         {
           "lib": "hono-zod",
           "values": [
-            537.42,
-            2688.06,
-            6740.39
+            477.54,
+            2333.32,
+            8307.77
           ],
           "labels": [
-            "537 ms",
-            "2.69 s",
-            "6.74 s"
+            "478 ms",
+            "2.33 s",
+            "8.31 s"
           ]
         }
       ]
@@ -716,23 +716,23 @@
       "entries": [
         {
           "lib": "hyper-fetch-zod",
-          "value": 278.5,
+          "value": 279,
           "label": "279 MB"
         },
         {
           "lib": "trpc",
-          "value": 556.83,
-          "label": "557 MB"
+          "value": 557.78,
+          "label": "558 MB"
         },
         {
           "lib": "orpc",
-          "value": 559.04,
-          "label": "559 MB"
+          "value": 564.26,
+          "label": "564 MB"
         },
         {
           "lib": "hono-zod",
-          "value": 1020.69,
-          "label": "1021 MB"
+          "value": 1022.14,
+          "label": "1022 MB"
         }
       ]
     },
@@ -747,23 +747,23 @@
       "entries": [
         {
           "lib": "hyper-fetch-zod",
-          "value": 2205.95,
-          "label": "2.21 s"
+          "value": 2557.95,
+          "label": "2.56 s"
         },
         {
           "lib": "trpc",
-          "value": 3516.2,
-          "label": "3.52 s"
+          "value": 4052.65,
+          "label": "4.05 s"
         },
         {
           "lib": "orpc",
-          "value": 3371.49,
-          "label": "3.37 s"
+          "value": 3807.04,
+          "label": "3.81 s"
         },
         {
           "lib": "hono-zod",
-          "value": 7351.32,
-          "label": "7.35 s"
+          "value": 9118.65,
+          "label": "9.12 s"
         }
       ]
     },
@@ -778,23 +778,23 @@
       "entries": [
         {
           "lib": "hyper-fetch-zod",
-          "value": 84.3,
-          "label": "84.3 ms"
+          "value": 97.16,
+          "label": "97.2 ms"
         },
         {
           "lib": "trpc",
-          "value": 2250.38,
-          "label": "2.25 s"
+          "value": 2435.39,
+          "label": "2.44 s"
         },
         {
           "lib": "orpc",
-          "value": 1886.74,
-          "label": "1.89 s"
+          "value": 3013.73,
+          "label": "3.01 s"
         },
         {
           "lib": "hono-zod",
-          "value": 5622.42,
-          "label": "5.62 s"
+          "value": 6997.28,
+          "label": "7 s"
         }
       ]
     }
@@ -805,18 +805,18 @@
       "resources": 20,
       "endpoints": 100,
       "tsc": {
-        "checkMs": 290,
-        "totalMs": 500,
-        "instantiations": 76369,
-        "types": 10631,
-        "memoryMb": 95.3857421875,
+        "checkMs": 260,
+        "totalMs": 450,
+        "instantiations": 76413,
+        "types": 10642,
+        "memoryMb": 95.0595703125,
         "errors": []
       },
       "editor": {
-        "loadMs": 967.2896665000299,
-        "completionMs": 67.46928099999786,
-        "hoverMs": 70.25360424998507,
-        "diagnosticsMs": 149.42279175001022
+        "loadMs": 875.793624999933,
+        "completionMs": 62.33075049996842,
+        "hoverMs": 66.81760425004177,
+        "diagnosticsMs": 138.78402099985396
       }
     },
     {
@@ -824,18 +824,18 @@
       "resources": 20,
       "endpoints": 100,
       "tsc": {
-        "checkMs": 320,
-        "totalMs": 540,
-        "instantiations": 94428,
-        "types": 10249,
-        "memoryMb": 133.1015625,
+        "checkMs": 300,
+        "totalMs": 490,
+        "instantiations": 94532,
+        "types": 10260,
+        "memoryMb": 133.462890625,
         "errors": []
       },
       "editor": {
-        "loadMs": 1035.5868335000123,
-        "completionMs": 78.3775830000086,
-        "hoverMs": 83.09092674998101,
-        "diagnosticsMs": 184.88764600000286
+        "loadMs": 888.0917294999817,
+        "completionMs": 71.72601024992764,
+        "hoverMs": 74.86178125004517,
+        "diagnosticsMs": 161.16309350013034
       }
     },
     {
@@ -843,18 +843,18 @@
       "resources": 20,
       "endpoints": 100,
       "tsc": {
-        "checkMs": 360,
-        "totalMs": 540,
+        "checkMs": 310,
+        "totalMs": 470,
         "instantiations": 98860,
         "types": 14026,
-        "memoryMb": 89.2041015625,
+        "memoryMb": 89.7216796875,
         "errors": []
       },
       "editor": {
-        "loadMs": 906.0032709999941,
-        "completionMs": 46.320093749978696,
-        "hoverMs": 20.88070824999886,
-        "diagnosticsMs": 222.13965599999938
+        "loadMs": 856.8780625000363,
+        "completionMs": 45.158572749991436,
+        "hoverMs": 20.481176999979652,
+        "diagnosticsMs": 208.40546849998645
       }
     },
     {
@@ -862,18 +862,18 @@
       "resources": 20,
       "endpoints": 100,
       "tsc": {
-        "checkMs": 220,
-        "totalMs": 420,
+        "checkMs": 210,
+        "totalMs": 380,
         "instantiations": 39744,
         "types": 8430,
-        "memoryMb": 86.58984375,
+        "memoryMb": 86.7275390625,
         "errors": []
       },
       "editor": {
-        "loadMs": 875.532083500002,
-        "completionMs": 69.68325025000377,
-        "hoverMs": 74.92387475002033,
-        "diagnosticsMs": 98.56339575001039
+        "loadMs": 797.7411875000689,
+        "completionMs": 66.07650025002658,
+        "hoverMs": 67.452072999964,
+        "diagnosticsMs": 92.74340675008716
       }
     },
     {
@@ -881,18 +881,18 @@
       "resources": 20,
       "endpoints": 100,
       "tsc": {
-        "checkMs": 530,
-        "totalMs": 770,
+        "checkMs": 440,
+        "totalMs": 630,
         "instantiations": 318728,
         "types": 106311,
-        "memoryMb": 170.3974609375,
+        "memoryMb": 171.2021484375,
         "errors": []
       },
       "editor": {
-        "loadMs": 1192.6621459999878,
-        "completionMs": 270.13110400000005,
-        "hoverMs": 263.86907300000894,
-        "diagnosticsMs": 327.72809374998906
+        "loadMs": 1025.4838955000741,
+        "completionMs": 246.5246457499452,
+        "hoverMs": 250.88082299998496,
+        "diagnosticsMs": 311.23182324995287
       }
     },
     {
@@ -900,18 +900,18 @@
       "resources": 20,
       "endpoints": 100,
       "tsc": {
-        "checkMs": 320,
-        "totalMs": 560,
-        "instantiations": 97693,
-        "types": 12977,
-        "memoryMb": 148.5322265625,
+        "checkMs": 280,
+        "totalMs": 520,
+        "instantiations": 97737,
+        "types": 12988,
+        "memoryMb": 148.3173828125,
         "errors": []
       },
       "editor": {
-        "loadMs": 1126.4614790000196,
-        "completionMs": 82.10633349999262,
-        "hoverMs": 86.50444774997595,
-        "diagnosticsMs": 205.70978124999965
+        "loadMs": 942.0186460000696,
+        "completionMs": 67.45206250005867,
+        "hoverMs": 74.62241674994584,
+        "diagnosticsMs": 172.00751075003063
       }
     },
     {
@@ -919,18 +919,18 @@
       "resources": 20,
       "endpoints": 100,
       "tsc": {
-        "checkMs": 420,
-        "totalMs": 650,
+        "checkMs": 410,
+        "totalMs": 630,
         "instantiations": 161446,
         "types": 31000,
-        "memoryMb": 125.755859375,
+        "memoryMb": 125.7197265625,
         "errors": []
       },
       "editor": {
-        "loadMs": 1113.99031199998,
-        "completionMs": 248.14565624999523,
-        "hoverMs": 246.5497289999912,
-        "diagnosticsMs": 294.8957085000002
+        "loadMs": 1032.0577914998867,
+        "completionMs": 225.18257249996532,
+        "hoverMs": 221.88380200002575,
+        "diagnosticsMs": 263.67645849997643
       }
     },
     {
@@ -938,18 +938,18 @@
       "resources": 20,
       "endpoints": 100,
       "tsc": {
-        "checkMs": 430,
-        "totalMs": 820,
+        "checkMs": 350,
+        "totalMs": 640,
         "instantiations": 155686,
         "types": 30135,
-        "memoryMb": 155.052734375,
+        "memoryMb": 155.0263671875,
         "errors": []
       },
       "editor": {
-        "loadMs": 1247.2682499999937,
-        "completionMs": 199.16430200000468,
-        "hoverMs": 197.33339574998536,
-        "diagnosticsMs": 250.1480417499988
+        "loadMs": 1100.6752289999276,
+        "completionMs": 181.18169775005663,
+        "hoverMs": 182.41761475004023,
+        "diagnosticsMs": 228.51472950004973
       }
     },
     {
@@ -957,18 +957,18 @@
       "resources": 20,
       "endpoints": 100,
       "tsc": {
-        "checkMs": 660,
-        "totalMs": 900,
+        "checkMs": 610,
+        "totalMs": 850,
         "instantiations": 485166,
         "types": 124766,
-        "memoryMb": 203.185546875,
+        "memoryMb": 203.23828125,
         "errors": []
       },
       "editor": {
-        "loadMs": 1433.209812999994,
-        "completionMs": 448.6573229999922,
-        "hoverMs": 458.38700025000435,
-        "diagnosticsMs": 537.4207809999934
+        "loadMs": 1295.9681250001304,
+        "completionMs": 382.2958019999787,
+        "hoverMs": 385.7819999999483,
+        "diagnosticsMs": 477.5393749999348
       }
     },
     {
@@ -976,18 +976,18 @@
       "resources": 100,
       "endpoints": 500,
       "tsc": {
-        "checkMs": 660,
-        "totalMs": 920,
-        "instantiations": 229329,
-        "types": 27111,
-        "memoryMb": 157.59375,
+        "checkMs": 540,
+        "totalMs": 750,
+        "instantiations": 229373,
+        "types": 27122,
+        "memoryMb": 158.244140625,
         "errors": []
       },
       "editor": {
-        "loadMs": 1365.6048545000085,
-        "completionMs": 73.77553124999395,
-        "hoverMs": 75.5456664999947,
-        "diagnosticsMs": 523.6226767500193
+        "loadMs": 1207.8061664999695,
+        "completionMs": 65.55128149996744,
+        "hoverMs": 68.02536475006491,
+        "diagnosticsMs": 453.8810935000074
       }
     },
     {
@@ -995,18 +995,18 @@
       "resources": 100,
       "endpoints": 500,
       "tsc": {
-        "checkMs": 700,
-        "totalMs": 930,
-        "instantiations": 284508,
-        "types": 21849,
-        "memoryMb": 170.5986328125,
+        "checkMs": 620,
+        "totalMs": 830,
+        "instantiations": 284612,
+        "types": 21860,
+        "memoryMb": 170.9140625,
         "errors": []
       },
       "editor": {
-        "loadMs": 1442.4738329999964,
-        "completionMs": 82.85971900001459,
-        "hoverMs": 87.82797950001259,
-        "diagnosticsMs": 554.1481769999809
+        "loadMs": 1257.629958000034,
+        "completionMs": 76.86660425004084,
+        "hoverMs": 79.18022924999241,
+        "diagnosticsMs": 503.8260204999824
       }
     },
     {
@@ -1014,18 +1014,18 @@
       "resources": 100,
       "endpoints": 500,
       "tsc": {
-        "checkMs": 2420,
-        "totalMs": 2610,
+        "checkMs": 2310,
+        "totalMs": 2490,
         "instantiations": 473660,
         "types": 61386,
-        "memoryMb": 188.65625,
+        "memoryMb": 188.6484375,
         "errors": []
       },
       "editor": {
-        "loadMs": 3094.0426045000786,
-        "completionMs": 449.6205000000191,
-        "hoverMs": 74.63404175001779,
-        "diagnosticsMs": 2570.287249750021
+        "loadMs": 2843.8678750001127,
+        "completionMs": 409.9867084999569,
+        "hoverMs": 69.47752074996242,
+        "diagnosticsMs": 2400.1836877500755
       }
     },
     {
@@ -1033,18 +1033,18 @@
       "resources": 100,
       "endpoints": 500,
       "tsc": {
-        "checkMs": 560,
-        "totalMs": 800,
+        "checkMs": 520,
+        "totalMs": 730,
         "instantiations": 176704,
         "types": 29950,
-        "memoryMb": 143.9111328125,
+        "memoryMb": 143.720703125,
         "errors": []
       },
       "editor": {
-        "loadMs": 1324.949250500009,
-        "completionMs": 265.6944165000168,
-        "hoverMs": 270.4942914999556,
-        "diagnosticsMs": 418.66569774996606
+        "loadMs": 1119.6539999999804,
+        "completionMs": 239.04206249996787,
+        "hoverMs": 241.02123974991264,
+        "diagnosticsMs": 359.30916675005574
       }
     },
     {
@@ -1052,18 +1052,18 @@
       "resources": 100,
       "endpoints": 500,
       "tsc": {
-        "checkMs": 1700,
-        "totalMs": 1910,
+        "checkMs": 1510,
+        "totalMs": 1720,
         "instantiations": 1104688,
         "types": 298151,
-        "memoryMb": 300.5732421875,
+        "memoryMb": 284.0263671875,
         "errors": []
       },
       "editor": {
-        "loadMs": 2523.4567289999686,
-        "completionMs": 1372.7386349999579,
-        "hoverMs": 1384.1575727500021,
-        "diagnosticsMs": 1679.595083000022
+        "loadMs": 2219.3554379999405,
+        "completionMs": 1139.3429687500466,
+        "hoverMs": 1137.8269895000267,
+        "diagnosticsMs": 1407.9136042500031
       }
     },
     {
@@ -1071,56 +1071,56 @@
       "resources": 100,
       "endpoints": 500,
       "tsc": {
-        "checkMs": 740,
-        "totalMs": 1000,
-        "instantiations": 334653,
-        "types": 36897,
-        "memoryMb": 180.7822265625,
+        "checkMs": 670,
+        "totalMs": 910,
+        "instantiations": 334697,
+        "types": 36908,
+        "memoryMb": 181.0341796875,
         "errors": []
       },
       "editor": {
-        "loadMs": 1575.0013749999925,
-        "completionMs": 76.2118122500251,
-        "hoverMs": 80.97677074998501,
-        "diagnosticsMs": 662.219624749996
+        "loadMs": 1367.6623539999127,
+        "completionMs": 68.94286499998998,
+        "hoverMs": 71.88373925007181,
+        "diagnosticsMs": 583.2975520000327
       }
     },
     {
       "lib": "trpc",
-      "resources": 100,
-      "endpoints": 500,
-      "tsc": {
-        "checkMs": 1490,
-        "totalMs": 1740,
-        "instantiations": 781366,
-        "types": 139240,
-        "memoryMb": 329.1865234375,
-        "errors": []
-      },
-      "editor": {
-        "loadMs": 2206.367750000034,
-        "completionMs": 1113.8803540000226,
-        "hoverMs": 1104.973176999978,
-        "diagnosticsMs": 1331.1351977500308
-      }
-    },
-    {
-      "lib": "orpc",
       "resources": 100,
       "endpoints": 500,
       "tsc": {
         "checkMs": 1320,
-        "totalMs": 1640,
-        "instantiations": 765046,
-        "types": 141415,
-        "memoryMb": 315.837890625,
+        "totalMs": 1550,
+        "instantiations": 781366,
+        "types": 139240,
+        "memoryMb": 329.2939453125,
         "errors": []
       },
       "editor": {
-        "loadMs": 2193.4876045000274,
-        "completionMs": 902.6192190000147,
-        "hoverMs": 899.2896245000011,
-        "diagnosticsMs": 1142.0018022500153
+        "loadMs": 2048.6267295000143,
+        "completionMs": 991.3961457499536,
+        "hoverMs": 994.6730832500034,
+        "diagnosticsMs": 1181.2995104999281
+      }
+    },
+    {
+      "lib": "orpc",
+      "resources": 100,
+      "endpoints": 500,
+      "tsc": {
+        "checkMs": 1240,
+        "totalMs": 1540,
+        "instantiations": 765046,
+        "types": 141415,
+        "memoryMb": 316.00390625,
+        "errors": []
+      },
+      "editor": {
+        "loadMs": 2082.9916459999513,
+        "completionMs": 837.992426999961,
+        "hoverMs": 830.6575520002516,
+        "diagnosticsMs": 1061.2213542498648
       }
     },
     {
@@ -1128,18 +1128,18 @@
       "resources": 100,
       "endpoints": 500,
       "tsc": {
-        "checkMs": 2720,
-        "totalMs": 3020,
+        "checkMs": 2360,
+        "totalMs": 2590,
         "instantiations": 2119046,
         "types": 380046,
-        "memoryMb": 502.8642578125,
+        "memoryMb": 501.947265625,
         "errors": []
       },
       "editor": {
-        "loadMs": 3573.2573749999865,
-        "completionMs": 2214.16890650001,
-        "hoverMs": 2247.0367185000505,
-        "diagnosticsMs": 2688.0553332499985
+        "loadMs": 3219.4817914997693,
+        "completionMs": 1898.9849270000122,
+        "hoverMs": 1903.8219375000335,
+        "diagnosticsMs": 2333.321541500045
       }
     },
     {
@@ -1147,18 +1147,18 @@
       "resources": 200,
       "endpoints": 1000,
       "tsc": {
-        "checkMs": 950,
-        "totalMs": 1180,
-        "instantiations": 420529,
-        "types": 47711,
-        "memoryMb": 224.1787109375,
+        "checkMs": 860,
+        "totalMs": 1080,
+        "instantiations": 420573,
+        "types": 47722,
+        "memoryMb": 224.341796875,
         "errors": []
       },
       "editor": {
-        "loadMs": 1749.5073540000012,
-        "completionMs": 74.48537474987097,
-        "hoverMs": 77.2634375000489,
-        "diagnosticsMs": 951.1221249999944
+        "loadMs": 1557.7034999998286,
+        "completionMs": 66.42796850006562,
+        "hoverMs": 68.47506250021979,
+        "diagnosticsMs": 815.7680104998872
       }
     },
     {
@@ -1166,18 +1166,18 @@
       "resources": 200,
       "endpoints": 1000,
       "tsc": {
-        "checkMs": 1100,
-        "totalMs": 1330,
-        "instantiations": 522108,
-        "types": 36349,
-        "memoryMb": 224.162109375,
+        "checkMs": 970,
+        "totalMs": 1180,
+        "instantiations": 522212,
+        "types": 36360,
+        "memoryMb": 224.5869140625,
         "errors": []
       },
       "editor": {
-        "loadMs": 1768.7098540000152,
-        "completionMs": 86.83923949993914,
-        "hoverMs": 87.00382299994817,
-        "diagnosticsMs": 975.8853125000023
+        "loadMs": 1571.6890000002459,
+        "completionMs": 75.72373974998482,
+        "hoverMs": 76.69399974995758,
+        "diagnosticsMs": 853.9089582499582
       }
     },
     {
@@ -1185,18 +1185,18 @@
       "resources": 200,
       "endpoints": 1000,
       "tsc": {
-        "checkMs": 7760,
-        "totalMs": 7970,
+        "checkMs": 7120,
+        "totalMs": 7330,
         "instantiations": 942160,
         "types": 120586,
-        "memoryMb": 253.701171875,
+        "memoryMb": 255.26953125,
         "errors": []
       },
       "editor": {
-        "loadMs": 8238.008604500093,
-        "completionMs": 968.8469064999954,
-        "hoverMs": 134.64320825005416,
-        "diagnosticsMs": 8510.552978999971
+        "loadMs": 7793.700083499774,
+        "completionMs": 940.9815312500577,
+        "hoverMs": 128.87342674983665,
+        "diagnosticsMs": 8072.542239750037
       }
     },
     {
@@ -1204,18 +1204,18 @@
       "resources": 200,
       "endpoints": 1000,
       "tsc": {
-        "checkMs": 910,
-        "totalMs": 1140,
+        "checkMs": 920,
+        "totalMs": 1150,
         "instantiations": 347904,
         "types": 56850,
-        "memoryMb": 183.2587890625,
+        "memoryMb": 183.375,
         "errors": []
       },
       "editor": {
-        "loadMs": 1571.809041999979,
-        "completionMs": 486.8737189999083,
-        "hoverMs": 481.3933542498853,
-        "diagnosticsMs": 743.1508645000285
+        "loadMs": 1525.8986255000345,
+        "completionMs": 455.4821664999472,
+        "hoverMs": 462.56916674994864,
+        "diagnosticsMs": 717.1276979999384
       }
     },
     {
@@ -1223,18 +1223,18 @@
       "resources": 200,
       "endpoints": 1000,
       "tsc": {
-        "checkMs": 3650,
-        "totalMs": 3880,
+        "checkMs": 3550,
+        "totalMs": 3780,
         "instantiations": 2330138,
         "types": 537943,
-        "memoryMb": 591.2744140625,
+        "memoryMb": 589.77734375,
         "errors": []
       },
       "editor": {
-        "loadMs": 4554.402437500074,
-        "completionMs": 3125.938728750043,
-        "hoverMs": 3142.0429792499635,
-        "diagnosticsMs": 3766.076218500035
+        "loadMs": 4404.421917000087,
+        "completionMs": 2947.4780627501896,
+        "hoverMs": 2981.988531250041,
+        "diagnosticsMs": 3609.3937917500734
       }
     },
     {
@@ -1243,17 +1243,17 @@
       "endpoints": 1000,
       "tsc": {
         "checkMs": 1310,
-        "totalMs": 1600,
-        "instantiations": 630853,
-        "types": 66797,
-        "memoryMb": 278.5029296875,
+        "totalMs": 1610,
+        "instantiations": 630897,
+        "types": 66808,
+        "memoryMb": 278.9951171875,
         "errors": []
       },
       "editor": {
-        "loadMs": 2205.947395999916,
-        "completionMs": 81.05367699998897,
-        "hoverMs": 84.30223950004438,
-        "diagnosticsMs": 1328.3611252498813
+        "loadMs": 2557.946270500077,
+        "completionMs": 91.26595849986188,
+        "hoverMs": 97.16369774995837,
+        "diagnosticsMs": 1577.5852602500236
       }
     },
     {
@@ -1261,18 +1261,18 @@
       "resources": 200,
       "endpoints": 1000,
       "tsc": {
-        "checkMs": 2830,
-        "totalMs": 3110,
+        "checkMs": 2860,
+        "totalMs": 3170,
         "instantiations": 1556266,
         "types": 274540,
-        "memoryMb": 556.833984375,
+        "memoryMb": 557.775390625,
         "errors": []
       },
       "editor": {
-        "loadMs": 3516.1991460000863,
-        "completionMs": 2260.6702082499396,
-        "hoverMs": 2250.3839792500366,
-        "diagnosticsMs": 2667.6345415000105
+        "loadMs": 4052.6545204999857,
+        "completionMs": 2401.8891250001034,
+        "hoverMs": 2435.391645750031,
+        "diagnosticsMs": 2967.2703437500168
       }
     },
     {
@@ -1280,18 +1280,18 @@
       "resources": 200,
       "endpoints": 1000,
       "tsc": {
-        "checkMs": 2470,
-        "totalMs": 2810,
+        "checkMs": 3100,
+        "totalMs": 3520,
         "instantiations": 1526746,
         "types": 280515,
-        "memoryMb": 559.0419921875,
+        "memoryMb": 564.255859375,
         "errors": []
       },
       "editor": {
-        "loadMs": 3371.4906249999767,
-        "completionMs": 1866.6258537500398,
-        "hoverMs": 1886.7443335000426,
-        "diagnosticsMs": 2449.8334792500245
+        "loadMs": 3807.0429584998637,
+        "completionMs": 2395.3407187501434,
+        "hoverMs": 3013.7344167502597,
+        "diagnosticsMs": 4165.647052000044
       }
     },
     {
@@ -1299,29 +1299,29 @@
       "resources": 200,
       "endpoints": 1000,
       "tsc": {
-        "checkMs": 6390,
-        "totalMs": 6660,
+        "checkMs": 7680,
+        "totalMs": 7990,
         "instantiations": 4836396,
         "types": 699138,
-        "memoryMb": 1020.6943359375,
+        "memoryMb": 1022.13671875,
         "errors": []
       },
       "editor": {
-        "loadMs": 7351.323479000013,
-        "completionMs": 5726.382604000042,
-        "hoverMs": 5622.423822999874,
-        "diagnosticsMs": 6740.38938550005
+        "loadMs": 9118.648812500294,
+        "completionMs": 7419.600156000117,
+        "hoverMs": 6997.276562500279,
+        "diagnosticsMs": 8307.76860425016
       }
     }
   ],
-  "date": "2026-12-05T15:49:25.447Z",
+  "date": "2026-12-07T21:13:13.752Z",
   "env": {
     "node": "v24.15.0",
     "cpu": "Apple M1 Pro",
     "cores": 10,
     "memoryGb": 16,
     "platform": "darwin arm64",
-    "load": 5.1,
+    "load": 10.2,
     "versions": {
       "@hyper-fetch/axios": "0.0.0",
       "@hyper-fetch/core": "0.0.0",

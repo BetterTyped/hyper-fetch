@@ -146,7 +146,7 @@ pnpm exec tsx src/profile/events.ts                 # listeners, events and time
 pnpm exec tsx src/profile/emitter.ts                # the emitter against a Map of Sets as subscribers grow
 pnpm exec tsx src/profile/body-read.ts              # response.json() against the stream reader the adapter uses
 pnpm exec tsx src/suites/bundle/analyze.ts app.ts   # what the bundle of an entry file is made of
-pnpm exec tsx src/suites/bundle/whatif.ts           # bundle sizes if the packages were marked side-effect free
+pnpm exec tsx src/suites/bundle/whatif.ts           # bundle sizes if the packages were side-effect free, or built one file per source file
 ```
 
 `pnpm bench internals` times HyperFetch's hot paths one by one and prints the change against the previous run, so it is
