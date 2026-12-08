@@ -32,108 +32,106 @@ import { isSameScope } from "utils/scope.utils";
 type QueueEventName = "onRequestStart" | "onResponseStart" | "onUploadProgress" | "onDownloadProgress" | "onRetry";
 
 /**
- * Everything the hook keeps between the renders. It is created once and kept in a single ref - the maps, the sets
- * and the callback holders are not created again with every render, only to be thrown away.
+ * Everything the hook keeps between the renders, with the functions working on it. It is created with the first
+ * render and kept in a single ref - no map, set, handler or callback setter is created again by a render.
+ * The handlers read the request, the dispatcher and the state helpers of the latest render.
  */
-const createStore = <R extends RequestInstance>(
-  request: R,
-  dispatcher: UseRequestEventsPropsType<R>["dispatcher"],
-) => ({
-  // Always point to the request and the dispatcher from the latest render - handlers created once can use them safely
-  requestRef: { current: request },
-  dispatcherRef: { current: dispatcher },
+type RequestEventsStore<R extends RequestInstance> = {
+  /** Props of the latest render */
+  props: UseRequestEventsPropsType<R>;
+  // Sending can outlive the component - the unmount cleanup never sees listeners attached after it ran
+  isMounted: boolean;
   // Callbacks
-  onSuccessCallback: { current: null as null | OnSuccessCallbackType<R> },
-  onErrorCallback: { current: null as null | OnErrorCallbackType<R> },
-  onAbortCallback: { current: null as null | OnErrorCallbackType<R> },
-  onOfflineErrorCallback: { current: null as null | OnErrorCallbackType<R> },
-  onFinishedCallback: { current: null as null | OnFinishedCallbackType<R> },
-  onRequestStartCallback: { current: null as null | OnStartCallbackType<R> },
-  onResponseStartCallback: { current: null as null | OnStartCallbackType<R> },
-  onDownloadProgressCallback: { current: null as null | OnProgressCallbackType },
-  onUploadProgressCallback: { current: null as null | OnProgressCallbackType },
-  onRetryCallback: { current: null as null | OnRetryCallbackType<R> },
+  onSuccessCallback: null | OnSuccessCallbackType<R>;
+  onErrorCallback: null | OnErrorCallbackType<R>;
+  onAbortCallback: null | OnErrorCallbackType<R>;
+  onOfflineErrorCallback: null | OnErrorCallbackType<R>;
+  onFinishedCallback: null | OnFinishedCallbackType<R>;
+  onRequestStartCallback: null | OnStartCallbackType<R>;
+  onResponseStartCallback: null | OnStartCallbackType<R>;
+  onDownloadProgressCallback: null | OnProgressCallbackType;
+  onUploadProgressCallback: null | OnProgressCallbackType;
+  onRetryCallback: null | OnRetryCallbackType<R>;
   // Listeners unmounting
-  lifecycleEvents: { current: new Map() as UseRequestEventsLifecycleMap },
-  dataEvents: { current: null as UseRequestEventsDataMap | null },
+  lifecycleEvents: UseRequestEventsLifecycleMap;
+  dataEvents: UseRequestEventsDataMap | null;
   // Queue the hook follows, with the listeners added once their callback is registered
-  queueListeners: { current: null as null | { request: R; unmounts: Map<QueueEventName, VoidFunction> } },
+  queueListeners: null | { request: R; unmounts: Map<QueueEventName, VoidFunction> };
   // Rollback and invalidation are settled by the core - here we only deliver the context to the callbacks
-  optimisticResultsRef: { current: new Map<string, OptimisticCallbackResult<any>>() },
+  optimisticResults: Map<string, OptimisticCallbackResult<any>>;
   // Requests which already got their last response - their removal from the queue is only a cleanup
-  settledRequests: { current: new Set<string>() },
+  settledRequests: Set<string>;
   // Requests sent with their ids (useSubmit) which are submitted or in flight. The hook is loading as long as there
   // are any - also between two queued requests and when the requests have different keys.
-  pendingRequests: { current: new Set<string>() },
+  pendingRequests: Set<string>;
   // Queue which the loading and data listeners follow - the one of the latest request
-  listenedQueryKey: { current: null as string | null },
-  // Sending can outlive the component - the unmount cleanup never sees listeners attached after it ran
-  isMounted: { current: true },
-  // Callbacks setters and abort, created with the first render
-  callbacks: { current: null as UseRequestEventsReturnType<R>[0] | null },
-});
+  listenedQueryKey: string | null;
+  /** What the hook returns - the same callbacks setters and listeners helpers with every render */
+  result: UseRequestEventsReturnType<R>;
+  /** Effect of the mount - on unmount it clears all the listeners to prevent memory leaks */
+  mount: () => VoidFunction;
+};
 
-/**
- * This is helper hook that handles main Hyper-Fetch event/data flow
- * @internal
- * @param options
- * @returns
- */
-export const useRequestEvents = <R extends RequestInstance>({
-  request,
-  dispatcher,
-  logger,
-  actions,
-  setCacheData,
-  getIsDataProcessing,
-  getIsWaitingForRetry,
-}: UseRequestEventsPropsType<R>): UseRequestEventsReturnType<R> => {
-  const { cache, requestManager } = request.client;
-
-  const storeRef = useRef<ReturnType<typeof createStore<R>> | null>(null);
-  if (!storeRef.current) {
-    storeRef.current = createStore(request, dispatcher);
-  }
-  const {
-    requestRef,
-    dispatcherRef,
-    onSuccessCallback,
-    onErrorCallback,
-    onAbortCallback,
-    onOfflineErrorCallback,
-    onFinishedCallback,
-    onRequestStartCallback,
-    onResponseStartCallback,
-    onDownloadProgressCallback,
-    onUploadProgressCallback,
-    onRetryCallback,
-    lifecycleEvents,
-    dataEvents,
-    queueListeners,
-    optimisticResultsRef,
-    settledRequests,
-    pendingRequests,
-    listenedQueryKey,
-    isMounted,
-    callbacks,
-  } = storeRef.current;
-  requestRef.current = request;
-  dispatcherRef.current = dispatcher;
-
+const createRequestEventsStore = <R extends RequestInstance>(
+  props: UseRequestEventsPropsType<R>,
+): RequestEventsStore<R> => {
   const removeLifecycleListener = (requestId: string) => {
-    const event = lifecycleEvents.current.get(requestId);
+    const event = store.lifecycleEvents.get(requestId);
     event?.unmount();
-    lifecycleEvents.current.delete(requestId);
+    store.lifecycleEvents.delete(requestId);
   };
 
   const clearLifecycleListeners = () => {
-    const events = lifecycleEvents.current;
+    const events = store.lifecycleEvents;
     const listeners = [...events.values()];
     listeners.forEach((value) => {
       value.unmount();
     });
     events.clear();
-    pendingRequests.current.clear();
+    store.pendingRequests.clear();
+  };
+
+  // ******************
+  // Data Listeners
+  // ******************
+
+  const clearCacheDataListener = () => {
+    store.dataEvents?.unmount();
+    store.dataEvents = null;
+  };
+
+  const unmount = () => {
+    store.isMounted = false;
+    // Unmount listeners
+    clearLifecycleListeners();
+    clearCacheDataListener();
+  };
+
+  const store: RequestEventsStore<R> = {
+    props,
+    isMounted: true,
+    onSuccessCallback: null,
+    onErrorCallback: null,
+    onAbortCallback: null,
+    onOfflineErrorCallback: null,
+    onFinishedCallback: null,
+    onRequestStartCallback: null,
+    onResponseStartCallback: null,
+    onDownloadProgressCallback: null,
+    onUploadProgressCallback: null,
+    onRetryCallback: null,
+    lifecycleEvents: new Map(),
+    dataEvents: null,
+    queueListeners: null,
+    optimisticResults: new Map(),
+    settledRequests: new Set(),
+    pendingRequests: new Set(),
+    listenedQueryKey: null,
+    result: null as unknown as UseRequestEventsReturnType<R>,
+    mount: () => {
+      store.isMounted = true;
+      return unmount;
+    },
   };
 
   // ******************
@@ -141,29 +139,30 @@ export const useRequestEvents = <R extends RequestInstance>({
   // ******************
 
   const handleResponseCallbacks = (values: RequestResponseEventType<R>) => {
+    const { request, logger } = store.props;
     const { success } = values.response;
     const { isOffline, isCanceled, willRetry } = values.details;
-    const opt = optimisticResultsRef.current.get(values.requestId);
+    const opt = store.optimisticResults.get(values.requestId);
     const paramsWithContext = { ...values, mutationContext: opt?.context } as any;
     const isOfflineError = request.offline && isOffline && !success;
 
     if (isOfflineError) {
       logger.debug({ title: "Performing offline error callback", type: "system", extra: values });
-      onOfflineErrorCallback.current?.(paramsWithContext);
+      store.onOfflineErrorCallback?.(paramsWithContext);
     } else if (isCanceled) {
       logger.debug({ title: "Performing abort callback", type: "system", extra: values });
-      onAbortCallback.current?.(paramsWithContext);
+      store.onAbortCallback?.(paramsWithContext);
     } else if (success) {
       logger.debug({ title: "Performing success callback", type: "system", extra: values });
-      onSuccessCallback.current?.(paramsWithContext);
+      store.onSuccessCallback?.(paramsWithContext);
     } else {
       logger.debug({ title: "Performing error callback", type: "system", extra: values });
-      onErrorCallback.current?.(paramsWithContext);
+      store.onErrorCallback?.(paramsWithContext);
     }
-    onFinishedCallback.current?.(paramsWithContext);
+    store.onFinishedCallback?.(paramsWithContext);
     // Retried and offline requests respond again, their callbacks still need the context
     if (!willRetry && (!isOfflineError || isCanceled)) {
-      optimisticResultsRef.current.delete(values.requestId);
+      store.optimisticResults.delete(values.requestId);
     }
   };
 
@@ -178,6 +177,7 @@ export const useRequestEvents = <R extends RequestInstance>({
         return;
       }
 
+      const { getIsDataProcessing, getIsWaitingForRetry, dispatcher, actions } = store.props;
       const isProcessing = getIsDataProcessing(req.cacheKey);
 
       // When we process the cache data, we don't want to change the loading state during it
@@ -191,7 +191,7 @@ export const useRequestEvents = <R extends RequestInstance>({
         !loading &&
         !dispatcher.hasRunningRequests(queryKey) &&
         !getIsWaitingForRetry?.(queryKey) &&
-        pendingRequests.current.size === 0;
+        store.pendingRequests.size === 0;
       if (loading || canDisableLoading) {
         actions.setLoading(loading);
       }
@@ -203,7 +203,7 @@ export const useRequestEvents = <R extends RequestInstance>({
       if (!isSameScope(data.request?.scope, req.scope)) {
         return;
       }
-      onDownloadProgressCallback.current?.(data);
+      store.onDownloadProgressCallback?.(data);
     };
   };
 
@@ -212,7 +212,7 @@ export const useRequestEvents = <R extends RequestInstance>({
       if (!isSameScope(data.request?.scope, req.scope)) {
         return;
       }
-      onUploadProgressCallback.current?.(data);
+      store.onUploadProgressCallback?.(data);
     };
   };
 
@@ -221,7 +221,7 @@ export const useRequestEvents = <R extends RequestInstance>({
       if (!isSameScope(details.request?.scope, req.scope)) {
         return;
       }
-      onRequestStartCallback.current?.(details);
+      store.onRequestStartCallback?.(details);
     };
   };
   const handleResponseStart = (req: R) => {
@@ -229,7 +229,7 @@ export const useRequestEvents = <R extends RequestInstance>({
       if (!isSameScope(details.request?.scope, req.scope)) {
         return;
       }
-      onResponseStartCallback.current?.(details);
+      store.onResponseStartCallback?.(details);
     };
   };
 
@@ -238,7 +238,7 @@ export const useRequestEvents = <R extends RequestInstance>({
       if (!isSameScope(data.request?.scope, req.scope)) {
         return;
       }
-      onRetryCallback.current?.(data);
+      store.onRetryCallback?.(data);
     };
   };
 
@@ -248,8 +248,10 @@ export const useRequestEvents = <R extends RequestInstance>({
         return;
       }
 
+      const { dispatcher, actions } = store.props;
+
       // This attempt is over - a retried request becomes pending again when its next attempt starts
-      pendingRequests.current.delete(values.requestId);
+      store.pendingRequests.delete(values.requestId);
 
       // Marked before the mapper runs - an async mapper answers after the dispatcher removed the request.
       // Failed attempts which are retried or kept for the connection to return respond once again.
@@ -257,15 +259,15 @@ export const useRequestEvents = <R extends RequestInstance>({
       const { isCanceled, isOffline, willRetry } = values.details;
       const willRespondAgain = !success && !isCanceled && (willRetry || (!!req.offline && isOffline));
       if (!willRespondAgain) {
-        settledRequests.current.add(values.requestId);
+        store.settledRequests.add(values.requestId);
       }
 
       // The loading listeners follow the queue of the latest request. A request sent earlier to another queue
       // (other params) is not heard by them, so when it is the last one, it ends the loading state here.
       const queryKey = scopeKey(req.queryKey, req.scope);
-      const isLastRequest = pendingRequests.current.size === 0 && !dispatcher.hasRunningRequests(queryKey);
-      if (isLastRequest && listenedQueryKey.current !== null && listenedQueryKey.current !== queryKey) {
-        actions.setLoading(dispatcher.hasRunningRequests(listenedQueryKey.current));
+      const isLastRequest = store.pendingRequests.size === 0 && !dispatcher.hasRunningRequests(queryKey);
+      if (isLastRequest && store.listenedQueryKey !== null && store.listenedQueryKey !== queryKey) {
+        actions.setLoading(dispatcher.hasRunningRequests(store.listenedQueryKey));
       }
 
       // The mapper of the listened request - it can differ from the request of the current render
@@ -275,7 +277,7 @@ export const useRequestEvents = <R extends RequestInstance>({
         return (async () => {
           const response = (await data) as ResponseType<any, any, ExtractAdapterType<R>>;
           // The mapper can outlive the component - the unmount cleanup can't stop a response already being mapped
-          if (!isMounted.current) {
+          if (!store.isMounted) {
             return;
           }
           handleResponseCallbacks({ ...values, response });
@@ -293,7 +295,7 @@ export const useRequestEvents = <R extends RequestInstance>({
     // Removed before its last response - aborted with the hook, deleted or cleared from the queue. No response is
     // going to reach the listeners anymore, so the removal is what ends the request: the abort callback runs with
     // the same "deleted" response that `submit()` resolves with.
-    if (!settledRequests.current.has(requestId) && lifecycleEvents.current.has(requestId)) {
+    if (!store.settledRequests.has(requestId) && store.lifecycleEvents.has(requestId)) {
       const timestamp = Date.now();
       handleResponseCallbacks({
         request: removedRequest,
@@ -319,25 +321,18 @@ export const useRequestEvents = <R extends RequestInstance>({
         },
       });
     }
-    settledRequests.current.delete(requestId);
-    pendingRequests.current.delete(requestId);
-    optimisticResultsRef.current.delete(requestId);
+    store.settledRequests.delete(requestId);
+    store.pendingRequests.delete(requestId);
+    store.optimisticResults.delete(requestId);
     removeLifecycleListener(requestId);
   };
 
-  // ******************
-  // Data Listeners
-  // ******************
-
-  const clearCacheDataListener = () => {
-    dataEvents.current?.unmount();
-    dataEvents.current = null;
-  };
-
   const addCacheDataListener = (req: R) => {
-    if (!isMounted.current) {
+    if (!store.isMounted) {
       return () => undefined;
     }
+
+    const { cache, requestManager } = req.client;
 
     // Data handlers
     // Core emits these events by the logical keys; the handlers skip events of other scopes
@@ -350,27 +345,27 @@ export const useRequestEvents = <R extends RequestInstance>({
       if (!isSameScope(cacheData.scope, req.scope)) {
         return;
       }
-      setCacheData(cacheData);
+      store.props.setCacheData(cacheData);
       // Cache data brings the loading state of its own queue only - other requests of the hook can still be pending
-      if (pendingRequests.current.size > 0) {
-        actions.setLoading(true);
+      if (store.pendingRequests.size > 0) {
+        store.props.actions.setLoading(true);
       }
     });
 
     // The hook shows this data - the cache must not collect it while the hook is mounted
     const stopObserving = cache.observe(scopeKey(req.cacheKey, req.scope));
 
-    const unmount = () => {
+    const unmountListeners = () => {
       loadingUnmount();
       getResponseUnmount();
       stopObserving();
     };
 
     clearCacheDataListener();
-    dataEvents.current = { unmount };
-    listenedQueryKey.current = scopeKey(req.queryKey, req.scope);
+    store.dataEvents = { unmount: unmountListeners };
+    store.listenedQueryKey = scopeKey(req.queryKey, req.scope);
 
-    return unmount;
+    return unmountListeners;
   };
 
   // ******************
@@ -380,10 +375,9 @@ export const useRequestEvents = <R extends RequestInstance>({
   /**
    * Listens for an event of the queue the hook follows, once. Called for the callbacks which are already registered
    * when the hook starts to follow a request, and by the callback setters for the ones registered later.
-   * It reads the store only, so the setters created with the first render can call it.
    */
   const addQueueListener = (name: QueueEventName) => {
-    const queue = queueListeners.current;
+    const queue = store.queueListeners;
     if (!queue || queue.unmounts.has(name)) {
       return;
     }
@@ -415,9 +409,11 @@ export const useRequestEvents = <R extends RequestInstance>({
   };
 
   const addLifecycleListeners = (req: R, requestId?: string, optimisticResult?: OptimisticCallbackResult<any>) => {
-    if (!isMounted.current) {
+    if (!store.isMounted) {
       return () => undefined;
     }
+
+    const { requestManager } = req.client;
 
     /**
      * useFetch handles requesting by general keys
@@ -432,48 +428,48 @@ export const useRequestEvents = <R extends RequestInstance>({
 
       // The start, progress and retry events are listened for only when somebody registered a callback for them
       const queue = { request: req, unmounts: new Map<QueueEventName, VoidFunction>() };
-      queueListeners.current = queue;
-      if (onRequestStartCallback.current) {
+      store.queueListeners = queue;
+      if (store.onRequestStartCallback) {
         addQueueListener("onRequestStart");
       }
-      if (onResponseStartCallback.current) {
+      if (store.onResponseStartCallback) {
         addQueueListener("onResponseStart");
       }
-      if (onUploadProgressCallback.current) {
+      if (store.onUploadProgressCallback) {
         addQueueListener("onUploadProgress");
       }
-      if (onDownloadProgressCallback.current) {
+      if (store.onDownloadProgressCallback) {
         addQueueListener("onDownloadProgress");
       }
-      if (onRetryCallback.current) {
+      if (store.onRetryCallback) {
         addQueueListener("onRetry");
       }
 
-      const unmount = () => {
+      const unmountListeners = () => {
         queue.unmounts.forEach((unmountListener) => unmountListener());
         queue.unmounts.clear();
-        if (queueListeners.current === queue) {
-          queueListeners.current = null;
+        if (store.queueListeners === queue) {
+          store.queueListeners = null;
         }
         responseUnmount();
       };
 
-      lifecycleEvents.current.set(queryKey, { unmount });
+      store.lifecycleEvents.set(queryKey, { unmount: unmountListeners });
 
-      return unmount;
+      return unmountListeners;
     }
     /**
      * useSubmit handles requesting by requestIds, this makes it possible to track single requests
      */
     if (optimisticResult) {
-      optimisticResultsRef.current.set(requestId, optimisticResult);
+      store.optimisticResults.set(requestId, optimisticResult);
     }
-    pendingRequests.current.add(requestId);
+    store.pendingRequests.add(requestId);
     const onRequestStart = handleRequestStart(req);
     const requestRemove = requestManager.events.onRemoveById(requestId, handleRemove);
     const requestStartUnmount = requestManager.events.onRequestStartById<R>(requestId, (details) => {
       // Every attempt, also a retry or one postponed until the connection returned
-      pendingRequests.current.add(requestId);
+      store.pendingRequests.add(requestId);
       onRequestStart(details);
     });
     const responseStartUnmount = requestManager.events.onResponseStartById(requestId, handleResponseStart(req));
@@ -482,7 +478,7 @@ export const useRequestEvents = <R extends RequestInstance>({
     const downloadUnmount = requestManager.events.onDownloadProgressById(requestId, handleDownloadProgress(req));
     const retryUnmount = requestManager.events.onRetryById(requestId, handleRetry(req));
 
-    const unmount = () => {
+    const unmountListeners = () => {
       requestRemove();
       retryUnmount();
       downloadUnmount();
@@ -492,9 +488,9 @@ export const useRequestEvents = <R extends RequestInstance>({
       responseUnmount();
     };
 
-    lifecycleEvents.current.set(requestId, { unmount });
+    store.lifecycleEvents.set(requestId, { unmount: unmountListeners });
 
-    return unmount;
+    return unmountListeners;
   };
 
   // ******************
@@ -502,8 +498,7 @@ export const useRequestEvents = <R extends RequestInstance>({
   // ******************
 
   const abort = () => {
-    const currentRequest = requestRef.current;
-    const currentDispatcher = dispatcherRef.current;
+    const { request: currentRequest, dispatcher: currentDispatcher, actions } = store.props;
     const ak = scopeKey(currentRequest.abortKey, currentRequest.scope);
     const requests = currentDispatcher.getAllRunningRequests();
     requests.forEach((requestData) => {
@@ -525,74 +520,51 @@ export const useRequestEvents = <R extends RequestInstance>({
       currentDispatcher.delete(queryKey, item.requestId, scopeKey(item.request.abortKey, item.request.scope));
     });
     // They were not running, so no loading event is going to end the loading state they kept
-    if (waitingForRetry.length && !currentDispatcher.hasRunningRequests(queryKey) && !pendingRequests.current.size) {
+    if (waitingForRetry.length && !currentDispatcher.hasRunningRequests(queryKey) && !store.pendingRequests.size) {
       actions.setLoading(false);
     }
   };
 
-  // ******************
-  // Lifecycle
-  // ******************
-
-  /**
-   * On unmount we want to clear all the listeners to prevent memory leaks
-   */
-  useEffect(() => {
-    isMounted.current = true;
-    return () => {
-      isMounted.current = false;
-      // Unmount listeners
-      clearLifecycleListeners();
-      clearCacheDataListener();
-    };
-    // Mounted once - the cleanup works on the store only
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   // Callbacks setters and abort work on the store only, so they are created once - their identity is stable between the renders
-  if (!callbacks.current) {
-    callbacks.current = {
+  store.result = [
+    {
       abort,
       onSuccess: (callback: OnSuccessCallbackType<R>) => {
-        onSuccessCallback.current = callback;
+        store.onSuccessCallback = callback;
       },
       onError: (callback: OnErrorCallbackType<R>) => {
-        onErrorCallback.current = callback;
+        store.onErrorCallback = callback;
       },
       onAbort: (callback: OnErrorCallbackType<R>) => {
-        onAbortCallback.current = callback;
+        store.onAbortCallback = callback;
       },
       onOfflineError: (callback: OnErrorCallbackType<R>) => {
-        onOfflineErrorCallback.current = callback;
+        store.onOfflineErrorCallback = callback;
       },
       onFinished: (callback: OnFinishedCallbackType<R>) => {
-        onFinishedCallback.current = callback;
+        store.onFinishedCallback = callback;
       },
       onRequestStart: (callback: OnStartCallbackType<R>) => {
-        onRequestStartCallback.current = callback;
+        store.onRequestStartCallback = callback;
         addQueueListener("onRequestStart");
       },
       onResponseStart: (callback: OnStartCallbackType<R>) => {
-        onResponseStartCallback.current = callback;
+        store.onResponseStartCallback = callback;
         addQueueListener("onResponseStart");
       },
       onDownloadProgress: (callback: OnProgressCallbackType) => {
-        onDownloadProgressCallback.current = callback;
+        store.onDownloadProgressCallback = callback;
         addQueueListener("onDownloadProgress");
       },
       onUploadProgress: (callback: OnProgressCallbackType) => {
-        onUploadProgressCallback.current = callback;
+        store.onUploadProgressCallback = callback;
         addQueueListener("onUploadProgress");
       },
       onRetry: (callback: OnRetryCallbackType<R>) => {
-        onRetryCallback.current = callback;
+        store.onRetryCallback = callback;
         addQueueListener("onRetry");
       },
-    };
-  }
-
-  return [
-    callbacks.current,
+    },
     {
       addCacheDataListener,
       clearCacheDataListener,
@@ -601,4 +573,28 @@ export const useRequestEvents = <R extends RequestInstance>({
       clearLifecycleListeners,
     },
   ];
+
+  return store;
+};
+
+/**
+ * This is helper hook that handles main Hyper-Fetch event/data flow
+ * @internal
+ * @param options
+ * @returns
+ */
+export const useRequestEvents = <R extends RequestInstance>(
+  props: UseRequestEventsPropsType<R>,
+): UseRequestEventsReturnType<R> => {
+  const storeRef = useRef<RequestEventsStore<R> | null>(null);
+  if (!storeRef.current) {
+    storeRef.current = createRequestEventsStore(props);
+  }
+  const store = storeRef.current;
+  store.props = props;
+
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- created once with the store, it reads the latest render
+  useEffect(store.mount, [store]);
+
+  return store.result;
 };
