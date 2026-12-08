@@ -15,13 +15,6 @@ export type Library = {
 
 export const libraries: Record<string, Library> = {
   "hyper-fetch": { name: "HyperFetch", logo: "integration-hyper-fetch.svg", color: "#f5a623", ours: true },
-  "hyper-fetch-axios": {
-    name: "HyperFetch",
-    tag: "axios adapter",
-    logo: "integration-hyper-fetch.svg",
-    color: "#f5a623",
-    ours: true,
-  },
   "hyper-fetch-graphql": {
     name: "HyperFetch",
     tag: "GraphQL adapter",
@@ -60,7 +53,6 @@ export const libraries: Record<string, Library> = {
   "rtk-query": { name: "RTK Query", icon: "redux", color: "#764abc" },
   apollo: { name: "Apollo Client", icon: "apollographql", color: "#a78bfa" },
   urql: { name: "urql", color: "#60a5fa" },
-  "graphql-request": { name: "graphql-request", logo: "integration-graphql.svg", color: "#e10098" },
   "hyper-fetch-zod": {
     name: "HyperFetch",
     tag: "createRequest, z.infer",

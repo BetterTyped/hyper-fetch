@@ -11,10 +11,10 @@ The bundle charts in `benchmarks/` put HyperFetch behind TanStack Query and SWR:
 charts blamed the package layout: core ships as one pre-bundled `dist/index.mjs`, has no `exports` map and no
 `sideEffects` field, so "nothing in core can be tree-shaken".
 
-Before changing a build that every package depends on, the layout was measured. `benchmarks/src/suites/bundle/whatif.ts`
-bundles the same app three ways: as the packages ship today, with the packages marked side-effect free, and from the
-sources with every source file marked side-effect free, which is what one output file per source file
-(`preserveModules`) plus `"sideEffects": false` would give a bundler.
+Before changing a build that every package depends on, the layout was measured.
+`benchmarks/src/profile/bundle-whatif.ts` bundles the same app three ways: as the packages ship today, with the packages
+marked side-effect free, and from the sources with every source file marked side-effect free, which is what one output
+file per source file (`preserveModules`) plus `"sideEffects": false` would give a bundler.
 
 | App imports          | Today   | Side-effect free | One file per source file |
 | -------------------- | ------- | ---------------- | ------------------------ |
@@ -117,7 +117,7 @@ cheaper than changing the whole build.
 
 ### What reduces the size instead
 
-The work goes where the bytes are, measured with `pnpm bench bundle` and `whatif.ts` after each change:
+The work goes where the bytes are, measured with `bundle-whatif.ts` after each change:
 
 - The request manager writes out every event three or four times: for everyone, by request id, by cache key and by query
   key, each with its own key builder, emit line and listener helper. One table of events instead of the copies.

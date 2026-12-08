@@ -113,12 +113,10 @@ export const runRuntime = async (filter: string[] = []) => {
       unit: "req/s",
       better: "higher",
       note: "best of runs",
-      /* The axios adapter is axios with HyperFetch around it: measured and in the standings, not a row of this chart */
       entries: pick("network", (r) => r.get.hz, fastest).map((e) => ({
         ...e,
         value: Math.round(e.value),
         label: `${Math.round(e.value).toLocaleString("en-US")} req/s`,
-        ...(e.lib === "hyper-fetch-axios" ? { chart: false as const } : {}),
       })),
     },
     {

@@ -227,17 +227,9 @@
       "entries": [
         {
           "lib": "hyper-fetch",
-          "tag": "with fetch",
           "value": 0.97,
           "label": "0.97 MB",
           "spread": 8.9
-        },
-        {
-          "lib": "hyper-fetch-axios",
-          "tag": "with axios",
-          "value": 5.77,
-          "label": "5.77 MB",
-          "spread": 0
         },
         {
           "lib": "tanstack-query",
@@ -245,13 +237,6 @@
           "value": 1.31,
           "label": "1.31 MB",
           "spread": 10.4
-        },
-        {
-          "lib": "tanstack-query",
-          "tag": "with axios",
-          "value": 5.97,
-          "label": "5.97 MB",
-          "spread": 1.8
         },
         {
           "lib": "rtk-query",
@@ -597,13 +582,6 @@
         "spread": 8.9
       },
       {
-        "lib": "hyper-fetch-axios",
-        "tag": "with axios",
-        "value": 5.77,
-        "label": "5.77 MB",
-        "spread": 0
-      },
-      {
         "lib": "tanstack-query",
         "tag": "with fetch",
         "value": 1.31,
@@ -841,11 +819,6 @@
       {
         "lib": "hyper-fetch",
         "kb": 120,
-        "passed": true
-      },
-      {
-        "lib": "hyper-fetch-axios",
-        "kb": 281,
         "passed": true
       },
       {

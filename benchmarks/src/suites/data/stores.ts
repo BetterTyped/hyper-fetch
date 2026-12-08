@@ -4,9 +4,6 @@
  * - `read(id)` returns cached data when there is some, otherwise fetches (and deduplicates concurrent reads).
  * - `request(id)` always goes to the server, stores the answer in the cache and returns it.
  * - `write(id, user)` puts data in the cache without a request.
- *
- * The `-axios` stores are the same layers with axios as their HTTP client, for the charts where what a library brings
- * along counts: memory once loaded and cold start.
  */
 import type { User } from "../../shared/fixtures";
 import { cacheEntry } from "../../shared/hf-cache";
@@ -38,17 +35,6 @@ export const stores: Record<string, StoreFactory> = {
     };
   },
 
-  "hyper-fetch-axios": async (url) => {
-    const { createClient } = await import("@hyper-fetch/core");
-    const { AxiosAdapter } = await import("@hyper-fetch/axios");
-    const client = createClient({ url, mode: "client" }).setAdapter(AxiosAdapter);
-    const getUser = client.createRequest<{ response: User }>()({ endpoint: "/users/:userId" });
-    return {
-      read: async (id) => (await getUser.send({ params: { userId: id }, cachePolicy: "cache-first" })).data as User,
-      request: async (id) => (await getUser.send({ params: { userId: id } })).data as User,
-    };
-  },
-
   "tanstack-query": async (url) => {
     const { QueryClient } = await import("@tanstack/query-core");
     const queryClient = new QueryClient();
@@ -59,18 +45,6 @@ export const stores: Record<string, StoreFactory> = {
       write: (id, user) => {
         queryClient.setQueryData(["user", id], user);
       },
-    };
-  },
-
-  "tanstack-query-axios": async (url) => {
-    const { QueryClient } = await import("@tanstack/query-core");
-    const { default: axios } = await import("axios");
-    const api = axios.create({ baseURL: url });
-    const queryClient = new QueryClient();
-    const queryFn = async (id: number) => (await api.get<User>(`/users/${id}`)).data;
-    return {
-      read: (id) => queryClient.fetchQuery({ queryKey: ["user", id], queryFn: () => queryFn(id), staleTime: Infinity }),
-      request: (id) => queryClient.fetchQuery({ queryKey: ["user", id], queryFn: () => queryFn(id), staleTime: 0 }),
     };
   },
 

@@ -137,7 +137,6 @@ const packageOf: Record<string, string> = {
   "rtk-query": "@reduxjs/toolkit",
   apollo: "@apollo/client",
   urql: "urql",
-  "graphql-request": "graphql-request",
   trpc: "@trpc/server",
   "trpc-no-zod": "@trpc/server",
   orpc: "@orpc/server",
@@ -164,7 +163,6 @@ const contextLine = (result: SuiteResult, metric: Metric) => {
     runtime: `${node} · ${metric.note ?? "median of runs"}, one process per library`,
     startup: `${node} · median of fresh processes`,
     data: `${node} · median of runs, one process per library`,
-    bundle: `esbuild ${result.env.versions.esbuild} · minified · gzip level 9 · React excluded`,
     types: `TypeScript ${result.env.versions.typescript} · tsc and tsserver · ${machine}`,
     react: `Chrome headless · React ${result.env.versions.react} production build · ${machine}`,
     internals: node,
@@ -365,6 +363,13 @@ const tied = (metric: Metric) => {
   return rows.length > 1 && rows.every((entry) => entry.value === rows[0].value);
 };
 
+/** The value behind a bar and the note behind the value: font sizes, the gaps before them and the room kept at the end */
+const LABEL_SIZE = 26;
+const LABEL_GAP = 18;
+const NOTE_SIZE = 18;
+const NOTE_GAP = 16;
+const LABEL_END = 24;
+
 const barChart = (metric: BarMetric, result: SuiteResult) => {
   const sorted = drawn(metric).sort((a, b) => (metric.better === "lower" ? a.value - b.value : b.value - a.value));
   const values = sorted.map((e) => e.value).sort((a, b) => b - a);
@@ -372,7 +377,6 @@ const barChart = (metric: BarMetric, result: SuiteResult) => {
   const runaway = values.length > 2 && values[0] > values[1] * 3;
   const max = runaway ? values[1] * 1.3 : values[0];
   const trackWidth = WIDTH - PAD_X * 2 - 400 - 24;
-  const labelRoom = 390;
   const lead = callout(metric, sorted);
   const best = sorted[0].value;
   /* How many times the best result a row is, and how far its rounds were apart */
@@ -386,6 +390,22 @@ const barChart = (metric: BarMetric, result: SuiteResult) => {
     ];
     return parts.filter(Boolean).join("  ");
   };
+  const valueLabel = (entry: BarMetric["entries"][number]) => entry.label ?? `${entry.value} ${metric.unit}`;
+  /*
+   * The longest bar ends where the widest label of the chart still fits behind it, so a chart uses its whole track.
+   * Both labels are set in a monospaced font: a character is 0.6 of the font size wide.
+   */
+  const labelRoom =
+    Math.max(
+      ...sorted.map((entry) => {
+        const note = suffix(entry);
+        return (
+          LABEL_GAP +
+          valueLabel(entry).length * LABEL_SIZE * 0.6 +
+          (note ? NOTE_GAP + note.length * NOTE_SIZE * 0.6 : 0)
+        );
+      }),
+    ) + LABEL_END;
   const rowHeight = Math.min(82, Math.floor(layout(metric, Boolean(lead)).body / sorted.length));
   const rows = sorted.map((entry, rank) => {
     const ours = library(entry.lib).ours;
@@ -430,17 +450,17 @@ const barChart = (metric: BarMetric, result: SuiteResult) => {
           h(
             "div",
             {
-              marginLeft: 18,
+              marginLeft: LABEL_GAP,
               fontFamily: "Mono",
               fontWeight: 700,
-              fontSize: 26,
+              fontSize: LABEL_SIZE,
               color: ours ? theme.accent : rank === 0 ? theme.title : theme.text,
             },
-            entry.label ?? `${entry.value} ${metric.unit}`,
+            valueLabel(entry),
           ),
           h(
             "div",
-            { marginLeft: 16, fontFamily: "Mono", fontWeight: 500, fontSize: 18, color: theme.faint },
+            { marginLeft: NOTE_GAP, fontFamily: "Mono", fontWeight: 500, fontSize: NOTE_SIZE, color: theme.faint },
             suffix(entry),
           ),
         ],

@@ -12,17 +12,9 @@
       "entries": [
         {
           "lib": "hyper-fetch",
-          "tag": "with fetch",
           "value": 21.1,
           "label": "21.1 ms",
           "spread": 1.2
-        },
-        {
-          "lib": "hyper-fetch-axios",
-          "tag": "with axios",
-          "value": 110.4,
-          "label": "110.4 ms",
-          "spread": 0.7
         },
         {
           "lib": "tanstack-query",
@@ -30,13 +22,6 @@
           "value": 23.2,
           "label": "23.2 ms",
           "spread": 0.9
-        },
-        {
-          "lib": "tanstack-query",
-          "tag": "with axios",
-          "value": 111.3,
-          "label": "111.3 ms",
-          "spread": 0.6
         },
         {
           "lib": "rtk-query",
@@ -57,17 +42,9 @@
       "entries": [
         {
           "lib": "hyper-fetch",
-          "tag": "with fetch",
           "value": 41.9,
           "label": "41.9 ms",
           "spread": 1.2
-        },
-        {
-          "lib": "hyper-fetch-axios",
-          "tag": "with axios",
-          "value": 121.8,
-          "label": "121.8 ms",
-          "spread": 0.8
         },
         {
           "lib": "tanstack-query",
@@ -75,13 +52,6 @@
           "value": 41.9,
           "label": "41.9 ms",
           "spread": 0.9
-        },
-        {
-          "lib": "tanstack-query",
-          "tag": "with axios",
-          "value": 120.8,
-          "label": "120.8 ms",
-          "spread": 0.5
         },
         {
           "lib": "rtk-query",
@@ -294,133 +264,6 @@
         "firstRequestMs": 20.620499999999993
       }
     ],
-    "hyper-fetch-axios": [
-      {
-        "lib": "hyper-fetch-axios",
-        "loadMs": 184.13208400000002,
-        "firstRequestMs": 12.007915999999966
-      },
-      {
-        "lib": "hyper-fetch-axios",
-        "loadMs": 108.899625,
-        "firstRequestMs": 11.06450000000001
-      },
-      {
-        "lib": "hyper-fetch-axios",
-        "loadMs": 111.14345900000001,
-        "firstRequestMs": 11.268416000000002
-      },
-      {
-        "lib": "hyper-fetch-axios",
-        "loadMs": 131.940667,
-        "firstRequestMs": 12.165292000000022
-      },
-      {
-        "lib": "hyper-fetch-axios",
-        "loadMs": 109.565041,
-        "firstRequestMs": 11.047334000000006
-      },
-      {
-        "lib": "hyper-fetch-axios",
-        "loadMs": 110.32895799999999,
-        "firstRequestMs": 11.176874999999995
-      },
-      {
-        "lib": "hyper-fetch-axios",
-        "loadMs": 111.01875000000001,
-        "firstRequestMs": 11.145375000000001
-      },
-      {
-        "lib": "hyper-fetch-axios",
-        "loadMs": 109.17174999999999,
-        "firstRequestMs": 11.621708000000012
-      },
-      {
-        "lib": "hyper-fetch-axios",
-        "loadMs": 109.63354199999999,
-        "firstRequestMs": 11.271791000000007
-      },
-      {
-        "lib": "hyper-fetch-axios",
-        "loadMs": 115.699916,
-        "firstRequestMs": 11.18508399999999
-      },
-      {
-        "lib": "hyper-fetch-axios",
-        "loadMs": 110.316459,
-        "firstRequestMs": 11.191541
-      },
-      {
-        "lib": "hyper-fetch-axios",
-        "loadMs": 110.232916,
-        "firstRequestMs": 11.276583999999986
-      },
-      {
-        "lib": "hyper-fetch-axios",
-        "loadMs": 111.3755,
-        "firstRequestMs": 10.901125000000008
-      },
-      {
-        "lib": "hyper-fetch-axios",
-        "loadMs": 109.982125,
-        "firstRequestMs": 11.254542000000015
-      },
-      {
-        "lib": "hyper-fetch-axios",
-        "loadMs": 110.338959,
-        "firstRequestMs": 10.953665999999998
-      },
-      {
-        "lib": "hyper-fetch-axios",
-        "loadMs": 116.152292,
-        "firstRequestMs": 11.126291999999978
-      },
-      {
-        "lib": "hyper-fetch-axios",
-        "loadMs": 111.21562499999999,
-        "firstRequestMs": 11.135290999999995
-      },
-      {
-        "lib": "hyper-fetch-axios",
-        "loadMs": 109.84054200000001,
-        "firstRequestMs": 11.312792000000002
-      },
-      {
-        "lib": "hyper-fetch-axios",
-        "loadMs": 109.648541,
-        "firstRequestMs": 11.238209000000012
-      },
-      {
-        "lib": "hyper-fetch-axios",
-        "loadMs": 110.35179199999999,
-        "firstRequestMs": 11.485041000000024
-      },
-      {
-        "lib": "hyper-fetch-axios",
-        "loadMs": 112.378583,
-        "firstRequestMs": 11.480458999999996
-      },
-      {
-        "lib": "hyper-fetch-axios",
-        "loadMs": 111.355708,
-        "firstRequestMs": 11.62579199999999
-      },
-      {
-        "lib": "hyper-fetch-axios",
-        "loadMs": 123.289542,
-        "firstRequestMs": 11.596416000000005
-      },
-      {
-        "lib": "hyper-fetch-axios",
-        "loadMs": 111.71062500000001,
-        "firstRequestMs": 11.214249999999993
-      },
-      {
-        "lib": "hyper-fetch-axios",
-        "loadMs": 110.005583,
-        "firstRequestMs": 11.128874999999994
-      }
-    ],
     "tanstack-query": [
       {
         "lib": "tanstack-query",
@@ -546,133 +389,6 @@
         "lib": "tanstack-query",
         "loadMs": 23.369916000000003,
         "firstRequestMs": 19.061499999999995
-      }
-    ],
-    "tanstack-query-axios": [
-      {
-        "lib": "tanstack-query-axios",
-        "loadMs": 111.33024999999999,
-        "firstRequestMs": 9.601833
-      },
-      {
-        "lib": "tanstack-query-axios",
-        "loadMs": 111.773917,
-        "firstRequestMs": 9.648083000000014
-      },
-      {
-        "lib": "tanstack-query-axios",
-        "loadMs": 110.02066599999999,
-        "firstRequestMs": 9.574792000000002
-      },
-      {
-        "lib": "tanstack-query-axios",
-        "loadMs": 110.13491599999999,
-        "firstRequestMs": 9.42387500000001
-      },
-      {
-        "lib": "tanstack-query-axios",
-        "loadMs": 110.51429199999998,
-        "firstRequestMs": 9.349958000000015
-      },
-      {
-        "lib": "tanstack-query-axios",
-        "loadMs": 112.073042,
-        "firstRequestMs": 9.363499999999988
-      },
-      {
-        "lib": "tanstack-query-axios",
-        "loadMs": 107.682334,
-        "firstRequestMs": 9.516333000000003
-      },
-      {
-        "lib": "tanstack-query-axios",
-        "loadMs": 111.46966699999999,
-        "firstRequestMs": 9.379625000000004
-      },
-      {
-        "lib": "tanstack-query-axios",
-        "loadMs": 110.66737499999999,
-        "firstRequestMs": 9.352167000000009
-      },
-      {
-        "lib": "tanstack-query-axios",
-        "loadMs": 110.639375,
-        "firstRequestMs": 9.528957999999989
-      },
-      {
-        "lib": "tanstack-query-axios",
-        "loadMs": 111.226458,
-        "firstRequestMs": 9.452957999999995
-      },
-      {
-        "lib": "tanstack-query-axios",
-        "loadMs": 111.27562499999999,
-        "firstRequestMs": 9.402041000000025
-      },
-      {
-        "lib": "tanstack-query-axios",
-        "loadMs": 114.81208399999998,
-        "firstRequestMs": 9.395958000000007
-      },
-      {
-        "lib": "tanstack-query-axios",
-        "loadMs": 113.916583,
-        "firstRequestMs": 9.674707999999981
-      },
-      {
-        "lib": "tanstack-query-axios",
-        "loadMs": 111.74249999999999,
-        "firstRequestMs": 9.512208000000015
-      },
-      {
-        "lib": "tanstack-query-axios",
-        "loadMs": 111.665875,
-        "firstRequestMs": 9.434374999999989
-      },
-      {
-        "lib": "tanstack-query-axios",
-        "loadMs": 111.30945799999999,
-        "firstRequestMs": 9.44550000000001
-      },
-      {
-        "lib": "tanstack-query-axios",
-        "loadMs": 110.96516700000001,
-        "firstRequestMs": 9.641249999999985
-      },
-      {
-        "lib": "tanstack-query-axios",
-        "loadMs": 109.37804099999998,
-        "firstRequestMs": 9.488959000000023
-      },
-      {
-        "lib": "tanstack-query-axios",
-        "loadMs": 110.68191700000001,
-        "firstRequestMs": 9.529416999999995
-      },
-      {
-        "lib": "tanstack-query-axios",
-        "loadMs": 111.263625,
-        "firstRequestMs": 9.696499999999986
-      },
-      {
-        "lib": "tanstack-query-axios",
-        "loadMs": 113.14041699999999,
-        "firstRequestMs": 9.417167000000006
-      },
-      {
-        "lib": "tanstack-query-axios",
-        "loadMs": 112.29650000000001,
-        "firstRequestMs": 9.876499999999993
-      },
-      {
-        "lib": "tanstack-query-axios",
-        "loadMs": 111.460375,
-        "firstRequestMs": 9.445375000000013
-      },
-      {
-        "lib": "tanstack-query-axios",
-        "loadMs": 112.99854199999999,
-        "firstRequestMs": 9.412500000000023
       }
     ],
     "rtk-query": [

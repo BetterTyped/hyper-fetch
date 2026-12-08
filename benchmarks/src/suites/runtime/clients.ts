@@ -68,26 +68,6 @@ export const httpClients: Record<string, ClientFactory> = {
     };
   },
 
-  "hyper-fetch-axios": async (url) => {
-    const { createClient } = await import("@hyper-fetch/core");
-    const { AxiosAdapter } = await import("@hyper-fetch/axios");
-    const client = createClient({ url }).setAdapter(AxiosAdapter);
-    const getUser = client.createRequest<{ response: User }>()({ endpoint: "/users/:userId" });
-    const getUsers = client.createRequest<{ response: User[]; queryParams: { limit: number } }>()({
-      endpoint: "/users",
-    });
-    const createUser = client.createRequest<{ response: User; payload: { name: string } }>()({
-      endpoint: "/users",
-      method: "POST",
-    });
-    const call = adapterOnly(client);
-    return {
-      get: async (id) => (await call(getUser.setParams({ userId: id }))).data as User,
-      list: async (limit) => (await call(getUsers.setQueryParams({ limit }))).data as User[],
-      post: async (body) => (await call(createUser.setPayload(body))).data as User,
-    };
-  },
-
   axios: async (url, { stub }) => {
     const { default: axios } = await import("axios");
     // With a stubbed transport axios has to go through fetch too, otherwise it would use Node's http module
@@ -142,4 +122,4 @@ export const httpClients: Record<string, ClientFactory> = {
 };
 
 /** Clients that can run over the stubbed `fetch`. got only speaks Node's http module. */
-export const stubbable = Object.keys(httpClients).filter((id) => id !== "got" && id !== "hyper-fetch-axios");
+export const stubbable = Object.keys(httpClients).filter((id) => id !== "got");

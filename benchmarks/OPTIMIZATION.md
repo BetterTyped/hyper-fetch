@@ -11,13 +11,12 @@ In short: the types are the strong side (first in every chart where the API type
 autocomplete and hover of any typed client). The first round, built on one rule, **a feature costs nothing until it is
 used**, halved the cost of a request, put the GraphQL adapter ahead of urql and Apollo Client on cached reads and on a
 burst of requests, and brought the hooks from 1.5 to 9 times behind the fastest library to 1.3 to 2.9 times behind. No
-feature was removed. TanStack Query and SWR still lead the REST data layer and the hooks, and the bundle is still three
-to almost five times theirs.
+feature was removed. TanStack Query and SWR still lead the REST data layer and the hooks.
 
 The second round had two parts. On the request path it took a sixth off a request and nearly halved the time to answer
-identical reads once the code is warm, for 1.4 KB more in the bundle. In a mounted hook it took a quarter off a refetch
-and off a cache push to 1000 hooks and a tenth off a remount, which leaves the hooks 1.3 to 1.9 times behind the fastest
-library. None of the goals of the hooks was reached, and what is left is mostly outside the hook.
+identical reads once the code is warm, for 1.4 KB of gzip more in an app. In a mounted hook it took a quarter off a
+refetch and off a cache push to 1000 hooks and a tenth off a remount, which leaves the hooks 1.3 to 1.9 times behind the
+fastest library. None of the goals of the hooks was reached, and what is left is mostly outside the hook.
 
 ## What the first round changed
 
@@ -25,36 +24,33 @@ The run before the work against the run after it, for the charts that moved. Cha
 5%, or only moved with the load of the machine (the timings of the type checker: its instantiation counts and memory are
 identical).
 
-| Chart                          | What                                          | Before         | After       | Change | Best other library now      |
-| ------------------------------ | --------------------------------------------- | -------------- | ----------- | ------ | --------------------------- |
-| `runtime-overhead-get`         | Cost of one GET request (HTTP adapter)        | 21 µs          | 14.8 µs     | 1.4×   | ofetch, 8 µs                |
-| `runtime-network-get`          | Sequential GET requests (axios adapter)       | 4,120 req/s    | 6,975 req/s | 1.7×   | axios, 7,497 req/s          |
-| `runtime-network-burst`        | 200 requests in flight (HTTP adapter)         | 13.4 ms        | 11.1 ms     | 1.2×   | ofetch, 8.9 ms              |
-| `runtime-network-burst`        | 200 requests in flight (axios adapter)        | 27.6 ms        | 17.8 ms     | 1.6×   | axios, 16.1 ms              |
-| `data-request-rest`            | Cost of one request                           | 55.73 µs       | 25.5 µs     | 2.2×   | TanStack Query, 14.27 µs    |
-| `data-burst-rest`              | 200 different requests at once                | 13.1 ms        | 5.6 ms      | 2.3×   | TanStack Query, 3.2 ms      |
-| `data-dedup-time-rest`         | Time to answer 1000 identical reads           | 41.9 ms        | 7.5 ms      | 5.6×   | TanStack Query, 1.9 ms      |
-| `data-cache-read-rest`         | Reading data that is already cached           | 1.7 µs         | 1.14 µs     | 1.5×   | TanStack Query, 0.81 µs     |
-| `data-cache-write-rest`        | Writing a response into the cache             | 2.37 µs        | 1.17 µs     | 2.0×   | TanStack Query, 0.91 µs     |
-| `memory-footprint-rest`        | Heap used once the library is loaded          | 1.16 MB        | 0.9 MB      | 1.3×   | TanStack Query, 1.2 MB      |
-| `data-dedup-requests`          | 1000 reads of one resource (GraphQL)          | 1,000 requests | 1 request   | 1000×  | 1 request                   |
-| `data-request-graphql`         | Cost of one request (GraphQL)                 | 84.39 µs       | 33.08 µs    | 2.6×   | urql, 30.26 µs              |
-| `data-burst-graphql`           | 200 different requests at once (GraphQL)      | 18.7 ms        | 7.6 ms      | 2.5×   | urql, 11 ms                 |
-| `data-dedup-time-graphql`      | Time to answer 1000 identical reads (GraphQL) | 506 ms         | 9.5 ms      | 53×    | urql, 4.5 ms                |
-| `data-cache-read-graphql`      | Reading cached data (GraphQL)                 | 14.07 µs       | 1.3 µs      | 11×    | urql, 3.09 µs               |
-| `data-cache-write-graphql`     | Writing a response into the cache (GraphQL)   | 15.93 µs       | 1.49 µs     | 11×    | Apollo Client, 27.19 µs     |
-| `react-mount-shared-rest`      | 1000 components, one resource                 | 106 ms         | 64.5 ms     | 1.6×   | SWR, 39.8 ms                |
-| `react-mount-distinct-rest`    | 1000 components, 1000 resources               | 301 ms         | 237 ms      | 1.3×   | SWR, 170 ms                 |
-| `react-remount-rest`           | Coming back to a cached screen                | 15 ms          | 10.8 ms     | 1.4×   | TanStack Query, 6.3 ms      |
-| `react-refetch-shared-rest`    | Refetching 1000 subscribers                   | 28.7 ms        | 23.6 ms     | 1.2×   | TanStack Query, 8.2 ms      |
-| `react-cache-write-rest`       | Pushing new data to the screen                | 25.4 ms        | 12.5 ms     | 2.0×   | TanStack Query, 6.3 ms      |
-| `react-unmount-rest`           | Unmounting 1000 components                    | 33 ms          | 5.5 ms      | 6.0×   | SWR, 3.7 ms                 |
-| `react-mount-shared-graphql`   | 1000 components, one resource (GraphQL)       | 127 ms         | 69.6 ms     | 1.8×   | urql, 60.9 ms               |
-| `react-remount-graphql`        | Coming back to a cached screen (GraphQL)      | 30.2 ms        | 12.2 ms     | 2.5×   | urql, 8.6 ms                |
-| `react-refetch-shared-graphql` | Refetching 1000 subscribers (GraphQL)         | 315 ms         | 23.8 ms     | 13×    | urql, 15.8 ms               |
-| `react-cache-write-graphql`    | Pushing new data to the screen (GraphQL)      | 31.4 ms        | 14.7 ms     | 2.1×   | Apollo Client, 38.4 ms      |
-| `react-unmount-graphql`        | Unmounting 1000 components (GraphQL)          | 28.9 ms        | 5.6 ms      | 5.2×   | urql, 3.2 ms                |
-| `bundle-graphql`               | GraphQL client in the bundle, gzip            | 39.4 KB        | 36.5 KB     | 1.1×   | urql document cache, 9.8 KB |
+| Chart                          | What                                          | Before         | After     | Change | Best other library now   |
+| ------------------------------ | --------------------------------------------- | -------------- | --------- | ------ | ------------------------ |
+| `runtime-overhead-get`         | Cost of one GET request (HTTP adapter)        | 21 µs          | 14.8 µs   | 1.4×   | ofetch, 8 µs             |
+| `runtime-network-burst`        | 200 requests in flight (HTTP adapter)         | 13.4 ms        | 11.1 ms   | 1.2×   | ofetch, 8.9 ms           |
+| `data-request-rest`            | Cost of one request                           | 55.73 µs       | 25.5 µs   | 2.2×   | TanStack Query, 14.27 µs |
+| `data-burst-rest`              | 200 different requests at once                | 13.1 ms        | 5.6 ms    | 2.3×   | TanStack Query, 3.2 ms   |
+| `data-dedup-time-rest`         | Time to answer 1000 identical reads           | 41.9 ms        | 7.5 ms    | 5.6×   | TanStack Query, 1.9 ms   |
+| `data-cache-read-rest`         | Reading data that is already cached           | 1.7 µs         | 1.14 µs   | 1.5×   | TanStack Query, 0.81 µs  |
+| `data-cache-write-rest`        | Writing a response into the cache             | 2.37 µs        | 1.17 µs   | 2.0×   | TanStack Query, 0.91 µs  |
+| `memory-footprint-rest`        | Heap used once the library is loaded          | 1.16 MB        | 0.9 MB    | 1.3×   | TanStack Query, 1.2 MB   |
+| `data-dedup-requests`          | 1000 reads of one resource (GraphQL)          | 1,000 requests | 1 request | 1000×  | 1 request                |
+| `data-request-graphql`         | Cost of one request (GraphQL)                 | 84.39 µs       | 33.08 µs  | 2.6×   | urql, 30.26 µs           |
+| `data-burst-graphql`           | 200 different requests at once (GraphQL)      | 18.7 ms        | 7.6 ms    | 2.5×   | urql, 11 ms              |
+| `data-dedup-time-graphql`      | Time to answer 1000 identical reads (GraphQL) | 506 ms         | 9.5 ms    | 53×    | urql, 4.5 ms             |
+| `data-cache-read-graphql`      | Reading cached data (GraphQL)                 | 14.07 µs       | 1.3 µs    | 11×    | urql, 3.09 µs            |
+| `data-cache-write-graphql`     | Writing a response into the cache (GraphQL)   | 15.93 µs       | 1.49 µs   | 11×    | Apollo Client, 27.19 µs  |
+| `react-mount-shared-rest`      | 1000 components, one resource                 | 106 ms         | 64.5 ms   | 1.6×   | SWR, 39.8 ms             |
+| `react-mount-distinct-rest`    | 1000 components, 1000 resources               | 301 ms         | 237 ms    | 1.3×   | SWR, 170 ms              |
+| `react-remount-rest`           | Coming back to a cached screen                | 15 ms          | 10.8 ms   | 1.4×   | TanStack Query, 6.3 ms   |
+| `react-refetch-shared-rest`    | Refetching 1000 subscribers                   | 28.7 ms        | 23.6 ms   | 1.2×   | TanStack Query, 8.2 ms   |
+| `react-cache-write-rest`       | Pushing new data to the screen                | 25.4 ms        | 12.5 ms   | 2.0×   | TanStack Query, 6.3 ms   |
+| `react-unmount-rest`           | Unmounting 1000 components                    | 33 ms          | 5.5 ms    | 6.0×   | SWR, 3.7 ms              |
+| `react-mount-shared-graphql`   | 1000 components, one resource (GraphQL)       | 127 ms         | 69.6 ms   | 1.8×   | urql, 60.9 ms            |
+| `react-remount-graphql`        | Coming back to a cached screen (GraphQL)      | 30.2 ms        | 12.2 ms   | 2.5×   | urql, 8.6 ms             |
+| `react-refetch-shared-graphql` | Refetching 1000 subscribers (GraphQL)         | 315 ms         | 23.8 ms   | 13×    | urql, 15.8 ms            |
+| `react-cache-write-graphql`    | Pushing new data to the screen (GraphQL)      | 31.4 ms        | 14.7 ms   | 2.1×   | Apollo Client, 38.4 ms   |
+| `react-unmount-graphql`        | Unmounting 1000 components (GraphQL)          | 28.9 ms        | 5.6 ms    | 5.2×   | urql, 3.2 ms             |
 
 The goals set before the work, and where they ended:
 
@@ -83,7 +79,7 @@ What was done, by the item it answers:
   (`pnpm exec tsx src/profile/events.ts`). Progress is computed only while something listens for it.
 - **No `Error` per response, no log argument when logging is off, one logger per adapter.**
 - **Adapters can ask whether progress is wanted** (the `hasListeners` binding). The axios adapter passes the progress
-  options only then: 4,120 to 6,975 requests a second, 1.1× behind axios alone.
+  options only then: 4,120 to 6,975 requests a second.
 - **Cache timers** no longer keep a Node process alive, and a write that moves the deadline later keeps the timer.
 - **`useFetch`** computes its key once per request instance, merges its options in one pass, creates its logger and its
   debounce and throttle once, and subscribes to focus, blur, online and the queue events only when the matching option
@@ -105,29 +101,29 @@ the gains below were measured with the two builds taking turns: in one process w
 `pnpm exec tsx src/profile/compare.ts <dist of the build before>`, and in fresh processes with the scenarios of the data
 suite, where the best of 16 runs of each build is kept because the load can only make a run slower.
 
-| What                                                 | Before   | After    | Change  | Measured                   |
-| ---------------------------------------------------- | -------- | -------- | ------- | -------------------------- |
-| 1000 identical reads at once, warm                   | 3.17 ms  | 1.71 ms  | 1.82×   | One process, taking turns  |
-| 1000 identical reads over HTTP, as the chart runs it | 5.36 ms  | 3.90 ms  | 1.37×   | 10 fresh processes, median |
-| 1000 identical reads, the first five bursts          | 21.9 ms  | 15.5 ms  | 1.4×    | 30 fresh processes, median |
-| 200 different requests at once                       | 4.15 ms  | 3.40 ms  | 1.24×   | One process, taking turns  |
-| 200 different requests at once                       | 7.10 ms  | 6.42 ms  | 1.11×   | 16 fresh processes, best   |
-| 200 different requests at once (GraphQL)             | 9.02 ms  | 7.82 ms  | 1.15×   | 16 fresh processes, best   |
-| Cost of one request                                  | 27.21 µs | 22.89 µs | 1.17×   | One process, taking turns  |
-| Cost of one request                                  | 28.2 µs  | 25.9 µs  | 1.09×   | 14 fresh processes, median |
-| Cost of one request (GraphQL)                        | 39.7 µs  | 36.4 µs  | 1.09×   | 16 fresh processes, best   |
-| The HTTP adapter called on its own                   | 13.99 µs | 12.12 µs | 1.15×   | One process, taking turns  |
-| Creating a request id                                | 0.585 µs | 0.046 µs | 13×     | One process                |
-| Listening for a request event and stopping           | 0.43 µs  | 0.21 µs  | 2.0×    | One process                |
-| Data layer in the bundle, without React (with fetch) | 22.0 KB  | 23.4 KB  | +1.4 KB | `pnpm bench bundle`        |
+| What                                                 | Before   | After    | Change | Measured                   |
+| ---------------------------------------------------- | -------- | -------- | ------ | -------------------------- |
+| 1000 identical reads at once, warm                   | 3.17 ms  | 1.71 ms  | 1.82×  | One process, taking turns  |
+| 1000 identical reads over HTTP, as the chart runs it | 5.36 ms  | 3.90 ms  | 1.37×  | 10 fresh processes, median |
+| 1000 identical reads, the first five bursts          | 21.9 ms  | 15.5 ms  | 1.4×   | 30 fresh processes, median |
+| 200 different requests at once                       | 4.15 ms  | 3.40 ms  | 1.24×  | One process, taking turns  |
+| 200 different requests at once                       | 7.10 ms  | 6.42 ms  | 1.11×  | 16 fresh processes, best   |
+| 200 different requests at once (GraphQL)             | 9.02 ms  | 7.82 ms  | 1.15×  | 16 fresh processes, best   |
+| Cost of one request                                  | 27.21 µs | 22.89 µs | 1.17×  | One process, taking turns  |
+| Cost of one request                                  | 28.2 µs  | 25.9 µs  | 1.09×  | 14 fresh processes, median |
+| Cost of one request (GraphQL)                        | 39.7 µs  | 36.4 µs  | 1.09×  | 16 fresh processes, best   |
+| The HTTP adapter called on its own                   | 13.99 µs | 12.12 µs | 1.15×  | One process, taking turns  |
+| Creating a request id                                | 0.585 µs | 0.046 µs | 13×    | One process                |
+| Listening for a request event and stopping           | 0.43 µs  | 0.21 µs  | 2.0×   | One process                |
 
 The rows measured in one process compare the last build of the round with the build before it (a second run gave 1.91×,
 1.29×, 1.19× and 1.15×). The rows measured in fresh processes were taken two commits earlier: before the listeners were
 counted without sorting their names, which made a `send()` another 1.04× faster, and before the interceptor steps were
 skipped, which made it 1.09× faster again.
 
-The last row is the price: the table of event groups adds 0.7 KB of gzip, the shared listeners 0.6 KB and the checks for
-interceptors 0.1 KB. Shorter names for the groups would take part of the first back.
+The price is size: an app that uses core ships 1.4 KB of gzip more (22.0 to 23.4 KB). The table of event groups adds 0.7
+KB, the shared listeners 0.6 KB and the checks for interceptors 0.1 KB. Shorter names for the groups would take part of
+the first back.
 
 The stored run before the round against the stored run after it. The runs are a day apart, so the distance to the best
 other library in the same run says more than the time:
@@ -282,8 +278,8 @@ None was reached. The round removed about a quarter of a refetch and of a cache 
 tenth of a mount, and the goals asked for a quarter to a half everywhere. What is left is mostly not in the hook: see
 item 3.
 
-The round has a cost in the bundle: the React stack with fetch grows from 30 to 32.4 KB gzip, 1.4 KB of it from the work
-on core in the same round and about 1 KB from the hooks (`bundle-react`).
+The round has a cost in size: an app with core and the hooks grows from 30 to 32.4 KB gzip, 1.4 KB of it from the work
+on core in the same round and about 1 KB from the hooks.
 
 What was kept:
 
@@ -309,8 +305,11 @@ What was measured and dropped:
 
 ## Where HyperFetch stands
 
-Every chart of the last run, from `pnpm standings`. The place is among the rows of the same kind: a stack built on axios
-is placed among the stacks built on axios, the axios adapter against axios, and plain `fetch` is left out.
+Every chart of the last run, from `pnpm standings`. The place is among the other libraries of the chart, and plain
+`fetch` is left out.
+
+Bundle sizes are no longer compared: a size chart of a small app says little about what a real one ships, so the suite
+was removed. A stack of a library on top of axios is not a row either, HyperFetch's included: such a row measures axios.
 
 | Chart                            | What                                                                             | HyperFetch  | Place  | Against the best other library                        |
 | -------------------------------- | -------------------------------------------------------------------------------- | ----------- | ------ | ----------------------------------------------------- |
@@ -318,13 +317,9 @@ is placed among the stacks built on axios, the axios adapter against axios, and 
 | `runtime-overhead-post`          | Cost of one POST with a JSON body (HTTP adapter)                                 | 14.6 µs     | 3 of 5 | 1.7× behind ofetch (8.7 µs)                           |
 | `runtime-overhead-list`          | Reading a 100 item list (HTTP adapter)                                           | 193.6 µs    | 2 of 5 | 1.1× behind wretch (182.4 µs)                         |
 | `runtime-network-get`            | Sequential GET requests per second (HTTP adapter)                                | 9,786 req/s | 3 of 6 | level with ofetch (9,918 req/s)                       |
-| `runtime-network-get`            | Sequential GET requests per second (axios adapter)                               | 6,833 req/s | 2 of 2 | 1.1× behind axios (7,509 req/s)                       |
 | `runtime-network-burst`          | 200 requests in flight at once (HTTP adapter)                                    | 10.9 ms     | 3 of 6 | 1.2× behind ofetch (9.4 ms)                           |
-| `runtime-network-burst`          | 200 requests in flight at once (axios adapter)                                   | 18.3 ms     | 2 of 2 | 1.1× behind axios (16.9 ms)                           |
-| `startup-load-rest`              | Import and set up the client (with fetch)                                        | 21.1 ms     | 1 of 3 | **leads** TanStack Query with fetch (23.2 ms) by 1.1× |
-| `startup-load-rest`              | Import and set up the client (with axios)                                        | 110.4 ms    | 1 of 2 | level with TanStack Query with axios (111.3 ms)       |
-| `startup-first-request-rest`     | Import to first response (with fetch)                                            | 41.9 ms     | 1 of 3 | level with TanStack Query with fetch (41.9 ms)        |
-| `startup-first-request-rest`     | Import to first response (with axios)                                            | 121.8 ms    | 2 of 2 | level with TanStack Query with axios (120.8 ms)       |
+| `startup-load-rest`              | Import and set up the client                                                     | 21.1 ms     | 1 of 3 | **leads** TanStack Query with fetch (23.2 ms) by 1.1× |
+| `startup-first-request-rest`     | Import to first response                                                         | 41.9 ms     | 1 of 3 | level with TanStack Query with fetch (41.9 ms)        |
 | `startup-load-graphql`           | Import and set up the client (GraphQL adapter)                                   | 82.4 ms     | 3 of 4 | 7.4× behind urql document cache (11.2 ms)             |
 | `startup-first-request-graphql`  | Import to first response (GraphQL adapter)                                       | 107.4 ms    | 3 of 4 | 3.4× behind urql document cache (31.9 ms)             |
 | `data-dedup-requests`            | 1000 reads of one resource at once                                               | 1 request   | 1 of 5 | level with TanStack Query with fetch (1 request)      |
@@ -335,8 +330,7 @@ is placed among the stacks built on axios, the axios adapter against axios, and 
 | `data-cache-read-rest`           | Reading data that is already cached                                              | 1.15 µs     | 2 of 3 | 1.4× behind TanStack Query with fetch (0.82 µs)       |
 | `data-cache-write-rest`          | Writing a response into the cache                                                | 1.19 µs     | 2 of 3 | 1.3× behind TanStack Query with fetch (0.9 µs)        |
 | `memory-per-entry-rest`          | Heap kept per cached response                                                    | 2.67 KB     | 3 of 3 | 1.1× behind TanStack Query with fetch (2.39 KB)       |
-| `memory-footprint-rest`          | Heap used once the library is loaded (with fetch)                                | 0.97 MB     | 1 of 3 | **leads** TanStack Query with fetch (1.31 MB) by 1.4× |
-| `memory-footprint-rest`          | Heap used once the library is loaded (with axios)                                | 5.77 MB     | 1 of 2 | level with TanStack Query with axios (5.97 MB)        |
+| `memory-footprint-rest`          | Heap used once the library is loaded                                             | 0.97 MB     | 1 of 3 | **leads** TanStack Query with fetch (1.31 MB) by 1.4× |
 | `data-request-graphql`           | Cost of one request (GraphQL adapter)                                            | 27.92 µs    | 1 of 3 | **leads** urql (30.55 µs) by 1.1×                     |
 | `data-burst-graphql`             | 200 different requests at once (GraphQL adapter)                                 | 6.4 ms      | 1 of 3 | **leads** urql (11 ms) by 1.7×                        |
 | `data-dedup-time-graphql`        | Time to answer 1000 identical reads (GraphQL adapter)                            | 2.9 ms      | 2 of 3 | 1.4× behind urql (2 ms)                               |
@@ -383,12 +377,6 @@ is placed among the stacks built on axios, the axios adapter against axios, and 
 | `types-memory-zod`               | Compiler memory for 1000 endpoints (createRequest, z.infer)                      | 280 MB      | 1 of 4 | **leads** oRPC zod inputs (559 MB) by 2.0×            |
 | `types-editor-load-zod`          | Opening a file of a 1000 endpoint API (createRequest, z.infer)                   | 2.11 s      | 1 of 4 | **leads** oRPC zod inputs (3.18 s) by 1.5×            |
 | `types-hover-zod`                | Hover with 1000 endpoints (createRequest, z.infer)                               | 78.5 ms     | 1 of 4 | **leads** oRPC zod inputs (1.72 s) by 22×             |
-| `bundle-data`                    | Data layer in the bundle, without React (with fetch)                             | 23.4 KB     | 2 of 3 | 3.0× behind TanStack Query with fetch (7.8 KB)        |
-| `bundle-data`                    | Data layer in the bundle, without React (with axios)                             | 45.4 KB     | 2 of 2 | 1.5× behind TanStack Query with axios (29.4 KB)       |
-| `bundle-react`                   | React data fetching stack in the bundle (with fetch)                             | 32.4 KB     | 4 of 4 | 4.6× behind SWR with fetch (7 KB)                     |
-| `bundle-react`                   | React data fetching stack in the bundle (with axios)                             | 54.5 KB     | 3 of 3 | 1.9× behind SWR with axios (28.6 KB)                  |
-| `bundle-react-graphql`           | React data fetching over GraphQL in the bundle (GraphQL adapter)                 | 47.3 KB     | 3 of 4 | 4.3× behind urql document cache (11.1 KB)             |
-| `bundle-graphql`                 | GraphQL client in the bundle (GraphQL adapter)                                   | 37.9 KB     | 3 of 4 | 3.9× behind urql document cache (9.8 KB)              |
 
 ## What is still behind, by how much it costs
 
@@ -466,41 +454,18 @@ subscription per cache key was built and measured and does not pay (see the seco
 
 **Verify:** `pnpm bench react`, `pnpm exec tsx src/profile/react.ts hyper-fetch refetch`.
 
-### 4. The bundle is the code a request runs
+### 4. The GraphQL adapter loads the `graphql` parser at startup
 
-**Shows in:** `bundle-data` (23.4 KB gzip against 7.8 KB), `bundle-react` (32.4 KB against 7 KB), `bundle-graphql`.
+**Shows in:** `startup-load-graphql` (7.4× behind urql), `memory-footprint-graphql` (12×).
 
-`pnpm exec tsx src/suites/bundle/whatif.ts`, minified, before compression:
-
-| App imports          | As shipped | One file per source file |
-| -------------------- | ---------- | ------------------------ |
-| Only the `Time` enum | 20.3 KB    | 0 KB                     |
-| `createClient`       | 76.7 KB    | 76.4 KB                  |
-| One request          | 76.8 KB    | 76.5 KB                  |
-| `useFetch`           | 97.8 KB    | 97.5 KB                  |
-
-The first reading of these charts was that nothing in core can be tree-shaken. That was wrong for apps: a bundler
-already drops what an app does not use from the single file, and splitting core into files would save 0.3 KB. The size
-is in the dispatcher (15.6 KB), the request (14.0 KB), the react helpers (12.6 KB), the adapter (9.4 KB), the managers
-(9.3 KB) and the cache (7.9 KB). Only optimistic updates (5.8 KB) and the mocker (1.1 KB) are carried without being
-used.
-
-`docs/adr/0003-core-package-layout.md` records the decision: keep the build, shrink the request path. Removing the
-`events` polyfill took 6.0 KB out and the new emitter and the listener checks put part of it back: `createClient` went
-from 79.1 to 76.7 KB.
-
-### 5. The GraphQL adapter loads the `graphql` parser at startup
-
-**Shows in:** `startup-load-graphql` (7.4× behind urql), `memory-footprint-graphql` (12×), `bundle-graphql` (3.9×).
-
-`print` and `parse` from `graphql` are most of the adapter's bundle and of its startup time. Since the first round a
+`print` and `parse` from `graphql` are most of the adapter's size and of its startup time. Since the first round a
 document is parsed once, so the parser is now only needed to find the operation name and type of a string, and to print
 a syntax tree. A small scanner can find the name and type of a string without the parser, which would let apps that pass
 strings or pre-printed documents skip `graphql` at runtime.
 
-**Verify:** `pnpm bench startup bundle --only=hyper-fetch-graphql,urql`.
+**Verify:** `pnpm bench startup --only=hyper-fetch-graphql,urql`.
 
-### 6. Each cached entry keeps its own timer
+### 5. Each cached entry keeps its own timer
 
 **Shows in:** `memory-per-entry-rest` (2.67 KB against 2.39 KB), `memory-per-entry-graphql`.
 

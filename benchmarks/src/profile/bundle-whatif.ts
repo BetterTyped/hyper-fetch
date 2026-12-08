@@ -3,13 +3,13 @@ import { type Plugin, build } from "esbuild";
  * "What if" sizes for HyperFetch: the same entry bundled as it ships today, with the packages marked side-effect free,
  * and with one side-effect free file per source file, to see how much a bundler could drop if the packages allowed it.
  *
- *   pnpm exec tsx src/suites/bundle/whatif.ts
+ *   pnpm exec tsx src/profile/bundle-whatif.ts
  */
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
-import { singleCopies } from "../../shared/esbuild";
-import { root } from "../../shared/harness";
+import { singleCopies } from "../shared/esbuild";
+import { root } from "../shared/harness";
 
 const pure: Plugin = {
   name: "pure-hyper-fetch",

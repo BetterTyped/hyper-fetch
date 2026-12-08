@@ -2,12 +2,12 @@ import { build } from "esbuild";
 /**
  * Prints which files make up a bundle, biggest first, so a size regression can be traced to its source.
  *
- *   pnpm exec tsx src/suites/bundle/analyze.ts <entry.ts|entry.tsx>
+ *   pnpm exec tsx src/profile/bundle-analyze.ts <entry.ts|entry.tsx>
  */
 import { readFileSync } from "node:fs";
 
-import { singleCopies } from "../../shared/esbuild";
-import { root } from "../../shared/harness";
+import { singleCopies } from "../shared/esbuild";
+import { root } from "../shared/harness";
 
 export const analyze = async (code: string, loader: "ts" | "tsx") => {
   const result = await build({

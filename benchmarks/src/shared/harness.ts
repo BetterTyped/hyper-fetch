@@ -22,7 +22,7 @@ export type Entry = {
   label?: string;
   /** Smaller grey text under the library name */
   detail?: string;
-  /** What this row runs with, when it differs from the library's usual tag: "with axios", "fetch adapter" */
+  /** What this row runs with, when it differs from the library's usual tag: "with fetch", "fetch adapter" */
   tag?: string;
   /** Half of the range between the fastest and the slowest round, as a percentage of the value: 4 is "±4%" */
   spread?: number;

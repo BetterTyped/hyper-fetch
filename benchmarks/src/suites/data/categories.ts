@@ -2,10 +2,9 @@
  * Which libraries are compared with which. Libraries are compared inside their own kind, so every chart has the same
  * transport and the same payload on every row.
  *
- * Timings compare one operation that every row can do. Size, memory once loaded and cold start depend on everything a
- * library brings along, so there TanStack Query, which has a cache and no HTTP client, is shown as the stack an app
- * ships: once with `fetch` and once with axios. HyperFetch gets the same two rows. urql is shown as it comes and with
- * the exchanges that add what the other GraphQL clients have built in.
+ * Timings compare one operation that every row can do. Memory once loaded and cold start depend on everything a
+ * library brings along, so there TanStack Query, which has a cache and no HTTP client, is shown with `fetch`, and urql
+ * is shown as it comes and with the exchanges that add what the other GraphQL clients have built in.
  */
 export type Row = {
   /** Key in `stores` */
@@ -33,10 +32,8 @@ export const categories: Category[] = [
     libs: ["hyper-fetch", "tanstack-query", "rtk-query"],
     writable: ["hyper-fetch", "tanstack-query", "rtk-query"],
     stacks: [
-      { store: "hyper-fetch", lib: "hyper-fetch", tag: "with fetch" },
-      { store: "hyper-fetch-axios", lib: "hyper-fetch-axios", tag: "with axios" },
+      { store: "hyper-fetch", lib: "hyper-fetch" },
       { store: "tanstack-query", lib: "tanstack-query", tag: "with fetch" },
-      { store: "tanstack-query-axios", lib: "tanstack-query", tag: "with axios" },
       { store: "rtk-query", lib: "rtk-query" },
     ],
   },

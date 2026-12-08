@@ -22,7 +22,6 @@ const requested = args.filter((a) => !a.startsWith("--"));
 const suites: Record<string, () => Promise<unknown>> = {
   runtime: async () => (await import("./suites/runtime/runtime.suite")).runRuntime(only),
   data: async () => (await import("./suites/data/data.suite")).runData(only),
-  bundle: async () => (await import("./suites/bundle/bundle.suite")).runBundle(),
   types: async () => (await import("./suites/types/types.suite")).runTypes(only),
   react: async () => (await import("./suites/react/react.suite")).runReact(only),
   startup: async () => (await import("./suites/startup/startup.suite")).runStartup(only),
