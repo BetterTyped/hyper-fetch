@@ -1,4 +1,3 @@
-import { useIsMounted, useWillUnmount } from "@better-hooks/lifecycle";
 import type {
   ExtractErrorType,
   ExtractResponseType,
@@ -26,7 +25,7 @@ import type {
   UseRequestEventsPropsType,
   UseRequestEventsLifecycleMap,
 } from "helpers";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { isSameScope } from "utils/scope.utils";
 
 /** Events of the queue which the hook listens for only when a callback is registered for them */
@@ -68,6 +67,10 @@ const createStore = <R extends RequestInstance>(
   pendingRequests: { current: new Set<string>() },
   // Queue which the loading and data listeners follow - the one of the latest request
   listenedQueryKey: { current: null as string | null },
+  // Sending can outlive the component - the unmount cleanup never sees listeners attached after it ran
+  isMounted: { current: true },
+  // Callbacks setters and abort, created with the first render
+  callbacks: { current: null as UseRequestEventsReturnType<R>[0] | null },
 });
 
 /**
@@ -111,12 +114,11 @@ export const useRequestEvents = <R extends RequestInstance>({
     settledRequests,
     pendingRequests,
     listenedQueryKey,
+    isMounted,
+    callbacks,
   } = storeRef.current;
   requestRef.current = request;
   dispatcherRef.current = dispatcher;
-
-  // Sending can outlive the component - the unmount cleanup never sees listeners attached after it ran
-  const isMounted = useIsMounted();
 
   const removeLifecycleListener = (requestId: string) => {
     const event = lifecycleEvents.current.get(requestId);
@@ -535,16 +537,21 @@ export const useRequestEvents = <R extends RequestInstance>({
   /**
    * On unmount we want to clear all the listeners to prevent memory leaks
    */
-  useWillUnmount(() => {
-    // Unmount listeners
-    clearLifecycleListeners();
-    clearCacheDataListener();
-  });
+  useEffect(() => {
+    isMounted.current = true;
+    return () => {
+      isMounted.current = false;
+      // Unmount listeners
+      clearLifecycleListeners();
+      clearCacheDataListener();
+    };
+    // Mounted once - the cleanup works on the store only
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  // Callbacks setters and abort work on refs only, so they are created once - their identity is stable between the renders
-  const callbacksRef = useRef<UseRequestEventsReturnType<R>[0] | null>(null);
-  if (!callbacksRef.current) {
-    callbacksRef.current = {
+  // Callbacks setters and abort work on the store only, so they are created once - their identity is stable between the renders
+  if (!callbacks.current) {
+    callbacks.current = {
       abort,
       onSuccess: (callback: OnSuccessCallbackType<R>) => {
         onSuccessCallback.current = callback;
@@ -585,7 +592,7 @@ export const useRequestEvents = <R extends RequestInstance>({
   }
 
   return [
-    callbacksRef.current,
+    callbacks.current,
     {
       addCacheDataListener,
       clearCacheDataListener,

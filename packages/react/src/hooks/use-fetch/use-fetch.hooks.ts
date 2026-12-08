@@ -1,4 +1,3 @@
-import { useDidUpdate } from "@better-hooks/lifecycle";
 import type {
   CacheValueType,
   LoggerMethods,
@@ -13,7 +12,7 @@ import { scopeKey } from "@hyper-fetch/core";
 import { useRequestEvents, useTrackedState } from "helpers";
 import type { UseFetchOptionsType, UseFetchReturnType } from "hooks/use-fetch";
 import { useProvider } from "provider";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createTrackedProxy, getBounceData } from "utils";
 import type { BounceController } from "utils/bounce-controller.utils";
 import { createBounceController } from "utils/bounce-controller.utils";
@@ -133,11 +132,52 @@ const trackedKeys = [
 ] as const;
 
 type RefreshTimer = ReturnType<typeof setTimeout> | null;
+
+/** Handlers and options of the latest render, for the events and timers which live longer than a single render */
+type LatestHandlers = {
+  disabled: boolean;
+  fetch: (options?: { force?: boolean }) => void;
+  refresh: VoidFunction;
+  restartRefresh: VoidFunction;
+  refetch: VoidFunction;
+};
+
+/** A group of listeners with the inputs it was registered for */
+type ListenersGroup = { inputs: unknown[]; unmount: VoidFunction };
+
+/**
+ * Everything the hook keeps between the renders. It is created with the first render and kept in a single ref -
+ * React stores, compares and cleans up one hook instead of one for every value.
+ */
 type FetchStore = {
   logger: LoggerMethods;
   bounce: BounceController;
   refreshTimer: RefreshTimer;
+  /** Async work started by a render checks it before it acts - StrictMode unmounts and mounts again, so it is set back */
+  isMounted: boolean;
+  isSuspenseResolved: boolean;
+  latest: LatestHandlers;
+  /** Stable identity - safe to use in the dependency arrays */
+  refetch: VoidFunction;
+  /** Inputs the fetching was handled for. They outlive the effects, to fetch once per mount and once per change. */
+  fetchDependencies: unknown[] | null;
+  /**
+   * Groups of side effects with the inputs they were run for last, to redo only the ones which changed.
+   * Emptied when the effects are cleaned up (unmount, StrictMode, hidden Activity), so they all run again.
+   */
+  events: ListenersGroup | null;
+  windowEvents: ListenersGroup | null;
+  refreshInputs: unknown[] | null;
+  /** Inputs of the latest render - the cleanup of the previous one reads them to find the groups to remove */
+  eventsInputs: unknown[];
+  windowEventsInputs: unknown[];
 };
+
+const haveInputsChanged = (previous: unknown[] | null, current: unknown[] | null) =>
+  !previous ||
+  !current ||
+  previous.length !== current.length ||
+  current.some((input, index) => !Object.is(input, previous[index]));
 
 /**
  * This hook aims to retrieve data from the server. It automatically fetches on mount and
@@ -186,20 +226,27 @@ export const useFetch = <R extends RequestInstance, TSelected = ExtractResponseT
   const scopedCacheKey = scopeKey(cacheKey, request.scope);
   const scopedQueryKey = scopeKey(queryKey, request.scope);
 
-  const fetchDependencies = useRef<unknown[] | null>(null);
-  // Async work started by a render checks it before it acts - StrictMode unmounts and mounts again, so it is set back
-  const isMounted = useRef(false);
-  const isSuspenseResolved = useRef(false);
   // The bounce state is the only one kept outside of the tracked state - it renders the hook when it changes
   const [, setBounceVersion] = useState(0);
-  // The logger and the timers are created once, with the first render
+  // The logger, the timers and the handled inputs are created once, with the first render
   const storeRef = useRef<FetchStore | null>(null);
   if (!storeRef.current) {
-    storeRef.current = {
+    const store: FetchStore = {
       logger: loggerManager.initialize(client, "useFetch"),
       bounce: createBounceController(() => setBounceVersion((version) => version + 1)),
       refreshTimer: null,
+      isMounted: false,
+      isSuspenseResolved: false,
+      latest: null as unknown as LatestHandlers,
+      refetch: () => store.latest.refetch(),
+      fetchDependencies: null,
+      events: null,
+      windowEvents: null,
+      refreshInputs: null,
+      eventsInputs: [],
+      windowEventsInputs: [],
     };
+    storeRef.current = store;
   }
   const fetchStore = storeRef.current;
   const { logger, bounce: bounceController } = fetchStore;
@@ -282,8 +329,7 @@ export const useFetch = <R extends RequestInstance, TSelected = ExtractResponseT
     fetchStore.refreshTimer = setTimeout(() => {
       fetchStore.refreshTimer = null;
       // Timer outlives the render which started it - always use the latest options and request
-      // eslint-disable-next-line @typescript-eslint/no-use-before-define
-      latest.current.refresh();
+      fetchStore.latest.refresh();
     }, refreshTime);
   }
 
@@ -313,22 +359,15 @@ export const useFetch = <R extends RequestInstance, TSelected = ExtractResponseT
 
   /**
    * Events and timers are registered once and live longer than a single render.
-   * This ref gives them the handlers and options from the latest render.
+   * The store gives them the handlers and options from the latest render.
    */
-  const latestHandlers = {
+  fetchStore.latest = {
     disabled,
     fetch: handleFetch,
     refresh: performRefresh,
     restartRefresh: handleRefresh,
     refetch: handleRefetch,
   };
-  const latest = useRef(latestHandlers);
-  latest.current = latestHandlers;
-
-  // Stable identity - safe to use in the dependency arrays
-  const refetch = useCallback(() => {
-    latest.current.refetch();
-  }, []);
 
   // ******************
   // Fetching lifecycle
@@ -340,12 +379,6 @@ export const useFetch = <R extends RequestInstance, TSelected = ExtractResponseT
     return dispatcher.getRunningRequests(scopedQueryKey).some((running) => running.request.cacheKey === cacheKey);
   };
 
-  const haveDependenciesChanged = (previous: unknown[] | null, current: unknown[] | null) =>
-    !previous ||
-    !current ||
-    previous.length !== current.length ||
-    current.some((dependency, index) => !Object.is(dependency, previous[index]));
-
   const initialFetchData = () => {
     const hasStaleData = getStaleStatus();
     const isFetching = getIsFetchingIdentity();
@@ -353,9 +386,9 @@ export const useFetch = <R extends RequestInstance, TSelected = ExtractResponseT
     const cacheTimestamp = cache.get(scopedCacheKey)?.responseTimestamp;
     const isFreshSuspenseData =
       suspense &&
-      (isSuspenseResolved.current ||
+      (fetchStore.isSuspenseResolved ||
         (typeof cacheTimestamp === "number" && Date.now() - cacheTimestamp < suspenseFreshTime));
-    isSuspenseResolved.current = false;
+    fetchStore.isSuspenseResolved = false;
 
     if (!(revalidate || hasStaleData) || isFetching || isFreshSuspenseData) {
       return;
@@ -369,14 +402,14 @@ export const useFetch = <R extends RequestInstance, TSelected = ExtractResponseT
       return;
     }
 
-    const handledDependencies = fetchDependencies.current;
+    const handledDependencies = fetchStore.fetchDependencies;
     const fetchWhenStale = () => {
       // The request or the options changed meanwhile - their own lifecycle takes over
-      if (!isMounted.current || haveDependenciesChanged(handledDependencies, fetchDependencies.current)) {
+      if (!fetchStore.isMounted || haveInputsChanged(handledDependencies, fetchStore.fetchDependencies)) {
         return;
       }
       if (getStaleStatus() && !getIsFetchingIdentity()) {
-        latest.current.fetch();
+        fetchStore.latest.fetch();
       }
     };
     cache.getLazyResource(scopedCacheKey).then(fetchWhenStale, fetchWhenStale);
@@ -393,7 +426,7 @@ export const useFetch = <R extends RequestInstance, TSelected = ExtractResponseT
       if (bounce) {
         logger.debug({ title: `Bounce request with ${bounceType}`, type: "system", extra: { queryKey, request } });
         // Bounced callback can run after the next renders - it has to use the latest request and options
-        const bouncedFetch = () => latest.current.fetch();
+        const bouncedFetch = () => fetchStore.latest.fetch();
         if (isThrottled) {
           bounceController.throttle(bouncedFetch, bounceTime, bounceTimeout);
         } else {
@@ -409,17 +442,16 @@ export const useFetch = <R extends RequestInstance, TSelected = ExtractResponseT
    * Effects can run again without any change - on StrictMode remount or when the hidden <Activity> is revealed.
    * We compare the dependencies with the ones already handled, to fetch once on mount and once per change.
    */
-  const handleFetchLifecycle = () => {
-    const currentDependencies = [updateKey, disabled, ...dependencies];
-    const previousDependencies = fetchDependencies.current;
-    fetchDependencies.current = currentDependencies;
+  const handleFetchLifecycle = (currentDependencies: unknown[]) => {
+    const previousDependencies = fetchStore.fetchDependencies;
+    fetchStore.fetchDependencies = currentDependencies;
 
     if (!previousDependencies) {
       initialFetchData();
       return;
     }
 
-    if (haveDependenciesChanged(previousDependencies, currentDependencies)) {
+    if (haveInputsChanged(previousDependencies, currentDependencies)) {
       updateFetchData();
     }
   };
@@ -436,7 +468,7 @@ export const useFetch = <R extends RequestInstance, TSelected = ExtractResponseT
     // The event carries the key of the changed element - only our own one has to be fetched again.
     const handleCacheChange = (changedKey: string) => {
       if (changedKey === scopedCacheKey) {
-        latest.current.fetch();
+        fetchStore.latest.fetch();
       }
     };
     const invalidateUnmount = cache.events.onInvalidateByKey(cacheKey, handleCacheChange);
@@ -458,9 +490,9 @@ export const useFetch = <R extends RequestInstance, TSelected = ExtractResponseT
   const handleWindowEvents = () => {
     // The request and the other options can change without re-registering - they are read when the event happens
     const handleWindowEvent = () => {
-      if (!latest.current.disabled) {
-        latest.current.fetch();
-        latest.current.restartRefresh();
+      if (!fetchStore.latest.disabled) {
+        fetchStore.latest.fetch();
+        fetchStore.latest.restartRefresh();
       }
     };
     const focusUnmount = refetchOnFocus ? appManager.events.onFocus(handleWindowEvent) : null;
@@ -478,37 +510,98 @@ export const useFetch = <R extends RequestInstance, TSelected = ExtractResponseT
   // Lifecycle
   // ******************
 
+  const eventsInputs = [updateKey, disabled];
+  const windowEventsInputs = [appManager, refetchOnFocus, refetchOnBlur, refetchOnReconnect];
+  fetchStore.eventsInputs = eventsInputs;
+  fetchStore.windowEventsInputs = windowEventsInputs;
+
   /**
-   * Initialization of the events related to data exchange with cache and queue
-   * This allows to share the state with other hooks and keep it related
+   * Mounts the hook and removes everything it started. The groups are emptied, so the effect below runs all of
+   * them again when the hook is mounted again (StrictMode, revealed Activity).
    */
   useEffect(() => {
-    isMounted.current = true;
+    fetchStore.isMounted = true;
     return () => {
-      isMounted.current = false;
+      fetchStore.isMounted = false;
       // Timers must not outlive the component
       fetchStore.bounce.clear();
       if (fetchStore.refreshTimer !== null) {
         clearTimeout(fetchStore.refreshTimer);
         fetchStore.refreshTimer = null;
       }
+      fetchStore.refreshInputs = null;
+      fetchStore.events?.unmount();
+      fetchStore.events = null;
+      fetchStore.windowEvents?.unmount();
+      fetchStore.windowEvents = null;
     };
   }, [fetchStore]);
 
-  useDidUpdate(handleMountEvents, [updateKey, disabled], true);
-
-  useEffect(handleWindowEvents, [appManager, refetchOnFocus, refetchOnBlur, refetchOnReconnect]);
-
   /**
-   * Initial fetch triggered once data is stale or we use the refetch strategy
-   * and the fetching logic for updates handling
+   * One effect for the four groups of side effects, in the order they depend on each other: the events of the request,
+   * the window events, the fetching and the refresh timer. Each group is redone only when its own inputs changed.
    */
-  useDidUpdate(handleFetchLifecycle, [updateKey, disabled, ...dependencies], true);
+  useEffect(
+    () => {
+      /**
+       * Initialization of the events related to data exchange with cache and queue
+       * This allows to share the state with other hooks and keep it related
+       */
+      if (!fetchStore.events) {
+        fetchStore.events = { inputs: eventsInputs, unmount: handleMountEvents() };
+      }
 
-  /**
-   * Refresh lifecycle handler
-   */
-  useDidUpdate(handleRefresh, [updateKey, ...dependencies, disabled, refresh, refreshTime], true);
+      if (!fetchStore.windowEvents) {
+        fetchStore.windowEvents = { inputs: windowEventsInputs, unmount: handleWindowEvents() };
+      }
+
+      /**
+       * Initial fetch triggered once data is stale or we use the refetch strategy
+       * and the fetching logic for updates handling
+       */
+      const fetchDependencies = [updateKey, disabled, ...dependencies];
+      handleFetchLifecycle(fetchDependencies);
+
+      /**
+       * Refresh lifecycle handler
+       */
+      const refreshInputs = [refresh, refreshTime, ...fetchDependencies];
+      if (haveInputsChanged(fetchStore.refreshInputs, refreshInputs)) {
+        fetchStore.refreshInputs = refreshInputs;
+        handleRefresh();
+      }
+
+      return () => {
+        // Listeners of the groups which changed are removed here, before any effect of the commit runs - the hooks
+        // rendered with this one must not reach the listeners of a key which is not shown anymore
+        if (fetchStore.events && haveInputsChanged(fetchStore.events.inputs, fetchStore.eventsInputs)) {
+          fetchStore.events.unmount();
+          fetchStore.events = null;
+        }
+        if (
+          fetchStore.windowEvents &&
+          haveInputsChanged(fetchStore.windowEvents.inputs, fetchStore.windowEventsInputs)
+        ) {
+          fetchStore.windowEvents.unmount();
+          fetchStore.windowEvents = null;
+        }
+      };
+    },
+    // Every group compares its own inputs - the array only tells React that one of them has changed
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    [
+      updateKey,
+      disabled,
+      appManager,
+      refetchOnFocus,
+      refetchOnBlur,
+      refetchOnReconnect,
+      refresh,
+      refreshTime,
+      // oxlint-disable-next-line react-hooks/exhaustive-deps -- dependencies of the user, compared one by one
+      ...dependencies,
+    ],
+  );
 
   // ******************
   // Suspense
@@ -532,7 +625,7 @@ export const useFetch = <R extends RequestInstance, TSelected = ExtractResponseT
           store.results.delete(scopedCacheKey);
         }
       });
-      isSuspenseResolved.current = true;
+      fetchStore.isSuspenseResolved = true;
       if (suspenseResult.data !== null) {
         state.data = selectData(suspenseResult.data);
       }
@@ -649,7 +742,7 @@ export const useFetch = <R extends RequestInstance, TSelected = ExtractResponseT
       }),
       ...actions,
       ...(callbacks as any),
-      refetch,
+      refetch: fetchStore.refetch,
     },
     trackedKeys,
     setRenderKey,
