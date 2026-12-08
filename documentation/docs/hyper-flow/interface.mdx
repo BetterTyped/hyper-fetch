@@ -19,7 +19,7 @@ plugin.
 
 <Screenshot
   src="/img/hyper-flow/applications.webp"
-  alt="The HyperFlow home screen with 3 live apps and 1 offline: totals for live apps, requests, requests per minute, failed requests, median time and open sockets, a stacked traffic chart of the last 5 minutes, and cards for Acme Store and Acme Admin with Acme Mobile API below."
+  alt="The HyperFlow home screen with 4 live apps: totals for live apps, requests, requests per minute, failed requests, median time and open sockets, a stacked traffic chart of the last 5 minutes, and cards for Acme Admin and Acme Store with Acme Mobile API and App below."
   markers={[
     { x: 3.1, y: 14.6, label: <><strong>Apps</strong> is the home screen. Its badge counts the live apps.</> },
     { x: 3.1, y: 21.2, label: <><strong>Settings</strong> holds the port of HyperFlow's local server.</> },
@@ -37,7 +37,7 @@ plugin.
 The header counts the live and offline apps. Under it, the totals and the traffic chart cover only the apps that are
 connected now. Hover the chart to see each app's requests at that moment.
 
-Each live app gets a card with its avatar, environment, adapter and URL, a **Live** status, a sparkline of its traffic,
+Each live app gets a card with its tile, environment, adapter and URL, a **Live** status, a sparkline of its traffic,
 and its **Requests**, **Per minute**, **Failed** and **Median** response time. The chips at the bottom link to its
 **Network**, **Sockets**, **Cache**, **Queues** and **DB** pages. A click anywhere else on the card opens the app. A
 dashed **Connect another app** card fills the empty half of the last row.
@@ -53,8 +53,11 @@ code and the port HyperFlow listens on.
 
 ## Inside an app
 
-Select an app to open its [Stats](/docs/hyper-flow/features/dashboard) page. The rail on the left switches between its
-pages, and the yellow **Home** button at its top goes back to the home screen.
+Select an app to open its [Network](/docs/hyper-flow/features/network) page. The rail on the left switches between its
+pages, and the yellow **Home** button at its top goes back to the home screen. The path at the top of the window, such as
+**Home › Acme Store › Network**, says where you are: select **Home** for the home screen or the app's name for its
+Network page. Give an app its own logo and color in its
+[settings](/docs/hyper-flow/features/settings#appearance).
 
 <Screenshot
   src="/img/hyper-flow/network.webp"

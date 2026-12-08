@@ -88,7 +88,7 @@ value in **Data** or **Cache settings**, or use the icons in the inspector's hea
 
 <Screenshot
   src="/img/hyper-flow/cache-actions.webp"
-  alt="The Simulate Error dialog opened from the cache inspector, listing the Default error with status 400, with Cancel and Continue buttons."
+  alt="The Simulate error dialog opened from the cache inspector, with the Default error and its status 400 picked, and Cancel and Simulate buttons."
   caption="Simulate error asks which error to put in the entry."
 />
 
@@ -99,8 +99,8 @@ value in **Data** or **Cache settings**, or use the icons in the inspector's hea
 | **Simulate error** | The entry is replaced with a failed response, so hooks render their error state                |
 | **Remove**         | The entry is deleted, and mounted `useFetch` hooks that read it fetch it again                 |
 
-**Invalidate** and **Remove** ask you to confirm first. **Simulate error** opens a dialog to pick the error. The list
-comes from **Simulated Errors** in the app's [settings](/docs/hyper-flow/features/settings#simulated-errors), where you
+**Invalidate** and **Remove** ask you to confirm first and show the key of the entry. **Simulate error** opens a dialog
+to pick the error, with its status and body. The list comes from **Simulated errors** in the app's [settings](/docs/hyper-flow/features/settings#simulated-errors), where you
 can add errors with your own status code and body. The simulated error stays until the next successful request replaces
 it.
 
