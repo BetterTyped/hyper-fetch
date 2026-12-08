@@ -35,6 +35,19 @@ import type {
   ExtractAdapterExtraType,
 } from "types";
 
+/** Tells a promise, or anything else which is awaited like one, from a plain value */
+const isThenable = (value: unknown): value is PromiseLike<unknown> =>
+  !!value &&
+  (typeof value === "object" || typeof value === "function") &&
+  typeof (value as { then?: unknown }).then === "function";
+
+/**
+ * One turn of the microtask queue. A response which nothing intercepts still waits for it: an adapter calls
+ * `onSuccess` or `onError` in the middle of its own step, and some close the response after that call. The plugins and
+ * the caller hear of the response once that step is done, with interceptors or without them.
+ */
+const adapterStepDone = Promise.resolve();
+
 export const getAdapterBindings = async <T extends AdapterInstance>({
   request: baseRequest,
   requestId,
@@ -79,9 +92,13 @@ export const getAdapterBindings = async <T extends AdapterInstance>({
     },
   });
 
-  request = await request.client.unstable_modifyRequest(request);
+  // A step nothing is registered for is not waited for: every await is a turn of the microtask queue, and a client
+  // without interceptors would spend several of them before its request reaches the transport
+  if (request.client.unstable_onRequestCallbacks.length) {
+    request = await request.client.unstable_modifyRequest(request);
+  }
 
-  if (request.auth) {
+  if (request.auth && request.client.unstable_onAuthCallbacks.length) {
     request = await request.client.unstable_modifyAuth(request);
   }
 
@@ -97,9 +114,13 @@ export const getAdapterBindings = async <T extends AdapterInstance>({
   let payload = request.payload;
 
   if (request.unstable_payloadMapper) {
-    payload = await request.unstable_payloadMapper<ExtractPayloadType<RequestInstance>>(request.payload);
+    payload = request.unstable_payloadMapper<ExtractPayloadType<RequestInstance>>(request.payload);
   } else if (unstable_payloadMapper) {
-    payload = await unstable_payloadMapper(payload);
+    payload = unstable_payloadMapper(payload);
+  }
+  // Only a mapper which returns a promise is waited for
+  if (isThenable(payload)) {
+    payload = await payload;
   }
 
   // Defaults from `adapter.setAdapterDefaults()`, overridden by the options of the request
@@ -360,8 +381,18 @@ export const getAdapterBindings = async <T extends AdapterInstance>({
     };
     // The client turns a throwing interceptor into an error response and isolates throwing plugins,
     // so none of them can leave the request without any response
-    response = (await request.client.unstable_modifyResponse?.(response, request)) as typeof data;
-    response = (await request.client.unstable_modifySuccessResponse?.(response, request)) as typeof data;
+    let isIntercepted = false;
+    if (request.client.unstable_onResponseCallbacks.length) {
+      isIntercepted = true;
+      response = (await request.client.unstable_modifyResponse(response, request)) as typeof data;
+    }
+    if (request.client.unstable_onSuccessCallbacks.length) {
+      isIntercepted = true;
+      response = (await request.client.unstable_modifySuccessResponse(response, request)) as typeof data;
+    }
+    if (!isIntercepted) {
+      await adapterStepDone;
+    }
 
     client.triggerPlugins("onRequestSuccess", { response, request });
     client.triggerPlugins("onRequestFinished", { response, request });
@@ -567,8 +598,18 @@ export function getAdapterOnError<T extends AdapterInstance>({
 
     // The client turns a throwing interceptor into an error response and isolates throwing plugins,
     // so none of them can leave the request without any response
-    response = (await client.unstable_modifyResponse(response, request)) as typeof response;
-    response = (await client.unstable_modifyErrorResponse(response, request)) as typeof response;
+    let isIntercepted = false;
+    if (client.unstable_onResponseCallbacks.length) {
+      isIntercepted = true;
+      response = (await client.unstable_modifyResponse(response, request)) as typeof response;
+    }
+    if (client.unstable_onErrorCallbacks.length) {
+      isIntercepted = true;
+      response = (await client.unstable_modifyErrorResponse(response, request)) as typeof response;
+    }
+    if (!isIntercepted) {
+      await adapterStepDone;
+    }
 
     client.triggerPlugins("onRequestError", { response, request });
     client.triggerPlugins("onRequestFinished", { response, request });
