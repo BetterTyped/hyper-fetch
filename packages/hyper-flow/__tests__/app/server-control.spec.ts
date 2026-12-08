@@ -3,7 +3,7 @@ import { MessageOrigin } from "@hyper-fetch/plugin-devtools";
 import { createServer } from "node:net";
 import { WebSocket } from "ws";
 
-const getRandomPort = () => 20_000 + Math.floor(Math.random() * 40_000);
+import { getFreePort } from "../utils/ports";
 
 const { electron, FakeStore, createFakeWindow } = await vi.hoisted(async () => import("./electron.mock"));
 
@@ -44,12 +44,12 @@ describe("Server control [ Electron main ]", () => {
   let window: ReturnType<typeof createFakeWindow>;
   let port: number;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     electron.reset();
     FakeStore.data.clear();
     window = createFakeWindow();
     electron.setWindows([window]);
-    port = getRandomPort();
+    port = await getFreePort();
     storeSettingsPort(port);
   });
 
@@ -90,7 +90,7 @@ describe("Server control [ Electron main ]", () => {
 
   it("should move the server to a new port", async () => {
     await setupServerControl();
-    const nextPort = getRandomPort();
+    const nextPort = await getFreePort();
 
     const result = (await electron.invoke("application-server-restart", { port: nextPort })) as RestartResult;
 
@@ -110,7 +110,7 @@ describe("Server control [ Electron main ]", () => {
 
   it("should keep the running server when the new port is taken", async () => {
     await setupServerControl();
-    const takenPort = getRandomPort();
+    const takenPort = await getFreePort();
     const release = await occupy(takenPort);
 
     const result = (await electron.invoke("application-server-restart", { port: takenPort })) as RestartResult;
@@ -127,7 +127,7 @@ describe("Server control [ Electron main ]", () => {
     await setupServerControl();
     second.webContents.send.mockClear();
 
-    await electron.invoke("application-server-restart", { port: getRandomPort() });
+    await electron.invoke("application-server-restart", { port: await getFreePort() });
 
     expect(second.webContents.send).toHaveBeenCalledWith("application-server-status-change", true);
   });

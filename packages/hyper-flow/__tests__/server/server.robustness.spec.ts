@@ -8,7 +8,7 @@ import { connect } from "node:net";
 import type { MockInstance } from "vitest";
 import { WebSocket } from "ws";
 
-import { getRandomPort } from "../utils/hyper-flow";
+import { startServerOnFreePort } from "../utils/ports";
 import { ConnectionName } from "@/constants/connection.name";
 
 const openSocket = async (port: number, connectionName: string, origin: string) => {
@@ -46,8 +46,7 @@ describe("Devtools Socket Server [ Robustness ]", () => {
   beforeEach(async () => {
     errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
     logs = vi.spyOn(console, "log").mockImplementation(() => undefined);
-    port = getRandomPort();
-    serverObject = await startServer({ port });
+    ({ server: serverObject, port } = await startServerOnFreePort());
   });
 
   afterEach(async () => {
@@ -256,7 +255,7 @@ describe("Devtools Socket Server [ Start ]", () => {
     const listeners = process.listenerCount("unhandledRejection");
     const onServerCrash = vi.fn();
 
-    const result = await startServer({ port: getRandomPort(), onServerCrash });
+    const { server: result } = await startServerOnFreePort({ onServerCrash });
     expect(process.listeners("unhandledRejection")).toContain(onServerCrash);
     await new Promise((resolve) => {
       result.wss?.close(resolve);
