@@ -192,6 +192,115 @@ describe("EventEmitter [ Groups ]", () => {
     });
   });
 
+  describe("When a listener is added and removed with the group of its event", () => {
+    const createSorted = () => {
+      const sort = vi.fn(getGroup);
+      return { sort, sorted: new EventEmitter({ getGroup: sort }) };
+    };
+
+    it("should count the listener without sorting the name of its event", () => {
+      const { sort, sorted } = createSorted();
+      const listener = () => {};
+
+      sorted.on("a:event", listener, 0);
+      sorted.addListener("b:event", listener, 1);
+
+      expect(sorted.groupListenerCount(0)).toBe(1);
+      expect(sorted.groupListenerCount(1)).toBe(1);
+      expect(sort).not.toHaveBeenCalled();
+    });
+
+    it("should count down without sorting the name of its event", () => {
+      const { sort, sorted } = createSorted();
+      const listener = () => {};
+      sorted.on("a:event", listener, 0);
+      sorted.on("a:event", listener, 0);
+      sorted.on("b:event", listener, 1);
+
+      sorted.off("a:event", listener, 0);
+      sorted.removeListener("b:event", listener, 1);
+
+      expect(sorted.groupListenerCount(0)).toBe(1);
+      expect(sorted.groupListenerCount(1)).toBe(0);
+      expect(sort).not.toHaveBeenCalled();
+    });
+
+    it("should not count the removal of a listener which was not there", () => {
+      const { sorted } = createSorted();
+      const listener = () => {};
+      sorted.on("a:event", listener, 0);
+
+      sorted.off("a:event", () => {}, 0);
+      sorted.off("a:other", listener, 0);
+      sorted.off("a:event", listener, 0);
+      sorted.off("a:event", listener, 0);
+
+      expect(sorted.groupListenerCount(0)).toBe(0);
+    });
+
+    it("should count the same for a listener removed without the group", () => {
+      const { sorted } = createSorted();
+      const first = () => {};
+      const second = () => {};
+
+      sorted.on("a:event", first, 0);
+      sorted.on("a:event", second);
+      sorted.off("a:event", first);
+      sorted.off("a:event", second, 0);
+
+      expect(sorted.groupListenerCount(0)).toBe(0);
+      expect(sorted.listenerCount("a:event")).toBe(0);
+    });
+
+    it("should count down by the listeners added with the group when all of an event are removed", () => {
+      const { sorted } = createSorted();
+      sorted.on("a:event", () => {}, 0);
+      sorted.on("a:event", () => {}, 0);
+      sorted.on("a:other", () => {}, 0);
+
+      sorted.removeAllListeners("a:event");
+
+      expect(sorted.groupListenerCount(0)).toBe(1);
+    });
+
+    it("should deliver the events to a listener added with the group", () => {
+      const { sorted } = createSorted();
+      const spy = vi.fn();
+      sorted.on("a:event", spy, 0);
+
+      sorted.emit("a:event", 1);
+      sorted.off("a:event", spy, 0);
+      sorted.emit("a:event", 2);
+
+      expect(spy.mock.calls).toStrictEqual([[1]]);
+    });
+
+    it("should announce the listeners added with the group to the observers of the event", () => {
+      const { sorted } = createSorted();
+      const counts: number[] = [];
+      const listener = () => {};
+      sorted.onListener("a:event", (count) => counts.push(count));
+
+      sorted.on("a:event", listener, 0);
+      sorted.off("a:event", listener, 0);
+
+      expect(counts).toStrictEqual([1, 0]);
+    });
+
+    it("should ignore the group on an emitter which does not sort its events", () => {
+      const plain = new EventEmitter();
+      const spy = vi.fn();
+
+      plain.on("a:event", spy, 0);
+      plain.emit("a:event", 1);
+      plain.off("a:event", spy, 0);
+
+      expect(spy).toHaveBeenCalledTimes(1);
+      expect(plain.groupListenerCount(0)).toBe(0);
+      expect(plain.listenerCount("a:event")).toBe(0);
+    });
+  });
+
   describe("When the events are not sorted into groups", () => {
     it("should report no listeners for any group", () => {
       const plain = new EventEmitter();

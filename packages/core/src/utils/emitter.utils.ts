@@ -94,24 +94,38 @@ export class EventEmitter {
   /** Observe the number of the listeners of an event: the callback receives it after every `on` and `off` */
   onListener = (event: string, listener: (count: number) => void) => {
     const name = getListenName(event);
+    this.countInGroup(name, 1);
     this.addListenerTo(name, listener, false);
     this.observers += 1;
 
     return () => {
       if (this.removeListenerFrom(name, listener)) {
+        this.countInGroup(name, -1);
         this.observers -= 1;
       }
     };
   };
 
-  on = (event: EventName, listener: Listener) => {
+  /**
+   * Listen for an event.
+   * @param group The group of the event, for a caller who knows it: the emitter then counts the listener without
+   * sorting the name with `getGroup`. It has to be the group which `getGroup` returns for the name.
+   */
+  on = (event: EventName, listener: Listener, group?: number) => {
+    this.countInGroup(event, 1, group);
     this.addListenerTo(event, listener, false);
     this.announceListeners(event);
     return this;
   };
 
-  off = (event: EventName, listener: Listener) => {
-    this.removeListenerFrom(event, listener);
+  /**
+   * Stop listening for an event.
+   * @param group The group of the event, for a caller who knows it - see `on`.
+   */
+  off = (event: EventName, listener: Listener, group?: number) => {
+    if (this.removeListenerFrom(event, listener)) {
+      this.countInGroup(event, -1, group);
+    }
     this.announceListeners(event);
     return this;
   };
@@ -124,6 +138,7 @@ export class EventEmitter {
   };
 
   prependListener = (event: EventName, listener: Listener) => {
+    this.countInGroup(event, 1);
     this.addListenerTo(event, listener, true);
     this.announceListeners(event);
     return this;
@@ -230,18 +245,18 @@ export class EventEmitter {
     return onceListener;
   }
 
-  private countInGroup(event: EventName, change: number) {
+  /** Counts a change of the listeners in the group of the event: the one given, or the one its name is sorted into */
+  private countInGroup(event: EventName, change: number, known?: number) {
     if (!this.getGroup || !change) {
       return;
     }
-    const group = this.getGroup(event);
+    const group = known ?? this.getGroup(event);
     if (group >= 0) {
       this.groupCounts[group] = (this.groupCounts[group] || 0) + change;
     }
   }
 
   private addListenerTo(event: EventName, listener: Listener, isFirst: boolean) {
-    this.countInGroup(event, 1);
     const entry = this.events.get(event);
 
     if (!entry) {
@@ -284,7 +299,6 @@ export class EventEmitter {
         return false;
       }
       this.events.delete(event);
-      this.countInGroup(event, -1);
       return true;
     }
 
@@ -292,7 +306,6 @@ export class EventEmitter {
     if (!stored) {
       return false;
     }
-    this.countInGroup(event, -1);
 
     const count = entry.counts.get(stored) ?? 0;
     if (count > 1) {

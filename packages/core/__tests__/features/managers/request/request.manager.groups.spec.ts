@@ -405,6 +405,18 @@ describe("RequestManager [ Groups of events ]", () => {
       expect(emitter.listenerCount(getKey(key))).toBe(0);
     });
 
+    it.each(cases)("should not sort the name of $group for a listener added with its helper", (item) => {
+      const index = requestEventGroups[item.group];
+      const sort = vi.spyOn(emitter as { getGroup: (event: string | symbol) => number }, "getGroup");
+
+      const unsubscribe = item.listen(events, getScopeKey(item.scope), () => {});
+      expect(emitter.groupListenerCount(index)).toBe(1);
+
+      unsubscribe();
+      expect(emitter.groupListenerCount(index)).toBe(0);
+      expect(sort).not.toHaveBeenCalled();
+    });
+
     it("should count nothing in the other groups", () => {
       cases.forEach(({ group, scope, listen }) => {
         const unsubscribe = listen(events, getScopeKey(scope), () => {});

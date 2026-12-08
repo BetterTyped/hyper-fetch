@@ -64,6 +64,23 @@ export const getRequestManagerEvents = (emitter: EventEmitter) => {
     return !counts || counts.emitCallbacks.length > 0 || counts.groupListenerCount(group) > 0;
   };
 
+  /**
+   * Adds a listener of an event and returns the function which removes it. The group of the event is known here, so
+   * the emitter counts the listener without finding the group from the name.
+   */
+  const listen = (group: number, name: string, callback: (...args: any[]) => void): VoidFunction => {
+    if (counts) {
+      counts.on(name, callback, group);
+      return () => {
+        counts.off(name, callback, group);
+      };
+    }
+    emitter.on(name, callback);
+    return () => {
+      emitter.removeListener(name, callback);
+    };
+  };
+
   return {
     /**
      * Emitters
@@ -214,181 +231,155 @@ export const getRequestManagerEvents = (emitter: EventEmitter) => {
     onDeduplicated: <T extends RequestInstance>(
       callback: (data: RequestDeduplicatedEventType<T>) => void,
     ): VoidFunction => {
-      emitter.on(getRequestDeduplicatedKey(), callback);
-      return () => emitter.removeListener(getRequestDeduplicatedKey(), callback);
+      return listen(groups.deduplicated, getRequestDeduplicatedKey(), callback);
     },
     onDeduplicatedByQueue: <T extends RequestInstance>(
       queryKey: string,
       callback: (data: RequestDeduplicatedEventType<T>) => void,
     ): VoidFunction => {
-      emitter.on(getRequestDeduplicatedByQueryKey(queryKey), callback);
-      return () => emitter.removeListener(getRequestDeduplicatedByQueryKey(queryKey), callback);
+      return listen(groups.deduplicatedByQuery, getRequestDeduplicatedByQueryKey(queryKey), callback);
     },
     onDeduplicatedByCache: <T extends RequestInstance>(
       cacheKey: string,
       callback: (data: RequestDeduplicatedEventType<T>) => void,
     ): VoidFunction => {
-      emitter.on(getRequestDeduplicatedByCacheKey(cacheKey), callback);
-      return () => emitter.removeListener(getRequestDeduplicatedByCacheKey(cacheKey), callback);
+      return listen(groups.deduplicatedByCache, getRequestDeduplicatedByCacheKey(cacheKey), callback);
     },
     onDeduplicatedById: <T extends RequestInstance>(
       requestId: string,
       callback: (data: RequestDeduplicatedEventType<T>) => void,
     ): VoidFunction => {
-      emitter.on(getRequestDeduplicatedByIdKey(requestId), callback);
-      return () => emitter.removeListener(getRequestDeduplicatedByIdKey(requestId), callback);
+      return listen(groups.deduplicatedById, getRequestDeduplicatedByIdKey(requestId), callback);
     },
 
     // Loading
     onLoading: <T extends RequestInstance>(callback: (data: RequestLoadingEventType<T>) => void): VoidFunction => {
-      emitter.on(getLoadingKey(), callback);
-      return () => emitter.removeListener(getLoadingKey(), callback);
+      return listen(groups.loading, getLoadingKey(), callback);
     },
     onLoadingByQueue: <T extends RequestInstance>(
       queryKey: string,
       callback: (data: RequestLoadingEventType<T>) => void,
     ): VoidFunction => {
-      emitter.on(getLoadingByQueryKey(queryKey), callback);
-      return () => emitter.removeListener(getLoadingByQueryKey(queryKey), callback);
+      return listen(groups.loadingByQuery, getLoadingByQueryKey(queryKey), callback);
     },
     onLoadingByCache: <T extends RequestInstance>(
       cacheKey: string,
       callback: (data: RequestLoadingEventType<T>) => void,
     ): VoidFunction => {
-      emitter.on(getLoadingByCacheKey(cacheKey), callback);
-      return () => emitter.removeListener(getLoadingByCacheKey(cacheKey), callback);
+      return listen(groups.loadingByCache, getLoadingByCacheKey(cacheKey), callback);
     },
     onLoadingById: <T extends RequestInstance>(
       requestId: string,
       callback: (data: RequestLoadingEventType<T>) => void,
     ): VoidFunction => {
-      emitter.on(getLoadingByIdKey(requestId), callback);
-      return () => emitter.removeListener(getLoadingByIdKey(requestId), callback);
+      return listen(groups.loadingById, getLoadingByIdKey(requestId), callback);
     },
 
     // Request Start
     onRequestStart: <T extends RequestInstance>(callback: (details: RequestEventType<T>) => void): VoidFunction => {
-      emitter.on(getRequestStartKey(), callback);
-      return () => emitter.removeListener(getRequestStartKey(), callback);
+      return listen(groups.requestStart, getRequestStartKey(), callback);
     },
     onRequestStartByQueue: <T extends RequestInstance>(
       queryKey: string,
       callback: (details: RequestEventType<T>) => void,
     ): VoidFunction => {
-      emitter.on(getRequestStarByQueryKey(queryKey), callback);
-      return () => emitter.removeListener(getRequestStarByQueryKey(queryKey), callback);
+      return listen(groups.requestStartByQuery, getRequestStarByQueryKey(queryKey), callback);
     },
     onRequestStartById: <T extends RequestInstance>(
       requestId: string,
       callback: (details: RequestEventType<T>) => void,
     ): VoidFunction => {
-      emitter.on(getRequestStartByIdKey(requestId), callback);
-      return () => emitter.removeListener(getRequestStartByIdKey(requestId), callback);
+      return listen(groups.requestStartById, getRequestStartByIdKey(requestId), callback);
     },
 
     // Response Start
     onResponseStart: <T extends RequestInstance>(callback: (details: RequestEventType<T>) => void): VoidFunction => {
-      emitter.on(getResponseStartKey(), callback);
-      return () => emitter.removeListener(getResponseStartKey(), callback);
+      return listen(groups.responseStart, getResponseStartKey(), callback);
     },
     onResponseStartByQueue: <T extends RequestInstance>(
       queryKey: string,
       callback: (details: RequestEventType<T>) => void,
     ): VoidFunction => {
-      emitter.on(getResponseStartByQueryKey(queryKey), callback);
-      return () => emitter.removeListener(getResponseStartByQueryKey(queryKey), callback);
+      return listen(groups.responseStartByQuery, getResponseStartByQueryKey(queryKey), callback);
     },
     onResponseStartById: <T extends RequestInstance>(
       requestId: string,
       callback: (details: RequestEventType<T>) => void,
     ): VoidFunction => {
-      emitter.on(getResponseStartByIdKey(requestId), callback);
-      return () => emitter.removeListener(getResponseStartByIdKey(requestId), callback);
+      return listen(groups.responseStartById, getResponseStartByIdKey(requestId), callback);
     },
 
     // Progress
     onUploadProgress: <T extends RequestInstance = RequestInstance>(
       callback: (data: RequestProgressEventType<T>) => void,
     ): VoidFunction => {
-      emitter.on(getUploadProgressKey(), callback);
-      return () => emitter.removeListener(getUploadProgressKey(), callback);
+      return listen(groups.uploadProgress, getUploadProgressKey(), callback);
     },
     onUploadProgressByQueue: <T extends RequestInstance = RequestInstance>(
       queryKey: string,
       callback: (data: RequestProgressEventType<T>) => void,
     ): VoidFunction => {
-      emitter.on(getUploadProgressByQueryKey(queryKey), callback);
-      return () => emitter.removeListener(getUploadProgressByQueryKey(queryKey), callback);
+      return listen(groups.uploadProgressByQuery, getUploadProgressByQueryKey(queryKey), callback);
     },
     onUploadProgressById: <T extends RequestInstance = RequestInstance>(
       requestId: string,
       callback: (data: RequestProgressEventType<T>) => void,
     ): VoidFunction => {
-      emitter.on(getUploadProgressByIdKey(requestId), callback);
-      return () => emitter.removeListener(getUploadProgressByIdKey(requestId), callback);
+      return listen(groups.uploadProgressById, getUploadProgressByIdKey(requestId), callback);
     },
 
     onDownloadProgress: <T extends RequestInstance = RequestInstance>(
       callback: (data: RequestProgressEventType<T>) => void,
     ): VoidFunction => {
-      emitter.on(getDownloadProgressKey(), callback);
-      return () => emitter.removeListener(getDownloadProgressKey(), callback);
+      return listen(groups.downloadProgress, getDownloadProgressKey(), callback);
     },
     onDownloadProgressByQueue: <T extends RequestInstance = RequestInstance>(
       queryKey: string,
       callback: (data: RequestProgressEventType<T>) => void,
     ): VoidFunction => {
-      emitter.on(getDownloadProgressByQueryKey(queryKey), callback);
-      return () => emitter.removeListener(getDownloadProgressByQueryKey(queryKey), callback);
+      return listen(groups.downloadProgressByQuery, getDownloadProgressByQueryKey(queryKey), callback);
     },
     onDownloadProgressById: <T extends RequestInstance = RequestInstance>(
       requestId: string,
       callback: (data: RequestProgressEventType<T>) => void,
     ): VoidFunction => {
-      emitter.on(getDownloadProgressByIdKey(requestId), callback);
-      return () => emitter.removeListener(getDownloadProgressByIdKey(requestId), callback);
+      return listen(groups.downloadProgressById, getDownloadProgressByIdKey(requestId), callback);
     },
 
     // Response
     onResponse: <T extends RequestInstance>(callback: (data: RequestResponseEventType<T>) => void): VoidFunction => {
-      emitter.on(getResponseKey(), callback);
-      return () => emitter.removeListener(getResponseKey(), callback);
+      return listen(groups.response, getResponseKey(), callback);
     },
     onResponseByCache: <T extends RequestInstance>(
       cacheKey: string,
       callback: (data: RequestResponseEventType<T>) => void,
     ): VoidFunction => {
-      emitter.on(getResponseByCacheKey(cacheKey), callback);
-      return () => emitter.removeListener(getResponseByCacheKey(cacheKey), callback);
+      return listen(groups.responseByCache, getResponseByCacheKey(cacheKey), callback);
     },
     onResponseById: <T extends RequestInstance>(
       requestId: string,
       callback: (data: RequestResponseEventType<T>) => void,
     ): VoidFunction => {
-      emitter.on(getResponseByIdKey(requestId), callback);
-      return () => emitter.removeListener(getResponseByIdKey(requestId), callback);
+      return listen(groups.responseById, getResponseByIdKey(requestId), callback);
     },
 
     // Abort
     onAbort: <T extends RequestInstance = RequestInstance>(
       callback: (request: RequestEventType<T>) => void,
     ): VoidFunction => {
-      emitter.on(getAbortKey(), callback);
-      return () => emitter.removeListener(getAbortKey(), callback);
+      return listen(groups.abort, getAbortKey(), callback);
     },
     onAbortByKey: <T extends RequestInstance = RequestInstance>(
       abortKey: string,
       callback: (request: RequestEventType<T>) => void,
     ): VoidFunction => {
-      emitter.on(getAbortByAbortKey(abortKey), callback);
-      return () => emitter.removeListener(getAbortByAbortKey(abortKey), callback);
+      return listen(groups.abortByKey, getAbortByAbortKey(abortKey), callback);
     },
     onAbortById: <T extends RequestInstance = RequestInstance>(
       requestId: string,
       callback: (data: RequestEventType<T>) => void,
     ): VoidFunction => {
-      emitter.on(getAbortByIdKey(requestId), callback);
-      return () => emitter.removeListener(getAbortByIdKey(requestId), callback);
+      return listen(groups.abortById, getAbortByIdKey(requestId), callback);
     },
 
     // Retry
@@ -396,46 +387,40 @@ export const getRequestManagerEvents = (emitter: EventEmitter) => {
     onRetry: <T extends RequestInstance = RequestInstance>(
       callback: (data: RequestRetryEventType<T>) => void,
     ): VoidFunction => {
-      emitter.on(getRetryKey(), callback);
-      return () => emitter.removeListener(getRetryKey(), callback);
+      return listen(groups.retry, getRetryKey(), callback);
     },
     /** Listen to the retries scheduled by the requests of the queue */
     onRetryByQueue: <T extends RequestInstance = RequestInstance>(
       queryKey: string,
       callback: (data: RequestRetryEventType<T>) => void,
     ): VoidFunction => {
-      emitter.on(getRetryByQueryKey(queryKey), callback);
-      return () => emitter.removeListener(getRetryByQueryKey(queryKey), callback);
+      return listen(groups.retryByQuery, getRetryByQueryKey(queryKey), callback);
     },
     /** Listen to the retries scheduled by one request */
     onRetryById: <T extends RequestInstance = RequestInstance>(
       requestId: string,
       callback: (data: RequestRetryEventType<T>) => void,
     ): VoidFunction => {
-      emitter.on(getRetryByIdKey(requestId), callback);
-      return () => emitter.removeListener(getRetryByIdKey(requestId), callback);
+      return listen(groups.retryById, getRetryByIdKey(requestId), callback);
     },
 
     // Remove
     onRemove: <T extends RequestInstance = RequestInstance>(
       callback: (data: RequestRemovedEventType<T>) => void,
     ): VoidFunction => {
-      emitter.on(getRemoveKey(), callback);
-      return () => emitter.removeListener(getRemoveKey(), callback);
+      return listen(groups.remove, getRemoveKey(), callback);
     },
     onRemoveByQueue: <T extends RequestInstance = RequestInstance>(
       queryKey: string,
       callback: (data: RequestRemovedEventType<T>) => void,
     ): VoidFunction => {
-      emitter.on(getRemoveByQueryKey(queryKey), callback);
-      return () => emitter.removeListener(getRemoveByQueryKey(queryKey), callback);
+      return listen(groups.removeByQuery, getRemoveByQueryKey(queryKey), callback);
     },
     onRemoveById: <T extends RequestInstance = RequestInstance>(
       requestId: string,
       callback: (data: RequestRemovedEventType<T>) => void,
     ): VoidFunction => {
-      emitter.on(getRemoveByIdKey(requestId), callback);
-      return () => emitter.removeListener(getRemoveByIdKey(requestId), callback);
+      return listen(groups.removeById, getRemoveByIdKey(requestId), callback);
     },
   };
 };
