@@ -1,0 +1,129 @@
+/**
+ * Times two builds of `@hyper-fetch/core` against each other in one process, taking turns, so both run under the same
+ * machine load. It answers "did this change help" on a busy machine, where two separate runs can't.
+ *
+ *   cp -R ../packages/core/dist /tmp/core-before     # before the change
+ *   pnpm exec nx run core:build                      # after it, from the repo root
+ *   pnpm exec tsx src/profile/compare.ts /tmp/core-before
+ *
+ * `fetch` answers from memory. Each row is the median of the rounds. The last column is how much faster the current
+ * build is (above 1.00) or slower (below): the median of the ratio of each round, because the two builds of a round
+ * run right after each other, while the load can change a lot from round to round.
+ */
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+
+import type { User } from "../shared/fixtures";
+import { installStubFetch } from "../shared/stub-fetch";
+
+type Core = typeof import("@hyper-fetch/core");
+type Scenario = { name: string; unit: string; run: () => Promise<number> };
+
+const [otherPath] = process.argv.slice(2);
+if (!otherPath) throw new Error("Usage: tsx src/profile/compare.ts <path to the dist of another build of core>");
+
+installStubFetch();
+
+const ROUNDS = Number(process.env.ROUNDS ?? 30);
+
+const scenarios = (core: Core): Scenario[] => {
+  const client = core.createClient({ url: "http://stub.local", mode: "client" });
+  const getUser = client.createRequest<{ response: User }>()({ endpoint: "/users/:userId" });
+  let id = 0;
+  let adapterCalls = 0;
+  let sharedId = 5000;
+  const nextId = () => {
+    id = (id % 1000) + 1;
+    return id;
+  };
+  const check = (user: User | null | undefined, expected: number) => {
+    if (user?.id !== expected) throw new Error(`Read ${expected} returned ${JSON.stringify(user)?.slice(0, 120)}`);
+  };
+
+  return [
+    {
+      name: "send(), one after another",
+      unit: "µs",
+      run: async () => {
+        const COUNT = 2000;
+        const start = performance.now();
+        for (let i = 0; i < COUNT; i += 1) {
+          const userId = nextId();
+          check((await getUser.send({ params: { userId } })).data, userId);
+        }
+        return ((performance.now() - start) / COUNT) * 1000;
+      },
+    },
+    {
+      name: "the HTTP adapter alone",
+      unit: "µs",
+      run: async () => {
+        const COUNT = 2000;
+        const start = performance.now();
+        for (let i = 0; i < COUNT; i += 1) {
+          const userId = nextId();
+          const request = getUser.setParams({ userId });
+          adapterCalls += 1;
+          const requestId = `compare-${adapterCalls}`;
+          client.requestManager.addAbortController(request.abortKey, requestId);
+          const response = await client.adapter.fetch(request, requestId);
+          client.requestManager.removeAbortController(request.abortKey, requestId);
+          check(response.data as User, userId);
+        }
+        return ((performance.now() - start) / COUNT) * 1000;
+      },
+    },
+    {
+      name: "200 different requests at once",
+      unit: "ms",
+      run: async () => {
+        const ids = Array.from({ length: 200 }, nextId);
+        const start = performance.now();
+        const responses = await Promise.all(ids.map((userId) => getUser.send({ params: { userId } })));
+        const ms = performance.now() - start;
+        responses.forEach((response, index) => check(response.data, ids[index]));
+        return ms;
+      },
+    },
+    {
+      name: "1000 identical reads at once",
+      unit: "ms",
+      run: async () => {
+        sharedId += 1;
+        const userId = sharedId;
+        const start = performance.now();
+        const responses = await Promise.all(
+          Array.from({ length: 1000 }, () => getUser.send({ params: { userId }, cachePolicy: "cache-first" })),
+        );
+        const ms = performance.now() - start;
+        responses.forEach((response) => check(response.data, userId));
+        return ms;
+      },
+    },
+  ];
+};
+
+const current = scenarios(await import("@hyper-fetch/core"));
+const other = scenarios((await import(pathToFileURL(resolve(otherPath, "index.mjs")).href)) as Core);
+
+const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
+
+console.log(`Median of ${ROUNDS} rounds, the two builds taking turns:\n`);
+console.log(`  ${"".padEnd(32)}${"other".padStart(10)}${"current".padStart(10)}${"faster".padStart(9)}`);
+
+for (let index = 0; index < current.length; index += 1) {
+  const pair = [other[index], current[index]];
+  const samples: number[][] = [[], []];
+  for (let warmup = 0; warmup < 6; warmup += 1) await pair[warmup % 2].run();
+  for (let round = 0; round < ROUNDS; round += 1) {
+    /* The build that goes first changes every round */
+    const first = round % 2;
+    samples[first].push(await pair[first].run());
+    samples[1 - first].push(await pair[1 - first].run());
+  }
+  const [before, after] = samples.map(median);
+  const faster = median(samples[0].map((value, round) => value / samples[1][round]));
+  const { name, unit } = current[index];
+  const cell = (value: number) => `${value.toFixed(2)} ${unit}`.padStart(10);
+  console.log(`  ${name.padEnd(32)}${cell(before)}${cell(after)}${`${faster.toFixed(2)}×`.padStart(9)}`);
+}

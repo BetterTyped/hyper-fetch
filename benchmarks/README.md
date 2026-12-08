@@ -143,6 +143,7 @@ When a chart shows HyperFetch behind, these say where the time or the bytes go:
 pnpm exec tsx src/profile/profile.ts dedup          # V8 CPU profile of a scenario: send, send:network, dedup, burst, cache.set, cache-first, setParams
 pnpm exec tsx src/profile/react.ts hyper-fetch unmount   # Chrome CPU profile of the React page, by package and function
 pnpm exec tsx src/profile/stages.ts                 # one send() split into stages, in microseconds, next to plain fetch
+pnpm exec tsx src/profile/compare.ts <core dist>    # this build of core against another one, taking turns in one process
 pnpm exec tsx src/profile/events.ts                 # listeners, events and timers one request creates
 pnpm exec tsx src/profile/emitter.ts                # the emitter against a Map of Sets as subscribers grow
 pnpm exec tsx src/profile/body-read.ts              # response.json() against the stream reader the adapter uses
@@ -152,6 +153,10 @@ pnpm exec tsx src/suites/bundle/whatif.ts           # bundle sizes if the packag
 
 `pnpm bench internals` times HyperFetch's hot paths one by one and prints the change against the previous run, so it is
 the quickest check of whether a change helped.
+
+On a busy machine two runs differ by more than most changes gain. `compare.ts` runs the build from before a change and
+the current one in the same process, round by round, so both see the same load: copy `packages/core/dist` aside before
+the change, build, and pass the copy.
 
 ## Results
 
