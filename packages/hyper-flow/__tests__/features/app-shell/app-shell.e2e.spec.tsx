@@ -74,7 +74,7 @@ describe("App shell [ E2E ]", () => {
 
     it("should go back to the dashboard from the home breadcrumb", async () => {
       const view = env.renderApp({ url: "/settings" });
-      await screen.findByRole("button", { name: /Change Port/ });
+      await screen.findByRole("button", { name: /Change port/ });
 
       await view.user.click(screen.getByText("Home"));
 
@@ -158,7 +158,7 @@ describe("App shell [ E2E ]", () => {
       await screen.findByRole("button", { name: "Close" });
       emitStatus(false);
 
-      await view.user.click(await screen.findByRole("button", { name: "Restart Server" }));
+      await view.user.click(await screen.findByRole("button", { name: "Restart server" }));
 
       expect(await screen.findByText("Server is now running on port 4321")).toBeInTheDocument();
       expect(restart).toHaveBeenCalledTimes(1);
@@ -174,7 +174,7 @@ describe("App shell [ E2E ]", () => {
       const view = env.renderApp();
 
       expect(await screen.findByText("Application Server Crashed")).toBeInTheDocument();
-      await view.user.click(await screen.findByRole("button", { name: "Restart Server" }));
+      await view.user.click(await screen.findByRole("button", { name: "Restart server" }));
       expect(await screen.findByText("Failed to start server")).toBeInTheDocument();
       expect(screen.getByText("Port 2137 is in use")).toBeInTheDocument();
       expect(screen.getByText("Application Server Crashed")).toBeInTheDocument();

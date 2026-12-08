@@ -15,6 +15,7 @@ import { Route as DashboardIndexRouteImport } from "./routes/_dashboard/index"
 import { Route as ApplicationsApplicationNameRouteRouteImport } from "./routes/applications/$applicationName/route"
 import { Route as ApplicationsApplicationNameIndexRouteImport } from "./routes/applications/$applicationName/index"
 import { Route as DashboardSettingsIndexRouteImport } from "./routes/_dashboard/settings/index"
+import { Route as ApplicationsApplicationNameStatsIndexRouteImport } from "./routes/applications/$applicationName/stats/index"
 import { Route as ApplicationsApplicationNameSocketsIndexRouteImport } from "./routes/applications/$applicationName/sockets/index"
 import { Route as ApplicationsApplicationNameSettingsIndexRouteImport } from "./routes/applications/$applicationName/settings/index"
 import { Route as ApplicationsApplicationNameQueuesIndexRouteImport } from "./routes/applications/$applicationName/queues/index"
@@ -53,6 +54,12 @@ const DashboardSettingsIndexRoute = DashboardSettingsIndexRouteImport.update({
   path: "/settings/",
   getParentRoute: () => DashboardRouteRoute,
 } as any)
+const ApplicationsApplicationNameStatsIndexRoute =
+  ApplicationsApplicationNameStatsIndexRouteImport.update({
+    id: "/stats/",
+    path: "/stats/",
+    getParentRoute: () => ApplicationsApplicationNameRouteRoute,
+  } as any)
 const ApplicationsApplicationNameSocketsIndexRoute =
   ApplicationsApplicationNameSocketsIndexRouteImport.update({
     id: "/sockets/",
@@ -102,6 +109,7 @@ export interface FileRoutesByFullPath {
   "/applications/$applicationName/queues/": typeof ApplicationsApplicationNameQueuesIndexRoute
   "/applications/$applicationName/settings/": typeof ApplicationsApplicationNameSettingsIndexRoute
   "/applications/$applicationName/sockets/": typeof ApplicationsApplicationNameSocketsIndexRoute
+  "/applications/$applicationName/stats/": typeof ApplicationsApplicationNameStatsIndexRoute
 }
 export interface FileRoutesByTo {
   "/": typeof DashboardIndexRoute
@@ -114,6 +122,7 @@ export interface FileRoutesByTo {
   "/applications/$applicationName/queues": typeof ApplicationsApplicationNameQueuesIndexRoute
   "/applications/$applicationName/settings": typeof ApplicationsApplicationNameSettingsIndexRoute
   "/applications/$applicationName/sockets": typeof ApplicationsApplicationNameSocketsIndexRoute
+  "/applications/$applicationName/stats": typeof ApplicationsApplicationNameStatsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -129,6 +138,7 @@ export interface FileRoutesById {
   "/applications/$applicationName/queues/": typeof ApplicationsApplicationNameQueuesIndexRoute
   "/applications/$applicationName/settings/": typeof ApplicationsApplicationNameSettingsIndexRoute
   "/applications/$applicationName/sockets/": typeof ApplicationsApplicationNameSocketsIndexRoute
+  "/applications/$applicationName/stats/": typeof ApplicationsApplicationNameStatsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -144,6 +154,7 @@ export interface FileRouteTypes {
     | "/applications/$applicationName/queues/"
     | "/applications/$applicationName/settings/"
     | "/applications/$applicationName/sockets/"
+    | "/applications/$applicationName/stats/"
   fileRoutesByTo: FileRoutesByTo
   to:
     | "/"
@@ -156,6 +167,7 @@ export interface FileRouteTypes {
     | "/applications/$applicationName/queues"
     | "/applications/$applicationName/settings"
     | "/applications/$applicationName/sockets"
+    | "/applications/$applicationName/stats"
   id:
     | "__root__"
     | "/_dashboard"
@@ -170,6 +182,7 @@ export interface FileRouteTypes {
     | "/applications/$applicationName/queues/"
     | "/applications/$applicationName/settings/"
     | "/applications/$applicationName/sockets/"
+    | "/applications/$applicationName/stats/"
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -221,6 +234,13 @@ declare module "@tanstack/react-router" {
       fullPath: "/settings/"
       preLoaderRoute: typeof DashboardSettingsIndexRouteImport
       parentRoute: typeof DashboardRouteRoute
+    }
+    "/applications/$applicationName/stats/": {
+      id: "/applications/$applicationName/stats/"
+      path: "/stats"
+      fullPath: "/applications/$applicationName/stats/"
+      preLoaderRoute: typeof ApplicationsApplicationNameStatsIndexRouteImport
+      parentRoute: typeof ApplicationsApplicationNameRouteRoute
     }
     "/applications/$applicationName/sockets/": {
       id: "/applications/$applicationName/sockets/"
@@ -289,6 +309,7 @@ interface ApplicationsApplicationNameRouteRouteChildren {
   ApplicationsApplicationNameQueuesIndexRoute: typeof ApplicationsApplicationNameQueuesIndexRoute
   ApplicationsApplicationNameSettingsIndexRoute: typeof ApplicationsApplicationNameSettingsIndexRoute
   ApplicationsApplicationNameSocketsIndexRoute: typeof ApplicationsApplicationNameSocketsIndexRoute
+  ApplicationsApplicationNameStatsIndexRoute: typeof ApplicationsApplicationNameStatsIndexRoute
 }
 
 const ApplicationsApplicationNameRouteRouteChildren: ApplicationsApplicationNameRouteRouteChildren =
@@ -307,6 +328,8 @@ const ApplicationsApplicationNameRouteRouteChildren: ApplicationsApplicationName
       ApplicationsApplicationNameSettingsIndexRoute,
     ApplicationsApplicationNameSocketsIndexRoute:
       ApplicationsApplicationNameSocketsIndexRoute,
+    ApplicationsApplicationNameStatsIndexRoute:
+      ApplicationsApplicationNameStatsIndexRoute,
   }
 
 const ApplicationsApplicationNameRouteRouteWithChildren =

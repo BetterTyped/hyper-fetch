@@ -45,7 +45,7 @@ export const ServerCrashDialog = () => {
         description: "Please start the server to continue",
         duration: Infinity,
         action: {
-          label: "Restart Server",
+          label: "Restart server",
           onClick: restartServer,
         },
       });

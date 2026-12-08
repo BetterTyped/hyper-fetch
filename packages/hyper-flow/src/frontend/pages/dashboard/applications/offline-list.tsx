@@ -1,8 +1,8 @@
-import { AppAvatar } from "./app-avatar";
 import { AdapterPill, AppTitle, EnvironmentPill } from "./app-card";
 import { AppMenu } from "./app-menu";
 import { formatCount } from "./pulse.utils";
 import type { AppPulse } from "./use-pulse";
+import { AppAvatar } from "@/components/app/app-avatar";
 import { StatusGlyph } from "@/components/module/status";
 import type { Application } from "@/store/applications/apps.store";
 

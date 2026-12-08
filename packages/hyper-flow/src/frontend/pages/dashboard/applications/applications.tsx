@@ -41,7 +41,7 @@ export const Applications = () => {
 
   const onOpen = (applicationName: string) => {
     navigate({
-      to: "/applications/$applicationName",
+      to: "/applications/$applicationName/network",
       params: { applicationName },
     });
   };

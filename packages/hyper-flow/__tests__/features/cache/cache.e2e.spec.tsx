@@ -214,9 +214,10 @@ describe("Cache [ E2E ]", () => {
 
       await clickAction(view, "Invalidate");
       const dialog = await screen.findByRole("alertdialog");
-      expect(within(dialog).getByText("Invalidate Cache Entry")).toBeInTheDocument();
+      expect(within(dialog).getByText("Invalidate cache entry")).toBeInTheDocument();
+      expect(within(dialog).getByText(getUsers.cacheKey)).toBeInTheDocument();
       expect(onInvalidate).not.toHaveBeenCalled();
-      await view.user.click(within(dialog).getByRole("button", { name: "Continue" }));
+      await view.user.click(within(dialog).getByRole("button", { name: "Invalidate" }));
 
       await waitFor(() => {
         expect(onInvalidate).toHaveBeenCalledTimes(1);
@@ -236,7 +237,7 @@ describe("Cache [ E2E ]", () => {
       await view.user.click(await getRow(getUsers.cacheKey));
 
       await clickAction(view, "Invalidate");
-      await view.user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Continue" }));
+      await view.user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Invalidate" }));
 
       await waitFor(() => {
         expect(onInvalidate).toHaveBeenCalledTimes(1);
@@ -300,7 +301,7 @@ describe("Cache [ E2E ]", () => {
       await clickAction(view, "Simulate error");
       const dialog = await screen.findByRole("dialog");
       await view.user.click(within(dialog).getByText("Default"));
-      await view.user.click(within(dialog).getByRole("button", { name: "Continue" }));
+      await view.user.click(within(dialog).getByRole("button", { name: "Simulate" }));
 
       const simulated = { message: "This is error simulated by HyperFetch Devtools" };
       await waitFor(() => {
@@ -320,7 +321,9 @@ describe("Cache [ E2E ]", () => {
       await view.user.click(await getRow(getUsers.cacheKey));
 
       await clickAction(view, "Simulate error");
-      await view.user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Continue" }));
+      const dialog = within(await screen.findByRole("dialog"));
+      expect(dialog.getByRole("button", { name: "Simulate" })).toBeDisabled();
+      await view.user.click(dialog.getByRole("button", { name: "Cancel" }));
 
       await waitFor(() => {
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();

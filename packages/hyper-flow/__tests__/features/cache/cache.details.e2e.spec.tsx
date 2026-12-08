@@ -68,7 +68,7 @@ describe("Cache [ Details ]", () => {
       });
 
       const dialog = await simulate(view, "Unauthorized");
-      await view.user.click(dialog.getByRole("button", { name: "Continue" }));
+      await view.user.click(dialog.getByRole("button", { name: "Simulate" }));
 
       await waitFor(() => {
         expect(client.cache.get(getUsers.cacheKey)).toMatchObject({
@@ -94,7 +94,7 @@ describe("Cache [ Details ]", () => {
       expect(radios.filter((radio) => radio.getAttribute("aria-checked") === "true").map((radio) => radio.id)).toEqual([
         "Forbidden",
       ]);
-      await view.user.click(dialog.getByRole("button", { name: "Continue" }));
+      await view.user.click(dialog.getByRole("button", { name: "Simulate" }));
       await waitFor(() => {
         expect(client.cache.get(getUsers.cacheKey)).toMatchObject({ error: body, status: 403 });
       });
@@ -109,7 +109,7 @@ describe("Cache [ Details ]", () => {
       const dialog = await simulate(view, "Unauthorized");
 
       const option = dialog.getByText("Unauthorized").closest("label")!;
-      expect(option).toHaveTextContent("Status: 401");
+      expect(within(option).getByText("401")).toBeInTheDocument();
       expect(option).toHaveTextContent('{"message":"Login first"}');
     });
   });

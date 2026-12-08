@@ -1,28 +1,29 @@
-import { Tally4 } from "lucide-react";
-/* eslint-disable @typescript-eslint/no-use-before-define */
 import { useMemo } from "react";
-import { Treemap, ResponsiveContainer } from "recharts";
+import { ResponsiveContainer, Treemap } from "recharts";
 
-import { Method } from "../ui/method";
+import { MethodTag } from "@/components/module/status";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
-import { formatBytes } from "@/utils/size.utils";
+import { formatSize } from "@/utils/size.utils";
 
-const getDistributionFillColor = (cacheSize: number, totalCacheSize: number) => {
-  // more than 50% of the total cache size
+/**
+ * The fill of a tile by its share of the whole cache: the bigger the share, the deeper the blue, so the endpoints
+ * that hold most of the data stand out.
+ */
+export const getDistributionFillColor = (cacheSize: number, totalCacheSize: number) => {
+  // More than a half of the cache
   if (cacheSize > totalCacheSize / 2) {
-    return "#1234a4";
+    return "#2563eb";
   }
-  // more than 25% of the total cache size
+  // More than a quarter
   if (cacheSize > totalCacheSize / 4) {
-    return "#1e40af";
+    return "#3b6fd8";
   }
-  // more than 15% of the total cache size
+  // More than a sixth
   if (cacheSize > totalCacheSize / 6) {
-    return "#2c52cc";
+    return "#4b7cc4";
   }
-  // less than 15% of the total cache size
-  return "#3374dd";
+  return "#3f5675";
 };
 
 type ChartCacheData = {
@@ -32,6 +33,9 @@ type ChartCacheData = {
   totalSize: number;
   totalEntries: number;
 };
+
+/** Gap between the tiles, in px */
+const GAP = 3;
 
 export const ChartCache = ({
   data,
@@ -55,38 +59,46 @@ export const ChartCache = ({
   const dataKey: keyof ChartCacheData = "totalSize";
 
   return (
-    <ResponsiveContainer className={cn("w-full h-full", className)}>
-      <Treemap
-        width={400}
-        height={200}
-        data={chartData}
-        nameKey={nameKey}
-        dataKey={dataKey}
-        className="fill-blue-500"
-        aspectRatio={4 / 3}
-        animationDuration={0}
-        content={
-          <Content
-            depth={0}
-            x={0}
-            y={0}
-            width={0}
-            height={0}
-            // Empty props - they will be filled when the content is rendered
-            name=""
-            fill=""
-            totalSize={0}
-            totalEntries={0}
-            endpoint=""
-            method=""
-          />
-        }
-      />
-    </ResponsiveContainer>
+    <TooltipProvider delayDuration={0}>
+      <ResponsiveContainer className={cn("h-full w-full", className)}>
+        <Treemap
+          width={400}
+          height={200}
+          data={chartData}
+          nameKey={nameKey}
+          dataKey={dataKey}
+          aspectRatio={4 / 3}
+          animationDuration={0}
+          isAnimationActive={false}
+          content={
+            <Tile
+              depth={0}
+              x={0}
+              y={0}
+              width={0}
+              height={0}
+              // Empty props - recharts fills them in for every tile
+              name=""
+              fill=""
+              totalSize={0}
+              totalEntries={0}
+              endpoint=""
+              method=""
+            />
+          }
+        />
+      </ResponsiveContainer>
+    </TooltipProvider>
   );
 };
 
-function Content(
+/** Cuts the text to what fits in `width` px of 11px monospace, ending it with an ellipsis. */
+const fitText = (text: string, width: number) => {
+  const fits = Math.floor(width / 6.6);
+  return text.length > fits ? `${text.slice(0, Math.max(fits - 1, 1))}…` : text;
+};
+
+function Tile(
   props: {
     depth: number;
     x: number;
@@ -100,120 +112,47 @@ function Content(
 
   // Recharts also draws the root node, it spans the whole chart behind the tiles
   if (depth === 0) {
-    return <rect x={x} y={y} width={width} height={height} className="fill-transparent stroke-transparent" />;
+    return <rect x={x} y={y} width={width} height={height} fill="transparent" />;
   }
 
-  const formattedName = (
-    <div className="flex items-center gap-2">
-      <Method method={method} />
-      <span className="text-xs text-muted-foreground">{endpoint}</span>
-    </div>
-  );
+  const inner = { x: x + GAP / 2, y: y + GAP / 2, width: Math.max(width - GAP, 0), height: Math.max(height - GAP, 0) };
+  const labeled = inner.width > 64 && inner.height > 40;
 
   return (
-    <TooltipProvider>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <g>
-            <rect
-              x={x}
-              y={y}
-              width={width}
-              height={height}
-              style={{
-                fill,
-                strokeWidth: 1,
-                strokeOpacity: 0.5,
-              }}
-              className="stroke-white"
-            />
-            {width > 50 && height > 20 && (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <g data-tile={endpoint}>
+          <rect {...inner} rx={6} ry={6} style={{ fill }} className="transition-opacity hover:opacity-90" />
+          {labeled && (
+            <>
               <text
-                x={x + width / 2}
-                y={y + height / 2}
-                textAnchor="middle"
-                fill="#fff"
-                fontSize={12}
-                dominantBaseline="middle"
+                x={inner.x + 10}
+                y={inner.y + 18}
+                fill="rgba(255,255,255,.72)"
+                fontSize={11}
+                fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
               >
-                {formatBytes(totalSize)}
+                {fitText(`${method} ${endpoint}`, inner.width - 20)}
               </text>
-            )}
-          </g>
-        </TooltipTrigger>
-        <TooltipContent className="flex flex-col gap-1 p-2 border-zinc-200 dark:border-zinc-800 border !text-sm">
-          <div className={cn("border-b border-inherit px-4 py-2")}>
-            <p
-              className={cn(
-                // base
-                "font-medium",
-                // text color
-                "text-zinc-900 dark:text-zinc-50",
-              )}
-            >
-              {formattedName}
-            </p>
-          </div>
-          <div className={cn("space-y-1 px-4 py-2")}>
-            <div className="flex items-center justify-between space-x-8">
-              <div className="flex items-center space-x-2">
-                <span
-                  aria-hidden="true"
-                  className={cn("h-3.5 w-3.5 shrink-0 rounded-xs")}
-                  style={{
-                    backgroundColor: fill,
-                  }}
-                />
-                <p
-                  className={cn(
-                    // base
-                    "whitespace-nowrap text-right",
-                    // text color
-                    "text-zinc-700 dark:text-zinc-300",
-                  )}
-                >
-                  Cache Size
-                </p>
-              </div>
-              <p
-                className={cn(
-                  // base
-                  "whitespace-nowrap text-right font-medium tabular-nums",
-                  // text color
-                  "text-zinc-900 dark:text-zinc-50",
-                )}
-              >
-                {formatBytes(totalSize)}
-              </p>
-            </div>
-            <div className="flex items-center justify-between space-x-8">
-              <div className="flex items-center space-x-2">
-                <Tally4 className="w-3.5 h-3.5 shrink-0" />
-                <p
-                  className={cn(
-                    // base
-                    "whitespace-nowrap text-right",
-                    // text color
-                    "text-zinc-700 dark:text-zinc-300",
-                  )}
-                >
-                  Total Entries
-                </p>
-              </div>
-              <p
-                className={cn(
-                  // base
-                  "whitespace-nowrap text-right font-medium tabular-nums",
-                  // text color
-                  "text-zinc-900 dark:text-zinc-50",
-                )}
-              >
-                {totalEntries}
-              </p>
-            </div>
-          </div>
-        </TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
+              <text x={inner.x + 10} y={inner.y + 36} fill="#fff" fontSize={13} fontWeight={600}>
+                {formatSize(totalSize)}
+              </text>
+            </>
+          )}
+        </g>
+      </TooltipTrigger>
+      <TooltipContent className="flex min-w-[190px] flex-col gap-2 border border-white/[0.08] bg-zinc-900/95 p-2.5 text-[11.5px] backdrop-blur">
+        <span className="flex min-w-0 items-center gap-2">
+          <MethodTag method={method} />
+          <span className="truncate font-mono text-xs text-zinc-100">{endpoint}</span>
+        </span>
+        <dl className="grid grid-cols-[1fr_auto] gap-x-6 gap-y-1">
+          <dt className="text-zinc-500">Cache size</dt>
+          <dd className="text-right font-medium tabular-nums text-zinc-100">{formatSize(totalSize)}</dd>
+          <dt className="text-zinc-500">Entries</dt>
+          <dd className="text-right font-medium tabular-nums text-zinc-100">{totalEntries}</dd>
+        </dl>
+      </TooltipContent>
+    </Tooltip>
   );
 }

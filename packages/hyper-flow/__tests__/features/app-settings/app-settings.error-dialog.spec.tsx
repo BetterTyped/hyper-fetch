@@ -23,7 +23,7 @@ describe("Application settings [ Error dialog ]", () => {
     const view = env.renderApp();
     await env.waitForApp(plugin);
     await view.navigate("/applications/App/settings");
-    await screen.findByText("Application Settings");
+    await screen.findByTestId("app-settings-page");
 
     return { client, view };
   };
@@ -38,7 +38,7 @@ describe("Application settings [ Error dialog ]", () => {
     within(screen.getByText(name, { selector: "span.font-mono" }).closest<HTMLElement>(".group")!);
 
   const openAddDialog = async (view: Awaited<ReturnType<typeof setup>>["view"]) => {
-    await view.user.click(screen.getByRole("button", { name: /Add Error Response/ }));
+    await view.user.click(screen.getByRole("button", { name: /New error/ }));
     return within(await screen.findByRole("dialog"));
   };
 
@@ -59,15 +59,15 @@ describe("Application settings [ Error dialog ]", () => {
     dialog: ReturnType<typeof within>,
     name: string,
   ) => {
-    await view.user.clear(dialog.getByLabelText("Error Name"));
-    await view.user.type(dialog.getByLabelText("Error Name"), name);
+    await view.user.clear(dialog.getByLabelText("Name"));
+    await view.user.type(dialog.getByLabelText("Name"), name);
   };
 
   describe("Client configuration", () => {
     it("should say the base url is not configured when the client has none", async () => {
       await setup({ url: "" });
 
-      const card = within(screen.getByText("Client Configuration").closest<HTMLElement>('[data-slot="card"]')!);
+      const card = within(screen.getByRole("region", { name: "Client" }));
       expect(card.getByText("Not configured")).toBeInTheDocument();
     });
   });
@@ -78,13 +78,39 @@ describe("Application settings [ Error dialog ]", () => {
 
       const dialog = await openAddDialog(view);
       await setName(view, dialog, "Generic");
-      await view.user.click(dialog.getByRole("button", { name: "Add Error" }));
+      await view.user.click(dialog.getByRole("button", { name: "Add error" }));
 
       await waitFor(() => {
         expect(getErrors().Generic).toStrictEqual({ name: "Generic", status: 400, body: {} });
       });
       const edit = await openEditDialog(view, "Generic");
-      expect(edit.getByRole("checkbox", { name: "Numeric Status" })).toBeChecked();
+      expect(edit.getByRole("checkbox", { name: "Numeric" })).toBeChecked();
+    });
+
+    it("should set the status from a common code", async () => {
+      const { view } = await setup();
+
+      const dialog = await openAddDialog(view);
+      await setName(view, dialog, "Missing");
+      await view.user.click(dialog.getByRole("button", { name: "404" }));
+
+      expect(dialog.getByLabelText("Status code")).toHaveValue(404);
+      expect(dialog.getByRole("button", { name: "404" })).toHaveAttribute("aria-pressed", "true");
+      expect(dialog.getByRole("button", { name: "400" })).toHaveAttribute("aria-pressed", "false");
+      await view.user.click(dialog.getByRole("button", { name: "Add error" }));
+      await waitFor(() => {
+        expect(getErrors().Missing).toStrictEqual({ name: "Missing", status: 404, body: {} });
+      });
+    });
+
+    it("should offer the common codes only for a numeric status", async () => {
+      const { view } = await setup();
+
+      const dialog = await openAddDialog(view);
+      expect(dialog.getByRole("group", { name: "Common status codes" })).toBeInTheDocument();
+      await view.user.click(dialog.getByRole("checkbox", { name: "Numeric" }));
+
+      expect(dialog.queryByRole("group", { name: "Common status codes" })).not.toBeInTheDocument();
     });
 
     it("should add an error with a text status", async () => {
@@ -92,13 +118,13 @@ describe("Application settings [ Error dialog ]", () => {
 
       const dialog = await openAddDialog(view);
       await setName(view, dialog, "Offline");
-      await view.user.click(dialog.getByRole("checkbox", { name: "Numeric Status" }));
-      const status = dialog.getByLabelText("Status Code");
+      await view.user.click(dialog.getByRole("checkbox", { name: "Numeric" }));
+      const status = dialog.getByLabelText("Status code");
       expect(status).toHaveAttribute("type", "text");
       expect(status).toHaveValue("400");
       await view.user.clear(status);
       await view.user.type(status, "offline");
-      await view.user.click(dialog.getByRole("button", { name: "Add Error" }));
+      await view.user.click(dialog.getByRole("button", { name: "Add error" }));
 
       await waitFor(() => {
         expect(getErrors().Offline).toStrictEqual({ name: "Offline", status: "offline", body: {} });
@@ -111,15 +137,15 @@ describe("Application settings [ Error dialog ]", () => {
 
       const dialog = await openAddDialog(view);
       await setName(view, dialog, "Unavailable");
-      const toggle = dialog.getByRole("checkbox", { name: "Numeric Status" });
+      const toggle = dialog.getByRole("checkbox", { name: "Numeric" });
       await view.user.click(toggle);
-      await view.user.clear(dialog.getByLabelText("Status Code"));
-      await view.user.type(dialog.getByLabelText("Status Code"), "503");
+      await view.user.clear(dialog.getByLabelText("Status code"));
+      await view.user.type(dialog.getByLabelText("Status code"), "503");
       await view.user.click(toggle);
 
-      expect(dialog.getByLabelText("Status Code")).toHaveAttribute("type", "number");
-      expect(dialog.getByLabelText("Status Code")).toHaveValue(503);
-      await view.user.click(dialog.getByRole("button", { name: "Add Error" }));
+      expect(dialog.getByLabelText("Status code")).toHaveAttribute("type", "number");
+      expect(dialog.getByLabelText("Status code")).toHaveValue(503);
+      await view.user.click(dialog.getByRole("button", { name: "Add error" }));
       await waitFor(() => {
         expect(getErrors().Unavailable.status).toBe(503);
       });
@@ -129,23 +155,23 @@ describe("Application settings [ Error dialog ]", () => {
       const { view } = await setup();
 
       const dialog = await openAddDialog(view);
-      const toggle = dialog.getByRole("checkbox", { name: "Numeric Status" });
+      const toggle = dialog.getByRole("checkbox", { name: "Numeric" });
       await view.user.click(toggle);
-      await view.user.clear(dialog.getByLabelText("Status Code"));
-      await view.user.type(dialog.getByLabelText("Status Code"), "offline");
+      await view.user.clear(dialog.getByLabelText("Status code"));
+      await view.user.type(dialog.getByLabelText("Status code"), "offline");
       await view.user.click(toggle);
 
-      expect(dialog.getByLabelText("Status Code")).toHaveValue(400);
+      expect(dialog.getByLabelText("Status code")).toHaveValue(400);
     });
 
     it("should not show NaN when an emptied number status is switched to text", async () => {
       const { view } = await setup();
 
       const dialog = await openAddDialog(view);
-      await view.user.clear(dialog.getByLabelText("Status Code"));
-      await view.user.click(dialog.getByRole("checkbox", { name: "Numeric Status" }));
+      await view.user.clear(dialog.getByLabelText("Status code"));
+      await view.user.click(dialog.getByRole("checkbox", { name: "Numeric" }));
 
-      expect(dialog.getByLabelText("Status Code")).toHaveValue("");
+      expect(dialog.getByLabelText("Status code")).toHaveValue("");
     });
 
     it("should not add an error without a status", async () => {
@@ -153,8 +179,8 @@ describe("Application settings [ Error dialog ]", () => {
 
       const dialog = await openAddDialog(view);
       await setName(view, dialog, "Empty");
-      await view.user.clear(dialog.getByLabelText("Status Code"));
-      await view.user.click(dialog.getByRole("button", { name: "Add Error" }));
+      await view.user.clear(dialog.getByLabelText("Status code"));
+      await view.user.click(dialog.getByRole("button", { name: "Add error" }));
 
       expect(await dialog.findByText("Status is required")).toBeInTheDocument();
       expect(getErrors().Empty).toBeUndefined();
@@ -166,9 +192,9 @@ describe("Application settings [ Error dialog ]", () => {
 
       const dialog = await openEditDialog(view, "Offline");
 
-      expect(dialog.getByRole("checkbox", { name: "Numeric Status" })).not.toBeChecked();
-      expect(dialog.getByLabelText("Status Code")).toHaveValue("offline");
-      expect(dialog.getByLabelText("Error Body (JSON)")).toHaveValue(JSON.stringify({ reason: "network" }, null, 2));
+      expect(dialog.getByRole("checkbox", { name: "Numeric" })).not.toBeChecked();
+      expect(dialog.getByLabelText("Status code")).toHaveValue("offline");
+      expect(dialog.getByLabelText("Body")).toHaveValue(JSON.stringify({ reason: "network" }, null, 2));
     });
   });
 
@@ -178,9 +204,9 @@ describe("Application settings [ Error dialog ]", () => {
 
       const dialog = await openAddDialog(view);
       await setName(view, dialog, "Plain");
-      await view.user.clear(dialog.getByLabelText("Error Body (JSON)"));
-      await view.user.type(dialog.getByLabelText("Error Body (JSON)"), "Service down");
-      await view.user.click(dialog.getByRole("button", { name: "Add Error" }));
+      await view.user.clear(dialog.getByLabelText("Body"));
+      await view.user.type(dialog.getByLabelText("Body"), "Service down");
+      await view.user.click(dialog.getByRole("button", { name: "Add error" }));
 
       await waitFor(() => {
         expect(getErrors().Plain.body).toBe("Service down");
@@ -188,14 +214,14 @@ describe("Application settings [ Error dialog ]", () => {
       expect(getErrorRow("Plain").getByText("Service down")).toBeInTheDocument();
 
       const edit = await openEditDialog(view, "Plain");
-      expect(edit.getByLabelText("Error Body (JSON)")).toHaveValue("Service down");
+      expect(edit.getByLabelText("Body")).toHaveValue("Service down");
     });
 
     it("should indent the body with spaces at the cursor when Tab is pressed", async () => {
       const { view } = await setup();
 
       const dialog = await openAddDialog(view);
-      const body = dialog.getByLabelText("Error Body (JSON)");
+      const body = dialog.getByLabelText("Body");
       await view.user.click(body);
       // Between the braces of the default "{}"
       await view.user.keyboard("{ArrowLeft}{Tab}");
@@ -228,7 +254,7 @@ describe("Application settings [ Error dialog ]", () => {
 
       expect(getErrors().Draft).toBeUndefined();
       const reopened = await openAddDialog(view);
-      expect(reopened.getByLabelText("Error Name")).toHaveValue("");
+      expect(reopened.getByLabelText("Name")).toHaveValue("");
     });
 
     it("should not change the error when the edit is canceled", async () => {
@@ -244,7 +270,7 @@ describe("Application settings [ Error dialog ]", () => {
         Unauthorized: { name: "Unauthorized", status: 401, body: { message: "Login first" } },
       });
       const reopened = await openEditDialog(view, "Unauthorized");
-      expect(reopened.getByLabelText("Error Name")).toHaveValue("Unauthorized");
+      expect(reopened.getByLabelText("Name")).toHaveValue("Unauthorized");
     });
 
     it("should start a new error from empty fields after a canceled one", async () => {
@@ -252,14 +278,14 @@ describe("Application settings [ Error dialog ]", () => {
 
       const dialog = await openAddDialog(view);
       await setName(view, dialog, "Draft");
-      await view.user.click(dialog.getByRole("checkbox", { name: "Numeric Status" }));
+      await view.user.click(dialog.getByRole("checkbox", { name: "Numeric" }));
       await closeDialog(view, dialog);
 
       expect(getErrors().Draft).toBeUndefined();
       const reopened = await openAddDialog(view);
-      expect(reopened.getByLabelText("Error Name")).toHaveValue("");
-      expect(reopened.getByRole("checkbox", { name: "Numeric Status" })).toBeChecked();
-      expect(reopened.getByLabelText("Status Code")).toHaveValue(400);
+      expect(reopened.getByLabelText("Name")).toHaveValue("");
+      expect(reopened.getByRole("checkbox", { name: "Numeric" })).toBeChecked();
+      expect(reopened.getByLabelText("Status code")).toHaveValue(400);
     });
   });
 });
