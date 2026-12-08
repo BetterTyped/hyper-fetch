@@ -5,17 +5,15 @@ import { waitFor, configure } from "@testing-library/react";
 import type { StartServer } from "../../src/server";
 import { startServer } from "../../src/server";
 import { connectDevtoolsFrontend, connectDevtoolsClient } from "../helpers/helpers";
+import { startServerOnFreePort } from "../utils/ports";
 
 configure({ asyncUtilTimeout: 10_000 });
-
-const getRandomPort = () => 10_000 + Math.floor(Math.random() * 50_000);
 
 describe("Devtools Socket Server", () => {
   let serverObject: StartServer | null = null;
   let port: number;
   beforeEach(async () => {
-    port = getRandomPort();
-    serverObject = await startServer({ port });
+    ({ server: serverObject, port } = await startServerOnFreePort());
   });
   afterEach(async () => {
     await serverObject?.server?.close();

@@ -1,9 +1,8 @@
 import { DevtoolsPlugin } from "@hyper-fetch/plugin-devtools";
 import type { StartServer } from "@server/server";
-import { startServer } from "@server/server";
 import { screen, within } from "@testing-library/react";
 
-import { getRandomPort } from "../../utils/hyper-flow";
+import { startServerOnFreePort } from "../../utils/ports";
 
 /** The dashboard card of one application. */
 export const getApplicationCard = (appName: string) => screen.getByTestId(`application-link-card-${appName}`);
@@ -47,18 +46,7 @@ export const closeServer = async (server: StartServer | null) => {
 };
 
 /** A second HyperFlow server, as the Electron main process would start it after a port change. */
-export const startSecondServer = async (excludedPort: number) => {
-  let port = getRandomPort();
-  while (port === excludedPort) {
-    port = getRandomPort();
-  }
-  let server = await startServer({ port });
-  if (server.errorMessage) {
-    port = getRandomPort();
-    server = await startServer({ port });
-  }
-  return { server, port };
-};
+export const startSecondServer = () => startServerOnFreePort();
 
 /** A plugin pointed at an arbitrary HyperFlow port, for apps that are not connected through `env.connectApp`. */
 export const createPluginForPort = (appName: string, port: number) => {

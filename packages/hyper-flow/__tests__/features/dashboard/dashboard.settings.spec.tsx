@@ -76,7 +76,7 @@ describe("Dashboard [ Settings ]", () => {
   });
 
   it("should restart the server on the new port and connect the bridge to it", async () => {
-    const second = await startSecondServer(env.getPort());
+    const second = await startSecondServer();
     secondServer = second.server;
     const frontendSockets: WebSocket[] = [];
     second.server.wss?.on("connection", (ws, request) => {
@@ -126,7 +126,7 @@ describe("Dashboard [ Settings ]", () => {
         oldFrontendSockets.push(ws);
       }
     });
-    const second = await startSecondServer(env.getPort());
+    const second = await startSecondServer();
     secondServer = second.server;
     restart.mockResolvedValue({
       running: true,
@@ -181,7 +181,7 @@ describe("Dashboard [ Settings ]", () => {
   });
 
   it("should persist the new port", async () => {
-    const second = await startSecondServer(env.getPort());
+    const second = await startSecondServer();
     secondServer = second.server;
     restart.mockResolvedValue({
       running: true,

@@ -4,7 +4,6 @@ import { DevtoolsPlugin } from "@hyper-fetch/plugin-devtools";
 import type { DevtoolsDb } from "@hyper-fetch/plugin-devtools";
 import type { SocketInstance } from "@hyper-fetch/sockets";
 import type { StartServer } from "@server/server";
-import { startServer } from "@server/server";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import type { RenderResult } from "@testing-library/react";
 import { act, cleanup, getConfig, render } from "@testing-library/react";
@@ -13,6 +12,7 @@ import { StrictMode } from "react";
 import type { StoreApi } from "zustand";
 
 import { resetElectronStore } from "../vitest.setup";
+import { startServerOnFreePort } from "./ports";
 import { routeTree } from "@/routeTree.gen";
 import { useApplications } from "@/store/applications/apps.store";
 import { useCacheStatsStore } from "@/store/applications/cache-stats.store";
@@ -54,8 +54,6 @@ export const resetStores = () => {
   useApplications.setState({ applications: {} });
 };
 
-export const getRandomPort = () => 20_000 + Math.floor(Math.random() * 40_000);
-
 const createTestRouter = (url: string) =>
   createRouter({
     routeTree,
@@ -82,18 +80,13 @@ export const createHyperFlowEnv = () => {
   let server: StartServer | null = null;
   let apps: ConnectedApp[] = [];
   let unmount: (() => void) | null = null;
-  let port = getRandomPort();
+  let port = 0;
   let isWarm = false;
 
   const boot = async () => {
     resetStores();
     resetElectronStore();
-    port = getRandomPort();
-    server = await startServer({ port });
-    if (server.errorMessage) {
-      port = getRandomPort();
-      server = await startServer({ port });
-    }
+    ({ server, port } = await startServerOnFreePort());
     useSettings.getState().setServerPort(port);
   };
 

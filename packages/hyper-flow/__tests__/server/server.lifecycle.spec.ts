@@ -1,13 +1,12 @@
 import { createClient } from "@hyper-fetch/core";
 import { InternalEvents, MessageOrigin, MessageType, SocketTopics } from "@hyper-fetch/plugin-devtools";
 import type { StartServer } from "@server/server";
-import { startServer } from "@server/server";
 import { PluginConnectionStatus } from "@server/types/connection.type";
 import { waitFor } from "@testing-library/react";
 import { WebSocket } from "ws";
 
 import { connectDevtoolsClient, connectDevtoolsFrontend } from "../helpers/helpers";
-import { getRandomPort } from "../utils/hyper-flow";
+import { startServerOnFreePort } from "../utils/ports";
 import { ConnectionName } from "@/constants/connection.name";
 
 const openRawSocket = async (port: number, query: string) => {
@@ -26,8 +25,7 @@ describe("Devtools Socket Server [ Lifecycle ]", () => {
   const disconnects: (() => Promise<unknown>)[] = [];
 
   beforeEach(async () => {
-    port = getRandomPort();
-    serverObject = await startServer({ port });
+    ({ server: serverObject, port } = await startServerOnFreePort());
   });
 
   afterEach(async () => {

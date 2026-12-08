@@ -1,6 +1,8 @@
 // @vitest-environment node
 import { createServer } from "node:net";
 
+import { getFreePort } from "../utils/ports";
+
 const { electron, FakeStore, createFakeWindow, FakeBrowserWindow } = await vi.hoisted(
   async () => import("./electron.mock"),
 );
@@ -18,8 +20,6 @@ vi.mock("update-electron-app", () => ({
 // core. On a busy machine that takes longer than a hook may run, so it happens here, while the file loads and nothing
 // is timed. The specs import it again after `vi.resetModules()`, which only evaluates what is transformed already.
 await import("@app/main");
-
-const getRandomPort = () => 20_000 + Math.floor(Math.random() * 40_000);
 
 const isListening = (port: number) =>
   new Promise<boolean>((resolve) => {
@@ -40,7 +40,7 @@ describe("Electron main process", () => {
     let port: number;
 
     beforeEach(async () => {
-      port = getRandomPort();
+      port = await getFreePort();
       FakeStore.data.set("settings", JSON.stringify({ state: { settings: { serverPort: port } } }));
       vi.stubGlobal("MAIN_WINDOW_VITE_DEV_SERVER_URL", "http://localhost:5173");
       vi.stubGlobal("MAIN_WINDOW_VITE_NAME", "main_window");
