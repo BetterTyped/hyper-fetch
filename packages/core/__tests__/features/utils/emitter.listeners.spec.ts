@@ -177,6 +177,55 @@ describe("Utils [ Request Id ]", () => {
   it("should generate the ids for the empty query key", () => {
     expect(getUniqueRequestId({ queryKey: "" })).toMatch(/^_[0-9a-z]+_[0-9a-z]+$/);
   });
+
+  it("should keep the shape of the id for any number of calls", () => {
+    const ids = Array.from({ length: 5000 }, () => getUniqueRequestId({ queryKey: "GET_/users" }));
+
+    ids.forEach((id) => expect(id).toMatch(/^GET_\/users_[0-9a-z]+_[0-9a-z]+$/));
+  });
+
+  it("should generate different ids for a lot of calls", () => {
+    const ids = new Set<string>();
+    for (let index = 0; index < 100_000; index += 1) {
+      ids.add(getUniqueRequestId({ queryKey: "key" }));
+    }
+
+    expect(ids.size).toBe(100_000);
+  });
+
+  it("should generate different ids for the requests of different queues", () => {
+    const first = getUniqueRequestId({ queryKey: "first" });
+    const second = getUniqueRequestId({ queryKey: "second" });
+
+    expect(first.slice("first".length)).not.toBe(second.slice("second".length));
+  });
+
+  it("should generate different ids while the clock and the random numbers are frozen", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-01-01T00:00:00.000Z"));
+    const random = vi.spyOn(Math, "random").mockReturnValue(0.5);
+
+    const ids = new Set(Array.from({ length: 1000 }, () => getUniqueRequestId({ queryKey: "key" })));
+
+    random.mockRestore();
+    vi.useRealTimers();
+    expect(ids.size).toBe(1000);
+  });
+
+  it("should generate different ids in every load of the library", async () => {
+    // Requests restored from a persistent dispatcher storage keep the ids of the load which created them
+    const load = async () => {
+      vi.resetModules();
+      const { getUniqueRequestId: getId } = await import("utils/uuid.utils");
+      return Array.from({ length: 100 }, () => getId({ queryKey: "key" }));
+    };
+
+    const first = await load();
+    const second = await load();
+    const third = await load();
+
+    expect(new Set([...first, ...second, ...third]).size).toBe(300);
+  });
 });
 
 describe("Constants [ Values ]", () => {

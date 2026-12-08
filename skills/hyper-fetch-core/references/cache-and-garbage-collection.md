@@ -7,7 +7,7 @@
 | `cacheKey`  | `${method}_${endpoint with params}_${serialized queryParams}`, e.g. `GET_/users/1_` | cache entry, data/invalidate/delete events  |
 | `queryKey`  | same as `cacheKey`                                                                  | dispatcher queue: dedup, cancelable, queued |
 | `abortKey`  | `${method}_${endpoint template}_${cancelable}`, e.g. `GET_/users/:userId_false`     | `request.abort()` groups                    |
-| `requestId` | random per `send()`                                                                 | lifecycle events, `dispatcher.delete`       |
+| `requestId` | unique per `send()`                                                                 | lifecycle events, `dispatcher.delete`       |
 
 - Query param objects are serialized with `JSON.stringify` (string query params as they are), so property order matters.
 - The base `url` is not part of any key; after `client.setUrl(newUrl)` pass `{ invalidate: true }` to refresh data.
