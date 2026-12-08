@@ -1,5 +1,6 @@
 /// <reference types="vitest/globals" />
 import "@testing-library/jest-dom/vitest";
+import { configure } from "@testing-library/react";
 import * as matchers from "jest-extended";
 import { expect, vi } from "vitest";
 
@@ -7,6 +8,14 @@ import { configureImmer } from "@/lib/immer";
 
 expect.extend(matchers);
 configureImmer();
+
+/**
+ * Specs here wait on a real devtools server, real sockets and full renders of HyperFlow, all on the one thread of
+ * the spec's worker. On a busy machine that thread gets a fraction of a CPU, and the 1000ms default of `waitFor` and
+ * `findBy*` measured that instead of the code. 5s still fails a wait well before the 10s hook and 15s test limits, so
+ * a wait that never resolves reports what it waited for.
+ */
+configure({ asyncUtilTimeout: 5000});
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
