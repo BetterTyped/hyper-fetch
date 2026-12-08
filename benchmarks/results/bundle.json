@@ -13,14 +13,14 @@
         {
           "lib": "hyper-fetch",
           "tag": "with fetch",
-          "value": 22,
-          "label": "22 KB"
+          "value": 23.4,
+          "label": "23.4 KB"
         },
         {
           "lib": "hyper-fetch-axios",
           "tag": "with axios",
-          "value": 44,
-          "label": "44 KB"
+          "value": 45.4,
+          "label": "45.4 KB"
         },
         {
           "lib": "tanstack-query",
@@ -54,14 +54,14 @@
         {
           "lib": "hyper-fetch",
           "tag": "with fetch",
-          "value": 30,
-          "label": "30 KB"
+          "value": 32.4,
+          "label": "32.4 KB"
         },
         {
           "lib": "hyper-fetch-axios",
           "tag": "with axios",
-          "value": 52.2,
-          "label": "52.2 KB"
+          "value": 54.5,
+          "label": "54.5 KB"
         },
         {
           "lib": "tanstack-query",
@@ -106,8 +106,8 @@
       "entries": [
         {
           "lib": "hyper-fetch-graphql",
-          "value": 44.9,
-          "label": "44.9 KB"
+          "value": 47.3,
+          "label": "47.3 KB"
         },
         {
           "lib": "apollo",
@@ -139,8 +139,8 @@
       "entries": [
         {
           "lib": "hyper-fetch-graphql",
-          "value": 36.5,
-          "label": "36.5 KB"
+          "value": 37.9,
+          "label": "37.9 KB"
         },
         {
           "lib": "apollo",
@@ -168,11 +168,11 @@
         "lib": "hyper-fetch",
         "tag": "with cache and request queues",
         "charted": true,
-        "minified": 78765,
-        "gzip": 22539,
-        "brotli": 19944,
+        "minified": 83667,
+        "gzip": 23956,
+        "brotli": 21214,
         "packages": {
-          "core": 78529,
+          "core": 83431,
           "app": 217
         }
       },
@@ -228,11 +228,11 @@
         "lib": "hyper-fetch",
         "tag": "with fetch",
         "charted": true,
-        "minified": 78765,
-        "gzip": 22539,
-        "brotli": 19944,
+        "minified": 83667,
+        "gzip": 23956,
+        "brotli": 21214,
         "packages": {
-          "core": 78529,
+          "core": 83431,
           "app": 217
         }
       },
@@ -240,12 +240,12 @@
         "lib": "hyper-fetch-axios",
         "tag": "with axios",
         "charted": true,
-        "minified": 139576,
-        "gzip": 45038,
-        "brotli": 39977,
+        "minified": 144503,
+        "gzip": 46442,
+        "brotli": 41252,
         "packages": {
-          "core": 78596,
-          "axios": 59547,
+          "core": 83518,
+          "axios": 59552,
           "adapter-axios": 1089,
           "app": 232
         }
@@ -298,12 +298,12 @@
         "lib": "hyper-fetch",
         "tag": "with fetch",
         "charted": true,
-        "minified": 105247,
-        "gzip": 30720,
-        "brotli": 27125,
+        "minified": 113393,
+        "gzip": 33142,
+        "brotli": 29315,
         "packages": {
-          "core": 78600,
-          "react": 26312,
+          "core": 83451,
+          "react": 29607,
           "app": 316
         }
       },
@@ -311,14 +311,14 @@
         "lib": "hyper-fetch-axios",
         "tag": "with axios",
         "charted": true,
-        "minified": 166137,
-        "gzip": 53426,
-        "brotli": 47219,
+        "minified": 174254,
+        "gzip": 55827,
+        "brotli": 49306,
         "packages": {
-          "core": 78601,
-          "axios": 59599,
+          "core": 83512,
+          "axios": 59593,
           "adapter-axios": 1089,
-          "react": 26405,
+          "react": 29617,
           "app": 331
         }
       },
@@ -402,14 +402,14 @@
       {
         "lib": "hyper-fetch-graphql",
         "charted": true,
-        "minified": 158154,
-        "gzip": 45954,
-        "brotli": 39780,
+        "minified": 166243,
+        "gzip": 48452,
+        "brotli": 41944,
         "packages": {
-          "core": 78631,
+          "core": 83506,
           "graphql": 44144,
-          "adapter-graphql": 6400,
-          "react": 26396,
+          "adapter-graphql": 6392,
+          "react": 29618,
           "tslib": 218,
           "graphql-tag": 1909,
           "app": 437
@@ -472,13 +472,13 @@
       {
         "lib": "hyper-fetch-graphql",
         "charted": true,
-        "minified": 131393,
-        "gzip": 37402,
-        "brotli": 32462,
+        "minified": 136310,
+        "gzip": 38785,
+        "brotli": 33756,
         "packages": {
-          "core": 78580,
+          "core": 83494,
           "graphql": 44101,
-          "adapter-graphql": 6396,
+          "adapter-graphql": 6399,
           "tslib": 218,
           "graphql-tag": 1909,
           "app": 170
@@ -549,14 +549,14 @@
       }
     ]
   },
-  "date": "2026-12-07T20:00:36.274Z",
+  "date": "2026-12-08T19:45:13.642Z",
   "env": {
     "node": "v24.15.0",
     "cpu": "Apple M1 Pro",
     "cores": 10,
     "memoryGb": 16,
     "platform": "darwin arm64",
-    "load": 10.2,
+    "load": 4,
     "versions": {
       "@hyper-fetch/axios": "0.0.0",
       "@hyper-fetch/core": "0.0.0",
