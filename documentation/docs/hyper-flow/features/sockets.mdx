@@ -1,21 +1,24 @@
 ---
 sidebar_position: 5
 title: WebSocket and SSE Inspector in HyperFlow
-description: "Inspect WebSocket and Server-Sent Events sockets in HyperFlow, with connection state, messages received and sent, sizes, reconnection attempts and errors, next to the requests of the same app."
+description: "Inspect WebSocket and Server-Sent Events sockets in HyperFlow, with connection state, topics, messages received and sent, sizes, reconnection attempts and errors, next to the requests of the same app."
 sidebar_label: Sockets
 ---
 
 # Sockets
 
 The **Sockets** page shows the realtime side of your app: whether each socket is connected, every message it receives
-and sends, and its errors. It works with every adapter of [`@hyper-fetch/sockets`](/docs/sockets/overview), such as
-WebSocket and Server-Sent Events.
+and sends, and its errors. Its two views, **Messages** and **Topics**, sit next to the page name. It works with every
+adapter of [`@hyper-fetch/sockets`](/docs/sockets/overview), such as WebSocket and Server-Sent Events.
 
 <Screenshot
   src="/img/hyper-flow/sockets.webp"
-  alt="The Sockets page with a card for the ws://localhost:4545 socket showing it is connected with counts of received and sent messages, and a log of order-created and stock-changed messages."
-  caption="A connected socket and its latest messages."
+  alt="The Sockets page of Acme Store in the Messages view: the localhost:5301 connection and the topics orders/updated, inventory/stock, chat/messages, presence/ping and presence/pong in the navigator, and a message log with the direction, time, topic, content and size of each message."
+  caption="A connected socket, its topics and its latest messages."
 />
+
+The header counts the **Connections** that are connected out of all sockets, the messages **Received** and **Sent**,
+and the **Errors**, which include failed sends.
 
 ---
 
@@ -40,38 +43,49 @@ client.addPlugin(
 
 ---
 
-## Socket cards
+## Connections
 
-Each socket gets a card with its URL, adapter and status: **connecting**, **connected**, **reconnecting**,
-**disconnected** or **failed**. The card counts messages and bytes received and sent, errors, failed sends,
-reconnection attempts and topics.
+The navigator lists **All connections**, then each socket with its URL, a status glyph and its adapter. Under the
+adapter it counts the messages received and sent, or its problems: reconnection attempts, errors and failed sends. A
+socket is **Connecting**, **Connected**, **Reconnecting**, **Disconnected** or **Failed**.
 
-Select a card to show only that socket's messages, and select it again to show all of them.
+Select a socket to show only its messages and topics, and select it again to show all of them. With one socket
+selected, **Connection details** in the toolbar opens it in the inspector: its status, adapter and since when it is
+connected, the messages and bytes received and sent, when it connected and was last active, reconnection attempts,
+failed sends, errors, its URL and its topics. Select a topic there to see its messages.
 
 ---
 
 ## Messages
 
-The log lists the newest messages first and keeps the latest 1,000.
+The **Messages** view lists the newest messages first and keeps the latest 1,000. Each row shows whether the message
+was received or sent, or was a connection event or an error, with its time, topic, content and size. With more than
+one socket, a **Connection** column shows which one it went over.
 
-| Filter         | Shows                                                                   |
-| -------------- | ----------------------------------------------------------------------- |
-| **All**        | Everything below                                                        |
+| Filter         | Shows                                                                  |
+| -------------- | ---------------------------------------------------------------------- |
+| **All**        | Everything below                                                       |
 | **Received**   | Messages that arrived, with their topic and data                       |
 | **Sent**       | Messages your emitters sent, and the ones that failed to send          |
 | **Connection** | Connecting, connected, disconnected, reconnection attempts and errors  |
+| **Errors**     | Socket errors and messages that failed to send                         |
 
-Search the log with **Search by topic or content**. **Clear messages** empties the log while the counters on the cards
-keep going.
+The **Topics** section of the navigator keeps the messages of one topic. Search the log with **Search by topic or
+content**. **Clear messages**, the icon at the right end of the toolbar, empties the log while the counters keep going.
 
 <Screenshot
   src="/img/hyper-flow/sockets-message.webp"
-  alt="A selected order-created message with its data: an order id, customer, item and total."
-  caption="Select a message to see its full data and the adapter's details."
+  alt="The inspector of a received orders/updated message: the localhost:5301 connection card, the Details section with direction, event, adapter, size, time and connection, and the Data section with orderId and status shipped."
+  caption="Select a message to see its connection, details and data."
 />
 
-Select a message to see its data or payload, the adapter's extra details, such as the raw `MessageEvent`, and any error
+Select a message to open it in the inspector. A callout explains an error or a message that was not sent. The
+connection card shows the socket it went over, and selecting it shows only that socket. **Details** lists the
+direction, the event, the adapter, the size, the time and the connection. **Data**, or **Payload** for a sent message,
+holds its data, **Extra** the adapter's extra details, such as the raw `MessageEvent`, and **Error details** the error
 in full.
+
+The icons in its header copy the data or payload, and keep **Only this topic** in the log.
 
 :::tip Debug a message that never arrives
 
@@ -80,6 +94,17 @@ listener's topic or params differ from what the server sends. When it is missing
 **Connection** events.
 
 :::
+
+---
+
+## Topics
+
+The **Topics** view lists every topic a socket received or sent on, the most recent first, with how many messages went
+each way and the time of the last one. Search it with **Search by topic or connection**, and filter it to topics with
+**Received** or **Sent** messages.
+
+Select a topic to see its connection, its counts and the data of its last message. **Show messages** switches to the
+**Messages** view with only that topic.
 
 When HyperFlow restarts, the plugin reports every socket and its current state again. Only messages sent while
 HyperFlow was closed are missing.

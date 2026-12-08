@@ -1,7 +1,7 @@
 ---
 sidebar_position: 6
 title: DB Inspector for @hyper-fetch/db in HyperFlow
-description: "Inspect @hyper-fetch/db dbs in HyperFlow. See every collection with its rows, loaded subsets and pending writes, the plan of each live query, and the offline outbox."
+description: "Inspect @hyper-fetch/db dbs in HyperFlow. See every collection with its rows, loaded subsets, pending writes and optimistic layers, the plan of each live query, and the offline outbox."
 sidebar_label: DB
 ---
 
@@ -13,9 +13,12 @@ sent a request, why it did not, or why a row has not reached the server yet.
 
 <Screenshot
   src="/img/hyper-flow/db.webp"
-  alt="The DB page with the product collection expanded: its row count, loaded subsets with their loader and state, and a table of live queries with their plan."
-  caption="The product collection, its loaded subsets and the live queries that read it."
+  alt="The DB page of Acme Store in the Collections view with the inspector of the products collection: its pending writes, a bar of loaded subsets by rows, the Details section, the Subsets table with the catalog subset and key 21, and the optimistic layers."
+  caption="The products collection with its loaded subsets and pending writes."
 />
+
+The page has three views next to its name: **Collections**, **Live queries** and **Outbox**. The header counts the
+**Rows** the dbs hold, the **Live queries**, the **Pending writes** and the share of queries **Answered locally**.
 
 ---
 
@@ -37,47 +40,62 @@ client.addPlugin(
 );
 ```
 
-The plugin sends a snapshot whenever the db changes, at most once per tick, and one whenever HyperFlow connects. With
-more than one db, a switcher at the top picks which one to show.
+The plugin sends a snapshot whenever the db changes, at most once per tick, and one whenever HyperFlow connects. The
+**Databases** section of the navigator lists every db with its collections, queries and waiting writes, and picks which
+one to show. In the **Live queries** and **Outbox** views, the navigator also narrows the list to one collection.
 
 ---
 
 ## Collections and subsets
 
-The **Collections** table lists each collection with its rows, loaded subsets and pending writes. Select a collection
-to open its **Subsets**: the sets of rows a loader fetched for one combination of conditions.
+The **Collections** view lists each collection with its rows, loaded subsets, pending writes and whether a sync keeps
+it **live**. Filter it to collections that are **Live**, have **Pending writes**, are **Loading** or have **Errors**.
 
-| Subset column | Meaning                                                                         |
-| ------------- | ------------------------------------------------------------------------------- |
+Select a collection to open it in the inspector. A bar splits its rows by the subsets that loaded them, and **Details**
+counts its rows, subsets, live queries, optimistic layers and outbox writes, with the time of the snapshot. The
+**Subsets** table lists the sets of rows a loader fetched for one combination of conditions:
+
+| Subset column | Meaning                                                                          |
+| ------------- | -------------------------------------------------------------------------------- |
+| **Subset**    | The subset's id, such as `catalog`, or `key 21` for a single row                 |
 | **Loader**    | Which of the collection's loaders fetched the rows, by its position in the chain |
-| **Rows**      | How many rows the subset holds                                                  |
-| **State**     | `loading`, `live` when syncs keep it current, `fresh` or `stale`, or `error`    |
-| **Queries**   | How many live queries read the subset                                           |
+| **Rows**      | How many rows the subset holds                                                   |
+| **State**     | `loading`, `live` when syncs keep it current, `fresh` or `stale`, and `error`    |
+| **Queries**   | How many live queries read the subset                                            |
+
+**Optimistic layers** lists the writes the app already shows but the server has not confirmed, and **Live queries**
+lists the queries that read the collection. Select one to open it in the **Live queries** view.
 
 ---
 
 ## Live queries
 
-The **Live queries** table shows every query that has subscribers.
+The **Live queries** view shows every query that has subscribers, with its status (`Loading`, `Ready` or `Error`), the
+rows it returns, its subscribers and the socket syncs that keep it live. **Answered by** shows how the db answers it:
 
-| Column          | Meaning                                                                 |
-| --------------- | ----------------------------------------------------------------------- |
-| **Status**      | `loading`, `ready` or `error`                                           |
-| **Rows**        | How many rows the query returns                                         |
-| **Plan**        | How the query is answered, such as `list · loader 0`, or `answered locally` from rows the db holds |
-| **Sent**        | The conditions sent to the backend                                      |
-| **Local**       | The conditions applied to the returned rows                             |
-| **Syncs**       | The socket syncs that keep the query live                               |
-| **Subscribers** | How many components or listeners read the query                         |
+| Answered by    | Meaning                                                             |
+| -------------- | ------------------------------------------------------------------- |
+| **Local**      | Answered from rows the db already holds                             |
+| **Local only** | A query built with `.local()`, which never asks a loader            |
+| **Loader 0**   | Sent to the collection's loader at that position in the chain       |
+| **Split · 2**  | Split into parts, each sent or answered on its own                  |
+| **No plan**    | The db could not plan the query                                     |
 
-This is the same plan `query.explain()` returns in code.
+The filters **Local**, **Loader** and **Errors** keep one kind of query. Select a query to see its plan as
+three steps: the conditions sent to the loader, the conditions filtered locally, and the result. **Details** lists its
+limit, `where` and order, and the inspector also lists its **Syncs**, its parts when it is split, and the full
+**Definition** and **Plan**. **Copy plan** copies the plan, the same one `query.explain()` returns in code.
 
 ---
 
 ## Outbox
 
-With `offline` writes turned on, the **Outbox** lists writes waiting to reach the server in the order they will replay,
-with their collection, key and whether they were sent. An empty outbox shows **The outbox is empty.**
+With `offline` writes turned on, the **Outbox** view lists writes waiting to reach the server in the order they will
+replay, with their operation, collection and key, whether they were sent, the writes they wait on and when they were
+queued. Filter it to writes that are **Waiting** or **Sent**. An empty outbox shows **The outbox is empty.**
+
+Select a write to see whether the app already applied it optimistically, its transaction, the writes it depends on and
+its values.
 
 The DB page is read-only. It updates every time the db changes.
 

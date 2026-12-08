@@ -1,14 +1,15 @@
 ---
 sidebar_position: 1
-title: HyperFlow Dashboard for Request and Cache Stats
-description: "The HyperFlow app page sums up a connected HyperFetch app: request totals and success rate, recent requests, traffic and errors by endpoint, p50 to p99 response times, slowest endpoints and cache usage."
-sidebar_label: App dashboard
+title: HyperFlow Stats for Requests, Performance and Cache
+description: "The HyperFlow Stats page sums up a connected HyperFetch app: request totals and success rate, recent requests, traffic and errors by endpoint, p50 to p99 response times, slowest endpoints and cache usage."
+sidebar_label: Stats
 ---
 
-# App dashboard
+# Stats
 
-The **App** page is the first screen you see when you open a connected app. Its three tabs answer the first questions
-of any debugging session: are requests failing, which endpoints are slow, and is the cache doing its job.
+The **Stats** page is the first screen you see when you open a connected app, and **Stats** in the app's rail brings
+you back to it. Its three tabs answer the first questions of any debugging session: are requests failing, which
+endpoints are slow, and is the cache doing its job.
 
 | Tab             | Answers                                                                         |
 | --------------- | ------------------------------------------------------------------------------- |
@@ -25,7 +26,7 @@ HyperFlow received since the app connected.
 
 <Screenshot
   src="/img/hyper-flow/app-general.webp"
-  alt="General tab of the Acme Store app with the Network Overview card on the left and the Recent Requests table on the right."
+  alt="The Stats page of Acme Store on the General tab, with the Network Overview card on the left and the Recent Requests table on the right."
 />
 
 - **Network Overview** shows the adapter, the total and successful requests, the data received and sent, the average
@@ -41,7 +42,7 @@ HyperFlow received since the app connected.
 
 <Screenshot
   src="/img/hyper-flow/app-performance.webp"
-  alt="Performance tab with request patterns, response time percentiles, a chart of average response time by method and the slowest endpoints table."
+  alt="The Stats page of Acme Store on the Performance tab: request patterns, response times with p50, p95 and p99, a chart of average response time by method and the slowest endpoints table."
 />
 
 - **Request Patterns** names the most used request, the slowest request with its average time, and the error rate.
@@ -63,7 +64,7 @@ Sort out a slow screen in two steps: check **Slowest Endpoints** for the endpoin
 
 <Screenshot
   src="/img/hyper-flow/app-cache.webp"
-  alt="Cache tab with cache usage, cache size and entry count, a treemap of the cache distribution, and tables of the most cached endpoints and requests that are not cached."
+  alt="The Stats page of Acme Store on the Cache tab: cache metrics with a treemap of the cache distribution, and tables of the most cached endpoints and requests that are not cached."
 />
 
 - **Cache Metrics** shows the share of requests stored in the cache, the cache size, the number of entries and a map of

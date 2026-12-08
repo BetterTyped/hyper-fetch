@@ -1,7 +1,7 @@
 ---
 sidebar_position: 4
 title: Request Queue Inspector in HyperFlow
-description: "Watch HyperFetch request queues in HyperFlow. See pending and running requests per query key with their stats, and stop, start or clear a queue, or force its loading state, to test slow and offline paths."
+description: "Watch HyperFetch request queues in HyperFlow. See running, waiting and paused requests per query key with their stats, and stop, start or clear a queue, or force its loading state, to test slow and offline paths."
 sidebar_label: Queues
 ---
 
@@ -9,63 +9,72 @@ sidebar_label: Queues
 
 HyperFetch sends requests through queues, one per query key. A queue decides when a request goes out: identical GET
 requests join one call, `queued` requests go one at a time, and `cancelable` requests replace each other. The
-**Queues** page shows each queue that has requests and lets you pause it from HyperFlow, which is the quickest way to
-see how your UI behaves while requests wait.
+**Queues** page shows each queue your app used and lets you pause it from HyperFlow, which is the quickest way to see
+how your UI behaves while requests wait.
 
 <Screenshot
   src="/img/hyper-flow/queues.webp"
-  alt="The Queues page with one card per query key, showing its status (Pending, Running or Stopped) and how many requests are active."
-  caption="One card per queue, with its status and active requests."
+  alt="The Queues page of Acme Store listing query keys with a fetch or submit tag. POST_/inventory/sync_ is stopped with paused requests in its lane, and the other queues are idle."
+  caption="One row per queue. The stopped submit queue holds its requests as paused blocks in its lane."
 />
+
+The header counts the **Running** and **Stopped** queues, the requests **Waiting** in them and the requests they
+**Processed**.
 
 ---
 
 ## Read the list
 
-Each card shows a query key with its status and request counts. Search the list with **Search by query key**.
+Each row shows a query key with a **fetch** or **submit** tag for the dispatcher that owns it. The **Requests** column
+draws one block per request in the queue, in the order they are sent, and sums them up, such as `1 running · 2 waiting`.
+**Processed**, **Failed** and **Avg time** count the requests the queue finished. Click any column header to sort by
+it.
 
-| Status      | Meaning                                                              |
-| ----------- | -------------------------------------------------------------------- |
-| **Running** | The queue holds requests that are being sent or wait their turn      |
-| **Pending** | The queue is empty and waits for the next request                    |
-| **Stopped** | The queue was stopped. Its requests wait until you start it again    |
+| Status      | Meaning                                                           |
+| ----------- | ----------------------------------------------------------------- |
+| **Running** | The queue holds requests that are being sent or wait their turn   |
+| **Idle**    | The queue is empty and waits for the next request                 |
+| **Stopped** | The queue was stopped. Its requests wait until you start it again |
+
+The navigator shows **All queues**, or the queues of one dispatcher: **Fetch** for GET and QUERY requests, **Submit**
+for requests that change data. Search the list with **Search by query key**, and use the filters **All**, **Running**,
+**Idle**, **Stopped** and **With failures**, which keeps queues that had a failed request.
 
 ---
 
-## Inspect a queue
+## Inspect and control a queue
 
-Select a card to open the queue.
+Select a row to open the queue in the inspector. The icons in its header run in your app.
 
 <Screenshot
   src="/img/hyper-flow/queue-details.webp"
-  alt="Details of the POST /invoices queue, stopped, with three pending requests and statistics about processed, successful and failed requests."
-  caption="A stopped queue holding three uploads."
+  alt="The inspector of the stopped POST_/inventory/sync_ submit queue: a callout saying the queue is stopped, a lane of 13 paused requests, the Details section and the Requests list, with the Start queue, Set loading and Clear queue icons in the header."
+  caption="A stopped queue holding 13 paused requests."
 />
 
-The overview counts the queue's observers and the requests it processed, with how many succeeded, failed or were
-canceled, and how many are pending. Below it are its response times, data transferred and processing times.
+| Action                                | What happens in your app                                                                         |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| **Stop queue**                        | The queue pauses. Running requests are aborted and stay queued, new ones wait                    |
+| **Start queue**                       | The queue resumes and sends its waiting requests                                                 |
+| **Set loading** / **Restore loading** | Hooks that use this key show their loading state, without sending anything, until you restore it |
+| **Clear queue**                       | Every request is removed from the queue                                                          |
+
+The header shows the status, the dispatcher, how many requests are in the queue, how many it processed and its
+observers. A callout marks a stopped queue and a simulated loading state. Below it, the lane draws the requests in the
+queue: running, waiting for their turn because they are `queued`, or paused.
+
+The sections below fold away with a click on their title:
+
+- **Details**: the dispatcher, status, observers, requests in the queue, and how many it processed, succeeded, failed
+  or canceled.
+- **Requests**: each request in the queue with its state, method, endpoint, retries and when it was added.
+- **Performance**: the success rate and the average, fastest, slowest and latest response times, with the time in
+  queue and processing time.
+- **Transfer**, folded by default: the payload and response data transferred, their average sizes, and how many
+  responses were cached.
 
 Observers are the subscriptions in your app to the loading state or the queue of this key: every mounted `useFetch`,
 `useSubmit` and `useQueue` that uses it counts as one.
-
----
-
-## Control a queue
-
-Open **Actions** in the queue's toolbar. Each action runs in your app.
-
-<Screenshot
-  src="/img/hyper-flow/queue-actions.webp"
-  alt="The Queue Actions menu of the POST_/invoices_ queue with the options Set loading, Start and Clear."
-  caption="The queue is stopped, so the menu offers Start."
-/>
-
-| Action                              | What happens in your app                                                               |
-| ----------------------------------- | -------------------------------------------------------------------------------------- |
-| **Stop**                            | The queue pauses. Running requests are aborted and stay queued, new ones wait          |
-| **Start**                           | The queue resumes and sends its waiting requests                                       |
-| **Clear**                           | Every request is removed from the queue                                                |
-| **Set loading** / **Restore loading** | Hooks that use this key show their loading state, without sending anything, until you restore it |
 
 While a queue is stopped, its requests show as **Paused** on the [Network](/docs/hyper-flow/features/network) page.
 

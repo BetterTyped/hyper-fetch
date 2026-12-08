@@ -1,36 +1,48 @@
 ---
 sidebar_position: 3
 title: Inspect and Edit the HyperFetch Cache in HyperFlow
-description: "Browse the HyperFetch cache in HyperFlow. See fresh and stale entries, observers and countdowns, and edit, invalidate, remove or fail an entry while the app runs to see how your UI reacts."
+description: "Browse the HyperFetch cache in HyperFlow. See fresh and stale entries, observers, sizes and the lifetime of each entry, and edit, invalidate, remove or fail an entry while the app runs to see how your UI reacts."
 sidebar_label: Cache
 ---
 
 # Cache
 
-The **Cache** page lists every entry in your client's cache with its freshness and the number of components that read
-it. Open an entry to see its data and timers, and change it while the app runs: edit a value, mark it stale, remove it
-or replace it with an error. Your hooks pick up each change at once, which makes the page a quick way to test empty,
-stale and error states without touching the server.
+The **Cache** page lists every entry in your client's cache with its freshness, the number of components that read it
+and how long it has left. Open an entry to see its data and timers, and change it while the app runs: edit a value,
+mark it stale, remove it or replace it with an error. Your hooks pick up each change at once, which makes the page a
+quick way to test empty, stale and error states without touching the server.
 
 <Screenshot
   src="/img/hyper-flow/cache.webp"
-  alt="The Cache page listing cache keys such as GET_/products_ with their status Fresh or Stale, observer counts and last update times."
-  caption="Each row is one cache key with its freshness, observers and last update."
+  alt="The Cache page of Acme Store listing cache keys such as GET_/products_ with a state glyph, observer counts, sizes, a lifetime meter such as Fresh · 4m 11s or Stale · 12s, and the update time."
+  caption="Each row is one cache key with its state, observers, size, lifetime and last update."
 />
+
+The header counts the **Entries**, the **Stale** ones and those holding **Errors**, next to the total **Size** of the
+cache.
 
 ---
 
 ## Read the list
 
-| Column           | Meaning                                                                                       |
-| ---------------- | --------------------------------------------------------------------------------------------- |
-| **Cache Key**    | The key the response is stored under, built from the method, endpoint, params and query params |
-| **Status**       | **Fresh** until `staleTime` passes, then **Stale**, with a live countdown                     |
-| **Observers**    | How many subscriptions in your app read this entry                                            |
-| **Last updated** | When the entry last changed                                                                   |
+| Column        | Meaning                                                                                                           |
+| ------------- | ----------------------------------------------------------------------------------------------------------------- |
+| State glyph   | Green while the entry is fresh, yellow once stale, red for an error and violet for a mocked response              |
+| **Cache key** | The key the response is stored under, built from the method, endpoint, params and query params                    |
+| **Observers** | How many subscriptions in your app read this entry                                                                |
+| **Size**      | The size of the data or the error the entry holds                                                                 |
+| **Lifetime**  | **Fresh** with the time left until `staleTime` passes, then **Stale** with how long ago, or **Always fresh**. The bar runs out as it ages |
+| **Updated**   | When the entry last changed                                                                                       |
 
-Use **Search by cache key** to find an entry. Two entries that you expected to be one usually differ in a param or a
-query param, and the key shows the difference.
+Tags next to the key mark an entry that came from server rendering (**SSR**), one whose last request returned its mock
+(**mock**), and the status code of an entry that holds an error. Click any column header to sort by it.
+
+The navigator narrows the list to **All entries**, **Unobserved** entries that no component reads, **Hydrated** entries
+when there are any, or the entries one endpoint wrote under **Endpoints**. Use **Search by cache key** to find an entry,
+and the filters **All**, **Fresh**, **Stale** and **Errors** to keep one state. A **Mocked** filter shows up when an
+entry holds a mocked response.
+
+Two entries that you expected to be one usually differ in a param or a query param, and the key shows the difference.
 
 :::info What counts as an observer
 
@@ -43,46 +55,54 @@ Every mounted `useFetch`, `useSubmit` and `useCache` that reads the key counts a
 
 ## Inspect an entry
 
-Select a row to open the entry.
+Select a row to open the entry in the inspector.
 
 <Screenshot
   src="/img/hyper-flow/cache-details.webp"
-  alt="Details of the GET_/products_ cache entry with its observers, last update, countdowns to stale and to garbage collection, and the cached data."
-  caption="An entry with its countdowns and data. The values are editable."
+  alt="The inspector of the GET_/products_ cache entry with the status Fresh, its observers and size, the lifetime track with Updated, Stale in and Removed in, and the Details and Data sections."
+  caption="An entry with its lifetime and data. The values are editable."
 />
 
-The overview shows the observers, the last update and two countdowns:
+The header shows the key, the state, the number of observers and the size, and marks entries that are **Hydrated**
+from server rendering through `<Hydrate>`. A callout explains an entry whose last request failed, or one that holds a
+mocked response.
 
-- **Time left before stale** counts down `staleTime`. After it, the next `useFetch` that mounts with this key refetches.
-- **Time left for garbage collection** counts down `cacheTime`. When it ends, the entry is removed from the cache.
+The lifetime track draws the entry's whole life: fresh, then stale until the app removes it, with a mark for now.
 
-A **Hydrated** badge marks entries that came from server rendering through `<Hydrate>`.
+- **Updated** says how long ago the entry changed.
+- **Stale in** counts down `staleTime`. After it, the next `useFetch` that mounts with this key refetches. Once the
+  entry is stale, **Stale for** counts up instead.
+- **Removed in** counts down `cacheTime`. When it ends, the entry is removed from the cache.
 
-The **Cache** tab holds the response: `data`, `error`, `status`, `success`, `extra` and the timestamps. The **Details**
-tab holds the rest of the entry, such as `staleTime` and `cacheTime`.
+**Details** lists the status, observers, update time, size, stale and cache time, retries, cache version, the key, the
+endpoint that wrote the entry and its scope. **Data** holds the response: `data`, `error`, `status`, `success`, `extra`
+and the timestamps. **Cache settings**, folded by default, holds the rest of the entry, such as `staleTime` and
+`cacheTime`.
 
 ---
 
 ## Change an entry
 
-Changes apply to the cache in your app right away, and every hook that reads the entry re-renders with them.
+Changes apply to the cache in your app right away, and every hook that reads the entry re-renders with them. Edit a
+value in **Data** or **Cache settings**, or use the icons in the inspector's header.
 
 <Screenshot
   src="/img/hyper-flow/cache-actions.webp"
-  alt="The Cache Actions menu of an entry, open, with the options Simulate Error, Invalidate Cache and Remove Cache Entry."
-  caption="The actions menu of a cache entry."
+  alt="The Simulate Error dialog opened from the cache inspector, listing the Default error with status 400, with Cancel and Continue buttons."
+  caption="Simulate error asks which error to put in the entry."
 />
 
-| Action                 | What happens in your app                                                                   |
-| ---------------------- | ------------------------------------------------------------------------------------------ |
-| Edit a value           | The entry is saved with the new value. Text, numbers, booleans and dates are editable inline. |
-| **Invalidate Cache**   | The entry becomes stale, and mounted hooks that read it refetch                            |
-| **Remove Cache Entry** | The entry is deleted, and mounted `useFetch` hooks that read it fetch it again             |
-| **Simulate Error**     | The entry is replaced with a failed response, so hooks render their error state            |
+| Action             | What happens in your app                                                                       |
+| ------------------ | ---------------------------------------------------------------------------------------------- |
+| Edit a value       | The entry is saved with the new value. Text, numbers, booleans and dates are editable inline.  |
+| **Invalidate**     | The entry becomes stale, and mounted hooks that read it refetch                                |
+| **Simulate error** | The entry is replaced with a failed response, so hooks render their error state                |
+| **Remove**         | The entry is deleted, and mounted `useFetch` hooks that read it fetch it again                 |
 
-**Simulate Error** asks which error to use. The list comes from **Simulated Errors** in the app's
-[settings](/docs/hyper-flow/features/settings#simulated-errors), where you can add errors with your own status code and
-body. The simulated error stays until the next successful request replaces it.
+**Invalidate** and **Remove** ask you to confirm first. **Simulate error** opens a dialog to pick the error. The list
+comes from **Simulated Errors** in the app's [settings](/docs/hyper-flow/features/settings#simulated-errors), where you
+can add errors with your own status code and body. The simulated error stays until the next successful request replaces
+it.
 
 :::tip Test your empty and error states
 

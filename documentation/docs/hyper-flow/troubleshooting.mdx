@@ -43,11 +43,12 @@ program, or pick another port in **Settings** › **Change Port** and pass it to
 
 ---
 
-## The app shows as Disconnected
+## The app shows as Offline
 
-The plugin lost its connection: the app was closed or reloaded, or the browser tab was put to sleep. HyperFlow keeps
-the app's data and reconnects it under the same name as soon as the plugin is back. Two apps with the same `appName`
-are treated as one, so give each app and each environment its own name or `environment`.
+The plugin lost its connection: the app was closed or reloaded, or the browser tab was put to sleep. HyperFlow moves
+the app to the **Offline** list on the home screen, keeps its data and reconnects it under the same name as soon as the
+plugin is back. Two apps with the same `appName` are treated as one, so give each app and each environment its own name
+or `environment`.
 
 ---
 
@@ -55,7 +56,8 @@ are treated as one, so give each app and each environment its own name or `envir
 
 - **The history limit was reached.** HyperFlow keeps the latest 1,000 requests per app. Raise
   [Network History Limit](/docs/hyper-flow/features/settings#network-history-limit).
-- **A search or filter is active.** Select **All** and clear the search field.
+- **A search or filter is active.** Select **All requests** in the navigator and **All** in the filters, and clear
+  the search field.
 - **The request used another client.** Every client needs its own plugin, so a second `createClient` without
   `DevtoolsPlugin` stays invisible.
 
@@ -72,7 +74,7 @@ you edit the entry your components read: two cache keys that differ in a param o
 
 Entries disappear when their `cacheTime` passes, and requests with `cache: false` are never stored. On the server, the
 client caches nothing unless a request has a scope, see [Cache](/docs/core/cache). The
-[Cache tab](/docs/hyper-flow/features/dashboard#cache) of the dashboard lists requests that were not cached.
+[Cache tab](/docs/hyper-flow/features/dashboard#cache) of the Stats page lists requests that were not cached.
 
 ---
 
