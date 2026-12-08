@@ -14,6 +14,11 @@ vi.mock("update-electron-app", () => ({
   UpdateSourceType: { ElectronPublicUpdateService: 1 },
 }));
 
+// The first import of the main process transforms everything it reaches: the server, the devtools plugin, sockets and
+// core. On a busy machine that takes longer than a hook may run, so it happens here, while the file loads and nothing
+// is timed. The specs import it again after `vi.resetModules()`, which only evaluates what is transformed already.
+await import("@app/main");
+
 const getRandomPort = () => 20_000 + Math.floor(Math.random() * 40_000);
 
 const isListening = (port: number) =>
