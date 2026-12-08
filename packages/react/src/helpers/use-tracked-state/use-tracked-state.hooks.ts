@@ -83,6 +83,65 @@ type TrackedStore<T extends RequestInstance, TData> = {
   syncWithCache: VoidFunction;
 };
 
+/**
+ * The hooks of one request get the same cache event, and mostly they hold the same previous values. The built-in
+ * comparison depends on the two values only, so in one event it runs once for a pair and the hooks share its answer.
+ * The dates of the event are created once for the same reason. A selector or a custom comparison of a hook still
+ * gives the hook its own values and calls. The memo is dropped once the listeners of the event have run.
+ */
+type CacheEventMemo = {
+  event: object;
+  /** Compared pairs as [previous, next, result] - an event brings a few of them, so a list is faster than a map */
+  comparisons: unknown[];
+  /** Created dates as [timestamp, date] */
+  dates: unknown[];
+};
+let cacheEventMemo: CacheEventMemo | null = null;
+/** Hooks with their own previous values are not shared - past this many of them they compare on their own */
+const maxMemoEntries = 8;
+
+const getCacheEventMemo = (event: object): CacheEventMemo => {
+  if (cacheEventMemo?.event === event) {
+    return cacheEventMemo;
+  }
+  const memo: CacheEventMemo = { event, comparisons: [], dates: [] };
+  cacheEventMemo = memo;
+  queueMicrotask(() => {
+    if (cacheEventMemo === memo) {
+      cacheEventMemo = null;
+    }
+  });
+  return memo;
+};
+
+const isEqualInEvent = (memo: CacheEventMemo, previous: unknown, next: unknown) => {
+  const { comparisons } = memo;
+  for (let index = 0; index < comparisons.length; index += 3) {
+    if (comparisons[index] === previous && comparisons[index + 1] === next) {
+      return comparisons[index + 2] as boolean;
+    }
+  }
+  const result = isEqual(previous, next);
+  if (comparisons.length < maxMemoEntries * 3) {
+    comparisons.push(previous, next, result);
+  }
+  return result;
+};
+
+const getDateInEvent = (memo: CacheEventMemo, timestamp: number) => {
+  const { dates } = memo;
+  for (let index = 0; index < dates.length; index += 2) {
+    if (dates[index] === timestamp) {
+      return dates[index + 1] as Date;
+    }
+  }
+  const date = new Date(timestamp);
+  if (dates.length < maxMemoEntries * 2) {
+    dates.push(timestamp, date);
+  }
+  return date;
+};
+
 const createTrackedStore = <T extends RequestInstance, TData>(
   props: UseTrackedStateProps<T, TData>,
   scopedCacheKey: string,
@@ -205,13 +264,16 @@ const createTrackedStore = <T extends RequestInstance, TData>(
   // Cache data handler
   // ******************
 
-  const handleCompare = (firstValue: unknown, secondValue: unknown) => {
+  const handleCompare = (firstValue: unknown, secondValue: unknown, memo: CacheEventMemo | null) => {
     if (Object.is(firstValue, secondValue)) {
       return true;
     }
     const { deepCompare } = store.props;
     if (typeof deepCompare === "function") {
       return deepCompare(firstValue, secondValue);
+    }
+    if (memo) {
+      return isEqualInEvent(memo, firstValue, secondValue);
     }
     if (deepCompare) {
       return isEqual(firstValue, secondValue);
@@ -231,8 +293,11 @@ const createTrackedStore = <T extends RequestInstance, TData>(
    * before a new date is created only to be compared and dropped. With the comparison turned off or replaced with
    * a custom function the date is always a new one, as it is their decision whether it has changed.
    */
-  const getTimestampDate = (previous: Date | null, timestamp: number) => {
-    return store.props.deepCompare === true && previous?.getTime() === timestamp ? previous : new Date(timestamp);
+  const getTimestampDate = (previous: Date | null, timestamp: number, memo: CacheEventMemo | null) => {
+    if (!memo) {
+      return new Date(timestamp);
+    }
+    return previous?.getTime() === timestamp ? previous : getDateInEvent(memo, timestamp);
   };
 
   const handleCacheData = (cacheData: CacheData<T>) => {
@@ -246,6 +311,8 @@ const createTrackedStore = <T extends RequestInstance, TData>(
     };
 
     const previousState = store.state;
+    // The built-in comparison is shared by the hooks which got the same event
+    const memo = store.props.deepCompare === true ? getCacheEventMemo(cacheData) : null;
 
     let data: TData | null;
     try {
@@ -264,14 +331,14 @@ const createTrackedStore = <T extends RequestInstance, TData>(
       success: cacheData.success,
       extra: cacheData.extra as ExtractAdapterExtraType<ExtractAdapterType<T>>,
       retries: cacheData.retries,
-      responseTimestamp: getTimestampDate(previousState.responseTimestamp, cacheData.responseTimestamp),
-      requestTimestamp: getTimestampDate(previousState.requestTimestamp, cacheData.requestTimestamp),
+      responseTimestamp: getTimestampDate(previousState.responseTimestamp, cacheData.responseTimestamp, memo),
+      requestTimestamp: getTimestampDate(previousState.requestTimestamp, cacheData.requestTimestamp, memo),
       loading: store.props.dispatcher.hasRunningRequests(store.scopedQueryKey) || getIsWaitingForRetry(),
     };
 
     const nextState: State<T, TData> = { ...previousState };
     const changedKeys = (Object.keys(newStateValues) as StateKey<T, TData>[]).filter((key) => {
-      const isEqualValue = handleCompare(previousState[key], newStateValues[key]);
+      const isEqualValue = handleCompare(previousState[key], newStateValues[key], memo);
       // Equal values keep their previous reference, so they stay stable between renders
       if (!isEqualValue) {
         (nextState as Record<string, unknown>)[key] = newStateValues[key];
@@ -312,7 +379,8 @@ const createTrackedStore = <T extends RequestInstance, TData>(
       })();
     }
     setIsDataProcessing(cacheKey, false);
-    return handleCacheData({ ...cacheData, ...data } as CacheData<T>);
+    // Without a mapper the event itself is handled - the hooks of the event share their comparisons by it
+    return handleCacheData(data === cacheData ? cacheData : ({ ...cacheData, ...data } as CacheData<T>));
   };
 
   // ******************
