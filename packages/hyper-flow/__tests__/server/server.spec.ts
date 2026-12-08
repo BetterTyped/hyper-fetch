@@ -29,8 +29,8 @@ describe("Devtools Socket Server", () => {
       });
       connectDevtoolsClient({ socketPort: port });
       expect(DEVTOOLS_FRONTEND_WS_CONNECTION).toBeDefined();
-      await waitFor(() => expect(Object.keys(connections || {}).length).toBeGreaterThan(0));
-      expect(connections!["test-client"].appStatus).toEqual(AppConnectionStatus.IN_PROGRESS);
+      // The server registers the plugin when its socket opens and moves it on with its first message, a moment later
+      await waitFor(() => expect(connections?.["test-client"]?.appStatus).toEqual(AppConnectionStatus.IN_PROGRESS));
       expect(connections!["test-client"].pluginStatus).toEqual(PluginConnectionStatus.CONNECTED);
     });
   });
