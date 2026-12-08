@@ -7,7 +7,7 @@ import type { StartServer } from "@server/server";
 import { startServer } from "@server/server";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import type { RenderResult } from "@testing-library/react";
-import { act, cleanup, getConfig, render, waitFor } from "@testing-library/react";
+import { act, cleanup, getConfig, render } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { StrictMode } from "react";
 import type { StoreApi } from "zustand";
@@ -175,44 +175,52 @@ export const createHyperFlowEnv = () => {
     return { client: resolvedClient, plugin, disconnect: app.disconnect };
   };
 
-  /** Resolves once HyperFlow finished the handshake with the plugin and the plugin flushes events. */
-  const waitForApp = async (plugin: ReturnType<typeof DevtoolsPlugin>, appName = "App") => {
-    await waitFor(() => {
-      expect(useConnectionStore.getState().connections[appName]?.connected).toBe(true);
-      expect(plugin.data.eventHandler?.isInitialized).toBe(true);
-    });
-  };
-
   /**
-   * Every spec file runs in a new process, so its first render runs React, the router, the stores and the socket code
-   * for the first time, while V8 still compiles them. On a busy machine that costs several times a later render, and
-   * whichever test came first spent it inside its 1000ms `waitFor`. The warm-up spends it before the first test: it
-   * connects an application and renders HyperFlow until the handshake is done. Waiting for the handshake event, not
-   * polling with a deadline, is what lets it absorb the cold start.
+   * Resolves once HyperFlow finished the handshake with the plugin and the plugin flushes events.
+   *
+   * The handshake is two socket connections, three messages and two renders of the whole renderer, all on the one
+   * thread of the spec. How long that takes depends on how much of a CPU the thread gets, not on the code: on a busy
+   * machine it takes longer than a second, and it still arrives every time. So this waits for the handshake itself,
+   * the store update and the plugin's message, instead of polling for it with the 1000ms deadline of `waitFor`. A
+   * handshake that never arrives fails the test by its own timeout.
    */
-  const warmUp = async () => {
-    await boot();
-    const { plugin } = connectApp();
-    renderApp();
+  const waitForApp = async (plugin: ReturnType<typeof DevtoolsPlugin>, appName = "App") => {
+    const { eventHandler } = plugin.data;
+    if (!eventHandler) {
+      throw new Error("The plugin is not added to a client yet, connect it with `connectApp` first");
+    }
     await getConfig().asyncWrapper(
       () =>
         new Promise<void>((resolve) => {
           const isReady = () =>
-            !!useConnectionStore.getState().connections.App?.connected && !!plugin.data.eventHandler?.isInitialized;
+            !!useConnectionStore.getState().connections[appName]?.connected && eventHandler.isInitialized;
           const finish = () => {
             if (!isReady()) {
               return;
             }
             unsubscribeStore();
-            unsubscribePlugin?.();
+            unsubscribePlugin();
             resolve();
           };
           const unsubscribeStore = useConnectionStore.subscribe(finish);
           // Registered after the plugin's own listener, so it runs once the plugin marked itself initialized
-          const unsubscribePlugin = plugin.data.eventHandler?.socketListener.listen(finish);
+          const unsubscribePlugin = eventHandler.socketListener.listen(finish);
           finish();
         }),
     );
+  };
+
+  /**
+   * Every spec file runs in a new process, so its first render runs React, the router, the stores and the socket code
+   * for the first time, while V8 still compiles them. On a busy machine that costs several times a later render, and
+   * whichever test came first spent it inside its 1000ms `waitFor`s. The warm-up spends it before the first test: it
+   * connects an application and renders HyperFlow until the handshake is done.
+   */
+  const warmUp = async () => {
+    await boot();
+    const { plugin } = connectApp();
+    renderApp();
+    await waitForApp(plugin);
     await stop();
     // Removes the container too, so the first test starts with an empty document
     cleanup();
