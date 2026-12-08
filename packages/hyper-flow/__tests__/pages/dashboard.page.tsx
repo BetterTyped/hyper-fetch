@@ -6,10 +6,10 @@ export class TestDashboardPage {
 
   navigation = {
     openApplications: () => {
-      return fireEvent.click(this.component.getByText("Applications"));
+      return fireEvent.click(this.component.getByTestId("dashboard-nav-apps"));
     },
     openSettings: () => {
-      return fireEvent.click(this.component.getByText("Settings"));
+      return fireEvent.click(this.component.getByTestId("dashboard-nav-settings"));
     },
   };
 

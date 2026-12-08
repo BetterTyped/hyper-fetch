@@ -2,17 +2,20 @@ import { Link } from "@tanstack/react-router";
 import { Clock, ArrowRight } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 
-import { RequestRow } from "../../network/list/request-row/request-row";
+import { formatClock, formatMs, getDuration } from "../../network/network.utils";
+import { Dash, MethodTag, StatusGlyph } from "@/components/module/status";
 import { EmptyState } from "@/components/no-content/empty-state";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useDevtools } from "@/context/applications/devtools/use-devtools";
 import { cn } from "@/lib/utils";
 import { useNetworkStore } from "@/store/applications/network.store";
+import { getDisplayEndpoint } from "@/utils/endpoint.utils";
+import { getStatus, requestStatusLook } from "@/utils/request.status.utils";
 
 export const CardRecent = ({ className }: { className?: string }) => {
-  const { application } = useDevtools();
+  const { application, client } = useDevtools();
 
   const { requests } = useNetworkStore(
     useShallow((state) => ({
@@ -43,20 +46,42 @@ export const CardRecent = ({ className }: { className?: string }) => {
             {requests.length === 0 ? (
               <EmptyState title="Waiting for API activity" description="No requests processed yet" />
             ) : (
-              <Table className="w-full h-full" wrapperClassName="pb-4">
-                <TableHeader className="sticky top-0 z-10">
+              <Table className="w-full">
+                <TableHeader>
                   <TableRow>
-                    <TableHead />
+                    <TableHead className="w-6" />
                     <TableHead>Endpoint</TableHead>
                     <TableHead>Cache</TableHead>
-                    <TableHead>Timestamp</TableHead>
-                    <TableHead>Response time</TableHead>
+                    <TableHead>Started</TableHead>
+                    <TableHead className="text-right">Time</TableHead>
                   </TableRow>
                 </TableHeader>
-                <TableBody className="relative pb-8">
-                  {requests.slice(0, 8).map((item) => (
-                    <RequestRow key={item.requestId} item={item} clickable={false} />
-                  ))}
+                <TableBody>
+                  {requests.slice(0, 8).map((item) => {
+                    const duration = getDuration(item);
+                    return (
+                      <TableRow key={item.requestId} className="text-[12.5px]">
+                        <TableCell>
+                          <StatusGlyph status={requestStatusLook[getStatus(item)]} />
+                        </TableCell>
+                        <TableCell>
+                          <span className="flex min-w-0 items-center gap-2">
+                            <MethodTag method={item.request.method} />
+                            <span className="truncate font-mono text-xs">
+                              {getDisplayEndpoint(item.request, client)}
+                            </span>
+                          </span>
+                        </TableCell>
+                        <TableCell className="text-zinc-400">{item.request.cache ? "Cached" : "Not cached"}</TableCell>
+                        <TableCell className="font-mono text-[11.5px] text-zinc-500">
+                          {formatClock(item.timestamp)}
+                        </TableCell>
+                        <TableCell className="text-right tabular-nums text-zinc-300">
+                          {duration === null ? <Dash /> : formatMs(duration)}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
                 </TableBody>
               </Table>
             )}

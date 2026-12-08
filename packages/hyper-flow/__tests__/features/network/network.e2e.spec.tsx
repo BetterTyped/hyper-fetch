@@ -45,6 +45,10 @@ describe("Network [ E2E ]", () => {
     return { client, plugin, getUsers, getUser, postUser, view };
   };
 
+  // The navigator lists the endpoints too, so look inside the list
+  const findInList = async (text: string) => within(await screen.findByTestId("network-list")).findByText(text);
+  const list = () => within(screen.getByTestId("network-list"));
+
   it("should show the empty state before any request is sent", async () => {
     await setup();
     expect(await screen.findByText("Network is empty")).toBeInTheDocument();
@@ -56,9 +60,9 @@ describe("Network [ E2E ]", () => {
 
     await getUsers.send();
 
-    const row = await screen.findByText("/users");
+    const row = await findInList("/users");
     expect(row).toBeInTheDocument();
-    expect(within(row.closest("tr")!).getByText("GET")).toBeInTheDocument();
+    expect(within(row.closest('[role="row"]')!).getByText("GET")).toBeInTheDocument();
   });
 
   it("should store requests and finish them with the response details", async () => {
@@ -184,14 +188,14 @@ describe("Network [ E2E ]", () => {
     const { getUsers } = await setup();
     mockRequest(getUsers, { data: [] });
     await getUsers.send();
-    expect(await screen.findByText("/users")).toBeInTheDocument();
+    expect(await findInList("/users")).toBeInTheDocument();
 
     // The list used to be replaced by a stale empty snapshot after a 200ms debounce
     await act(async () => {
       await sleep(300);
     });
 
-    expect(screen.getByText("/users")).toBeInTheDocument();
+    expect(list().getByText("/users")).toBeInTheDocument();
     expect(screen.queryByText("Network is empty")).not.toBeInTheDocument();
   });
 
@@ -201,14 +205,14 @@ describe("Network [ E2E ]", () => {
     mockRequest(postUser, { data: { id: 1 } });
     await getUsers.send();
     await postUser.send({ payload: { name: "Maciej" } });
-    await waitFor(() => expect(screen.getAllByText("/users")).toHaveLength(2));
+    await waitFor(() => expect(list().getAllByText("/users")).toHaveLength(2));
 
     act(() => {
       useNetworkStore.getState().setNetworkSearchTerm({ application: "App", searchTerm: "POST" });
     });
 
-    await waitFor(() => expect(screen.getAllByText("/users")).toHaveLength(1));
-    expect(within(screen.getByText("/users").closest("tr")!).getByText("POST")).toBeInTheDocument();
+    await waitFor(() => expect(list().getAllByText("/users")).toHaveLength(1));
+    expect(within(list().getByText("/users").closest('[role="row"]')!).getByText("POST")).toBeInTheDocument();
   });
 
   it("should sort the list by endpoint", async () => {
@@ -217,13 +221,15 @@ describe("Network [ E2E ]", () => {
     mockRequest(getUser, { data: { id: 1 } });
     await getUser.send({ params: { id: 1 } });
     await getUsers.send();
-    await waitFor(() => expect(screen.getByText("/users/1")).toBeInTheDocument());
-    await waitFor(() => expect(screen.getByText("/users")).toBeInTheDocument());
+    expect(await findInList("/users/1")).toBeInTheDocument();
+    expect(await findInList("/users")).toBeInTheDocument();
 
-    await view.user.click(screen.getByText("Endpoint"));
+    await view.user.click(screen.getByRole("button", { name: "Endpoint" }));
 
     await waitFor(() => {
-      const endpoints = screen.getAllByText(/^\/users/).map((element) => element.textContent);
+      const endpoints = list()
+        .getAllByText(/^\/users/)
+        .map((element) => element.textContent);
       expect(endpoints).toStrictEqual(["/users", "/users/1"]);
     });
   });
@@ -272,9 +278,15 @@ describe("Network [ E2E ]", () => {
     mockRequest(getUsers, { data: [{ id: 1 }] });
     await getUsers.send();
 
-    const row = await screen.findByText("/users");
+    const row = await findInList("/users");
     await view.user.click(row);
 
-    expect(await screen.findByText("/ Details", { exact: false })).toBeInTheDocument();
+    const inspector = within(screen.getByRole("complementary", { name: "Request details" }));
+    expect(await inspector.findByRole("button", { name: "Copy response" })).toBeInTheDocument();
+
+    await view.user.click(inspector.getByRole("button", { name: "Close" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("complementary", { name: "Request details" })).not.toBeInTheDocument(),
+    );
   });
 });

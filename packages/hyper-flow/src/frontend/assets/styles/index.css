@@ -84,6 +84,20 @@ body,
 
   --duration: 6s;
 
+  --animate-hf-pulse: hf-pulse 2.2s ease-out infinite;
+
+  @keyframes hf-pulse {
+    0% {
+      box-shadow: 0 0 0 0 color-mix(in srgb, var(--t) 45%, transparent);
+    }
+    70% {
+      box-shadow: 0 0 0 6px transparent;
+    }
+    100% {
+      box-shadow: 0 0 0 0 transparent;
+    }
+  }
+
   --animate-shine: shine var(--duration) ease-in-out 500ms infinite;
   --animate-gradient: gradient var(--duration) linear infinite;
 

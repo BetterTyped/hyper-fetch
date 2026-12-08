@@ -4,7 +4,12 @@ import { screen, waitFor, within } from "@testing-library/react";
 
 import { createHyperFlowEnv } from "../../utils/hyper-flow";
 
-const getRows = () => screen.queryAllByTestId("socket-message");
+/** The rows of the message log, without its header */
+const getRows = () => [
+  ...(screen.queryByTestId("socket-messages")?.querySelectorAll<HTMLElement>('[role="row"][data-key]') ?? []),
+];
+/** The content column of a row */
+const getContent = (row: HTMLElement) => within(row).getAllByRole("gridcell")[3];
 const getRowTexts = () => getRows().map((row) => row.textContent ?? "");
 const findRow = (text: string) =>
   waitFor(() => {
@@ -77,6 +82,7 @@ describe("Sockets [ Message details ]", () => {
     await waitFor(() => {
       expect(screen.queryByTestId("socket-message-details")).not.toBeInTheDocument();
     });
+    expect(screen.queryByRole("complementary", { name: "Socket details" })).not.toBeInTheDocument();
   });
 
   it("should shorten long contents in the log", async () => {
@@ -101,7 +107,7 @@ describe("Sockets [ Message details ]", () => {
 
     const row = await findRow("heartbeat");
     expect(within(row).getByLabelText("Sent")).toBeInTheDocument();
-    expect(row.querySelectorAll("td")[3]).toHaveTextContent(/^$/);
+    expect(getContent(row)).toHaveTextContent(/^$/);
   });
 
   it("should show failed sends with their error", async () => {
@@ -113,7 +119,7 @@ describe("Sockets [ Message details ]", () => {
 
     const row = await findRow("Socket is closed");
     expect(within(row).getByLabelText("Error")).toBeInTheDocument();
-    expect(within(screen.getByTestId(`socket-card-${websocketUrl}`)).getByText("1 failed sends")).toBeInTheDocument();
+    expect(within(screen.getByTestId(`socket-card-${websocketUrl}`)).getByText("1 failed send")).toBeInTheDocument();
 
     await view.user.click(row);
     const details = within(await screen.findByTestId("socket-message-details"));
@@ -131,7 +137,7 @@ describe("Sockets [ Message details ]", () => {
 
     await waitFor(() => expect(getRowTexts().some((text) => text.includes("Error"))).toBeTrue());
     const row = getRows().find((element) => within(element).queryByLabelText("Error"))!;
-    expect(row.querySelectorAll("td")[3]).toHaveTextContent("Error");
+    expect(getContent(row)).toHaveTextContent("Error");
 
     await view.user.click(row);
     const details = within(await screen.findByTestId("socket-message-details"));
@@ -146,7 +152,7 @@ describe("Sockets [ Message details ]", () => {
     await view.user.click(await findRow("Connected"));
 
     const details = within(await screen.findByTestId("socket-message-details"));
-    expect(details.getByText("Connected")).toBeInTheDocument();
+    expect(details.getByRole("heading", { name: "Connected" })).toBeInTheDocument();
     expect(details.queryByRole("region", { name: "Message data" })).not.toBeInTheDocument();
   });
 
@@ -183,5 +189,68 @@ describe("Sockets [ Message details ]", () => {
 
     expect(await screen.findByText("No matching messages")).toBeInTheDocument();
     expect(screen.queryByText("No messages yet")).not.toBeInTheDocument();
+  });
+
+  it("should list topics and narrow the log to one of them", async () => {
+    const socket = createSocket();
+    const view = await setup([socket]);
+    const client = await connect(socket);
+    client.send(JSON.stringify({ topic: "prices", data: { symbol: "BTC" } }));
+    client.send(JSON.stringify({ topic: "prices", data: { symbol: "ETH" } }));
+    client.send(JSON.stringify({ topic: "news", data: { title: "Released" } }));
+    await findRow("Released");
+
+    await view.user.click(screen.getByRole("tab", { name: /Topics/ }));
+    const topics = screen.getByRole("grid", { name: "Topics" });
+    const prices = within(topics).getByText("prices").closest<HTMLElement>('[role="row"]')!;
+    expect(within(prices).getAllByRole("gridcell")[2]).toHaveTextContent("2");
+
+    await view.user.click(prices);
+    const details = within(await screen.findByTestId("socket-topic-details"));
+    expect(details.getByDisplayValue("ETH")).toBeInTheDocument();
+    await view.user.click(details.getByRole("button", { name: "Show messages" }));
+
+    await waitFor(() => expect(getRowTexts()).toHaveLength(2));
+    expect(getRowTexts().every((text) => text.includes("prices"))).toBeTrue();
+  });
+
+  it("should filter errors and failed sends", async () => {
+    const socket = createSocket();
+    const view = await setup([socket]);
+    const client = await connect(socket);
+    client.send(JSON.stringify({ topic: "chat", data: "fine" }));
+    await findRow("fine");
+    socket.events.emitError({ error: new Error("Handshake rejected") });
+    await findRow("Handshake rejected");
+
+    await view.user.click(
+      within(screen.getByRole("group", { name: "Filter messages" })).getByRole("button", { name: "Errors" }),
+    );
+
+    await waitFor(() => expect(getRowTexts()).toHaveLength(1));
+    expect(getRowTexts()[0]).toContain("Handshake rejected");
+  });
+
+  it("should open the details of the selected connection and close them with Escape", async () => {
+    const socket = createSocket();
+    const view = await setup([socket]);
+    const client = await connect(socket);
+    client.send(JSON.stringify({ topic: "chat", data: "hello" }));
+    await findRow("hello");
+
+    await view.user.click(screen.getByTestId(`socket-card-${websocketUrl}`));
+    expect(screen.queryByRole("complementary", { name: "Socket details" })).not.toBeInTheDocument();
+    await view.user.click(screen.getByRole("button", { name: "Connection details" }));
+
+    const details = within(await screen.findByTestId("socket-connection-details"));
+    expect(details.getByText(websocketUrl)).toBeInTheDocument();
+    expect(details.getByRole("button", { name: /chat/ })).toBeInTheDocument();
+
+    // Escape closes the inspector while focus is inside it
+    details.getByRole("button", { name: "Close" }).focus();
+    await view.user.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(screen.queryByRole("complementary", { name: "Socket details" })).not.toBeInTheDocument(),
+    );
   });
 });

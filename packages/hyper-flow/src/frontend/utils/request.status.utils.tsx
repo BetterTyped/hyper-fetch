@@ -1,3 +1,4 @@
+import type { StatusLook } from "@/components/module/status";
 import type { DevtoolsRequestEvent } from "@/context/applications/types";
 import { cn } from "@/lib/utils";
 
@@ -28,6 +29,16 @@ export const getStatus = (
     return Status.PAUSED;
   }
   return Status.IN_PROGRESS;
+};
+
+/** How each request status is drawn in lists and inspectors */
+export const requestStatusLook: Record<Status, StatusLook> = {
+  [Status.SUCCESS]: { tone: "ok", label: Status.SUCCESS },
+  [Status.FAILED]: { tone: "err", label: Status.FAILED },
+  [Status.IN_PROGRESS]: { tone: "info", kind: "spin", label: Status.IN_PROGRESS },
+  [Status.PAUSED]: { tone: "warn", kind: "pause", label: Status.PAUSED },
+  [Status.CANCELED]: { tone: "orange", kind: "hollow", label: Status.CANCELED },
+  [Status.REMOVED]: { tone: "muted", kind: "hollow", label: Status.REMOVED },
 };
 
 /** The fill of each status icon */

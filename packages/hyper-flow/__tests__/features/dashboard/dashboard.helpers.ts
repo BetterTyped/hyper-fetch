@@ -4,23 +4,24 @@ import { screen, within } from "@testing-library/react";
 
 import { startServerOnFreePort } from "../../utils/ports";
 
-/** The dashboard card of one application. */
+/** The dashboard card of a live application, or the row of an offline one. */
 export const getApplicationCard = (appName: string) => screen.getByTestId(`application-link-card-${appName}`);
 
 export const findApplicationCard = (appName: string) => screen.findByTestId(`application-link-card-${appName}`);
 
-/** Names of the application cards in the order the dashboard renders them. */
+/** Names of the application cards (live) and rows (offline) in the order the dashboard renders them. */
 export const getRenderedApplicationNames = () =>
   screen
     .queryAllByTestId(/^application-link-card-/)
     .map((card) => card.dataset.testid!.replace("application-link-card-", ""));
 
+/** Live apps get a card with a pulsing "Connected" dot, offline ones a row with a hollow "Disconnected" one. */
 export const getCardConnectionLabel = (appName: string) => {
   const card = within(getApplicationCard(appName));
-  if (card.queryByText("Connected")) {
+  if (card.queryByRole("img", { name: "Connected" })) {
     return "Connected";
   }
-  if (card.queryByText("Disconnected")) {
+  if (card.queryByRole("img", { name: "Disconnected" })) {
     return "Disconnected";
   }
   return null;

@@ -42,7 +42,7 @@ export type InspectedSocket = {
   topics: Record<string, SocketTopicStats>;
 };
 
-export type SocketsFilter = "all" | "received" | "sent" | "connection";
+export type SocketsFilter = "all" | "received" | "sent" | "connection" | "errors";
 
 export type ApplicationSockets = {
   sockets: Record<string, InspectedSocket>;

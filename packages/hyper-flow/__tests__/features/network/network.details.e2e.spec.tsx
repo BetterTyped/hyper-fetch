@@ -9,11 +9,19 @@ import { useNetworkStore } from "@/store/applications/network.store";
 const { startServer, stopServer, resetMocks, mockRequest } = createHttpMockingServer();
 
 /** Endpoints of the listed rows, top to bottom. */
-const getEndpoints = () =>
-  screen
+const getEndpoints = () => {
+  const list = screen.queryByTestId("network-list");
+  if (!list) {
+    return [];
+  }
+  return within(list)
     .queryAllByRole("row")
     .slice(1)
     .map((row) => within(row).queryAllByText(/^\//)[0]?.textContent);
+};
+
+const getInspector = () => within(screen.getByRole("complementary", { name: "Request details" }));
+const queryInspector = () => screen.queryByRole("complementary", { name: "Request details" });
 
 describe("Network [ List and details ]", () => {
   const env = createHyperFlowEnv();
@@ -61,11 +69,15 @@ describe("Network [ List and details ]", () => {
   };
 
   const openDetails = async (view: View, endpoint: string) => {
-    await view.user.click(await screen.findByText(endpoint));
-    expect(await screen.findByText("/ Details", { exact: false })).toBeInTheDocument();
+    await view.user.click(await within(await screen.findByTestId("network-list")).findByText(endpoint));
+    expect(await getInspector().findByRole("button", { name: "Copy response" })).toBeInTheDocument();
   };
 
-  const getOverviewValue = (label: string) => screen.getByText(label).closest("tr")!.querySelectorAll("td")[1];
+  /** The value next to a label in the inspector's details */
+  const getDetail = (label: string) => getInspector().getByText(label).nextElementSibling!;
+
+  /** One folding section of the inspector */
+  const getSection = (title: string) => getInspector().getByRole("button", { name: title }).closest("section")!;
 
   describe("When filtering by status", () => {
     it("should show only requests still in flight", async () => {
@@ -149,7 +161,7 @@ describe("Network [ List and details ]", () => {
       const requests = await setup();
       await sendThree(requests);
 
-      await requests.view.user.click(screen.getByRole("button", { name: "Timestamp" }));
+      await requests.view.user.click(screen.getByRole("button", { name: "Started" }));
 
       await waitFor(() => expect(getEndpoints()).toStrictEqual(["/users/1", "/posts", "/users"]));
     });
@@ -168,7 +180,7 @@ describe("Network [ List and details ]", () => {
       await sendThree(requests);
 
       await requests.view.user.click(screen.getByRole("button", { name: "Endpoint" }));
-      await requests.view.user.click(screen.getByRole("button", { name: "Timestamp" }));
+      await requests.view.user.click(screen.getByRole("button", { name: "Started" }));
 
       await waitFor(() => expect(getEndpoints()).toStrictEqual(["/users/1", "/posts", "/users"]));
       // The endpoint column no longer drives the order, so one click on it sorts ascending again
@@ -186,22 +198,21 @@ describe("Network [ List and details ]", () => {
       const promise = getUsers.send();
       await openDetails(view, "/users");
 
-      expect(getOverviewValue("Code:")).toHaveTextContent("Unknown");
-      expect(getOverviewValue("Response Date:")).toHaveTextContent("Unknown");
-      await view.user.click(screen.getByRole("tab", { name: "Response" }));
-      expect(screen.getByText("No response")).toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: "Show Less" })).not.toBeInTheDocument();
-      await view.user.click(screen.getByRole("tab", { name: "Processing Details" }));
-      expect(screen.getByText("No processing details")).toBeInTheDocument();
+      expect(getDetail("Status code")).toHaveTextContent("–");
+      expect(getDetail("Response at")).toHaveTextContent("–");
+      expect(within(getSection("Response")).getByText("No response")).toBeInTheDocument();
+      await view.user.click(getInspector().getByRole("button", { name: "Processing details" }));
+      expect(within(getSection("Processing details")).getByText("No processing details")).toBeInTheDocument();
 
       client.fetchDispatcher.start(getUsers.queryKey);
       await promise;
 
       await waitFor(() => {
-        expect(getOverviewValue("Code:")).toHaveTextContent("200");
+        expect(getDetail("Status code")).toHaveTextContent("200");
       });
-      expect(screen.queryByText("No processing details")).not.toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Show Less" })).toBeInTheDocument();
+      expect(getInspector().queryByText("No processing details")).not.toBeInTheDocument();
+      expect(getInspector().queryByText("No response")).not.toBeInTheDocument();
+      expect(getDetail("Response at")).not.toHaveTextContent("–");
     });
 
     it("should show the response and the request configuration", async () => {
@@ -210,14 +221,14 @@ describe("Network [ List and details ]", () => {
       await getUsers.send();
       await openDetails(view, "/users");
 
-      await view.user.click(screen.getByRole("tab", { name: "Response" }));
-      expect(screen.getByRole("tabpanel")).toHaveTextContent("data");
-      await view.user.click(screen.getByRole("button", { name: "Show Less" }));
-      expect(screen.getByRole("button", { name: "Show More" })).toBeInTheDocument();
+      expect(getSection("Response")).toHaveTextContent("data");
+      // Sections fold away
+      await view.user.click(getInspector().getByRole("button", { name: "Response" }));
+      expect(getSection("Response")).not.toHaveTextContent("data");
 
-      await view.user.click(screen.getByRole("tab", { name: "Request Details" }));
-      expect(screen.getByRole("tabpanel")).toHaveTextContent("endpoint");
-      expect(screen.getByRole("tabpanel")).not.toHaveTextContent("queryParams");
+      await view.user.click(getInspector().getByRole("button", { name: "Request config" }));
+      expect(getSection("Request config")).toHaveTextContent("endpoint");
+      expect(getSection("Request config")).not.toHaveTextContent("queryParams");
     });
 
     it("should show the code of a failed request and how many times it was retried", async () => {
@@ -227,8 +238,9 @@ describe("Network [ List and details ]", () => {
       await waitForFinished(1);
       await openDetails(view, "/users");
 
-      expect(getOverviewValue("Code:")).toHaveTextContent("500");
-      expect(screen.getByText("Retried Request (1)")).toBeInTheDocument();
+      expect(getDetail("Status code")).toHaveTextContent("500");
+      expect(getDetail("Retries")).toHaveTextContent("1");
+      expect(getInspector().getByText("Retried 1×")).toBeInTheDocument();
     });
 
     it("should remove the request from the list", async () => {
@@ -240,11 +252,10 @@ describe("Network [ List and details ]", () => {
       await waitForFinished(2);
       await openDetails(view, "/users");
 
-      await view.user.click(screen.getByRole("button", { name: /Actions/ }));
-      await view.user.click(await screen.findByRole("menuitem", { name: /Remove/ }));
+      await view.user.click(getInspector().getByRole("button", { name: "Remove" }));
 
       await waitFor(() => expect(getEndpoints()).toStrictEqual(["/posts"]));
-      expect(screen.queryByText("/ Details", { exact: false })).not.toBeInTheDocument();
+      expect(queryInspector()).not.toBeInTheDocument();
     });
 
     it("should close the details", async () => {
@@ -253,12 +264,9 @@ describe("Network [ List and details ]", () => {
       await getUsers.send();
       await openDetails(view, "/users");
 
-      const toolbar = screen.getByText("/ Details", { exact: false }).parentElement!;
-      await view.user.click(within(toolbar).getAllByRole("button")[0]);
+      await view.user.click(getInspector().getByRole("button", { name: "Close" }));
 
-      await waitFor(() => {
-        expect(screen.queryByText("/ Details", { exact: false })).not.toBeInTheDocument();
-      });
+      await waitFor(() => expect(queryInspector()).not.toBeInTheDocument());
       expect(getEndpoints()).toStrictEqual(["/users"]);
     });
   });

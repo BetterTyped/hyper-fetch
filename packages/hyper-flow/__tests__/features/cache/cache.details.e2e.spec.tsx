@@ -36,9 +36,9 @@ describe("Cache [ Details ]", () => {
     await view.navigate("/applications/App/cache");
     await getUsers.send();
     const key = await waitFor(() => {
-      const row = screen
+      const row = within(screen.getByTestId("cache-list"))
         .getAllByText(getUsers.cacheKey)
-        .map((element) => element.closest<HTMLElement>("tr[role=button]"))
+        .map((element) => element.closest<HTMLElement>("[role=row]"))
         .find((element) => !!element);
       if (!row) {
         throw new Error("No cache row");
@@ -51,9 +51,10 @@ describe("Cache [ Details ]", () => {
     return { client, getUsers, view };
   };
 
+  const getInspector = () => within(screen.getByRole("complementary", { name: "Cache entry" }));
+
   const simulate = async (view: Awaited<ReturnType<typeof setup>>["view"], errorName: string) => {
-    await view.user.click(await screen.findByRole("button", { name: /Actions/ }));
-    await view.user.click(await screen.findByRole("menuitem", { name: /Simulate Error/ }));
+    await view.user.click(getInspector().getByRole("button", { name: "Simulate error" }));
     const dialog = within(await screen.findByRole("dialog"));
     await view.user.click(dialog.getByText(errorName));
     return dialog;
@@ -116,28 +117,32 @@ describe("Cache [ Details ]", () => {
   describe("When reading the entry", () => {
     it("should mark an entry hydrated from server rendering", async () => {
       const { client, getUsers } = await setup();
-      expect(screen.queryByText("Hydrated")).not.toBeInTheDocument();
+      expect(getInspector().queryByText("Hydrated")).not.toBeInTheDocument();
 
       // What `Hydrate` does on the client with a response rendered on the server
       client.cache.set(getUsers, (previous) => ({ ...previous!, hydrated: true }));
 
-      const hydrated = await screen.findByText("Hydrated");
-      // Shown next to the freshness of the entry in the details header
+      const hydrated = await getInspector().findByText("Hydrated");
+      // Shown next to the freshness of the entry in the inspector header
       expect(hydrated.parentElement).toHaveTextContent("Fresh");
     });
 
-    it("should collapse and expand the data and keep it collapsed on the details tab", async () => {
+    it("should fold and unfold the data and keep it folded while the cache settings open", async () => {
       const { view } = await setup();
+      const data = getInspector().getByRole("button", { name: "Data" });
 
-      await view.user.click(screen.getByRole("button", { name: "Show Less" }));
-      expect(screen.getByRole("button", { name: "Show More" })).toBeInTheDocument();
+      await view.user.click(data);
+      expect(data).toHaveAttribute("aria-expanded", "false");
+      expect(screen.queryByDisplayValue("Maciej")).not.toBeInTheDocument();
 
-      await view.user.click(screen.getByRole("tab", { name: "Details" }));
-      expect(screen.getByRole("tabpanel")).toHaveTextContent("staleTime");
-      expect(screen.getByRole("button", { name: "Show More" })).toBeInTheDocument();
+      const settings = getInspector().getByRole("button", { name: "Cache settings" });
+      await view.user.click(settings);
+      expect(settings.closest("section")).toHaveTextContent("staleTime");
+      expect(data).toHaveAttribute("aria-expanded", "false");
 
-      await view.user.click(screen.getByRole("button", { name: "Show More" }));
-      expect(screen.getByRole("button", { name: "Show Less" })).toBeInTheDocument();
+      await view.user.click(data);
+      expect(data).toHaveAttribute("aria-expanded", "true");
+      expect(screen.getByDisplayValue("Maciej")).toBeInTheDocument();
     });
   });
 });

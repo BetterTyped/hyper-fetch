@@ -41,39 +41,47 @@ describe("Queues [ E2E ]", () => {
     return { client, plugin, getUsers, postUser, view };
   };
 
-  /** The query key is also shown in the details header, so only keys inside list cards count. */
-  const queryCard = (queryKey: string) => {
-    const cards = screen.queryAllByText(queryKey).map((key) => key.closest<HTMLElement>("[role=button]"));
-    return cards.find((card) => !!card) ?? null;
+  /** The query key is also shown in the inspector, so only keys inside list rows count. */
+  const queryRow = (queryKey: string) => {
+    const list = screen.queryByTestId("queues-list");
+    if (!list) {
+      return null;
+    }
+    const rows = within(list)
+      .queryAllByText(queryKey)
+      .map((key) => key.closest<HTMLElement>("[role=row]"));
+    return rows.find((row) => !!row) ?? null;
   };
 
-  const getCard = (queryKey: string) =>
+  const getRow = (queryKey: string) =>
     waitFor(() => {
-      const card = queryCard(queryKey);
-      if (!card) {
-        throw new Error(`No queue card for ${queryKey}`);
+      const row = queryRow(queryKey);
+      if (!row) {
+        throw new Error(`No queue row for ${queryKey}`);
       }
-      return card;
+      return row;
     });
 
-  const expectCard = (queryKey: string, { status, active }: { status: string; active: number }) =>
+  const expectRow = (queryKey: string, { status, active }: { status: string; active: number }) =>
     waitFor(() => {
-      const card = queryCard(queryKey);
-      if (!card) {
-        throw new Error(`No queue card for ${queryKey}`);
+      const row = queryRow(queryKey);
+      if (!row) {
+        throw new Error(`No queue row for ${queryKey}`);
       }
-      // Card reads "<queryKey><status><active>Active request(s)(<total> in total)"
-      expect(card.textContent).toContain(`${queryKey}${status}${active}Active request`);
+      // The status glyph and the lane of requests waiting in the queue
+      expect(within(row).getByRole("img", { name: status })).toBeInTheDocument();
+      expect(within(row).getByRole("img", { name: `${active} in queue` })).toBeInTheDocument();
     });
 
-  const clickAction = async (view: Awaited<ReturnType<typeof setup>>["view"], action: string | RegExp) => {
-    await view.user.click(await screen.findByRole("button", { name: /Actions/ }));
-    await view.user.click(await screen.findByRole("menuitem", { name: action }));
+  const getInspector = () => within(screen.getByRole("complementary", { name: "Queue details" }));
+
+  const clickAction = async (view: Awaited<ReturnType<typeof setup>>["view"], action: string) => {
+    await view.user.click(await getInspector().findByRole("button", { name: action }));
   };
 
   const openDetails = async (view: Awaited<ReturnType<typeof setup>>["view"], queryKey: string) => {
-    await view.user.click(await getCard(queryKey));
-    expect(await screen.findByText("/ Details", { exact: false })).toBeInTheDocument();
+    await view.user.click(await getRow(queryKey));
+    expect(await getInspector().findByText(queryKey, { selector: "[title]" })).toBeInTheDocument();
   };
 
   describe("When listing queues", () => {
@@ -89,10 +97,10 @@ describe("Queues [ E2E ]", () => {
 
       const promise = getUsers.send();
 
-      await expectCard(getUsers.queryKey, { status: "Running", active: 1 });
+      await expectRow(getUsers.queryKey, { status: "Running", active: 1 });
       release();
       await promise;
-      await expectCard(getUsers.queryKey, { status: "Pending", active: 0 });
+      await expectRow(getUsers.queryKey, { status: "Idle", active: 0 });
       expect(useQueueStore.getState().applications.App.queues.get(getUsers.queryKey)?.requests).toHaveLength(0);
     });
 
@@ -103,10 +111,10 @@ describe("Queues [ E2E ]", () => {
 
       const promise = postUser.send({ payload: { name: "Maciej" } });
 
-      await expectCard(postUser.queryKey, { status: "Running", active: 1 });
+      await expectRow(postUser.queryKey, { status: "Running", active: 1 });
       release();
       await promise;
-      await expectCard(postUser.queryKey, { status: "Pending", active: 0 });
+      await expectRow(postUser.queryKey, { status: "Idle", active: 0 });
     });
 
     it("should count every request waiting in the same queue", async () => {
@@ -118,10 +126,10 @@ describe("Queues [ E2E ]", () => {
       const first = queued.send();
       const second = queued.send();
 
-      await expectCard(getUsers.queryKey, { status: "Running", active: 2 });
+      await expectRow(getUsers.queryKey, { status: "Running", active: 2 });
       release();
       await Promise.all([first, second]);
-      await expectCard(getUsers.queryKey, { status: "Pending", active: 0 });
+      await expectRow(getUsers.queryKey, { status: "Idle", active: 0 });
     });
 
     it("should keep the list up to date after the page settles", async () => {
@@ -132,11 +140,11 @@ describe("Queues [ E2E ]", () => {
       mockRequest(postUser, { data: { id: 1, name: "Maciej" }, delay: 400 });
 
       await getUsers.send();
-      await expectCard(getUsers.queryKey, { status: "Pending", active: 0 });
+      await expectRow(getUsers.queryKey, { status: "Idle", active: 0 });
       await postUser.send({ payload: { name: "Maciej" } });
 
-      expect(queryCard(getUsers.queryKey)).not.toBeNull();
-      expect(queryCard(postUser.queryKey)).not.toBeNull();
+      expect(queryRow(getUsers.queryKey)).not.toBeNull();
+      expect(queryRow(postUser.queryKey)).not.toBeNull();
       expect(screen.queryByText("No active queues")).not.toBeInTheDocument();
     });
 
@@ -146,25 +154,25 @@ describe("Queues [ E2E ]", () => {
       mockRequest(postUser, { data: { id: 1, name: "Maciej" } });
       await getUsers.send();
       await postUser.send({ payload: { name: "Maciej" } });
-      await getCard(postUser.queryKey);
+      await getRow(postUser.queryKey);
 
       useQueueStore.getState().setSearchTerm("App", "POST");
 
       await waitFor(() => {
-        expect(queryCard(getUsers.queryKey)).toBeNull();
+        expect(queryRow(getUsers.queryKey)).toBeNull();
       });
-      expect(queryCard(postUser.queryKey)).not.toBeNull();
+      expect(queryRow(postUser.queryKey)).not.toBeNull();
     });
 
     it("should show a queue stopped in the user application as stopped", async () => {
       const { client, getUsers } = await setup();
       mockRequest(getUsers, { data: [] });
       await getUsers.send();
-      await expectCard(getUsers.queryKey, { status: "Pending", active: 0 });
+      await expectRow(getUsers.queryKey, { status: "Idle", active: 0 });
 
       client.fetchDispatcher.stop(getUsers.queryKey);
 
-      await expectCard(getUsers.queryKey, { status: "Stopped", active: 0 });
+      await expectRow(getUsers.queryKey, { status: "Stopped", active: 0 });
     });
   });
 
@@ -177,14 +185,13 @@ describe("Queues [ E2E ]", () => {
       await openDetails(view, getUsers.queryKey);
 
       expect(useQueueStore.getState().applications.App.detailsId).toBe(getUsers.queryKey);
-      expect(screen.getByText("Pending Requests:")).toBeInTheDocument();
+      expect(getInspector().getByText("In queue", { selector: "dt" })).toBeInTheDocument();
       expect(screen.getAllByText(getUsers.queryKey).length).toBeGreaterThan(1);
 
-      const toolbar = screen.getByText("/ Details", { exact: false }).parentElement as HTMLElement;
-      await view.user.click(within(toolbar).getAllByRole("button")[0]);
+      await view.user.click(getInspector().getByRole("button", { name: "Close" }));
 
       await waitFor(() => {
-        expect(screen.queryByText("/ Details", { exact: false })).not.toBeInTheDocument();
+        expect(screen.queryByRole("complementary", { name: "Queue details" })).not.toBeInTheDocument();
       });
       expect(useQueueStore.getState().applications.App.detailsId).toBeNull();
     });
@@ -197,21 +204,21 @@ describe("Queues [ E2E ]", () => {
       await getUsers.send();
       await openDetails(view, getUsers.queryKey);
 
-      await clickAction(view, "Stop");
+      await clickAction(view, "Stop queue");
 
       await waitFor(() => {
         expect(client.fetchDispatcher.getQueue(getUsers.queryKey).stopped).toBeTrue();
       });
-      await expectCard(getUsers.queryKey, { status: "Stopped", active: 0 });
+      await expectRow(getUsers.queryKey, { status: "Stopped", active: 0 });
 
       // Stopped queue holds the request back
       const onRequestStart = vi.fn();
       client.requestManager.events.onRequestStart(onRequestStart);
       const promise = getUsers.send();
-      await expectCard(getUsers.queryKey, { status: "Stopped", active: 1 });
+      await expectRow(getUsers.queryKey, { status: "Stopped", active: 1 });
       expect(onRequestStart).not.toHaveBeenCalled();
 
-      await clickAction(view, "Start");
+      await clickAction(view, "Start queue");
 
       await waitFor(() => {
         expect(client.fetchDispatcher.getQueue(getUsers.queryKey).stopped).toBeFalse();
@@ -219,7 +226,7 @@ describe("Queues [ E2E ]", () => {
       const response = await promise;
       expect(response.success).toBeTrue();
       expect(onRequestStart).toHaveBeenCalledTimes(1);
-      await expectCard(getUsers.queryKey, { status: "Pending", active: 0 });
+      await expectRow(getUsers.queryKey, { status: "Idle", active: 0 });
     });
 
     it("should stop the submit queue of the user application", async () => {
@@ -228,7 +235,7 @@ describe("Queues [ E2E ]", () => {
       await postUser.send({ payload: { name: "Maciej" } });
       await openDetails(view, postUser.queryKey);
 
-      await clickAction(view, "Stop");
+      await clickAction(view, "Stop queue");
 
       await waitFor(() => {
         expect(client.submitDispatcher.getQueue(postUser.queryKey).stopped).toBeTrue();
@@ -243,7 +250,7 @@ describe("Queues [ E2E ]", () => {
       await getUsers.send();
       await openDetails(view, "users-list");
 
-      await clickAction(view, "Stop");
+      await clickAction(view, "Stop queue");
 
       await waitFor(() => {
         expect(client.fetchDispatcher.getQueue("users-list").stopped).toBeTrue();
@@ -258,9 +265,9 @@ describe("Queues [ E2E ]", () => {
       await openDetails(view, getUsers.queryKey);
 
       client.fetchDispatcher.stop(getUsers.queryKey);
-      await expectCard(getUsers.queryKey, { status: "Stopped", active: 0 });
+      await expectRow(getUsers.queryKey, { status: "Stopped", active: 0 });
 
-      await clickAction(view, "Start");
+      await clickAction(view, "Start queue");
 
       await waitFor(() => {
         expect(client.fetchDispatcher.getQueue(getUsers.queryKey).stopped).toBeFalse();
@@ -273,18 +280,18 @@ describe("Queues [ E2E ]", () => {
       await getUsers.send();
       client.fetchDispatcher.stop(getUsers.queryKey);
       const promise = getUsers.send();
-      await expectCard(getUsers.queryKey, { status: "Stopped", active: 1 });
+      await expectRow(getUsers.queryKey, { status: "Stopped", active: 1 });
       expect(client.fetchDispatcher.getQueue(getUsers.queryKey).requests).toHaveLength(1);
       await openDetails(view, getUsers.queryKey);
 
-      await clickAction(view, "Clear");
+      await clickAction(view, "Clear queue");
 
       await waitFor(() => {
         expect(client.fetchDispatcher.getQueue(getUsers.queryKey).requests).toHaveLength(0);
       });
       const response = await promise;
       expect(response.success).toBeFalse();
-      await expectCard(getUsers.queryKey, { status: "Stopped", active: 0 });
+      await expectRow(getUsers.queryKey, { status: "Stopped", active: 0 });
     });
 
     it("should set and restore the loading state in the user application", async () => {
