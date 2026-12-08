@@ -13,7 +13,7 @@ import type { UseFetchOptionsType, UseFetchReturnType } from "hooks/use-fetch";
 import { useProvider } from "provider";
 import { useEffect, useRef, useState } from "react";
 import { createTrackedProxy, getBounceData } from "utils";
-import { keyReplacer } from "utils/key.utils";
+import { getUpdateKey } from "utils/key.utils";
 import { isSameScope } from "utils/scope.utils";
 
 // Imported from its file - the defaults are read when this module loads, before the index of the hook is ready
@@ -72,43 +72,6 @@ const mergeOptions = <T extends object>(globalOptions: object | undefined, optio
     }
   }
   return merged as T;
-};
-
-/**
- * The replacer is there for the `BigInt` values only, and a replacer function makes the serialization several times
- * slower. Requests without a `BigInt` give the same result without it, so it is used only when the plain
- * serialization refuses the value.
- */
-const serializeRequest = (request: RequestInstance): string => {
-  const json = request.toJSON();
-  try {
-    return JSON.stringify(json);
-  } catch {
-    return JSON.stringify(json, keyReplacer);
-  }
-};
-
-type UpdateKeyEntry = { key: string; isMockerEnabled: boolean; hasMock: boolean };
-
-/**
- * The key tells when the request of the hook has changed. Building it means serializing the whole request, so it is
- * kept for the instance - a request passed again (created outside of the component or memoized) is not serialized
- * with every render. Requests are immutable, apart from their mock, which is set in place and so it is checked.
- * Other instances are still compared by their values, as their keys are built from them.
- */
-const updateKeys = new WeakMap<RequestInstance, UpdateKeyEntry>();
-const getUpdateKey = (request: RequestInstance): string => {
-  const { isMockerEnabled } = request;
-  const hasMock = !!request.unstable_mock;
-  const entry = updateKeys.get(request);
-
-  if (entry && entry.isMockerEnabled === isMockerEnabled && entry.hasMock === hasMock) {
-    return entry.key;
-  }
-
-  const key = serializeRequest(request);
-  updateKeys.set(request, { key, isMockerEnabled, hasMock });
-  return key;
 };
 
 /** State keys which re-render the component only when it reads them */
