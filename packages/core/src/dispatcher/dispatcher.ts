@@ -17,6 +17,8 @@ import {
   getRequestDeduplicatedByCacheKey,
   getRequestDeduplicatedByQueryKey,
   getRequestDeduplicatedKey,
+  canHaveRequestListeners,
+  requestEventGroups as groups,
 } from "managers";
 import { isStaleOptimisticResponse } from "optimistic";
 import type { RequestInstance, RequestJSON } from "request";
@@ -663,9 +665,12 @@ export class Dispatcher<Adapter extends AdapterInstance> {
       this.client.debug ||
       this.client.unstable_requestIdMapper !== getUniqueRequestId ||
       emitter.emitCallbacks.length > 0 ||
-      emitter.listenerCount(getRequestDeduplicatedKey()) > 0 ||
-      emitter.listenerCount(getRequestDeduplicatedByCacheKey(joinedRequest.cacheKey)) > 0 ||
-      emitter.listenerCount(getRequestDeduplicatedByQueryKey(joinedRequest.queryKey)) > 0
+      (canHaveRequestListeners(emitter, groups.deduplicated) &&
+        emitter.listenerCount(getRequestDeduplicatedKey()) > 0) ||
+      (canHaveRequestListeners(emitter, groups.deduplicatedByCache) &&
+        emitter.listenerCount(getRequestDeduplicatedByCacheKey(joinedRequest.cacheKey)) > 0) ||
+      (canHaveRequestListeners(emitter, groups.deduplicatedByQuery) &&
+        emitter.listenerCount(getRequestDeduplicatedByQueryKey(joinedRequest.queryKey)) > 0)
     );
   };
 

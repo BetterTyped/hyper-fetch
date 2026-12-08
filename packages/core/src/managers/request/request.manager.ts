@@ -1,4 +1,4 @@
-import { getRequestManagerEvents } from "managers";
+import { getRequestEventGroup, getRequestManagerEvents } from "managers";
 import { EventEmitter } from "utils";
 
 /**
@@ -6,7 +6,8 @@ import { EventEmitter } from "utils";
  * It is also the place of `request aborting` system, here we store all the keys and controllers that are isolated for each client instance.
  */
 export class RequestManager {
-  emitter = new EventEmitter();
+  /** Counts the listeners of every kind of event, so an event nothing listens for is not built at all */
+  emitter = new EventEmitter({ getGroup: getRequestEventGroup });
   events = getRequestManagerEvents(this.emitter);
 
   constructor() {

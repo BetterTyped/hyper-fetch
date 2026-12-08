@@ -97,12 +97,15 @@ describe("Dispatcher [ Deduplication ]", () => {
     });
 
     it("should still emit the events of the request which is sent", () => {
-      const { dispatcher, request, emitter } = setup();
-      const emit = vi.spyOn(emitter, "emit");
+      const { dispatcher, request, events } = setup();
+      const onLoading = vi.fn();
+      events.onLoadingByQueue(request.queryKey, onLoading);
 
+      const requestId = dispatcher.add(request);
       dispatcher.add(request);
 
-      expect(emit).toHaveBeenCalled();
+      expect(onLoading).toHaveBeenCalledTimes(1);
+      expect(onLoading).toHaveBeenCalledWith(expect.objectContaining({ requestId, loading: true }));
     });
   });
 

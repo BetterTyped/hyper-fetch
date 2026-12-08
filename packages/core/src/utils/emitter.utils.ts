@@ -10,6 +10,17 @@ type OnceListener = Listener & { listener: Listener };
  */
 type ListenersGroup = { counts: Map<Listener, number>; size: number; snapshot: Listener[] | null };
 
+/** Options of the `EventEmitter` */
+export type EventEmitterOptions = {
+  /**
+   * Sorts the events into groups, and the emitter counts the listeners of each group - read a count with
+   * `groupListenerCount`. The owner of the emitter can then tell that nothing listens for a whole group of events
+   * without building the name of any of them. It receives the name of an event and returns the index of its group,
+   * or a negative number for an event of no group. It has to return the same group for the same name every time.
+   */
+  getGroup?: (event: string | symbol) => number;
+};
+
 const getListenName = (event: EventName) => `listen_${String(event)}`;
 
 const isOnceListener = (listener: Listener): listener is OnceListener => "listener" in listener;
@@ -46,6 +57,14 @@ export class EventEmitter {
   /** Number of the `onListener` observers: without them, changes of the listeners are not announced at all */
   private observers = 0;
   private maxListeners = 10;
+  /** Number of the listeners of every group of events, by the index of the group */
+  private groupCounts: number[] = [];
+  /** Sorts the events into the groups counted by `groupListenerCount`, when the emitter was created with it */
+  readonly getGroup: EventEmitterOptions["getGroup"] = undefined;
+
+  constructor(options?: EventEmitterOptions) {
+    this.getGroup = options?.getGroup;
+  }
 
   emit(type: EventName, data?: any, isTriggeredExternally?: boolean): boolean {
     const entry = this.events.get(type);
@@ -118,8 +137,10 @@ export class EventEmitter {
     if (event === undefined) {
       this.events.clear();
       this.observers = 0;
+      this.groupCounts = [];
       return this;
     }
+    this.countInGroup(event, -this.listenerCount(event));
     this.events.delete(event);
     this.observers = this.countObservers();
     return this;
@@ -131,6 +152,15 @@ export class EventEmitter {
       return 0;
     }
     return typeof entry === "function" ? 1 : entry.size;
+  };
+
+  /**
+   * Number of the listeners of all the events which the `getGroup` option sorts into the group. It is kept up to
+   * date with every listener added and removed, so reading it costs the same for any number of events and listeners.
+   * Without the `getGroup` option it is always 0.
+   */
+  groupListenerCount = (group: number): number => {
+    return this.groupCounts[group] || 0;
   };
 
   /** Functions listening to the event, in the order they are called. Listeners added with `once` are unwrapped. */
@@ -200,7 +230,18 @@ export class EventEmitter {
     return onceListener;
   }
 
+  private countInGroup(event: EventName, change: number) {
+    if (!this.getGroup || !change) {
+      return;
+    }
+    const group = this.getGroup(event);
+    if (group >= 0) {
+      this.groupCounts[group] = (this.groupCounts[group] || 0) + change;
+    }
+  }
+
   private addListenerTo(event: EventName, listener: Listener, isFirst: boolean) {
+    this.countInGroup(event, 1);
     const entry = this.events.get(event);
 
     if (!entry) {
@@ -243,6 +284,7 @@ export class EventEmitter {
         return false;
       }
       this.events.delete(event);
+      this.countInGroup(event, -1);
       return true;
     }
 
@@ -250,6 +292,7 @@ export class EventEmitter {
     if (!stored) {
       return false;
     }
+    this.countInGroup(event, -1);
 
     const count = entry.counts.get(stored) ?? 0;
     if (count > 1) {

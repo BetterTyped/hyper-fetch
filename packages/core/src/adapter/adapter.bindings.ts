@@ -21,6 +21,8 @@ import {
   getUploadProgressByIdKey,
   getUploadProgressByQueryKey,
   getUploadProgressKey,
+  canHaveRequestListeners,
+  requestEventGroups as groups,
 } from "managers";
 import type { RequestInstance, ProgressEventType } from "request";
 import { getProgressData, scopeKey } from "request";
@@ -141,24 +143,43 @@ export const getAdapterBindings = async <T extends AdapterInstance>({
     }
 
     const { queryKey } = request;
-    const has = (byId: string, byQueue: string, any: string) =>
-      emitter.listenerCount(byId) > 0 || emitter.listenerCount(byQueue) > 0 || emitter.listenerCount(any) > 0;
 
     switch (event) {
       case "requestStart": {
-        return has(getRequestStartByIdKey(requestId), getRequestStarByQueryKey(queryKey), getRequestStartKey());
+        return (
+          (canHaveRequestListeners(emitter, groups.requestStartById) &&
+            emitter.listenerCount(getRequestStartByIdKey(requestId)) > 0) ||
+          (canHaveRequestListeners(emitter, groups.requestStartByQuery) &&
+            emitter.listenerCount(getRequestStarByQueryKey(queryKey)) > 0) ||
+          (canHaveRequestListeners(emitter, groups.requestStart) && emitter.listenerCount(getRequestStartKey()) > 0)
+        );
       }
       case "responseStart": {
-        return has(getResponseStartByIdKey(requestId), getResponseStartByQueryKey(queryKey), getResponseStartKey());
+        return (
+          (canHaveRequestListeners(emitter, groups.responseStartById) &&
+            emitter.listenerCount(getResponseStartByIdKey(requestId)) > 0) ||
+          (canHaveRequestListeners(emitter, groups.responseStartByQuery) &&
+            emitter.listenerCount(getResponseStartByQueryKey(queryKey)) > 0) ||
+          (canHaveRequestListeners(emitter, groups.responseStart) && emitter.listenerCount(getResponseStartKey()) > 0)
+        );
       }
       case "uploadProgress": {
-        return has(getUploadProgressByIdKey(requestId), getUploadProgressByQueryKey(queryKey), getUploadProgressKey());
+        return (
+          (canHaveRequestListeners(emitter, groups.uploadProgressById) &&
+            emitter.listenerCount(getUploadProgressByIdKey(requestId)) > 0) ||
+          (canHaveRequestListeners(emitter, groups.uploadProgressByQuery) &&
+            emitter.listenerCount(getUploadProgressByQueryKey(queryKey)) > 0) ||
+          (canHaveRequestListeners(emitter, groups.uploadProgress) && emitter.listenerCount(getUploadProgressKey()) > 0)
+        );
       }
       default: {
-        return has(
-          getDownloadProgressByIdKey(requestId),
-          getDownloadProgressByQueryKey(queryKey),
-          getDownloadProgressKey(),
+        return (
+          (canHaveRequestListeners(emitter, groups.downloadProgressById) &&
+            emitter.listenerCount(getDownloadProgressByIdKey(requestId)) > 0) ||
+          (canHaveRequestListeners(emitter, groups.downloadProgressByQuery) &&
+            emitter.listenerCount(getDownloadProgressByQueryKey(queryKey)) > 0) ||
+          (canHaveRequestListeners(emitter, groups.downloadProgress) &&
+            emitter.listenerCount(getDownloadProgressKey()) > 0)
         );
       }
     }
