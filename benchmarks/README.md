@@ -114,6 +114,9 @@ are much closer.
   the server fails the run, and so does a cache write that a read does not return.
 - **Isolation.** Each library runs in a fresh Node process or a fresh browser page, the server runs in its own process,
   and rounds alternate the library order.
+- **A collected heap before every timed phase of a page.** The React suite times a phase once per page, so it runs a
+  full garbage collection before each one. Without it a collection made due by the mount is charged to the refetch or to
+  the cache push, whichever it happens to land in.
 - **Medians, with the spread shown.** The median round is reported, and the chart prints how far a typical round was
   from it (`±4%`, the median absolute deviation) next to it, plus the distance to the best row (`2.3×`). Real HTTP keeps
   the best round instead: whatever else the machine is doing can only slow a request down.

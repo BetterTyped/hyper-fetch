@@ -88,6 +88,18 @@ const call = async (page: Page, method: string, ...args: number[]): Promise<Timi
   }
 };
 
+/**
+ * A phase is timed once per page, so a collection that the phases before it made due would be charged to this one, and
+ * a library that allocates less in one phase would look slower in the next. Every timed phase starts from a collected
+ * heap instead, and pays only for what it allocates itself.
+ */
+const timePhase = async (page: Page, method: string, ...args: number[]): Promise<Timing> => {
+  const cdp = await page.createCDPSession();
+  await cdp.send("HeapProfiler.collectGarbage");
+  await cdp.detach();
+  return call(page, method, ...args);
+};
+
 const open = async (browser: Browser, url: string) => {
   const page = await browser.newPage();
   page.on("pageerror", (error) => log(`page error: ${error}`));
@@ -131,17 +143,17 @@ export const runReact = async (filter: string[] = []) => {
         };
 
         let page = await open(browser, url);
-        add("shared", await call(page, "shared", count));
-        add("refetchShared", await call(page, "refetch"));
-        add("cacheWrite", await call(page, "cacheWrite", 1));
-        add("unmount", await call(page, "unmount"));
+        add("shared", await timePhase(page, "shared", count));
+        add("refetchShared", await timePhase(page, "refetch"));
+        add("cacheWrite", await timePhase(page, "cacheWrite", 1));
+        add("unmount", await timePhase(page, "unmount"));
         await page.close();
 
         page = await open(browser, url);
-        add("distinct", await call(page, "distinct", count));
-        add("refetchDistinct", await call(page, "refetch"));
+        add("distinct", await timePhase(page, "distinct", count));
+        add("refetchDistinct", await timePhase(page, "refetch"));
         await call(page, "unmount");
-        add("remount", await call(page, "distinct", count));
+        add("remount", await timePhase(page, "distinct", count));
         await page.close();
       }
     }
