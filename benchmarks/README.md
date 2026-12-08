@@ -61,7 +61,7 @@ Each kind has its own charts:
 | Kind                  | Rows                                                                                           | What every row does                                                     |
 | --------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | HTTP clients          | HyperFetch's HTTP adapter, axios, ky, ofetch, wretch, got, and `fetch` as the floor            | Sends the request, parses JSON, returns the data                        |
-| REST data layers      | HyperFetch `request.send()`, TanStack Query, RTK Query                                         | Sends through the library, caches by key, deduplicates concurrent reads |
+| REST data layers      | HyperFetch `request.send()`, TanStack Query, SWR, RTK Query                                    | Sends through the library, caches by key, deduplicates concurrent reads |
 | GraphQL clients       | HyperFetch with the GraphQL adapter, Apollo Client, urql                                       | The same, with one query document                                       |
 | React hooks, REST     | HyperFetch `useFetch`, TanStack Query, SWR, RTK Query                                          | A component reads a user with the library's hook and renders it         |
 | React hooks, GraphQL  | HyperFetch `useFetch` with the GraphQL adapter, Apollo Client, urql                            | The same component, with the same query document                        |
@@ -85,8 +85,10 @@ What follows from them:
 - **TanStack Query and SWR have no HTTP client, so they are given one.** That is `fetch`, the fastest thing they can be
   given, and the row says so. HyperFetch is measured with its own HTTP adapter. No chart puts a library on top of axios:
   such a row measures axios.
-- **SWR is in the React charts only.** It has no client outside a component: data is read with `useSWR`, and its
-  `preload` does nothing outside a browser. The data layer charts run in Node without React, so SWR has no row there.
+- **SWR is on every chart TanStack Query is on.** It reads data with `useSWR`, so in the data layer charts, which run
+  without React, it is driven with the calls it has for that: `preload` starts a request and shares it between the
+  callers of a key, `mutate` writes a result into the cache, and a cached read comes from its default cache
+  (`src/suites/data/stores.ts`). `preload` does nothing where there is no `window`, so its process is given one.
 - **urql is shown as it comes and with what the others have built in.** Its default cache stores whole documents and it
   has no retries. The memory and cold start charts add a second row with Graphcache and the retry exchange.
 - **Counts are shared, timings are not.** How many requests reach the server and how often a component renders do not

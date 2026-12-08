@@ -48,6 +48,27 @@ export const stores: Record<string, StoreFactory> = {
     };
   },
 
+  /*
+   * SWR reads data with `useSWR`, so outside a component it is driven with the calls it has for that: `preload` starts
+   * a request and shares it between the callers of a key, `mutate` writes a result into the cache, and the cache is the
+   * default one a hook would read. `preload` does nothing where there is no `window`, so this process gets one.
+   */
+  swr: async (url) => {
+    (globalThis as { window?: unknown }).window ??= globalThis;
+    const { SWRConfig, mutate, preload } = await import("swr");
+    const { cache } = SWRConfig.defaultValue;
+    const key = (id: number) => `/users/${id}`;
+    const queryFn = async (path: string) => (await (await fetch(`${url}${path}`)).json()) as User;
+    const request = async (path: string) => (await mutate(path, queryFn(path), { revalidate: false })) as User;
+    return {
+      read: async (id) => (cache.get(key(id))?.data as User | undefined) ?? (await preload(key(id), request)),
+      request: (id) => request(key(id)),
+      write: (id, user) => {
+        void mutate(key(id), user, { revalidate: false });
+      },
+    };
+  },
+
   "rtk-query": async (url) => {
     const { configureStore } = await import("@reduxjs/toolkit");
     const { createApi, fetchBaseQuery } = await import("@reduxjs/toolkit/query");

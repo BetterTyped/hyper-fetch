@@ -29,11 +29,12 @@ export const categories: Category[] = [
   {
     id: "rest",
     name: "REST data layers",
-    libs: ["hyper-fetch", "tanstack-query", "rtk-query"],
-    writable: ["hyper-fetch", "tanstack-query", "rtk-query"],
+    libs: ["hyper-fetch", "tanstack-query", "swr", "rtk-query"],
+    writable: ["hyper-fetch", "tanstack-query", "swr", "rtk-query"],
     stacks: [
       { store: "hyper-fetch", lib: "hyper-fetch" },
       { store: "tanstack-query", lib: "tanstack-query", tag: "with fetch" },
+      { store: "swr", lib: "swr", tag: "with fetch" },
       { store: "rtk-query", lib: "rtk-query" },
     ],
   },
