@@ -142,6 +142,7 @@ When a chart shows HyperFetch behind, these say where the time or the bytes go:
 ```bash
 pnpm exec tsx src/profile/profile.ts dedup          # V8 CPU profile of a scenario: send, send:network, dedup, burst, cache.set, cache-first, setParams
 pnpm exec tsx src/profile/react.ts hyper-fetch unmount   # Chrome CPU profile of the React page, by package and function
+pnpm exec tsx src/profile/stages.ts                 # one send() split into stages, in microseconds, next to plain fetch
 pnpm exec tsx src/profile/events.ts                 # listeners, events and timers one request creates
 pnpm exec tsx src/profile/emitter.ts                # the emitter against a Map of Sets as subscribers grow
 pnpm exec tsx src/profile/body-read.ts              # response.json() against the stream reader the adapter uses
