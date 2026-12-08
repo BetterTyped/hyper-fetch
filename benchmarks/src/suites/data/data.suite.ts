@@ -32,7 +32,8 @@ const growth = (points: [number, number][]) => (points.at(-1)![1] - points[5][1]
 
 /**
  * Data layers outside React: the cost of a request, deduplication, cache reads and writes, and memory.
- * Every measurement runs in a fresh process, `ROUNDS` times; the median is kept.
+ * Every measurement runs in a fresh process, `ROUNDS` times, with the libraries of a chart taking turns in alternating
+ * order; the median is kept.
  */
 export const runData = async (filter: string[] = []) => {
   const rounds = Number(process.env.ROUNDS ?? 3);
@@ -41,17 +42,26 @@ export const runData = async (filter: string[] = []) => {
   const server = await startServer();
 
   const failures: string[] = [];
-  /* A library that fails is left out of that chart and listed in `raw.failures`, instead of aborting the suite */
-  const repeat = async <T>(label: string, run: () => Promise<T>) => {
-    const out: T[] = [];
+  /*
+   * The rows of one chart take turns, round by round and in alternating order: a busy minute of the machine then lands
+   * on every row, where rounds run back to back would put it on one. A library that fails is left out of that chart and
+   * listed in `raw.failures`, instead of aborting the suite.
+   */
+  const repeat = async <T>(scenario: string, ids: string[], run: (id: string) => Promise<T>) => {
+    const out = new Map<string, T[]>(ids.map((id) => [id, []]));
+    const failed = new Set<string>();
     for (let i = 0; i < rounds; i += 1) {
-      log(`data ${label} ${i + 1}/${rounds}`);
-      try {
-        out.push(await run());
-      } catch (error) {
-        log(`✖ ${label}: ${String(error).slice(0, 800)}`);
-        failures.push(label);
-        return [];
+      for (const id of i % 2 ? [...ids].reverse() : ids) {
+        if (failed.has(id)) continue;
+        log(`data ${scenario} ${id} ${i + 1}/${rounds}`);
+        try {
+          out.get(id)!.push(await run(id));
+        } catch (error) {
+          log(`✖ ${scenario} ${id}: ${String(error).slice(0, 800)}`);
+          failures.push(`${scenario} ${id}`);
+          failed.add(id);
+          out.set(id, []);
+        }
       }
     }
     return out;
@@ -70,14 +80,18 @@ export const runData = async (filter: string[] = []) => {
    * passes under `LEAK_LIMIT_KB` and fails the suite above it. The heap of an idle process moves by tens of KB between
    * two collections, so the median of the runs is judged.
    */
-  const leaked = async (kind: "client" | "store", lib: string): Promise<LeakCheck | undefined> => {
-    const runs = await repeat(`leak ${lib}`, () => runChild<Leak>(leakChild, [kind, lib, server.url], GC));
-    if (!runs.length) return undefined;
-    const kb = round(median(runs.map((run) => growth(run.points))), 0);
-    const passed = kb < LEAK_LIMIT_KB;
-    log(`data leak ${lib}: ${kb} KB over 20 000 requests, ${passed ? "passes" : "FAILS"}`);
-    if (!passed) failures.push(`leak ${lib}: ${kb} KB`);
-    return { lib, kb, passed };
+  const leaked = async (kind: "client" | "store", libs: string[]): Promise<LeakCheck[]> => {
+    const all = await repeat("leak", libs, (lib) => runChild<Leak>(leakChild, [kind, lib, server.url], GC));
+    const checks: LeakCheck[] = [];
+    for (const [lib, runs] of all) {
+      if (!runs.length) continue;
+      const kb = round(median(runs.map((run) => growth(run.points))), 0);
+      const passed = kb < LEAK_LIMIT_KB;
+      log(`data leak ${lib}: ${kb} KB over 20 000 requests, ${passed ? "passes" : "FAILS"}`);
+      if (!passed) failures.push(`leak ${lib}: ${kb} KB`);
+      checks.push({ lib, kb, passed });
+    }
+    return checks;
   };
 
   try {
@@ -100,10 +114,10 @@ export const runData = async (filter: string[] = []) => {
       };
       const timed = async (scenario: string, libs: string[]) => {
         const entries: Entry[] = [];
-        for (const lib of only(libs)) {
-          const runs = await repeat(`${scenario} ${lib}`, () =>
-            runChild<Timed>(dataChild, [lib, scenario, server.url], GC),
-          );
+        const all = await repeat(scenario, only(libs), (lib) =>
+          runChild<Timed>(dataChild, [lib, scenario, server.url], GC),
+        );
+        for (const [lib, runs] of all) {
           if (runs.length)
             entries.push(
               us(
@@ -128,10 +142,10 @@ export const runData = async (filter: string[] = []) => {
 
       /* Many different requests at once */
       const burst: Entry[] = [];
-      for (const lib of only(category.libs)) {
-        const runs = await repeat(`burst ${lib}`, () =>
-          runChild<{ samples: number[] }>(dataChild, [lib, "burst", server.url], GC),
-        );
+      const bursts = await repeat("burst", only(category.libs), (lib) =>
+        runChild<{ samples: number[] }>(dataChild, [lib, "burst", server.url], GC),
+      );
+      for (const [lib, runs] of bursts) {
         if (!runs.length) continue;
         const { value, spread } = summarize(runs.map((r) => median(r.samples)));
         burst.push({ lib, value: round(value, 2), label: formatMs(value), spread });
@@ -148,10 +162,10 @@ export const runData = async (filter: string[] = []) => {
 
       /* Deduplication */
       const dedupTime: Entry[] = [];
-      for (const lib of only(category.libs)) {
-        const runs = await repeat(`dedup ${lib}`, () =>
-          runChild<{ samples: { ms: number; requests: number }[] }>(dataChild, [lib, "dedup", server.url], GC),
-        );
+      const dedups = await repeat("dedup", only(category.libs), (lib) =>
+        runChild<{ samples: { ms: number; requests: number }[] }>(dataChild, [lib, "dedup", server.url], GC),
+      );
+      for (const [lib, runs] of dedups) {
         if (!runs.length) continue;
         const samples = runs.flatMap((r) => r.samples);
         const requests = summarize(samples.map((s) => s.requests)).value;
@@ -193,10 +207,10 @@ export const runData = async (filter: string[] = []) => {
 
       /* Memory per cached entry */
       const retained: Entry[] = [];
-      for (const lib of only(category.libs)) {
-        const runs = await repeat(`retained ${lib}`, () =>
-          runChild<{ bytesPerEntry: number }>(dataChild, [lib, "retained", server.url], GC),
-        );
+      const kept = await repeat("retained", only(category.libs), (lib) =>
+        runChild<{ bytesPerEntry: number }>(dataChild, [lib, "retained", server.url], GC),
+      );
+      for (const [lib, runs] of kept) {
         if (!runs.length) continue;
         const { value, spread } = summarize(runs.map((r) => r.bytesPerEntry / 1024));
         retained.push({ lib, value: round(value, 2), label: `${round(value, 2)} KB`, spread });
@@ -213,10 +227,14 @@ export const runData = async (filter: string[] = []) => {
 
       /* Footprint: everything a library loads counts, so the rows are whole stacks */
       const footprint: Entry[] = [];
-      for (const row of category.stacks.filter((r) => wanted(r.store) || wanted(r.lib))) {
-        const runs = await repeat(`footprint ${row.store}`, () =>
-          runChild<{ bytes: number }>(dataChild, [row.store, "footprint", server.url], GC),
-        );
+      const stacks = category.stacks.filter((r) => wanted(r.store) || wanted(r.lib));
+      const loaded = await repeat(
+        "footprint",
+        stacks.map((r) => r.store),
+        (store) => runChild<{ bytes: number }>(dataChild, [store, "footprint", server.url], GC),
+      );
+      for (const row of stacks) {
+        const runs = loaded.get(row.store) ?? [];
         if (!runs.length) continue;
         const { value, spread } = summarize(runs.map((r) => r.bytes / 1024 / 1024));
         footprint.push({ lib: row.lib, tag: row.tag, value: round(value, 2), label: `${round(value, 2)} MB`, spread });
@@ -232,12 +250,7 @@ export const runData = async (filter: string[] = []) => {
       );
 
       /* Leaks: the cache holds the 1000 users the requests cycle through, and nothing else may pile up */
-      const leak: LeakCheck[] = [];
-      for (const lib of only(category.libs)) {
-        const entry = await leaked("store", lib);
-        if (entry) leak.push(entry);
-      }
-      raw[`leak-${category.id}`] = leak;
+      raw[`leak-${category.id}`] = await leaked("store", only(category.libs));
     }
 
     /* How many requests reach the server does not depend on the transport, so this one chart holds both kinds */
@@ -256,12 +269,7 @@ export const runData = async (filter: string[] = []) => {
     }
 
     /* The same check for the HTTP clients: none of them keeps a cache, so the heap has nothing to hold on to */
-    const leak: LeakCheck[] = [];
-    for (const lib of only(Object.keys(httpClients))) {
-      const entry = await leaked("client", lib);
-      if (entry) leak.push(entry);
-    }
-    raw.leakHttp = leak;
+    raw.leakHttp = await leaked("client", only(Object.keys(httpClients)));
   } finally {
     server.stop();
   }

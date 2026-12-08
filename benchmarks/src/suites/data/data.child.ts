@@ -85,17 +85,24 @@ if (scenario === "request") {
 } else if (scenario === "dedup") {
   /* 1000 components ask for the same user at the same moment */
   check(await store.read(999), 999);
+  /* Warmed up like the burst above: the first rounds of a process time code that is not optimized yet */
+  const WARMUP = 10;
+  const ROUNDS = 40;
   const samples: { ms: number; requests: number }[] = [];
-  for (let round = 0; round < 5; round += 1) {
+  for (let round = 0; round < WARMUP + ROUNDS; round += 1) {
     const id = 2000 + round;
     await reset();
     const start = performance.now();
     const results = await Promise.all(Array.from({ length: 1000 }, () => store.read(id)));
     const ms = performance.now() - start;
     results.forEach((r) => check(r, id));
-    samples.push({ ms, requests: await hits() });
+    const sample = { ms, requests: await hits() };
     /* A client that sends all 1000 opens 1000 sockets: repeating it runs the machine out of local ports */
-    if (samples[0].requests > 100) break;
+    if (sample.requests > 100) {
+      samples.push(sample);
+      break;
+    }
+    if (round >= WARMUP) samples.push(sample);
   }
   report({ lib, samples });
 } else if (scenario === "cache-read") {
