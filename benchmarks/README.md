@@ -162,5 +162,10 @@ Timings move with whatever else the machine is doing. The runner warns when the 
 load it ran under. Run the numbers you publish on an idle machine, with `ROUNDS=5` or more. Request counts, bundle
 sizes, renders and type instantiations do not depend on the load.
 
+A chart where every row has the same value is not drawn, because it compares nothing: when every library sends one
+request for 1000 identical reads, the number stays in `results/*.json` and in the standings, and the chart comes back
+when a row differs. A row marked `chart: false` is kept the same way without being drawn, as the axios adapter is in the
+sequential GET chart.
+
 A callout ("1.9× faster than …") is drawn only where HyperFetch leads by 1.3× or more: a smaller lead is within what two
 runs of the same chart differ by. `pnpm standings` prints where HyperFetch stands in every chart of the last run.

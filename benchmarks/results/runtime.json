@@ -175,7 +175,8 @@
           "lib": "hyper-fetch-axios",
           "value": 6975,
           "spread": 5.6,
-          "label": "6,975 req/s"
+          "label": "6,975 req/s",
+          "chart": false
         },
         {
           "lib": "axios",

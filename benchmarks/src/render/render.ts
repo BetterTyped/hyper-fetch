@@ -7,7 +7,7 @@ import { Resvg } from "@resvg/resvg-js";
  *   pnpm render runtime types   # only these suites
  */
 import { execSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import satori from "satori";
 import * as simpleIcons from "simple-icons";
@@ -352,10 +352,21 @@ const nameBlock = (id: string, result: SuiteResult, detail: string | undefined, 
   ]);
 };
 
+/** The rows of a bar chart that are drawn */
+const drawn = (metric: BarMetric) => metric.entries.filter((entry) => entry.chart !== false);
+
+/**
+ * A chart where every row has the same value compares nothing: six bars of the same length next to "1 request". The
+ * number stays in the results and the standings, and the chart comes back by itself when a row differs.
+ */
+const tied = (metric: Metric) => {
+  if (metric.kind !== "bar") return false;
+  const rows = drawn(metric);
+  return rows.length > 1 && rows.every((entry) => entry.value === rows[0].value);
+};
+
 const barChart = (metric: BarMetric, result: SuiteResult) => {
-  const sorted = [...metric.entries].sort((a, b) =>
-    metric.better === "lower" ? a.value - b.value : b.value - a.value,
-  );
+  const sorted = drawn(metric).sort((a, b) => (metric.better === "lower" ? a.value - b.value : b.value - a.value));
   const values = sorted.map((e) => e.value).sort((a, b) => b - a);
   /* One runaway value would flatten every other bar: scale to the rest and draw the runaway bar as broken */
   const runaway = values.length > 2 && values[0] > values[1] * 3;
@@ -575,6 +586,12 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const result = JSON.parse(readFileSync(join(resultsDir, name), "utf8")) as SuiteResult;
     if (only.length && !only.includes(result.suite)) continue;
     for (const metric of result.metrics) {
+      if (tied(metric)) {
+        /* Also takes away the image an earlier run drew, when the rows still differed */
+        rmSync(join(imagesDir, `${metric.id}.png`), { force: true });
+        process.stdout.write(`skipped ${metric.id}: every row is ${drawn(metric as BarMetric)[0].label}\n`);
+        continue;
+      }
       const file = await renderMetric(metric, result);
       process.stdout.write(`${file}\n`);
     }

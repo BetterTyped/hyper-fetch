@@ -26,6 +26,8 @@ export type Entry = {
   tag?: string;
   /** Half of the range between the fastest and the slowest round, as a percentage of the value: 4 is "±4%" */
   spread?: number;
+  /** `false` keeps the row in the results and the standings without drawing it */
+  chart?: false;
 };
 
 /** One bar chart */
