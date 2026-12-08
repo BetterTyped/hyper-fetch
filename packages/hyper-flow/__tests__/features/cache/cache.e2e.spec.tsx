@@ -41,9 +41,15 @@ describe("Cache [ E2E ]", () => {
     return { client, plugin, getUsers, getUser, getSettings, view };
   };
 
-  /** The cache key is also shown in the details header, so only keys inside list rows count. */
+  /** The cache key is also shown in the inspector, so only keys inside list rows count. */
   const queryRow = (cacheKey: string) => {
-    const rows = screen.queryAllByText(cacheKey).map((key) => key.closest<HTMLTableRowElement>("tr[role=button]"));
+    const list = screen.queryByTestId("cache-list");
+    if (!list) {
+      return null;
+    }
+    const rows = within(list)
+      .queryAllByText(cacheKey)
+      .map((key) => key.closest<HTMLElement>("[role=row]"));
     return rows.find((row) => !!row) ?? null;
   };
 
@@ -56,9 +62,10 @@ describe("Cache [ E2E ]", () => {
       return row;
     });
 
-  const openActions = async (view: Awaited<ReturnType<typeof setup>>["view"], action: RegExp) => {
-    await view.user.click(await screen.findByRole("button", { name: /Actions/ }));
-    await view.user.click(await screen.findByRole("menuitem", { name: action }));
+  const getInspector = () => within(screen.getByRole("complementary", { name: "Cache entry" }));
+
+  const clickAction = async (view: Awaited<ReturnType<typeof setup>>["view"], action: string) => {
+    await view.user.click(await getInspector().findByRole("button", { name: action }));
   };
 
   const getStoreCaches = () => useCacheStore.getState().applications.App?.caches;
@@ -78,7 +85,7 @@ describe("Cache [ E2E ]", () => {
       const row = await getRow(getUsers.cacheKey);
       const cached = client.cache.get(getUsers.cacheKey);
       expect(cached?.responseTimestamp).toBeNumber();
-      expect(within(row).getByText("Fresh")).toBeInTheDocument();
+      expect(within(row).getByRole("img", { name: "Fresh" })).toBeInTheDocument();
       expect(within(row).getByText(new Date(cached?.responseTimestamp ?? 0).toLocaleTimeString())).toBeInTheDocument();
       expect(screen.queryByText("No cache entries")).not.toBeInTheDocument();
     });
@@ -124,7 +131,7 @@ describe("Cache [ E2E ]", () => {
       await getRow(getUsers.cacheKey);
       await getRow(getUser.setParams({ id: 1 }).cacheKey);
       await getRow(getUser.setParams({ id: 2 }).cacheKey);
-      expect(screen.getAllByText(/^GET_\/users/)).toHaveLength(3);
+      expect(within(screen.getByTestId("cache-list")).getAllByText(/^GET_\/users/)).toHaveLength(3);
     });
 
     it("should update an entry in place when the same key is fetched again", async () => {
@@ -139,7 +146,7 @@ describe("Cache [ E2E ]", () => {
       await waitFor(() => {
         expect(getStoreCaches().get(getUsers.cacheKey)?.cacheData.data).toStrictEqual([{ id: 2, name: "Kacper" }]);
       });
-      expect(screen.getAllByText(getUsers.cacheKey)).toHaveLength(1);
+      expect(within(screen.getByTestId("cache-list")).getAllByText(getUsers.cacheKey)).toHaveLength(1);
     });
 
     it("should filter the list by the search term", async () => {
@@ -168,16 +175,15 @@ describe("Cache [ E2E ]", () => {
 
       await view.user.click(await getRow(getUsers.cacheKey));
 
-      expect(await screen.findByText("/ Details", { exact: false })).toBeInTheDocument();
-      expect(await screen.findByDisplayValue("Maciej")).toBeInTheDocument();
-      expect(screen.getByText("Time left before stale:")).toBeInTheDocument();
+      expect(await getInspector().findByText(getUsers.cacheKey, { selector: "[title]" })).toBeInTheDocument();
+      expect(await getInspector().findByDisplayValue("Maciej")).toBeInTheDocument();
+      expect(getInspector().getByText("Stale in")).toBeInTheDocument();
       expect(useCacheStore.getState().applications.App.detailsId).toBe(getUsers.cacheKey);
 
-      const toolbar = screen.getByText("/ Details", { exact: false }).parentElement as HTMLElement;
-      await view.user.click(within(toolbar).getAllByRole("button")[0]);
+      await view.user.click(getInspector().getByRole("button", { name: "Close" }));
 
       await waitFor(() => {
-        expect(screen.queryByText("/ Details", { exact: false })).not.toBeInTheDocument();
+        expect(screen.queryByRole("complementary", { name: "Cache entry" })).not.toBeInTheDocument();
       });
       expect(useCacheStore.getState().applications.App.detailsId).toBeNull();
     });
@@ -206,7 +212,7 @@ describe("Cache [ E2E ]", () => {
       await getUsers.send();
       await view.user.click(await getRow(getUsers.cacheKey));
 
-      await openActions(view, /Invalidate Cache/);
+      await clickAction(view, "Invalidate");
       const dialog = await screen.findByRole("alertdialog");
       expect(within(dialog).getByText("Invalidate Cache Entry")).toBeInTheDocument();
       expect(onInvalidate).not.toHaveBeenCalled();
@@ -218,7 +224,7 @@ describe("Cache [ E2E ]", () => {
       await waitFor(() => {
         expect(getStoreCaches().get(getUsers.cacheKey)?.cacheData.staleTime).toBe(0);
       });
-      expect(within(await getRow(getUsers.cacheKey)).getByText("Stale")).toBeInTheDocument();
+      expect(within(await getRow(getUsers.cacheKey)).getByRole("img", { name: "Stale" })).toBeInTheDocument();
     });
 
     it("should make the user application treat invalidated data as stale", async () => {
@@ -229,7 +235,7 @@ describe("Cache [ E2E ]", () => {
       await getUsers.send();
       await view.user.click(await getRow(getUsers.cacheKey));
 
-      await openActions(view, /Invalidate Cache/);
+      await clickAction(view, "Invalidate");
       await view.user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Continue" }));
 
       await waitFor(() => {
@@ -247,7 +253,7 @@ describe("Cache [ E2E ]", () => {
       await getUsers.send();
       await view.user.click(await getRow(getUsers.cacheKey));
 
-      await openActions(view, /Invalidate Cache/);
+      await clickAction(view, "Invalidate");
       await view.user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Cancel" }));
 
       await waitFor(() => {
@@ -266,7 +272,7 @@ describe("Cache [ E2E ]", () => {
       const userKey = getUser.setParams({ id: 1 }).cacheKey;
       await view.user.click(await getRow(getUsers.cacheKey));
 
-      await openActions(view, /Remove Cache Entry/);
+      await clickAction(view, "Remove");
       await view.user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Remove" }));
 
       await waitFor(() => {
@@ -276,7 +282,7 @@ describe("Cache [ E2E ]", () => {
         expect(queryRow(getUsers.cacheKey)).toBeNull();
       });
       expect(getStoreCaches().has(getUsers.cacheKey)).toBeFalse();
-      expect(screen.queryByText("/ Details", { exact: false })).not.toBeInTheDocument();
+      expect(screen.queryByRole("complementary", { name: "Cache entry" })).not.toBeInTheDocument();
       // Other entries stay untouched
       expect(client.cache.get(userKey)).toBeDefined();
       expect(queryRow(userKey)).not.toBeNull();
@@ -291,7 +297,7 @@ describe("Cache [ E2E ]", () => {
       onData.mockClear();
       await view.user.click(await getRow(getUsers.cacheKey));
 
-      await openActions(view, /Simulate Error/);
+      await clickAction(view, "Simulate error");
       const dialog = await screen.findByRole("dialog");
       await view.user.click(within(dialog).getByText("Default"));
       await view.user.click(within(dialog).getByRole("button", { name: "Continue" }));
@@ -313,7 +319,7 @@ describe("Cache [ E2E ]", () => {
       await getUsers.send();
       await view.user.click(await getRow(getUsers.cacheKey));
 
-      await openActions(view, /Simulate Error/);
+      await clickAction(view, "Simulate error");
       await view.user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Continue" }));
 
       await waitFor(() => {
@@ -329,14 +335,14 @@ describe("Cache [ E2E ]", () => {
       const { client, getUsers } = await setup();
       mockRequest(getUsers, { data: [] });
       await getUsers.send();
-      expect(within(await getRow(getUsers.cacheKey)).getByText("Fresh")).toBeInTheDocument();
+      expect(within(await getRow(getUsers.cacheKey)).getByRole("img", { name: "Fresh" })).toBeInTheDocument();
 
       client.cache.invalidate(getUsers.cacheKey);
 
       await waitFor(() => {
         expect(getStoreCaches().get(getUsers.cacheKey)?.cacheData.staleTime).toBe(0);
       });
-      expect(within(await getRow(getUsers.cacheKey)).getByText("Stale")).toBeInTheDocument();
+      expect(within(await getRow(getUsers.cacheKey)).getByRole("img", { name: "Stale" })).toBeInTheDocument();
     });
 
     it("should remove the entry when the user application deletes it", async () => {

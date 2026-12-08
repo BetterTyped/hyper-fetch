@@ -1,6 +1,6 @@
 import { createClient } from "@hyper-fetch/core";
 import { createHttpMockingServer } from "@hyper-fetch/testing";
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 
 import { createHyperFlowEnv } from "../../utils/hyper-flow";
 import { useNetworkStatsStore } from "@/store/applications/network-stats.store";
@@ -75,6 +75,8 @@ describe("Request bursts [ E2E ]", () => {
   it("should list every request of a burst", async () => {
     await sendBurst("network");
 
-    await waitFor(() => expect(screen.getAllByText(/^\/items\/\d+$/)).toHaveLength(BURST));
+    await waitFor(() =>
+      expect(within(screen.getByTestId("network-list")).getAllByText(/^\/items\/\d+$/)).toHaveLength(BURST),
+    );
   });
 });

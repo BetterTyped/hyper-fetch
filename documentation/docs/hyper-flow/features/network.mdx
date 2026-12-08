@@ -1,7 +1,7 @@
 ---
 sidebar_position: 2
 title: Network Inspector for HyperFetch Requests
-description: "Inspect every HyperFetch request in HyperFlow with its payload, params, headers, response and timings. Search by endpoint or key and filter by success, failure, in progress, paused, canceled or removed."
+description: "Inspect every HyperFetch request in HyperFlow with its timing, payload, params, headers and response. Browse by method or endpoint, search by endpoint, method or key, and filter by success, failure, in progress, paused, canceled or removed."
 sidebar_label: Network
 ---
 
@@ -14,39 +14,51 @@ abort keys HyperFetch used.
 
 <Screenshot
   src="/img/hyper-flow/network.webp"
-  alt="The Network page of Acme Store: a search field, status filters from All to Removed, and a table of requests with their method, endpoint, cache state, time and response time."
-  caption="Every request of the app, newest first, with its status icon, cache state and response time."
+  alt="The Network page of Acme Store: a navigator with All requests, the methods GET, POST and PATCH and endpoints such as /products/:productId, a search field, status filters from All to Removed with counts, and a list of requests with their status, cache, time and start time."
+  caption="Every request of the app, newest first, with the navigator on the left and the filters above the list."
 />
+
+The header counts the app's **Requests**, the **Failed** ones and those **In progress**, next to the **Average**
+response time. The **Network** item in the app's rail shows the number of requests in flight.
 
 ---
 
 ## Find a request
 
-Type in **Search by endpoint, method or key** to match the endpoint, the HTTP method, the query key, the cache key or the
-abort key. The status filters narrow the list further and work together with the search.
+The navigator on the left narrows the list. **All requests** shows everything, **Methods** keeps one HTTP method, and
+**Endpoints** keeps one endpoint. Endpoints are grouped by their template, so `/orders/1042` and `/orders/1043` both
+count under `/orders/:orderId`.
 
-| Filter          | Shows requests that                                                              |
-| --------------- | -------------------------------------------------------------------------------- |
-| **All**         | Were sent, in any state                                                          |
-| **Success**     | Finished with a successful response                                              |
+Type in **Search requests**, or press <kbd>/</kbd> to jump there, to match the endpoint, the HTTP method, the query key,
+the cache key or the abort key. The status filters narrow the list further, show how many requests each one keeps, and
+work together with the navigator and the search.
+
+| Filter          | Shows requests that                                                                   |
+| --------------- | ------------------------------------------------------------------------------------- |
+| **All**         | Were sent, in any state                                                               |
+| **Success**     | Finished with a successful response                                                   |
 | **Failed**      | Finished with an error, such as a `4xx` or `5xx` status, a timeout or a network error |
-| **In progress** | Are being sent or waiting for a response                                         |
-| **Paused**      | Wait in a [stopped queue](/docs/hyper-flow/features/queues)                  |
-| **Canceled**    | Were aborted, for example by `request.abort()` or a newer `cancelable` request   |
-| **Removed**     | Were removed from a queue before they finished                                   |
-
-Click the **Endpoint**, **Cache** or **Timestamp** column header to sort by it. Click again to reverse the order, and a
-third time to go back to the default order.
+| **In progress** | Are being sent or waiting for a response                                              |
+| **Paused**      | Wait in a [stopped queue](/docs/hyper-flow/features/queues)                           |
+| **Canceled**    | Were aborted, for example by `request.abort()` or a newer `cancelable` request        |
+| **Removed**     | Were removed from a queue before they finished                                        |
 
 <Screenshot
   src="/img/hyper-flow/network-failed.webp"
-  alt="The Network page filtered to Failed requests, showing only requests that ended with an error."
+  alt="The Network page with the Failed filter on, listing GET requests to /orders/:orderId that failed with 404 and POST /checkout requests that failed with 502."
   caption="The Failed filter keeps only requests that ended with an error."
 />
 
-**Clear network** empties the list in HyperFlow and keeps your search and filter, so new requests are filtered the same
-way. It does not change anything in your app, and the [dashboard](/docs/hyper-flow/features/dashboard) statistics
-keep counting.
+Each row shows a status glyph, the method and endpoint, the status code, a cache icon when the response is cached, the
+time the request took and when it **Started**. A **mock** tag marks a response from `request.setMock()`, and a
+**retry** tag shows how many times HyperFetch retried it.
+
+Click the **Endpoint**, **Status**, **Cache**, **Time** or **Started** column header to sort by it. Click again to
+reverse the order, and a third time to go back to newest first.
+
+**Clear network**, the icon at the right end of the toolbar, empties the list in HyperFlow and keeps your search and
+filter, so new requests are filtered the same way. It does not change anything in your app, and the
+[Stats](/docs/hyper-flow/features/dashboard) page keeps counting.
 
 GraphQL requests are listed by their operation name instead of the whole document.
 
@@ -54,30 +66,50 @@ GraphQL requests are listed by their operation name instead of the whole documen
 
 ## Inspect a request
 
-Select a row to open the details panel next to the list. Drag its edge to resize it, and close it with the **X** in its
-toolbar.
+Select a row to open the inspector over the list. Use <kbd>↑</kbd> and <kbd>↓</kbd> to move to the next request, and
+close it with **×** or <kbd>Esc</kbd>.
 
 <Screenshot
   src="/img/hyper-flow/network-details.webp"
-  alt="The details panel of a failed GET /customers/7 request with status 404, showing its tabs Payload, Response, Processing Details and Request Details."
-  caption="The details of a request that failed with a 404."
+  alt="The inspector of a failed POST /checkout request with the status Failed · 502, Retried 1× and Cached, a callout saying the request failed with 502, a timing bar with Queued, Preparing, Server and Total, and the Details and Response sections."
+  caption="A request that failed with a 502 after one retry."
 />
 
-The header shows the method and endpoint, with a **Retried Request** badge and the number of retries when HyperFetch
-retried it, and a **Mocked** badge when the response came from `request.setMock()`. Under it you see the status, the
-status code and when the response arrived.
+The header shows the method and endpoint, the status with its code, such as **Failed · 502**, and the duration. It
+adds **Retried 1×** when HyperFetch retried the request, **Mocked** when the response came from `request.setMock()`, and
+**Cached** when the response is stored in the cache.
 
-| Tab                    | What it shows                                                                         |
-| ---------------------- | ------------------------------------------------------------------------------------- |
-| **Payload**            | The payload, params, query params and headers that were sent                          |
-| **Response**           | The response data, error, status and extra details such as response headers           |
-| **Processing Details** | Timestamps of each step, retries and whether the request was canceled or offline       |
-| **Request Details**    | The whole request configuration, including `cacheKey`, `queryKey`, `abortKey`, `staleTime` and `retry` |
+Under the header, a callout explains a request that **failed**, one that is still **waiting for the response**, or one
+that is **paused** because its queue is stopped. Once the response arrives, a timing bar splits the total time into:
 
-**Response** and **Processing Details** stay empty until the response arrives. Every value has a copy button, so you
-can paste a payload or response into a test.
+- **Queued**: the time the request waited in its queue.
+- **Preparing**: the time from leaving the queue until it was sent.
+- **Server**: the time it waited for the response.
 
-**Actions** › **Remove** deletes the request from HyperFlow's list. Your app is not affected.
+The sections below fold away with a click on their title:
+
+| Section                | What it shows                                                                                                         |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| **Details**            | Method, status code, when it started and when the response arrived, retries, duration, endpoint, cache, query and abort key |
+| **Response**           | The response data, error, status and extra details such as response headers                                          |
+| **Request**            | The payload, params, query params and headers that were sent                                                          |
+| **Processing details** | Timestamps of each step, retries and whether the request was canceled or offline. Folded by default                   |
+| **Request config**     | The rest of the request configuration, such as `cacheKey`, `staleTime` and `retry`. Folded by default                  |
+
+**Response** and **Processing details** stay empty until the response arrives. Drag the inspector wide and the response
+and request move to a column of their own, next to the timing and details.
+
+The icons in the header act on the request. **Copy response** copies the response as JSON, so you can paste it into a
+test. **Remove** deletes the request from HyperFlow's list. Your app is not affected.
+
+A paused request has no response and no timing yet. It waits until you start its queue on the
+[Queues](/docs/hyper-flow/features/queues) page.
+
+<Screenshot
+  src="/img/hyper-flow/network-paused.webp"
+  alt="The Network page with the Paused filter on, listing POST /inventory/sync requests that wait in a stopped queue."
+  caption="Requests held by a stopped queue show as Paused until you start the queue."
+/>
 
 ---
 
@@ -103,7 +135,7 @@ HyperFlow keeps the latest 1,000 requests per app and drops the oldest as new on
     <LinkCard
       type="docs"
       title="Request"
-      description="The options you see under Request Details."
+      description="The options you see under Request config."
       to="/docs/core/request"
     />
   </div>

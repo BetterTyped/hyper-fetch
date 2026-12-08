@@ -1,6 +1,6 @@
 import { createClient } from "@hyper-fetch/core";
 import { createHttpMockingServer } from "@hyper-fetch/testing";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 
 import { createHyperFlowEnv } from "../../utils/hyper-flow";
 
@@ -48,9 +48,11 @@ describe("Cache [ Editing ]", () => {
     await view.navigate("/applications/App/cache");
     await getProfile.send();
 
-    const key = await screen.findByText(getProfile.cacheKey);
-    await view.user.click(key.closest("tr")!);
-    await screen.findByText("/ Details", { exact: false });
+    const key = await within(await screen.findByTestId("cache-list")).findByText(getProfile.cacheKey);
+    await view.user.click(key.closest<HTMLElement>("[role=row]")!);
+    await within(screen.getByRole("complementary", { name: "Cache entry" })).findByText(getProfile.cacheKey, {
+      selector: "[title]",
+    });
 
     const getUserData = () => client.cache.get<Profile, unknown>(getProfile.cacheKey)?.data;
     return { client, getProfile, view, getUserData };

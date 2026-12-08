@@ -279,7 +279,7 @@ describe("Application settings [ E2E ]", () => {
       });
       await view.navigate("/applications/App/network");
       await waitFor(() => {
-        expect(screen.getAllByText("/users")).toHaveLength(3);
+        expect(within(screen.getByTestId("network-list")).getAllByText("/users")).toHaveLength(3);
       });
     });
 

@@ -124,13 +124,15 @@ DevtoolsPlugin({ appName: "Mobile", url: "ws://192.168.1.20:2137", environment: 
 
 ## What HyperFlow shows and controls
 
-| Area      | Inspect                                                                      | Control                             |
-| --------- | ---------------------------------------------------------------------------- | ----------------------------------- |
-| Network   | Every request: method, endpoint, status, timings, headers, payload, response | -                                   |
-| Cache     | Entries, keys, data, timestamps, the request that filled each entry          | Edit an entry, invalidate, delete   |
-| Queues    | Fetch and submit dispatcher queues, pending and in-flight requests           | Stop / start a queue, clear a queue |
-| Dashboard | Request counts, success and error rates, cache hit and size stats, timings   | -                                   |
-| App       | Online / focus state from the app manager, the list of created requests      | -                                   |
+| Area     | Inspect                                                                              | Control                                                 |
+| -------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------- |
+| Home     | Every connected app with its traffic of the last 5 minutes, failures and median time | -                                                       |
+| Network  | Every request: method, endpoint, status, timings, headers, payload, response, keys   | -                                                       |
+| Sockets  | Connections, topics, every message received and sent, errors                         | -                                                       |
+| Cache    | Entries, keys, data, freshness and lifetime, observers, size, the endpoint that wrote each entry | Edit an entry, invalidate, remove, simulate an error |
+| Queues   | Fetch and submit dispatcher queues with their running, waiting and paused requests   | Stop / start a queue, set loading, clear a queue        |
+| DB       | Collections, loaded subsets, optimistic layers, live query plans, the outbox         | -                                                       |
+| Stats    | Request counts, success and error rates, response time percentiles, cache size stats | -                                                       |
 
 Cache edits from HyperFlow go through `client.cache` and emit cache events, so mounted `useFetch` hooks re-render with
 the edited data. That makes it a quick way to test how a screen renders unusual data without changing the backend.

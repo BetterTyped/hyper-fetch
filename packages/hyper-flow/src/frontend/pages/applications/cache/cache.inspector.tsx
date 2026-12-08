@@ -1,0 +1,326 @@
+import { format } from "date-fns";
+import { AlertTriangle, RotateCcw, Trash2, Zap } from "lucide-react";
+import type { ReactNode } from "react";
+import { useMemo, useState } from "react";
+
+import { LifetimeCard, useCacheState } from "./cache.lifetime";
+import type { CacheRow } from "./cache.utils";
+import { CacheState, cacheStateLook, formatSpan, getLifetime, splitEntry } from "./cache.utils";
+import { JSONViewer } from "@/components/json-viewer/json-viewer";
+import {
+  Callout,
+  CodeCard,
+  Inspector,
+  InspectorAction,
+  InspectorColumns,
+  InspectorHeader,
+  InspectorSection,
+  KeyValues,
+} from "@/components/module/inspector";
+import { Dash, MethodTag } from "@/components/module/status";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { useDevtools } from "@/context/applications/devtools/use-devtools";
+import type { DevtoolsCacheEvent } from "@/context/applications/types";
+import { cn } from "@/lib/utils";
+import type { SimulatedError } from "@/store/applications/apps.store";
+import { useCacheStore } from "@/store/applications/cache.store";
+import { formatBytes } from "@/utils/format";
+
+const Mono = ({ children }: { children: ReactNode }) => <span className="font-mono text-xs">{children}</span>;
+
+/** The time of day, the full date shows on hover */
+const Time = ({ timestamp }: { timestamp: number }) => (
+  <span className="font-mono text-xs" title={format(new Date(timestamp), "yyyy-MM-dd HH:mm:ss.SSS")}>
+    {format(new Date(timestamp), "HH:mm:ss.SSS")}
+  </span>
+);
+
+const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
+
+type CacheData = DevtoolsCacheEvent["cacheData"];
+
+type Dialogs = "invalidate" | "remove" | "error" | null;
+
+/** The header follows the state of the entry, which changes with time alone */
+const CacheHeader = ({ row, actions, onClose }: { row: CacheRow; actions: ReactNode; onClose: () => void }) => {
+  const state = useCacheState(row);
+  const { status } = row.data;
+  return (
+    <InspectorHeader
+      title={
+        <span className="truncate font-mono text-[16px] font-medium tracking-tight" title={row.cacheKey}>
+          {row.cacheKey}
+        </span>
+      }
+      status={cacheStateLook[state]}
+      statusLabel={state === CacheState.ERROR && status ? `${state} · ${String(status)}` : undefined}
+      meta={[
+        plural(row.observers, "observer"),
+        formatBytes(row.size),
+        row.data.hydrated && "Hydrated",
+        row.data.isOffline && "Offline",
+      ]}
+      actions={actions}
+      onClose={onClose}
+    />
+  );
+};
+
+const SimulateErrorDialog = ({
+  open,
+  onOpenChange,
+  onSimulate,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onSimulate: (error: SimulatedError) => void;
+}) => {
+  const { application } = useDevtools();
+  const [selectedError, setSelectedError] = useState<SimulatedError | null>(null);
+  const { simulatedErrors } = application.settings;
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Simulate Error</DialogTitle>
+          <DialogDescription>
+            This will simulate an error state for this cache entry. Select the error type below.
+          </DialogDescription>
+        </DialogHeader>
+        <RadioGroup value={selectedError?.name} onValueChange={(name) => setSelectedError(simulatedErrors[name])}>
+          {Object.entries(simulatedErrors).map(([name, errorData]) => (
+            <div key={name}>
+              <RadioGroupItem value={name} id={name} className="peer sr-only" />
+              <label
+                htmlFor={name}
+                className={cn(
+                  "flex cursor-pointer flex-col gap-2 rounded-lg border p-4 text-left transition-colors",
+                  "hover:bg-accent peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-accent",
+                )}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-medium">{name}</span>
+                  <span className="text-sm text-muted-foreground">Status: {errorData.status}</span>
+                </div>
+                <p className="text-sm text-muted-foreground">{JSON.stringify(errorData.body)}</p>
+              </label>
+            </div>
+          ))}
+        </RadioGroup>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button variant="secondary">Cancel</Button>
+          </DialogClose>
+          <DialogClose asChild>
+            <Button
+              variant="default"
+              onClick={() => {
+                if (selectedError) {
+                  onSimulate(selectedError);
+                }
+              }}
+            >
+              Continue
+            </Button>
+          </DialogClose>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
+const CacheDetails = ({ row, onClose }: { row: CacheRow; onClose: () => void }) => {
+  const { application, client } = useDevtools();
+  const setCacheItem = useCacheStore((state) => state.setCacheItem);
+  const [dialog, setDialog] = useState<Dialogs>(null);
+
+  const { cacheKey, data } = row;
+  const parts = useMemo(() => splitEntry(data), [data]);
+  const life = getLifetime(data, data.responseTimestamp);
+
+  // Hyper Flow keeps the value it wrote, and the app gets it flagged as set from outside
+  const write = (cacheData: CacheData) => {
+    setCacheItem({ application: application.name, cacheKey, cacheData });
+    client.cache.events.emitCacheData(cacheData, true);
+  };
+
+  const onChangeData = (changed: Partial<CacheData>) => {
+    write({ ...data, ...changed, version: client.cache.version, cached: true });
+  };
+
+  const invalidate = () => {
+    client.cache.events.emitInvalidation(cacheKey, true);
+  };
+
+  const remove = () => {
+    client.cache.events.emitDelete(cacheKey, true);
+  };
+
+  const simulateError = (simulatedError: SimulatedError) => {
+    write({
+      ...data,
+      data: null,
+      error: simulatedError.body,
+      status: simulatedError.status,
+      responseTimestamp: Date.now(),
+      extra: client.adapter.defaultExtra,
+      success: false,
+      cached: true,
+    });
+  };
+
+  const closeDialog = (open: boolean) => {
+    if (!open) {
+      setDialog(null);
+    }
+  };
+
+  const isError = data.success === false;
+  const status = data.status === null || data.status === undefined ? null : String(data.status);
+
+  return (
+    <>
+      <CacheHeader
+        row={row}
+        onClose={onClose}
+        actions={
+          <>
+            <InspectorAction icon={RotateCcw} label="Invalidate" onClick={() => setDialog("invalidate")} />
+            <InspectorAction icon={AlertTriangle} label="Simulate error" onClick={() => setDialog("error")} />
+            <InspectorAction icon={Trash2} label="Remove" danger onClick={() => setDialog("remove")} />
+          </>
+        }
+      />
+
+      <InspectorColumns
+        data={
+          <>
+            <InspectorSection title="Data">
+              <CodeCard>
+                <JSONViewer data={parts.response} onChange={onChangeData} />
+              </CodeCard>
+            </InspectorSection>
+
+            <InspectorSection title="Cache settings" defaultOpen={false}>
+              <CodeCard>
+                <JSONViewer data={parts.settings} onChange={onChangeData} />
+              </CodeCard>
+            </InspectorSection>
+          </>
+        }
+      >
+        <div className="flex flex-col gap-3 px-5 py-5">
+          {isError && (
+            <Callout
+              icon={AlertTriangle}
+              tone="err"
+              title={status ? `The last request failed with ${status}` : "The last request failed"}
+            >
+              Components reading this key get this error until a request succeeds.
+            </Callout>
+          )}
+          {row.mocked && !isError && (
+            <Callout icon={Zap} tone="violet" title="Mocked response">
+              The last request for this key returned its mock instead of calling the server.
+            </Callout>
+          )}
+          <LifetimeCard row={row} />
+        </div>
+
+        <InspectorSection title="Details">
+          <KeyValues
+            items={[
+              ["Status", status ?? <Dash key="status" />],
+              ["Observers", row.observers],
+              ["Updated", <Time key="updated" timestamp={data.responseTimestamp} />],
+              ["Size", formatBytes(row.size)],
+              ["Stale time", formatSpan(life.staleTime)],
+              ["Cache time", formatSpan(life.cacheTime)],
+              ["Retries", data.retries ?? 0],
+              ["Version", data.version ? <Mono key="version">{data.version}</Mono> : <Dash key="version" />],
+              ["Cache key", <Mono key="key">{cacheKey}</Mono>, { wide: true }],
+              [
+                "Endpoint",
+                row.endpoint ? (
+                  <span key="endpoint" className="flex min-w-0 items-center gap-2">
+                    <MethodTag method={row.endpoint.method} className="w-auto" />
+                    <Mono>{row.endpoint.endpoint}</Mono>
+                  </span>
+                ) : (
+                  <Dash key="endpoint" />
+                ),
+                { wide: true },
+              ],
+              ["Scope", data.scope ? <Mono key="scope">{data.scope}</Mono> : <Dash key="scope" />, { wide: true }],
+            ]}
+          />
+        </InspectorSection>
+      </InspectorColumns>
+
+      <SimulateErrorDialog open={dialog === "error"} onOpenChange={closeDialog} onSimulate={simulateError} />
+
+      <AlertDialog open={dialog === "invalidate"} onOpenChange={closeDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Invalidate Cache Entry</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will invalidate the current cache entry. The data will need to be refetched.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={invalidate}>Continue</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={dialog === "remove"} onOpenChange={closeDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remove Cache Entry</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently remove this cache entry. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={remove} className="bg-red-600 hover:bg-red-700">
+              Remove
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+};
+
+/** Shown only while an entry is selected, floating over the list */
+export const CacheInspector = ({ row, onClose }: { row: CacheRow; onClose: () => void }) => {
+  return (
+    <Inspector label="Cache entry" onClose={onClose}>
+      {/* Keyed, so the dialogs and folded sections of one entry never carry over to the next */}
+      <CacheDetails key={row.cacheKey} row={row} onClose={onClose} />
+    </Inspector>
+  );
+};

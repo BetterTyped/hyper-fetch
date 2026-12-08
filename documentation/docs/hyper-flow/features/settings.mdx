@@ -15,12 +15,12 @@ simulate.
 
 ## Server port
 
-HyperFlow runs a local server on port `2137`, and the devtools plugin connects to it. Open **Settings** from the home
-screen sidebar to see the current port and whether the server runs.
+HyperFlow runs a local server on port `2137`, and the devtools plugin connects to it. Open **Settings** in the home
+screen's rail to see the current port and whether the server runs.
 
 <Screenshot
   src="/img/hyper-flow/settings.webp"
-  alt="The HyperFlow Settings page with the Server Configuration card showing the current port 2137, server status Running and a Change Port button."
+  alt="The HyperFlow Settings page with the Server Configuration card showing the current port 2137, the server status Running and a Change Port button."
   caption="The server configuration on the home screen."
 />
 
@@ -41,17 +41,18 @@ To use another port, for example when `2137` is taken:
 HyperFlow remembers the port after a restart.
 
 If the server stops, for example because another program took the port, HyperFlow shows **Server is not running** with
-a **Restart Server** button, and the **Settings** item in the sidebar shows **Fix server**.
+a **Restart Server** button, the **Settings** item in the rail shows a red warning badge, and **Server Status** says
+**Crashed**.
 
 ---
 
 ## App settings
 
-Open an app and select **Settings** at the bottom of its sidebar.
+Open an app and select **Settings** at the bottom of its rail.
 
 <Screenshot
   src="/img/hyper-flow/app-settings.webp"
-  alt="The settings of the Acme Store app: client configuration with base URL, environment and adapter, the network history limit, and the list of simulated errors with the built-in Default error."
+  alt="The Application Settings of Acme Store: the client configuration with base URL, environment and adapter, the network history limit, and the simulated errors with the built-in Default error."
   caption="Settings of one app. HyperFlow remembers them for the app's name."
 />
 
@@ -71,7 +72,7 @@ cannot be changed or removed.
 
 <Screenshot
   src="/img/hyper-flow/add-error.webp"
-  alt="The Add Error Response dialog with fields for the error name, the status code and the error body as JSON."
+  alt="The Add Error Response dialog with fields for the error name, the status code with the Numeric Status checkbox, and the error body as JSON."
   caption="Add an error with the status and body your API returns."
 />
 
@@ -94,8 +95,8 @@ Hover an error to edit or remove it. Add the errors your UI handles differently,
 | Every app that connected, with its URL and environment | Socket messages and db snapshots                               |
 | Each app's settings and simulated errors               |                                                                |
 
-Apps you no longer use can be removed from the home screen: open the **⋮** menu on an app's card and select **Remove
-Application**.
+Apps you no longer use can be removed from the home screen: open the **⋯** menu on an app's card or offline row and
+select **Remove application**.
 
 ---
 

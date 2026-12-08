@@ -78,6 +78,17 @@ const inspection: DbInspection = {
   outbox: [],
 };
 
+/** The rows of a list, without its header */
+const getRows = (testId: string) => [
+  ...(screen.queryByTestId(testId)?.querySelectorAll<HTMLElement>('[role="row"][data-key]') ?? []),
+];
+/** The text of each cell that has any, so status glyphs are left out */
+const getCells = (row: HTMLElement) =>
+  within(row)
+    .getAllByRole(row.dataset.key === undefined ? "cell" : "gridcell")
+    .map((cell) => cell.textContent)
+    .filter(Boolean);
+
 describe("DB [ E2E ]", () => {
   const env = createHyperFlowEnv();
 
@@ -107,18 +118,28 @@ describe("DB [ E2E ]", () => {
     const inspected = createInspectedDb(inspection);
     const view = await setup([inspected.db]);
 
-    const collections = await screen.findAllByTestId("db-collection");
-    expect(collections.map((row) => row.textContent)).toStrictEqual(["post321", "user000"]);
+    await waitFor(() => expect(getRows("db-collections")).toHaveLength(2));
+    // Name, rows, subsets and pending writes
+    expect(getRows("db-collections").map(getCells)).toStrictEqual([
+      ["post", "3", "2", "1 write", "live"],
+      ["user", "0", "0", "–", "idle"],
+    ]);
 
-    const [query] = screen.getAllByTestId("db-query");
-    expect(within(query).getByText("ready")).toBeInTheDocument();
-    expect(within(query).getByText(/loader 0/)).toBeInTheDocument();
-    expect(query.textContent).toContain('"field":"teamId"');
+    await view.user.click(screen.getByRole("tab", { name: /Live queries/ }));
+    const [query] = getRows("db-queries");
+    expect(within(query).getByRole("img", { name: "Ready" })).toBeInTheDocument();
+    expect(within(query).getByText(/Loader 0/)).toBeInTheDocument();
+    expect(query.textContent).toContain("teamId = 1");
     expect(query.textContent).toContain("update teams/1/posts/changed");
 
-    await view.user.click(collections[0]);
+    await view.user.click(screen.getByRole("tab", { name: /Collections/ }));
+    await view.user.click(getRows("db-collections")[0]);
     const subsets = await screen.findAllByTestId("db-subset");
-    expect(subsets.map((row) => row.textContent)).toStrictEqual(["team-102live, fresh1", "key 711loading, stale1"]);
+    expect(subsets.map(getCells)).toStrictEqual([
+      ["team-1", "0", "2", "live fresh", "1"],
+      ["key 7", "1", "1", "loading stale", "1"],
+    ]);
+    await view.user.click(screen.getByRole("tab", { name: /Outbox/ }));
     expect(screen.getByText("The outbox is empty.")).toBeInTheDocument();
 
     inspected.update({
@@ -126,10 +147,51 @@ describe("DB [ E2E ]", () => {
       queries: [],
       outbox: [{ id: "w2", collection: "post", op: "insert", key: 9, sent: false, createdAt: 1 }],
     });
-    await waitFor(() => expect(screen.getAllByTestId("db-outbox-entry")).toHaveLength(1));
+    await waitFor(() => expect(getRows("db-outbox")).toHaveLength(1));
+    await view.user.click(screen.getByRole("tab", { name: /Live queries/ }));
     expect(screen.getByText("No live queries.")).toBeInTheDocument();
-    await view.user.click(collections[0]);
+    await view.user.click(screen.getByRole("tab", { name: /Collections/ }));
+    expect(screen.getAllByTestId("db-subset")).toHaveLength(2);
+    await view.user.click(getRows("db-collections")[0]);
     expect(screen.queryAllByTestId("db-subset")).toHaveLength(0);
+    expect(screen.queryByRole("complementary", { name: "Db details" })).not.toBeInTheDocument();
+  });
+
+  it("shows waiting and sent writes of the outbox, and filters them", async () => {
+    const inspected = createInspectedDb({
+      ...inspection,
+      outbox: [
+        {
+          id: "w1",
+          collection: "post",
+          op: "update",
+          key: 1,
+          sent: true,
+          createdAt: 1,
+          values: { title: "Renamed" },
+        },
+        { id: "w2", collection: "post", op: "insert", key: 9, sent: false, createdAt: 2, dependsOn: ["w1"] },
+      ],
+    });
+    const view = await setup([inspected.db]);
+    await view.user.click(await screen.findByRole("tab", { name: /Outbox/ }));
+    expect(getRows("db-outbox").map((row) => within(row).getAllByRole("gridcell")[2].textContent)).toStrictEqual([
+      "Sent",
+      "Waiting",
+    ]);
+
+    await view.user.click(
+      within(screen.getByRole("group", { name: "Filter writes" })).getByRole("button", { name: "Waiting" }),
+    );
+    await waitFor(() => expect(getRows("db-outbox")).toHaveLength(1));
+
+    await view.user.click(getRows("db-outbox")[0]);
+    const details = within(await screen.findByTestId("db-write-details"));
+    expect(details.getByText("Applied optimistically")).toBeInTheDocument();
+    expect(details.getByText(/sent after the 1 write it depends on/)).toBeInTheDocument();
+
+    await view.user.click(details.getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("complementary", { name: "Db details" })).not.toBeInTheDocument();
   });
 
   it("switches between several dbs", async () => {
@@ -140,10 +202,11 @@ describe("DB [ E2E ]", () => {
       outbox: [],
     });
     const view = await setup([first.db, second.db]);
-    await screen.findAllByTestId("db-collection");
-    await view.user.click(screen.getByRole("button", { name: "db #2" }));
+    await waitFor(() => expect(getRows("db-collections")).toHaveLength(2));
+    const databases = screen.getByRole("navigation", { name: "Browse dbs" });
+    await view.user.click(within(databases).getByRole("button", { name: /db #2/ }));
     await waitFor(() =>
-      expect(screen.getAllByTestId("db-collection").map((row) => row.textContent)).toStrictEqual(["order100"]),
+      expect(getRows("db-collections").map(getCells)).toStrictEqual([["order", "1", "0", "–", "idle"]]),
     );
     expect(useDbStore.getState().applications.App.selectedDbId).toBe("db #2");
   });

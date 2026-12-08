@@ -130,11 +130,13 @@ describe.each(adapterCases)("Compatibility [ $name ]", (adapter: AdapterCase) =>
 
     await view.navigate("/applications/App/network");
 
-    const label = await screen.findByText(adapter.readLabel(user.id));
-    const row = label.closest("tr")!;
+    const list = within(await screen.findByTestId("network-list"));
+    const label = await list.findByText(adapter.readLabel(user.id));
+    const row = label.closest<HTMLElement>('[role="row"]')!;
     expect(within(row).getByText(read.method)).toBeInTheDocument();
     await view.user.click(row);
-    expect(await screen.findByText("/ Details", { exact: false })).toBeInTheDocument();
+    const inspector = within(await screen.findByRole("complementary", { name: "Request details" }));
+    expect(inspector.getByRole("button", { name: "Copy response" })).toBeInTheDocument();
   });
 
   it("lists cached responses", async () => {
@@ -183,7 +185,11 @@ describe.each(adapterCases)("Compatibility [ $name ]", (adapter: AdapterCase) =>
     await waitFor(() => expect(userDispatcher.getQueue(read.queryKey).stopped).toBeTrue());
 
     const sent = read.send();
-    await waitFor(() => expect(getStatus(getRequests()[0] ?? { isRemoved: false, isCanceled: false, isFinished: false, isSuccess: false })).toBe(Status.PAUSED));
+    await waitFor(() =>
+      expect(
+        getStatus(getRequests()[0] ?? { isRemoved: false, isCanceled: false, isFinished: false, isSuccess: false }),
+      ).toBe(Status.PAUSED),
+    );
 
     mirrorDispatcher.events.emitQueueStatusChanged({ ...queue, stopped: false }, true);
     expect((await sent).success).toBeTrue();

@@ -34,9 +34,26 @@ export type DbInspection = {
       local: unknown[];
       answeredLocally: boolean;
       syncs: { type: string; topic: string }[];
+      /** A query split per value, each part with the conditions it sends */
+      parts?: { sent: unknown[]; answeredLocally: boolean }[];
     };
   }[];
-  outbox: { id: string; collection: string; op: string; key: string | number; sent: boolean; createdAt: number }[];
+  outbox: {
+    id: string;
+    collection: string;
+    op: string;
+    key: string | number;
+    sent: boolean;
+    createdAt: number;
+    /** The values the write sets */
+    values?: Record<string, unknown>;
+    /** Writes that must finish before this one is sent */
+    dependsOn?: string[];
+    /** The key is temporary until the server assigns one */
+    temporaryKey?: boolean;
+    /** A named transaction the write is part of */
+    transaction?: { name: string; writes: unknown[] };
+  }[];
 };
 
 export type InspectedDb = { id: string; inspection: DbInspection; updatedAt: number };

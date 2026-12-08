@@ -8,7 +8,11 @@ import { socketCases } from "./sockets";
 import { useSocketsStore } from "@/store/applications/sockets.store";
 
 const getApp = () => useSocketsStore.getState().applications.App;
-const getRowTexts = () => screen.queryAllByTestId("socket-message").map((row) => row.textContent ?? "");
+/** The rows of the message log, without its header */
+const getRows = () => [
+  ...(screen.queryByTestId("socket-messages")?.querySelectorAll<HTMLElement>('[role="row"][data-key]') ?? []),
+];
+const getRowTexts = () => getRows().map((row) => row.textContent ?? "");
 
 /**
  * Every socket inspector flow, once per socket adapter. `pnpm test:compatibility` reports it as a table.
@@ -213,7 +217,7 @@ describe.each(socketCases)("Socket compatibility [ $name ]", (socketCase: Socket
     socketCase.push("profile", { name: "Maciej" });
     await waitFor(() => expect(getRowTexts().some((text) => text.includes("Maciej"))).toBeTrue());
 
-    const row = screen.getAllByTestId("socket-message").find((element) => element.textContent?.includes("Maciej"))!;
+    const row = getRows().find((element) => element.textContent?.includes("Maciej"))!;
     await view.user.click(row);
 
     const details = await screen.findByTestId("socket-message-details");

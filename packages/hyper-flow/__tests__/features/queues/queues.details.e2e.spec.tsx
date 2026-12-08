@@ -43,30 +43,34 @@ describe("Queues [ Details ]", () => {
 
   type View = Awaited<ReturnType<typeof setup>>["view"];
 
-  /** The query key is also shown in the details header, so only keys inside list cards count. */
-  const getCard = (queryKey: string) =>
+  /** The query key is also shown in the inspector, so only keys inside list rows count. */
+  const getRow = (queryKey: string) =>
     waitFor(() => {
-      const card = screen
+      const row = within(screen.getByTestId("queues-list"))
         .queryAllByText(queryKey)
-        .map((key) => key.closest<HTMLElement>("[role=button]"))
+        .map((key) => key.closest<HTMLElement>("[role=row]"))
         .find((element) => !!element);
-      if (!card) {
-        throw new Error(`No queue card for ${queryKey}`);
+      if (!row) {
+        throw new Error(`No queue row for ${queryKey}`);
       }
-      return card;
+      return row;
     });
 
+  const getInspector = () => within(screen.getByRole("complementary", { name: "Queue details" }));
+
   const openDetails = async (view: View, queryKey: string) => {
-    await view.user.click(await getCard(queryKey));
-    expect(await screen.findByText("/ Details", { exact: false })).toBeInTheDocument();
+    await view.user.click(await getRow(queryKey));
+    expect(await getInspector().findByText(queryKey, { selector: "[title]" })).toBeInTheDocument();
   };
 
-  const clickAction = async (view: View, action: string | RegExp) => {
-    await view.user.click(await screen.findByRole("button", { name: /Actions/ }));
-    await view.user.click(await screen.findByRole("menuitem", { name: action }));
+  const clickAction = async (view: View, action: string) => {
+    await view.user.click(await getInspector().findByRole("button", { name: action }));
   };
 
-  const getOverviewValue = (label: string) => screen.getByText(label).closest("tr")!.querySelectorAll("td")[1];
+  /** The value next to a label in the inspector's key-value lists */
+  const getDetail = (label: string) => getInspector().getByText(label, { selector: "dt" }).nextElementSibling!;
+
+  const getPerformance = () => getInspector().queryByRole("button", { name: "Performance" });
 
   /** Empties the network list through the network page, like a user cleaning up before inspecting a queue. */
   const clearNetwork = async (view: View) => {
@@ -86,13 +90,13 @@ describe("Queues [ Details ]", () => {
       await waitFor(() => expect(first.result.current.data).toStrictEqual([]));
       await openDetails(view, getUsers.queryKey);
 
-      await waitFor(() => expect(getOverviewValue("Observers:")).toHaveTextContent("2"));
+      await waitFor(() => expect(getDetail("Observers")).toHaveTextContent(/^2$/));
 
       second.unmount();
 
-      await waitFor(() => expect(getOverviewValue("Observers:")).toHaveTextContent("1"));
+      await waitFor(() => expect(getDetail("Observers")).toHaveTextContent(/^1$/));
       first.unmount();
-      await waitFor(() => expect(getOverviewValue("Observers:")).toHaveTextContent("0"));
+      await waitFor(() => expect(getDetail("Observers")).toHaveTextContent(/^0$/));
     });
   });
 
@@ -106,23 +110,22 @@ describe("Queues [ Details ]", () => {
       const promise = getUsers.send();
       await openDetails(view, getUsers.queryKey);
 
-      expect(getOverviewValue("Processed Requests:")).toHaveTextContent("0 requests");
-      expect(getOverviewValue("Successful Requests:")).toHaveTextContent("0 requests");
-      expect(getOverviewValue("Pending Requests:")).toHaveTextContent("1 request");
-      expect(screen.queryByText("Request Overview")).not.toBeInTheDocument();
+      expect(getDetail("Processed")).toHaveTextContent(/^0$/);
+      expect(getDetail("Succeeded")).toHaveTextContent(/^0$/);
+      expect(getDetail("In queue")).toHaveTextContent(/^1$/);
+      expect(getPerformance()).not.toBeInTheDocument();
 
       client.fetchDispatcher.start(getUsers.queryKey);
       await promise;
 
-      expect(await screen.findByText("Request Overview")).toBeInTheDocument();
+      expect(await getInspector().findByRole("button", { name: "Performance" })).toBeInTheDocument();
       await waitFor(() => {
-        expect(getOverviewValue("Processed Requests:")).toHaveTextContent("1 request");
+        expect(getDetail("Processed")).toHaveTextContent(/^1$/);
       });
-      expect(getOverviewValue("Successful Requests:")).toHaveTextContent("1 request");
-      expect(getOverviewValue("Pending Requests:")).toHaveTextContent("0 requests");
-      const overview = within(screen.getByText("Request Overview").parentElement!);
-      expect(overview.getByText("Total Requests").nextSibling).toHaveTextContent("1");
-      expect(overview.getByText("Success Rate").nextSibling).toHaveTextContent("100%");
+      expect(getDetail("Succeeded")).toHaveTextContent(/^1$/);
+      expect(getDetail("In queue")).toHaveTextContent(/^0$/);
+      // The processed count above is the total of the stats
+      expect(getDetail("Success rate")).toHaveTextContent(/^100%$/);
     });
   });
 
@@ -135,10 +138,10 @@ describe("Queues [ Details ]", () => {
       await openDetails(view, getUsers.queryKey);
 
       await waitFor(() => {
-        expect(getOverviewValue("Failed Requests:")).toHaveTextContent("1 request");
+        expect(getDetail("Failed")).toHaveTextContent(/^1$/);
       });
-      expect(getOverviewValue("Successful Requests:")).toHaveTextContent("0 requests");
-      expect(getOverviewValue("Processed Requests:")).toHaveTextContent("1 request");
+      expect(getDetail("Succeeded")).toHaveTextContent(/^0$/);
+      expect(getDetail("Processed")).toHaveTextContent(/^1$/);
     });
   });
 
@@ -155,11 +158,10 @@ describe("Queues [ Details ]", () => {
       await openDetails(view, getUsers.queryKey);
 
       await waitFor(() => {
-        expect(getOverviewValue("Canceled Requests:")).toHaveTextContent("1 request");
+        expect(getDetail("Canceled")).toHaveTextContent(/^1$/);
       });
-      expect(getOverviewValue("Processed Requests:")).toHaveTextContent("0 requests");
-      const overview = within(screen.getByText("Request Overview").parentElement!);
-      expect(overview.getByText("Success Rate").nextSibling).toHaveTextContent("0%");
+      expect(getDetail("Processed")).toHaveTextContent(/^0$/);
+      expect(getDetail("Success rate")).toHaveTextContent(/^0%$/);
     });
   });
 
@@ -169,19 +171,19 @@ describe("Queues [ Details ]", () => {
       mockRequest(getUsers, { data: [] });
       await getUsers.send();
       client.fetchDispatcher.stop(getUsers.queryKey);
-      const card = await getCard(getUsers.queryKey);
+      const card = await getRow(getUsers.queryKey);
       await waitFor(() => {
-        expect(card.textContent).toContain("Stopped");
+        expect(within(card).getByRole("img", { name: "Stopped" })).toBeInTheDocument();
       });
       await openDetails(view, getUsers.queryKey);
 
-      await clickAction(view, "Start");
+      await clickAction(view, "Start queue");
 
       await waitFor(() => {
         expect(client.fetchDispatcher.getQueue(getUsers.queryKey).stopped).toBeFalse();
       });
       await waitFor(() => {
-        expect(card.textContent).not.toContain("Stopped");
+        expect(within(card).queryByRole("img", { name: "Stopped" })).not.toBeInTheDocument();
       });
     });
   });
@@ -191,7 +193,7 @@ describe("Queues [ Details ]", () => {
       const { client, getUsers, view } = await setup();
       mockRequest(getUsers, { data: [] });
       await getUsers.send();
-      await getCard(getUsers.queryKey);
+      await getRow(getUsers.queryKey);
       await clearNetwork(view);
       await openDetails(view, getUsers.queryKey);
       const onQueueLoading = vi.fn();
@@ -214,11 +216,11 @@ describe("Queues [ Details ]", () => {
       const { client, postUser, view } = await setup();
       mockRequest(postUser, { data: { id: 1, name: "Maciej" } });
       await postUser.send({ payload: { name: "Maciej" } });
-      await getCard(postUser.queryKey);
+      await getRow(postUser.queryKey);
       await clearNetwork(view);
       await openDetails(view, postUser.queryKey);
 
-      await clickAction(view, "Stop");
+      await clickAction(view, "Stop queue");
 
       await waitFor(() => {
         expect(client.submitDispatcher.getQueue(postUser.queryKey).stopped).toBeTrue();
@@ -236,14 +238,14 @@ describe("Queues [ Details ]", () => {
       mockRequest(createUser, { data: { id: 1, name: "Maciej" } });
       client.submitDispatcher.stop("create-user");
       const promise = createUser.send({ payload: { name: "Maciej" } });
-      await getCard("create-user");
+      await getRow("create-user");
       await clearNetwork(view);
       await waitFor(() => {
         expect(useNetworkStore.getState().applications.App.requests).toHaveLength(0);
       });
       await openDetails(view, "create-user");
 
-      await clickAction(view, "Start");
+      await clickAction(view, "Start queue");
 
       const response = await promise;
       expect(response.success).toBeTrue();

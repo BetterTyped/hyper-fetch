@@ -10,19 +10,25 @@ export class TestApplicationPage {
 
   navigation = {
     openApp: () => {
-      return fireEvent.click(this.component.getByText("App"));
+      return fireEvent.click(this.component.getByTestId("nav-stats"));
     },
     openNetwork: () => {
-      return fireEvent.click(this.component.getByText("Network"));
+      return fireEvent.click(this.component.getByTestId("nav-network"));
+    },
+    openSockets: () => {
+      return fireEvent.click(this.component.getByTestId("nav-sockets"));
     },
     openCache: () => {
-      return fireEvent.click(this.component.getByText("Cache"));
+      return fireEvent.click(this.component.getByTestId("nav-cache"));
     },
     openQueues: () => {
-      return fireEvent.click(this.component.getByText("Queues"));
+      return fireEvent.click(this.component.getByTestId("nav-queues"));
+    },
+    openDb: () => {
+      return fireEvent.click(this.component.getByTestId("nav-db"));
     },
     openSettings: () => {
-      return fireEvent.click(this.component.getByText("Settings"));
+      return fireEvent.click(this.component.getByTestId("nav-settings"));
     },
   };
 }
