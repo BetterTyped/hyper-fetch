@@ -8,6 +8,16 @@ export type SimulatedError = {
   body: Record<string, any>;
 };
 
+/** How an app looks on the home screen and in the path at the top. Kept with its settings, by the app's name. */
+export type AppAppearance = {
+  /** The logo as a data URL, drawn over the background */
+  logo?: string | null;
+  /** `contain` keeps the whole logo inside the tile, `cover` fills the tile with it */
+  logoFit?: "contain" | "cover";
+  /** The id of one of `avatarBackgrounds` or a hex color. Without it the app's name picks a gradient. */
+  background?: string | null;
+};
+
 export type Application = {
   /**
    * The name of the application. Set by plugin-devtools.
@@ -36,6 +46,7 @@ export type Application = {
   settings: {
     simulatedErrors: Record<string, SimulatedError>;
     maxRequestsHistorySize: number;
+    appearance?: AppAppearance;
   };
 };
 

@@ -2,12 +2,12 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { AppAvatar } from "./app-avatar";
 import { AppMenu } from "./app-menu";
 import { ModuleChips } from "./module-chips";
 import { formatCount, formatDuration, formatPercent } from "./pulse.utils";
 import { Sparkline } from "./sparkline";
 import type { AppPulse } from "./use-pulse";
+import { AppAvatar } from "@/components/app/app-avatar";
 import { Pill, StatusGlyph } from "@/components/module/status";
 import { AdapterIcon } from "@/components/ui/adapter-icon";
 import { cn } from "@/lib/utils";
@@ -39,7 +39,7 @@ export const AppTitle = ({ name, className }: { name: string; className?: string
   return (
     <h3 className={cn("min-w-0 truncate", className)}>
       <Link
-        to="/applications/$applicationName"
+        to="/applications/$applicationName/network"
         params={{ applicationName: name }}
         onClick={(event) => event.stopPropagation()}
         className="rounded-[4px] outline-none focus-visible:shadow-[0_0_0_2px_rgba(251,198,70,.55)]"

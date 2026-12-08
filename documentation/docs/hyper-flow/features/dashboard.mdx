@@ -1,59 +1,62 @@
 ---
 sidebar_position: 1
 title: HyperFlow Stats for Requests, Performance and Cache
-description: "The HyperFlow Stats page sums up a connected HyperFetch app: request totals and success rate, recent requests, traffic and errors by endpoint, p50 to p99 response times, slowest endpoints and cache usage."
+description: "The HyperFlow Stats page sums up a connected HyperFetch app: request totals, success rate and traffic, endpoints, methods and failures, p50 to p99 response times with a latency histogram, slowest endpoints and cache usage."
 sidebar_label: Stats
 ---
 
 # Stats
 
-The **Stats** page is the first screen you see when you open a connected app, and **Stats** in the app's rail brings
-you back to it. Its three tabs answer the first questions of any debugging session: are requests failing, which
-endpoints are slow, and is the cache doing its job.
+The **Stats** page sums up everything one app did since it connected. Open an app and select **Stats** in its rail.
+Its three views answer the first questions of any debugging session: are requests failing, which endpoints are slow,
+and is the cache doing its job.
 
-| Tab             | Answers                                                                         |
-| --------------- | ------------------------------------------------------------------------------- |
-| **General**     | How many requests ran, how many succeeded, what ran last and what fails most    |
-| **Performance** | How fast responses are, which endpoint is slowest and how often requests fail   |
-| **Cache**       | How much of the traffic is cached, how big the cache is and what is not cached  |
+| View            | Answers                                                                           |
+| --------------- | --------------------------------------------------------------------------------- |
+| **Overview**    | How much traffic there is, which endpoints and methods it hits and what fails     |
+| **Performance** | How fast responses are, where the time goes and which endpoint is slowest         |
+| **Cache**       | How big the cache is, how fresh its entries are and which requests skip it        |
 
-The header shows the app's name, its base URL and its environment badge. All numbers update live and cover everything
-HyperFlow received since the app connected.
+The header shows the app's environment, its adapter and its base URL. Every number updates live.
 
 ---
 
-## General
+## Overview
 
 <Screenshot
-  src="/img/hyper-flow/app-general.webp"
-  alt="The Stats page of Acme Store on the General tab, with the Network Overview card on the left and the Recent Requests table on the right."
+  src="/img/hyper-flow/stats-overview.webp"
+  alt="The Stats page of Acme Store on the Overview view: a strip of totals, a traffic chart of succeeded and failed requests, the endpoints table, the methods bar and the failures by status code."
 />
 
-- **Network Overview** shows the adapter, the total and successful requests, the data received and sent, the average
-  response and payload sizes, and the success rate.
-- **Recent Requests** lists the last 8 requests with their status, endpoint, cache state, time and response time.
-  **View All Requests** opens the [Network](/docs/hyper-flow/features/network) page.
-- **Top traffic by Endpoint** ranks the 10 endpoints that received the most requests, with their share of all traffic.
-- **Error Summary** lists the 5 endpoints and status codes that failed most often.
+- **Totals** count the requests, with how many ran in the last minute, the success rate, the failed requests, the
+  median response time with its p95, and the data received and sent.
+- **Traffic** charts succeeded and failed requests over the last 5 minutes.
+- **Endpoints** ranks endpoints by requests, with their share of the traffic, failures and average time. **Open
+  Network** jumps to the [Network](/docs/hyper-flow/features/network) page.
+- **Methods** splits the traffic by HTTP method.
+- **Failures** groups failed requests by status code and lists which endpoint failed, how often and when last.
 
 ---
 
 ## Performance
 
 <Screenshot
-  src="/img/hyper-flow/app-performance.webp"
-  alt="The Stats page of Acme Store on the Performance tab: request patterns, response times with p50, p95 and p99, a chart of average response time by method and the slowest endpoints table."
+  src="/img/hyper-flow/stats-performance.webp"
+  alt="The Stats page of Acme Store on the Performance view: p50, p95 and p99 response times, a latency histogram with percentile markers, the split of time between queue, preparation and server, the slowest endpoints and the average time by method."
 />
 
-- **Request Patterns** names the most used request, the slowest request with its average time, and the error rate.
-- **Response Times** shows the average, p50, p95 and p99 response times over the last 1,000 requests, the average
-  response size and a chart of the average response time per HTTP method.
-- **Slowest Endpoints** ranks 10 endpoints by average response time, next to their average processing time and
-  response size.
+- **Response times** shows p50, p95 and p99, the average, the slowest and the fastest response.
+- **Latency** is a histogram of the latest 1,000 responses with the p50, p95 and p99 marked on it, so you can tell one
+  slow outlier from a slow tail.
+- **Where time goes** splits the average request into time spent in the queue, preparing the request and waiting for
+  the server.
+- **Slowest endpoints** ranks endpoints by average time and shows the range from their fastest to their slowest
+  response.
+- **By method** compares the average time of each HTTP method.
 
 :::tip Find a slow endpoint
 
-Sort out a slow screen in two steps: check **Slowest Endpoints** for the endpoint the screen calls, then open it on the
+Sort out a slow screen in two steps: check **Slowest endpoints** for the endpoint the screen calls, then open it on the
 [Network](/docs/hyper-flow/features/network) page and compare the timings of single requests.
 
 :::
@@ -63,15 +66,16 @@ Sort out a slow screen in two steps: check **Slowest Endpoints** for the endpoin
 ## Cache
 
 <Screenshot
-  src="/img/hyper-flow/app-cache.webp"
-  alt="The Stats page of Acme Store on the Cache tab: cache metrics with a treemap of the cache distribution, and tables of the most cached endpoints and requests that are not cached."
+  src="/img/hyper-flow/stats-cache.webp"
+  alt="The Stats page of Acme Store on the Cache view: totals of entries, fresh and stale entries and cache size, a map of the cache size by endpoint, and tables of cached endpoints and requests that were not cached."
 />
 
-- **Cache Metrics** shows the share of requests stored in the cache, the cache size, the number of entries and a map of
-  which entries take the most space.
-- **Most Cached Endpoints** lists the endpoints with the most entries and their size. Many entries for one endpoint
-  usually mean many param or query param combinations.
-- **Not Cached Requests** lists requests sent with the cache turned off.
+- **Cache totals** count the entries, how many are fresh or stale, the cache size and the share of requests that were
+  cached.
+- **Distribution** maps the cache size by endpoint. Hover a tile for its size and number of entries.
+- **Cached endpoints** lists the endpoints with the biggest share of the cache. Many entries for one endpoint usually
+  mean many param or query param combinations.
+- **Not cached** lists requests sent with the cache turned off.
 
 For a list of every entry with its freshness and observers, open the [Cache](/docs/hyper-flow/features/cache) page.
 

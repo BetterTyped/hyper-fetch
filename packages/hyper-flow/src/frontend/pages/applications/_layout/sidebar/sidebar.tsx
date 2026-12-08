@@ -51,7 +51,7 @@ export function ApplicationSidebar() {
       <RailSeparator />
       <RailLink
         testId="nav-stats"
-        to="/applications/$applicationName"
+        to="/applications/$applicationName/stats"
         params={params}
         icon={ChartColumn}
         label="Stats"

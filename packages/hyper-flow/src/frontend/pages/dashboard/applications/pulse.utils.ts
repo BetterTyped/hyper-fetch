@@ -17,25 +17,6 @@ export const openExternal = (url: string) => {
 /** Series colors for apps. None of them is a status color, so a series never reads as ok, failed or stopped. */
 const appColors = ["#60a5fa", "#a78bfa", "#22d3ee", "#f472b6", "#818cf8", "#2dd4bf", "#e879f9", "#94a3b8"];
 
-const avatarGradients = [
-  ["#3b82f6", "#8b5cf6"],
-  ["#7c3aed", "#db2777"],
-  ["#0891b2", "#10b981"],
-  ["#be185d", "#f59e0b"],
-  ["#4f46e5", "#06b6d4"],
-  ["#0d9488", "#6366f1"],
-  ["#c026d3", "#2563eb"],
-  ["#475569", "#0ea5e9"],
-];
-
-const hash = (value: string) => {
-  let result = 5381;
-  for (let index = 0; index < value.length; index += 1) {
-    result = (result * 33) ^ (value.codePointAt(index) ?? 0);
-  }
-  return Math.abs(result);
-};
-
 /**
  * One color per app. Apps are colored in name order, so every app gets its own color (until the palette runs out)
  * and keeps it while others go offline.
@@ -44,11 +25,6 @@ export const getAppColors = (names: string[]): Record<string, string> => {
   return Object.fromEntries(
     names.toSorted((a, b) => a.localeCompare(b)).map((name, index) => [name, appColors[index % appColors.length]]),
   );
-};
-
-export const getAvatarGradient = (name: string) => {
-  const [from, to] = avatarGradients[hash(name) % avatarGradients.length];
-  return `linear-gradient(135deg, ${from}, ${to})`;
 };
 
 /** Two letters for the avatar: the first letters of the first two words, or the first two letters of one word. */

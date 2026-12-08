@@ -4,11 +4,11 @@ import { screen, waitFor, within } from "@testing-library/react";
 
 import { createHyperFlowEnv } from "../../utils/hyper-flow";
 import { useCacheStatsStore } from "@/store/applications/cache-stats.store";
-import { formatBytes } from "@/utils/size.utils";
+import { formatSize } from "@/utils/size.utils";
 
 const { startServer, stopServer, resetMocks, mockRequest } = createHttpMockingServer();
 
-describe("Application overview [ Cache distribution ]", () => {
+describe("Stats page [ Cache distribution ]", () => {
   const env = createHyperFlowEnv();
 
   beforeAll(() => startServer());
@@ -39,8 +39,8 @@ describe("Application overview [ Cache distribution ]", () => {
     const { plugin } = env.connectApp({ client });
     const view = env.renderApp();
     await env.waitForApp(plugin);
-    await view.navigate("/applications/App");
-    await screen.findByText("Network Overview");
+    await view.navigate("/applications/App/stats");
+    await screen.findByTestId("stats-page");
 
     for (const [endpoint, length] of Object.entries(bodies)) {
       const request = client.createRequest<{ response: string }>()({ endpoint });
@@ -51,19 +51,19 @@ describe("Application overview [ Cache distribution ]", () => {
     await waitFor(() => {
       expect(useCacheStatsStore.getState().applications.App.cachesStats.size).toBe(Object.keys(bodies).length);
     });
-    await view.user.click(screen.getByRole("tab", { name: /Cache/ }));
-    await screen.findByText("Cache Distribution");
+    await view.user.click(screen.getByRole("tab", { name: "Cache" }));
+    await screen.findByRole("region", { name: "Distribution" });
 
     return { view };
   };
 
   const getTiles = () =>
-    [...document.querySelectorAll<SVGRectElement>("rect.stroke-white")].map((rect) => ({
+    [...document.querySelectorAll<SVGRectElement>("g[data-tile] > rect")].map((rect) => ({
       rect,
       area: Number(rect.getAttribute("width")) * Number(rect.getAttribute("height")),
     }));
 
-  it("should size the tiles by cache size and darken the biggest shares", async () => {
+  it("should size the tiles by cache size and deepen the color of the biggest shares", async () => {
     await setup({ "/big": 6000, "/medium": 3000, "/small": 1800, "/tiny": 0 });
 
     const { cachesStats, generalStats } = useCacheStatsStore.getState().applications.App;
@@ -81,7 +81,7 @@ describe("Application overview [ Cache distribution ]", () => {
       .toSorted((a, b) => b.area - a.area)
       .map(({ rect }) => rect.style.fill);
     expect(new Set(fills).size).toBe(4);
-    expect(fills).toStrictEqual(["#1234a4", "#1e40af", "#2c52cc", "#3374dd"]);
+    expect(fills).toStrictEqual(["#2563eb", "#3b6fd8", "#4b7cc4", "#3f5675"]);
   });
 
   it("should label big tiles with their size and describe a tile on hover", async () => {
@@ -93,7 +93,7 @@ describe("Application overview [ Cache distribution ]", () => {
     await waitFor(() => expect(getTiles()).toHaveLength(2));
     const [biggest, smallest] = getTiles().toSorted((a, b) => b.area - a.area);
     // Only tiles big enough for a label show their size
-    expect(biggest.rect.parentElement).toHaveTextContent(formatBytes(usersSize));
+    expect(biggest.rect.parentElement).toHaveTextContent(formatSize(usersSize));
     expect(smallest.rect.parentElement).toHaveTextContent(/^$/);
 
     await view.user.hover(biggest.rect);
@@ -110,7 +110,7 @@ describe("Application overview [ Cache distribution ]", () => {
     // Radix repeats the content for screen readers, the first copy is the visible one
     const tooltip = within(content);
     expect(tooltip.getAllByText("/users")[0]).toBeVisible();
-    expect(tooltip.getAllByText("Cache Size")[0].parentElement!.nextSibling).toHaveTextContent(formatBytes(usersSize));
-    expect(tooltip.getAllByText("Total Entries")[0].parentElement!.nextSibling).toHaveTextContent("1");
+    expect(tooltip.getAllByText("Cache size")[0].nextSibling).toHaveTextContent(formatSize(usersSize));
+    expect(tooltip.getAllByText("Entries")[0].nextSibling).toHaveTextContent("1");
   });
 });

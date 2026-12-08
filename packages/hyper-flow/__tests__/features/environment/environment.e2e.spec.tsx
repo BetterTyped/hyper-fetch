@@ -29,10 +29,10 @@ describe("Environment [ E2E ]", () => {
     expect(within(card).getByTestId("application-environment-Shop")).toHaveTextContent("staging");
   });
 
-  it("should show the reported environment on the application overview", async () => {
+  it("should show the reported environment on the stats page", async () => {
     const view = await setup({ environment: "production" });
 
-    await view.navigate("/applications/Shop");
+    await view.navigate("/applications/Shop/stats");
 
     expect(await screen.findByTestId("application-environment")).toHaveTextContent("production");
   });
@@ -42,8 +42,8 @@ describe("Environment [ E2E ]", () => {
 
     const card = await screen.findByTestId("application-link-card-Shop");
     expect(within(card).queryByTestId("application-environment-Shop")).not.toBeInTheDocument();
-    await view.navigate("/applications/Shop");
-    await screen.findByText("General");
+    await view.navigate("/applications/Shop/stats");
+    await screen.findByTestId("stats-page");
     expect(screen.queryByTestId("application-environment")).not.toBeInTheDocument();
   });
 

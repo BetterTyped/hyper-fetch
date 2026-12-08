@@ -1,7 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
-import { ApplicationStart } from "@/pages/applications/start/start";
-
+/** An app opens on its network: the live list of requests is what most visits are for. */
 export const Route = createFileRoute("/applications/$applicationName/")({
-  component: ApplicationStart,
+  beforeLoad: ({ params }) => {
+    throw redirect({ to: "/applications/$applicationName/network", params, replace: true });
+  },
 });

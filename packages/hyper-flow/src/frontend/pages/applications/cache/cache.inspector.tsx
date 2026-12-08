@@ -1,5 +1,5 @@
 import { format } from "date-fns";
-import { AlertTriangle, RotateCcw, Trash2, Zap } from "lucide-react";
+import { AlertTriangle, Database, RotateCcw, Trash2, Zap } from "lucide-react";
 import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
 
@@ -17,20 +17,12 @@ import {
   InspectorSection,
   KeyValues,
 } from "@/components/module/inspector";
-import { Dash, MethodTag } from "@/components/module/status";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { Dash, MethodTag, Pill } from "@/components/module/status";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog, ConfirmSubject } from "@/components/ui/confirm-dialog";
 import {
   Dialog,
+  DialogBody,
   DialogClose,
   DialogContent,
   DialogDescription,
@@ -41,7 +33,6 @@ import {
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useDevtools } from "@/context/applications/devtools/use-devtools";
 import type { DevtoolsCacheEvent } from "@/context/applications/types";
-import { cn } from "@/lib/utils";
 import type { SimulatedError } from "@/store/applications/apps.store";
 import { useCacheStore } from "@/store/applications/cache.store";
 import { formatBytes } from "@/utils/format";
@@ -86,6 +77,9 @@ const CacheHeader = ({ row, actions, onClose }: { row: CacheRow; actions: ReactN
   );
 };
 
+/** A one-line preview of an error body, the way it is sent */
+const previewBody = (body: unknown) => (typeof body === "string" ? body : JSON.stringify(body));
+
 const SimulateErrorDialog = ({
   open,
   onOpenChange,
@@ -96,54 +90,83 @@ const SimulateErrorDialog = ({
   onSimulate: (error: SimulatedError) => void;
 }) => {
   const { application } = useDevtools();
-  const [selectedError, setSelectedError] = useState<SimulatedError | null>(null);
+  const [selectedName, setSelectedName] = useState("");
   const { simulatedErrors } = application.settings;
+  const entries = Object.entries(simulatedErrors);
+  const selected = simulatedErrors[selectedName] as SimulatedError | undefined;
+
+  // Every opening starts without a choice, so an error is never sent by habit
+  const handleOpenChange = (isOpen: boolean) => {
+    if (!isOpen) {
+      setSelectedName("");
+    }
+    onOpenChange(isOpen);
+  };
+
+  const simulate = () => {
+    if (selected) {
+      onSimulate(selected);
+      handleOpenChange(false);
+    }
+  };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Simulate Error</DialogTitle>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      <DialogContent size="md">
+        <DialogHeader icon={Zap} tone="warn">
+          <DialogTitle>Simulate error</DialogTitle>
           <DialogDescription>
-            This will simulate an error state for this cache entry. Select the error type below.
+            The entry takes the chosen error as its response, so every hook that reads it shows the failure.
           </DialogDescription>
         </DialogHeader>
-        <RadioGroup value={selectedError?.name} onValueChange={(name) => setSelectedError(simulatedErrors[name])}>
-          {Object.entries(simulatedErrors).map(([name, errorData]) => (
-            <div key={name}>
-              <RadioGroupItem value={name} id={name} className="peer sr-only" />
-              <label
-                htmlFor={name}
-                className={cn(
-                  "flex cursor-pointer flex-col gap-2 rounded-lg border p-4 text-left transition-colors",
-                  "hover:bg-accent peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-accent",
-                )}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-medium">{name}</span>
-                  <span className="text-sm text-muted-foreground">Status: {errorData.status}</span>
-                </div>
-                <p className="text-sm text-muted-foreground">{JSON.stringify(errorData.body)}</p>
-              </label>
+        <DialogBody>
+          {entries.length > 0 ? (
+            <RadioGroup aria-label="Errors" value={selectedName} onValueChange={setSelectedName} className="gap-1.5">
+              {entries.map(([name, error]) => (
+                <label
+                  key={name}
+                  htmlFor={name}
+                  className="flex cursor-pointer items-start gap-3 rounded-[10px] bg-white/[0.022] px-3.5 py-3 shadow-[inset_0_0_0_1px_rgba(255,255,255,.06)] transition-[background-color,box-shadow] duration-150 hover:bg-white/[0.045] has-[[data-state=checked]]:bg-[#fbc646]/[0.055] has-[[data-state=checked]]:shadow-[inset_0_0_0_1px_rgba(251,198,70,.42)]"
+                >
+                  <RadioGroupItem value={name} id={name} className="mt-px" />
+                  <span className="flex min-w-0 flex-1 flex-col gap-1">
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="truncate text-[13px] leading-4 font-medium text-zinc-100">{name}</span>
+                      <Pill tone="err" className="font-mono">
+                        {String(error.status)}
+                      </Pill>
+                    </span>
+                    <span className="truncate font-mono text-[11.5px] text-zinc-500">{previewBody(error.body)}</span>
+                  </span>
+                </label>
+              ))}
+            </RadioGroup>
+          ) : (
+            <div className="flex flex-col items-center gap-1 rounded-[10px] px-6 py-8 text-center text-[12.5px] text-zinc-500 shadow-[inset_0_0_0_1px_rgba(255,255,255,.06)]">
+              <AlertTriangle className="mb-1 size-[18px] text-zinc-600" />
+              <b className="font-medium text-zinc-300">No errors to simulate</b>
+              Add one in the settings of {application.name}.
             </div>
-          ))}
-        </RadioGroup>
-        <DialogFooter>
+          )}
+        </DialogBody>
+        <DialogFooter
+          note={
+            selected ? (
+              <>
+                Responds with <span className="font-mono text-zinc-300">{String(selected.status)}</span>
+              </>
+            ) : (
+              "Pick an error"
+            )
+          }
+        >
           <DialogClose asChild>
             <Button variant="secondary">Cancel</Button>
           </DialogClose>
-          <DialogClose asChild>
-            <Button
-              variant="default"
-              onClick={() => {
-                if (selectedError) {
-                  onSimulate(selectedError);
-                }
-              }}
-            >
-              Continue
-            </Button>
-          </DialogClose>
+          <Button disabled={!selected} onClick={simulate}>
+            <Zap />
+            Simulate
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -280,37 +303,34 @@ const CacheDetails = ({ row, onClose }: { row: CacheRow; onClose: () => void }) 
 
       <SimulateErrorDialog open={dialog === "error"} onOpenChange={closeDialog} onSimulate={simulateError} />
 
-      <AlertDialog open={dialog === "invalidate"} onOpenChange={closeDialog}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Invalidate Cache Entry</AlertDialogTitle>
-            <AlertDialogDescription>
-              This will invalidate the current cache entry. The data will need to be refetched.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={invalidate}>Continue</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={dialog === "invalidate"}
+        onOpenChange={closeDialog}
+        icon={RotateCcw}
+        title="Invalidate cache entry"
+        description="The entry is marked stale, so the app fetches it again instead of reading the cache."
+        confirmLabel="Invalidate"
+        onConfirm={invalidate}
+      >
+        <ConfirmSubject icon={Database} mono meta={formatBytes(row.size)}>
+          {cacheKey}
+        </ConfirmSubject>
+      </ConfirmDialog>
 
-      <AlertDialog open={dialog === "remove"} onOpenChange={closeDialog}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Remove Cache Entry</AlertDialogTitle>
-            <AlertDialogDescription>
-              This will permanently remove this cache entry. This action cannot be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={remove} className="bg-red-600 hover:bg-red-700">
-              Remove
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={dialog === "remove"}
+        onOpenChange={closeDialog}
+        icon={Trash2}
+        destructive
+        title="Remove cache entry"
+        description="The entry is deleted from the app's cache. This can't be undone."
+        confirmLabel="Remove"
+        onConfirm={remove}
+      >
+        <ConfirmSubject icon={Database} mono meta={formatBytes(row.size)}>
+          {cacheKey}
+        </ConfirmSubject>
+      </ConfirmDialog>
     </>
   );
 };

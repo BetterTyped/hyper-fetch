@@ -1,15 +1,7 @@
-import { MoreHorizontal, Trash2 } from "lucide-react";
+import { AppWindow, MoreHorizontal, Trash2 } from "lucide-react";
 import { useState } from "react";
 
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { ConfirmDialog, ConfirmSubject } from "@/components/ui/confirm-dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -45,32 +37,25 @@ export const AppMenu = ({ name, className }: { name: string; className?: string 
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem onSelect={() => setIsDeleteDialogOpen(true)} className="flex items-center gap-2">
-            <Trash2 className="size-4" />
+          <DropdownMenuItem variant="destructive" onSelect={() => setIsDeleteDialogOpen(true)}>
+            <Trash2 />
             Remove application
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Remove application</DialogTitle>
-            <DialogDescription>
-              Remove &quot;{name}&quot; from HyperFlow? Its saved settings are deleted. The app shows up again the next
-              time it connects.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="secondary" onClick={() => setIsDeleteDialogOpen(false)}>
-              Cancel
-            </Button>
-            <Button variant="destructive" onClick={handleRemove}>
-              Remove
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog
+        open={isDeleteDialogOpen}
+        onOpenChange={setIsDeleteDialogOpen}
+        icon={Trash2}
+        destructive
+        title="Remove application"
+        description="Its saved settings are deleted. The app shows up again the next time it connects."
+        confirmLabel="Remove"
+        onConfirm={handleRemove}
+      >
+        <ConfirmSubject icon={AppWindow}>{name}</ConfirmSubject>
+      </ConfirmDialog>
     </div>
   );
 };

@@ -204,7 +204,7 @@ export const getAppPulse = (name: string, now: number): AppPulse => {
  * The time the numbers were computed at. It moves when a store the dashboard reads changes (at most every
  * `REFRESH_MS`), and on every bucket boundary so the charts slide while nothing happens.
  */
-const usePulseClock = () => {
+export const usePulseClock = () => {
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {

@@ -1,18 +1,24 @@
-import { cva } from 'class-variance-authority';
-import type { VariantProps } from 'class-variance-authority';
+import { cva } from "class-variance-authority";
+import type { VariantProps } from "class-variance-authority";
 import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
+/** A toned note inside a page or a dialog, the same look as the inspector's callouts. */
 const alertVariants = cva(
-  "relative w-full rounded-lg border px-4 py-3 text-sm grid has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr] grid-cols-[0_1fr] has-[>svg]:gap-x-3 gap-y-0.5 items-start [&>svg]:size-5 [&>svg]:mt-1 [&>svg]:text-current",
+  [
+    "relative grid w-full grid-cols-[0_1fr] items-start gap-y-1 rounded-[10px] px-3.5 py-3 text-[12.5px] text-zinc-200",
+    "has-[>svg]:grid-cols-[15px_1fr] has-[>svg]:gap-x-2.5 [&>svg]:mt-[1.5px] [&>svg]:size-[15px] [&>svg]:text-(--t)",
+    "bg-[color-mix(in_srgb,var(--t)_8%,transparent)] shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--t)_20%,transparent)]",
+  ],
   {
     variants: {
       variant: {
-        default: "bg-card text-card-foreground",
-        destructive: "bg-red-500/60 text-white *:data-[slot=alert-description]:text-white/80",
-        info: "bg-blue-500/60 text-white *:data-[slot=alert-description]:text-white/80",
-        warning: "bg-amber-500/60 text-white *:data-[slot=alert-description]:text-white/80",
+        default: "[--t:#a1a1aa]",
+        info: "[--t:#60a5fa]",
+        warning: "[--t:#facc15]",
+        destructive: "[--t:#f87171]",
+        success: "[--t:#4ade80]",
       },
     },
     defaultVariants: {
@@ -22,14 +28,22 @@ const alertVariants = cva(
 );
 
 function Alert({ className, variant, ...props }: React.ComponentProps<"div"> & VariantProps<typeof alertVariants>) {
-  return <div data-slot="alert" role="alert" className={cn(alertVariants({ variant }), className)} {...props} />;
+  return (
+    <div
+      data-slot="alert"
+      // Only a failure interrupts a screen reader, the other notes are read in place
+      role={variant === "destructive" ? "alert" : "note"}
+      className={cn(alertVariants({ variant }), className)}
+      {...props}
+    />
+  );
 }
 
 function AlertTitle({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="alert-title"
-      className={cn("col-start-2 line-clamp-1 min-h-4 text-lg font-medium tracking-tight", className)}
+      className={cn("col-start-2 text-[12.5px] leading-[18px] font-medium text-zinc-50", className)}
       {...props}
     />
   );
@@ -40,7 +54,7 @@ function AlertDescription({ className, ...props }: React.ComponentProps<"div">) 
     <div
       data-slot="alert-description"
       className={cn(
-        "text-muted-foreground col-start-2 grid justify-items-start gap-1 text-sm font-light [&_p]:leading-relaxed leading-snug",
+        "col-start-2 grid justify-items-start gap-2 text-[12px] leading-[1.55] text-zinc-400 [&_p]:leading-relaxed",
         className,
       )}
       {...props}
