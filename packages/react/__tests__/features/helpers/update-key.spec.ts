@@ -200,4 +200,28 @@ describe("Update key", () => {
       expect(new Set([getUpdateKey(one), getUpdateKey(other), getUpdateKey(swapped)]).size).toBe(3);
     });
   });
+
+  describe("When the client maps the keys", () => {
+    const { unstable_cacheKeyMapper, unstable_queryKeyMapper, unstable_abortKeyMapper } = client;
+
+    afterEach(() => {
+      client
+        .setCacheKeyMapper(unstable_cacheKeyMapper)
+        .setQueryKeyMapper(unstable_queryKeyMapper)
+        .setAbortKeyMapper(unstable_abortKeyMapper);
+    });
+
+    it.each([
+      ["cache", (callback: (request: RequestInstance) => string) => client.setCacheKeyMapper(callback)],
+      ["query", (callback: (request: RequestInstance) => string) => client.setQueryKeyMapper(callback)],
+      ["abort", (callback: (request: RequestInstance) => string) => client.setAbortKeyMapper(callback)],
+    ])("should change the key when the %s key mapper gives another key for equal values", (_, setMapper) => {
+      const request = create();
+      const before = getUpdateKey(request.setParams({ userId: 1 }));
+
+      setMapper(() => "mapped");
+
+      expect(getUpdateKey(request.setParams({ userId: 1 }))).not.toBe(before);
+    });
+  });
 });

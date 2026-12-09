@@ -53,8 +53,9 @@ const serializeValue = (value: unknown): string => (value === undefined ? "" : s
  *
  * `useFetch(getUser.setParams({ userId }))` passes a new request with every render. Such a request is a variant of
  * the one it was made from: only its params, query params and payload differ, and core remembers its origin. Its key
- * is the key of the origin - serialized once for all its variants - with those three values, so a render does not
- * serialize the whole request to learn that nothing changed. Any other request is serialized, once per instance.
+ * is the key of the origin - serialized once for all its variants - with those three values and the cache, query and
+ * abort keys the client mapped them to, so a render does not serialize the whole request to learn that nothing
+ * changed. Any other request is serialized, once per instance.
  *
  * The one thing the key of a variant does not match is the key of an equal request which is not a variant, because
  * another setter was called after the values: `setParams(...).setRetry(3)` against `setRetry(3).setParams(...)`.
@@ -69,8 +70,10 @@ export const getUpdateKey = (request: RequestInstance): string => {
 
   // The parts are JSON texts, which end where they end, so no two sets of values give the same text
   const values = `${serializeValue(request.params)}|${serializeValue(request.queryParams)}|${serializeValue(request.payload)}`;
+  // The keys come from the key mappers of the client when the variant is made, and a mapper can be replaced since
+  const keys = `${serialize(request.cacheKey)}|${serialize(request.queryKey)}|${serialize(request.abortKey)}`;
   // The mock is set in place, on the variant as well
   const mock = `${request.isMockerEnabled ? 1 : 0}${request.unstable_mock ? 1 : 0}`;
 
-  return `${getSerializedKey(origin)}|${values}|${mock}`;
+  return `${getSerializedKey(origin)}|${values}|${keys}|${mock}`;
 };
