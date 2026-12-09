@@ -1,4 +1,3 @@
-import { format } from "date-fns";
 import { AlertTriangle, Database, RotateCcw, Trash2, Zap } from "lucide-react";
 import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
@@ -6,16 +5,18 @@ import { useMemo, useState } from "react";
 import { LifetimeCard, useCacheState } from "./cache.lifetime";
 import type { CacheRow } from "./cache.utils";
 import { CacheState, cacheStateLook, formatSpan, getLifetime, splitEntry } from "./cache.utils";
-import { JSONViewer } from "@/components/json-viewer/json-viewer";
+import type { InspectorTabsState } from "@/components/module/inspector";
 import {
   Callout,
-  CodeCard,
   Inspector,
   InspectorAction,
-  InspectorColumns,
+  InspectorData,
   InspectorHeader,
+  InspectorPane,
   InspectorSection,
+  InspectorTabPanels,
   KeyValues,
+  useInspectorTab,
 } from "@/components/module/inspector";
 import { Dash, MethodTag, Pill } from "@/components/module/status";
 import { Button } from "@/components/ui/button";
@@ -36,13 +37,14 @@ import type { DevtoolsCacheEvent } from "@/context/applications/types";
 import type { SimulatedError } from "@/store/applications/apps.store";
 import { useCacheStore } from "@/store/applications/cache.store";
 import { formatBytes } from "@/utils/format";
+import { formatClock, formatDate } from "@/utils/time";
 
 const Mono = ({ children }: { children: ReactNode }) => <span className="font-mono text-xs">{children}</span>;
 
 /** The time of day, the full date shows on hover */
 const Time = ({ timestamp }: { timestamp: number }) => (
-  <span className="font-mono text-xs" title={format(new Date(timestamp), "yyyy-MM-dd HH:mm:ss.SSS")}>
-    {format(new Date(timestamp), "HH:mm:ss.SSS")}
+  <span className="font-mono text-xs" title={formatDate(timestamp)}>
+    {formatClock(timestamp)}
   </span>
 );
 
@@ -53,7 +55,19 @@ type CacheData = DevtoolsCacheEvent["cacheData"];
 type Dialogs = "invalidate" | "remove" | "error" | null;
 
 /** The header follows the state of the entry, which changes with time alone */
-const CacheHeader = ({ row, actions, onClose }: { row: CacheRow; actions: ReactNode; onClose: () => void }) => {
+type CacheTab = "overview" | "data" | "settings";
+
+const CacheHeader = ({
+  row,
+  actions,
+  tabs,
+  onClose,
+}: {
+  row: CacheRow;
+  actions: ReactNode;
+  tabs: InspectorTabsState<CacheTab>;
+  onClose: () => void;
+}) => {
   const state = useCacheState(row);
   const { status } = row.data;
   return (
@@ -72,6 +86,7 @@ const CacheHeader = ({ row, actions, onClose }: { row: CacheRow; actions: ReactN
         row.data.isOffline && "Offline",
       ]}
       actions={actions}
+      tabs={tabs}
       onClose={onClose}
     />
   );
@@ -219,6 +234,12 @@ const CacheDetails = ({ row, onClose }: { row: CacheRow; onClose: () => void }) 
     }
   };
 
+  const tabs = useInspectorTab<CacheTab>("cache", [
+    { id: "overview", label: "Overview" },
+    { id: "data", label: "Data" },
+    { id: "settings", label: "Settings" },
+  ]);
+
   const isError = data.success === false;
   const status = data.status === null || data.status === undefined ? null : String(data.status);
 
@@ -234,72 +255,79 @@ const CacheDetails = ({ row, onClose }: { row: CacheRow; onClose: () => void }) 
             <InspectorAction icon={Trash2} label="Remove" danger onClick={() => setDialog("remove")} />
           </>
         }
+        tabs={tabs}
       />
 
-      <InspectorColumns
-        data={
-          <>
-            <InspectorSection title="Data">
-              <CodeCard>
-                <JSONViewer data={parts.response} onChange={onChangeData} />
-              </CodeCard>
-            </InspectorSection>
+      <InspectorTabPanels
+        tabs={tabs}
+        panels={{
+          overview: (
+            <>
+              <div className="flex flex-col gap-3 px-5 py-5">
+                {isError && (
+                  <Callout
+                    icon={AlertTriangle}
+                    tone="err"
+                    title={status ? `The last request failed with ${status}` : "The last request failed"}
+                  >
+                    Components reading this key get this error until a request succeeds.
+                  </Callout>
+                )}
+                {row.mocked && !isError && (
+                  <Callout icon={Zap} tone="violet" title="Mocked response">
+                    The last request for this key returned its mock instead of calling the server.
+                  </Callout>
+                )}
+                <LifetimeCard row={row} />
+              </div>
 
-            <InspectorSection title="Cache settings" defaultOpen={false}>
-              <CodeCard>
-                <JSONViewer data={parts.settings} onChange={onChangeData} />
-              </CodeCard>
-            </InspectorSection>
-          </>
-        }
-      >
-        <div className="flex flex-col gap-3 px-5 py-5">
-          {isError && (
-            <Callout
-              icon={AlertTriangle}
-              tone="err"
-              title={status ? `The last request failed with ${status}` : "The last request failed"}
-            >
-              Components reading this key get this error until a request succeeds.
-            </Callout>
-          )}
-          {row.mocked && !isError && (
-            <Callout icon={Zap} tone="violet" title="Mocked response">
-              The last request for this key returned its mock instead of calling the server.
-            </Callout>
-          )}
-          <LifetimeCard row={row} />
-        </div>
-
-        <InspectorSection title="Details">
-          <KeyValues
-            items={[
-              ["Status", status ?? <Dash key="status" />],
-              ["Observers", row.observers],
-              ["Updated", <Time key="updated" timestamp={data.responseTimestamp} />],
-              ["Size", formatBytes(row.size)],
-              ["Stale time", formatSpan(life.staleTime)],
-              ["Cache time", formatSpan(life.cacheTime)],
-              ["Retries", data.retries ?? 0],
-              ["Version", data.version ? <Mono key="version">{data.version}</Mono> : <Dash key="version" />],
-              ["Cache key", <Mono key="key">{cacheKey}</Mono>, { wide: true }],
-              [
-                "Endpoint",
-                row.endpoint ? (
-                  <span key="endpoint" className="flex min-w-0 items-center gap-2">
-                    <MethodTag method={row.endpoint.method} className="w-auto" />
-                    <Mono>{row.endpoint.endpoint}</Mono>
-                  </span>
-                ) : (
-                  <Dash key="endpoint" />
-                ),
-                { wide: true },
-              ],
-              ["Scope", data.scope ? <Mono key="scope">{data.scope}</Mono> : <Dash key="scope" />, { wide: true }],
-            ]}
-          />
-        </InspectorSection>
-      </InspectorColumns>
+              <InspectorSection title="Details">
+                <KeyValues
+                  items={[
+                    ["Status", status ?? <Dash key="status" />],
+                    ["Observers", row.observers],
+                    ["Updated", <Time key="updated" timestamp={data.responseTimestamp} />],
+                    ["Size", formatBytes(row.size)],
+                    ["Stale time", formatSpan(life.staleTime)],
+                    ["Cache time", formatSpan(life.cacheTime)],
+                    ["Retries", data.retries ?? 0],
+                    ["Version", data.version ? <Mono key="version">{data.version}</Mono> : <Dash key="version" />],
+                    ["Cache key", <Mono key="key">{cacheKey}</Mono>, { wide: true }],
+                    [
+                      "Endpoint",
+                      row.endpoint ? (
+                        <span key="endpoint" className="flex min-w-0 items-center gap-2">
+                          <MethodTag method={row.endpoint.method} className="w-auto" />
+                          <Mono>{row.endpoint.endpoint}</Mono>
+                        </span>
+                      ) : (
+                        <Dash key="endpoint" />
+                      ),
+                      { wide: true },
+                    ],
+                    [
+                      "Scope",
+                      data.scope ? <Mono key="scope">{data.scope}</Mono> : <Dash key="scope" />,
+                      { wide: true },
+                    ],
+                  ]}
+                />
+              </InspectorSection>
+            </>
+          ),
+          data: (
+            <InspectorPane>
+              <InspectorData data={parts.response} label="Data" onChange={onChangeData} />
+              <p className="text-[11.5px] text-zinc-500">Edit a value to change it in the cache of the app.</p>
+            </InspectorPane>
+          ),
+          settings: (
+            <InspectorPane>
+              <InspectorData data={parts.settings} label="Cache settings" onChange={onChangeData} />
+            </InspectorPane>
+          ),
+        }}
+      />
 
       <SimulateErrorDialog open={dialog === "error"} onOpenChange={closeDialog} onSimulate={simulateError} />
 

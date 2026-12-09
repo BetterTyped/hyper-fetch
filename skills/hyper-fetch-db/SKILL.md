@@ -294,6 +294,11 @@ const clientDb = createAppDb({ state }); // on the client
 DevtoolsPlugin({ appName: "App", dbs: [db] }); // HyperFlow DB page, from db.inspect() / db.onChange()
 ```
 
+`db.inspect()` returns collections (row counts, optimistic layers, subsets), live queries with their plans and the
+outbox. `db.inspect({ rows: true })` adds each collection's `data`: `{ key, server, current, pending }` per row, where
+`server` is the confirmed row, `current` the row with pending writes applied and `pending` the unconfirmed writes over it.
+It copies every row, so keep it for debugging; the devtools plugin turns it on.
+
 Persistence and `dehydrate` store type-tagged JSON (Date, bigint, Map, Set survive); other types need `codecs`.
 
 ### Firestore

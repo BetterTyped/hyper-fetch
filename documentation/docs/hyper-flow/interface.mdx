@@ -59,6 +59,16 @@ pages, and the yellow **Home** button at its top goes back to the home screen. T
 Network page. Give an app its own logo and color in its
 [settings](/docs/hyper-flow/features/settings#appearance).
 
+The right side of the top bar shows the app you are in: its tile with a green dot while it is connected, its name and
+its `environment`. Select it to switch to another app on the same page, for example from the Cache of one app to the
+Cache of another, or select **All applications** to go home.
+
+<Screenshot
+  src="/img/hyper-flow/app-chip.webp"
+  alt="The DB page of Acme Store with the app menu open at the top right: Acme Admin, Acme Mobile API, Acme Store with a check mark, App, and All applications."
+  caption="The app menu lists every app HyperFlow knows, with the current one checked."
+/>
+
 <Screenshot
   src="/img/hyper-flow/network.webp"
   alt="The Network page of Acme Store: the rail of app pages on the left, a navigator with methods and endpoints, a search field and status filters with counts, and a list of requests with their status, cache, time and start time."
@@ -82,7 +92,7 @@ Network page. Give an app its own logo and color in its
 | [Cache](/docs/hyper-flow/features/cache)       | Check what is cached and edit, invalidate or remove entries          |
 | [Queues](/docs/hyper-flow/features/queues)     | Watch queued requests, and stop, start or clear a queue              |
 | [DB](/docs/hyper-flow/features/db)             | Look at collections, live queries and the outbox                     |
-| [Stats](/docs/hyper-flow/features/dashboard)   | See request totals, success rate, slow endpoints and cache usage     |
+| [Stats](/docs/hyper-flow/features/dashboard)   | See totals for requests, sockets, cache, queues and dbs              |
 | [Settings](/docs/hyper-flow/features/settings) | Set the history limit and the errors you simulate                    |
 
 When an app is disconnected, its pages show an **Offline** badge at the top. You can still read everything HyperFlow
@@ -94,25 +104,32 @@ collected, but cache edits and queue controls need the app to be connected.
 
 Network, Sockets, Cache, Queues and DB share one layout. A header holds the page name, its views where it has more
 than one, such as **Messages** and **Topics** on Sockets, and the module's numbers on the right. Below it, a navigator
-on the left narrows the list, and a toolbar holds the search field and the status filters with their counts.
+on the left narrows the list, and a toolbar holds the search field and the status filters with their counts. **Stats**
+in the navigator swaps the list for that module's [stats](/docs/hyper-flow/features/dashboard#stats-in-each-module).
 
 Select a row to open the **inspector**, a card that floats over the list from the right, so the list keeps its size.
 
 <Screenshot
   src="/img/hyper-flow/network-details.webp"
-  alt="The inspector of a failed POST /checkout request over the Network list, with its status Failed · 502, the failure callout, the timing bar and the Details section."
+  alt="The inspector of a failed POST /checkout request over the Network list, with its status Failed · 502, the tabs Overview, Response, Request, Timing and Config, the failure callout, the timing bar and the Details section."
   markers={[
     { x: 59.9, y: 52.9, label: <>Drag the left edge to resize the inspector.</> },
-    { x: 64.9, y: 20.1, label: <>The status, followed by short facts about the row.</> },
-    { x: 92.1, y: 16.3, label: <>Actions for this row, such as copy and remove.</> },
-    { x: 96.6, y: 16.3, label: <>Close it with <strong>×</strong> or <kbd>Esc</kbd>.</> },
-    { x: 64.8, y: 46.7, label: <>Sections fold away with a click on their title.</> },
+    { x: 64.6, y: 20.6, label: <>The status, followed by short facts about the row.</> },
+    { x: 75, y: 25.3, label: <>Tabs for the parts of the row. The one you pick stays picked for the next row.</> },
+    { x: 91.8, y: 16.9, label: <>Actions for this row, such as copy and remove.</> },
+    { x: 96.6, y: 16.9, label: <>Close it with <strong>×</strong> or <kbd>Esc</kbd>.</> },
+    { x: 64.8, y: 51.2, label: <>Sections fold away with a click on their title.</> },
   ]}
 />
 
-The inspector starts at half the width of the list. Drag it wide and it splits in two: the summary stays on the left
-and the data, such as payloads and responses, moves to a column on the right. Hover an action to see its name, or drag
-the inspector wide enough and the names show next to the icons.
+The rest of the row sits on **tabs** under its header, such as **Response**, **Request** and **Timing** for a request,
+or **Data** and **Extra** for a socket message. Like the Network tab of a browser, the tab you pick stays picked: move
+to another row with <kbd>↑</kbd> and <kbd>↓</kbd> and you see the same part of it, so comparing responses or payloads
+takes no extra clicks. Each kind of row remembers its own tab, and a tab with nothing to show, such as **Extra** for a
+message without extra details, is left out.
+
+The inspector starts at half the width of the list. Drag its left edge to make it wider. Hover an action to see its
+name, or drag the inspector wide enough and the names show next to the icons.
 
 Data is shown as a tree. Expand objects and arrays with the arrows, and copy any value with the button next to it.
 

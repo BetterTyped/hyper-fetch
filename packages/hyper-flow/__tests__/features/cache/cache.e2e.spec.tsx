@@ -176,8 +176,9 @@ describe("Cache [ E2E ]", () => {
       await view.user.click(await getRow(getUsers.cacheKey));
 
       expect(await getInspector().findByText(getUsers.cacheKey, { selector: "[title]" })).toBeInTheDocument();
-      expect(await getInspector().findByDisplayValue("Maciej")).toBeInTheDocument();
       expect(getInspector().getByText("Stale in")).toBeInTheDocument();
+      await view.user.click(getInspector().getByRole("tab", { name: "Data" }));
+      expect(await getInspector().findByDisplayValue("Maciej")).toBeInTheDocument();
       expect(useCacheStore.getState().applications.App.detailsId).toBe(getUsers.cacheKey);
 
       await view.user.click(getInspector().getByRole("button", { name: "Close" }));
@@ -193,6 +194,7 @@ describe("Cache [ E2E ]", () => {
       mockRequest(getUsers, { data: [{ id: 1, name: "Maciej" }] });
       await getUsers.send();
       await view.user.click(await getRow(getUsers.cacheKey));
+      await view.user.click(await screen.findByRole("tab", { name: "Data" }));
       expect(await screen.findByDisplayValue("Maciej")).toBeInTheDocument();
 
       mockRequest(getUsers, { data: [{ id: 1, name: "Kacper" }] });
@@ -297,6 +299,7 @@ describe("Cache [ E2E ]", () => {
       await getUsers.send();
       onData.mockClear();
       await view.user.click(await getRow(getUsers.cacheKey));
+      await view.user.click(await screen.findByRole("tab", { name: "Data" }));
 
       await clickAction(view, "Simulate error");
       const dialog = await screen.findByRole("dialog");
@@ -319,6 +322,7 @@ describe("Cache [ E2E ]", () => {
       mockRequest(getUsers, { data: [{ id: 1, name: "Maciej" }] });
       await getUsers.send();
       await view.user.click(await getRow(getUsers.cacheKey));
+      await view.user.click(await screen.findByRole("tab", { name: "Data" }));
 
       await clickAction(view, "Simulate error");
       const dialog = within(await screen.findByRole("dialog"));

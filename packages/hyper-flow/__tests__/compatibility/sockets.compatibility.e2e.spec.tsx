@@ -221,7 +221,8 @@ describe.each(socketCases)("Socket compatibility [ $name ]", (socketCase: Socket
     await view.user.click(row);
 
     const details = await screen.findByTestId("socket-message-details");
-    expect(within(details).getByDisplayValue("Maciej")).toBeInTheDocument();
     expect(within(details).getByText("profile")).toBeInTheDocument();
+    await view.user.click(within(details).getByRole("tab", { name: "Data" }));
+    expect(within(details).getByDisplayValue("Maciej")).toBeInTheDocument();
   });
 });

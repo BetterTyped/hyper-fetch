@@ -30,13 +30,14 @@ export enum EventSourceType {
 
 /** What HyperFlow learns about the `@hyper-fetch/db` dbs it inspects */
 export enum DbEvents {
-  /** Everything the db holds: collections, subsets, live queries, optimistic layers and the outbox */
+  /** Everything the db holds: collections with their rows, subsets, live queries, optimistic layers and the outbox */
   SNAPSHOT = "DB_SNAPSHOT",
 }
 
 /** A `@hyper-fetch/db` db, as the plugin reads it. It is a structural type, so the plugin does not depend on the db. */
 export type DevtoolsDb = {
-  inspect: () => unknown;
+  /** The plugin passes `{ rows: true }`, to show the values of rows. A db that ignores the option still works. */
+  inspect: (options?: { rows?: boolean }) => unknown;
   onChange: (listener: () => void) => () => void;
 };
 

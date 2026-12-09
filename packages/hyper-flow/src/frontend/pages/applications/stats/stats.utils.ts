@@ -1,6 +1,6 @@
 import { formatDuration } from "@/pages/dashboard/applications/pulse.utils";
 
-export type StatsView = "overview" | "performance" | "cache";
+export type StatsView = "overview" | "performance" | "cache" | "sockets" | "queues" | "db";
 
 /** The endpoint as the stores key it, `GET-/users/:id`, without the method: what the adapter calls the endpoint. */
 export const getEntryEndpoint = (key: string, method: string) =>

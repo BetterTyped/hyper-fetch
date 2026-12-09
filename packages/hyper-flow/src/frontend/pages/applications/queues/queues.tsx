@@ -2,6 +2,7 @@ import { ArrowDownToLine, ArrowUpFromLine, Atom, Layers } from "lucide-react";
 import { matchSorter } from "match-sorter";
 import { useMemo, useState } from "react";
 
+import { QueuesModuleStats } from "../stats/stats.modules";
 import { QueuesInspector } from "./queues.inspector";
 import { QueueLane, QueueSummary } from "./queues.lane";
 import type { QueueFilter, QueueRow, QueueScope } from "./queues.utils";
@@ -28,6 +29,7 @@ import {
   Navigator,
   NavigatorItem,
   NavigatorSection,
+  NavigatorStats,
 } from "@/components/module/module";
 import { Dash, StatusGlyph, Tag } from "@/components/module/status";
 import { DocsButton } from "@/components/ui/docs-button";
@@ -35,6 +37,7 @@ import { useDevtools } from "@/context/applications/devtools/use-devtools";
 import { useNetworkStore } from "@/store/applications/network.store";
 import { useQueueStatsStore } from "@/store/applications/queue-stats.store";
 import { useQueueStore } from "@/store/applications/queue.store";
+import { useModuleView } from "@/store/general/module-views.store";
 import { QueueStatus, queueStatusLook } from "@/utils/queue.status.utils";
 
 const columns: DataListColumn<QueueRow>[] = [
@@ -129,6 +132,11 @@ export const ApplicationQueues = () => {
   });
 
   const [scope, setScope] = useState<QueueScope>({ kind: "all" });
+  const [view, setView] = useModuleView("queues");
+  const browse = (next: QueueScope) => {
+    setScope(next);
+    setView("browse");
+  };
   const [filter, setFilter] = useState<QueueFilter>(null);
   const [sort, setSort] = useState<DataListSort>(null);
 
@@ -211,25 +219,26 @@ export const ApplicationQueues = () => {
           <Navigator label="Browse queues">
             <NavigatorSection title="Browse">
               <NavigatorItem
-                active={scope.kind === "all"}
-                onClick={() => setScope({ kind: "all" })}
+                active={view === "browse" && scope.kind === "all"}
+                onClick={() => browse({ kind: "all" })}
                 icon={<Layers className="size-3.5" />}
                 label="All queues"
                 count={rows.length}
               />
+              <NavigatorStats active={view === "stats"} onClick={() => setView("stats")} />
             </NavigatorSection>
             <NavigatorSection title="Dispatchers">
               <NavigatorItem
-                active={scope.kind === "dispatcher" && scope.value === "fetch"}
-                onClick={() => setScope({ kind: "dispatcher", value: "fetch" })}
+                active={view === "browse" && scope.kind === "dispatcher" && scope.value === "fetch"}
+                onClick={() => browse({ kind: "dispatcher", value: "fetch" })}
                 icon={<ArrowDownToLine className="size-3.5" />}
                 label="Fetch"
                 description="GET and QUERY requests"
                 count={fetchQueues}
               />
               <NavigatorItem
-                active={scope.kind === "dispatcher" && scope.value === "submit"}
-                onClick={() => setScope({ kind: "dispatcher", value: "submit" })}
+                active={view === "browse" && scope.kind === "dispatcher" && scope.value === "submit"}
+                onClick={() => browse({ kind: "dispatcher", value: "submit" })}
                 icon={<ArrowUpFromLine className="size-3.5" />}
                 label="Submit"
                 description="Requests that change data"
@@ -238,43 +247,51 @@ export const ApplicationQueues = () => {
             </NavigatorSection>
           </Navigator>
         }
-        inspector={selected && <QueuesInspector row={selected} onClose={() => closeDetails(name)} />}
+        inspector={
+          view === "browse" && selected && <QueuesInspector row={selected} onClose={() => closeDetails(name)} />
+        }
       >
-        <ListToolbar>
-          <ListSearch
-            label="Search queues"
-            placeholder="Search by query key"
-            value={searchTerm}
-            onChange={(value) => setSearchTerm(name, value)}
-          />
-          <FilterSegments
-            label="Filter by status"
-            value={filter}
-            onChange={setFilter}
-            options={queueFilters.map((option) => ({
-              ...option,
-              count: inScope.filter((row) => matchesFilter(row, option.value)).length,
-            }))}
-          />
-        </ListToolbar>
-        {items.length > 0 ? (
-          <DataList
-            label="Queues"
-            testId="queues-list"
-            rows={items}
-            columns={columns}
-            getKey={(row) => row.queryKey}
-            selectedKey={detailsId}
-            onSelect={(queryKey) => (queryKey ? openDetails(name, queryKey) : closeDetails(name))}
-            sort={sort}
-            onSort={setSort}
-          />
+        {view === "stats" ? (
+          <QueuesModuleStats name={name} />
         ) : (
-          <ListEmpty
-            icon={Atom}
-            title="No matching queues"
-            description="No queue matches the search or the status filter."
-          />
+          <>
+            <ListToolbar>
+              <ListSearch
+                label="Search queues"
+                placeholder="Search by query key"
+                value={searchTerm}
+                onChange={(value) => setSearchTerm(name, value)}
+              />
+              <FilterSegments
+                label="Filter by status"
+                value={filter}
+                onChange={setFilter}
+                options={queueFilters.map((option) => ({
+                  ...option,
+                  count: inScope.filter((row) => matchesFilter(row, option.value)).length,
+                }))}
+              />
+            </ListToolbar>
+            {items.length > 0 ? (
+              <DataList
+                label="Queues"
+                testId="queues-list"
+                rows={items}
+                columns={columns}
+                getKey={(row) => row.queryKey}
+                selectedKey={detailsId}
+                onSelect={(queryKey) => (queryKey ? openDetails(name, queryKey) : closeDetails(name))}
+                sort={sort}
+                onSort={setSort}
+              />
+            ) : (
+              <ListEmpty
+                icon={Atom}
+                title="No matching queues"
+                description="No queue matches the search or the status filter."
+              />
+            )}
+          </>
         )}
       </ModuleBody>
     </ModulePage>

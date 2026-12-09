@@ -73,8 +73,8 @@ describe("Sockets [ Message details ]", () => {
 
     await view.user.click(await findRow("are you there"));
     const details = within(await screen.findByTestId("socket-message-details"));
-    expect(details.getByText("Payload")).toBeInTheDocument();
     expect(details.getByText("ping")).toBeInTheDocument();
+    await view.user.click(details.getByRole("tab", { name: "Payload" }));
     expect(details.getByDisplayValue("are you there")).toBeInTheDocument();
 
     await view.user.click(details.getByRole("button", { name: "Close" }));
@@ -83,6 +83,22 @@ describe("Sockets [ Message details ]", () => {
       expect(screen.queryByTestId("socket-message-details")).not.toBeInTheDocument();
     });
     expect(screen.queryByRole("complementary", { name: "Socket details" })).not.toBeInTheDocument();
+  });
+
+  it("should show the extra a message came with, and no tab for an empty one", async () => {
+    const socket = createSocket();
+    const view = await setup([socket]);
+
+    socket.events.emitListenerEvent({ topic: "chat", data: "first", extra: {} });
+    socket.events.emitListenerEvent({ topic: "chat", data: "second", extra: { channel: "news" } });
+
+    await view.user.click(await findRow("first"));
+    const details = within(await screen.findByTestId("socket-message-details"));
+    expect(details.queryByRole("tab", { name: "Extra" })).not.toBeInTheDocument();
+
+    await view.user.click(await findRow("second"));
+    await view.user.click(await details.findByRole("tab", { name: "Extra" }));
+    expect(details.getByRole("region", { name: "Message extra" })).toHaveTextContent("news");
   });
 
   it("should shorten long contents in the log", async () => {
@@ -123,8 +139,9 @@ describe("Sockets [ Message details ]", () => {
 
     await view.user.click(row);
     const details = within(await screen.findByTestId("socket-message-details"));
-    expect(details.getByText("Payload")).toBeInTheDocument();
+    await view.user.click(details.getByRole("tab", { name: "Payload" }));
     expect(details.getByDisplayValue("lost")).toBeInTheDocument();
+    await view.user.click(details.getByRole("tab", { name: "Error" }));
     const error = within(details.getByRole("region", { name: "Message error" }));
     expect(error.getByDisplayValue("Socket is closed")).toBeInTheDocument();
   });
@@ -141,6 +158,7 @@ describe("Sockets [ Message details ]", () => {
 
     await view.user.click(row);
     const details = within(await screen.findByTestId("socket-message-details"));
+    await view.user.click(details.getByRole("tab", { name: "Error" }));
     expect(details.getByRole("region", { name: "Message error" })).toBeInTheDocument();
   });
 
@@ -207,6 +225,7 @@ describe("Sockets [ Message details ]", () => {
 
     await view.user.click(prices);
     const details = within(await screen.findByTestId("socket-topic-details"));
+    await view.user.click(details.getByRole("tab", { name: "Last message" }));
     expect(details.getByDisplayValue("ETH")).toBeInTheDocument();
     await view.user.click(details.getByRole("button", { name: "Show messages" }));
 
@@ -244,6 +263,7 @@ describe("Sockets [ Message details ]", () => {
 
     const details = within(await screen.findByTestId("socket-connection-details"));
     expect(details.getByText(websocketUrl)).toBeInTheDocument();
+    await view.user.click(details.getByRole("tab", { name: /^Topics/ }));
     expect(details.getByRole("button", { name: /chat/ })).toBeInTheDocument();
 
     // Escape closes the inspector while focus is inside it

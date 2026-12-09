@@ -48,12 +48,34 @@ export type DbOfflineOptions = {
 };
 
 /** What the db holds right now, for devtools such as HyperFlow */
+/** What `db.inspect()` adds to its answer */
+export type DbInspectOptions = {
+  /**
+   * Adds the values of every row to each collection, as `data`. It copies every row, so it is off by default. Devtools
+   * turn it on to show the data a collection holds.
+   */
+  rows?: boolean;
+};
+
+/** One row of a collection, as `db.inspect({ rows: true })` shows it */
+export type DbInspectedRow = {
+  key: RowKey;
+  /** The row as the server sent it, `undefined` for a row only a pending insert adds */
+  server: Record<string, unknown> | undefined;
+  /** The row as queries see it, every pending write applied. `undefined` when a pending delete hides it. */
+  current: Record<string, unknown> | undefined;
+  /** The writes over the row that the server has not confirmed yet, oldest first, with the values each sets */
+  pending: { id: string; type: MutationOperation; values: Record<string, unknown> }[];
+};
+
 export type DbInspection = {
   collections: {
     name: string;
     /** Rows with their optimistic layers applied */
     rows: number;
     layers: { id: string; key: RowKey; type: MutationOperation }[];
+    /** Every row the collection holds, with a pending write or a server row. Only with `inspect({ rows: true })`. */
+    data?: DbInspectedRow[];
     subsets: {
       id: string;
       kind: "list" | "key";

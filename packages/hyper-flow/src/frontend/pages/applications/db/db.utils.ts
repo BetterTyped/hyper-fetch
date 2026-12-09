@@ -1,25 +1,23 @@
-import { format } from "date-fns";
-
 import type { FilterOption } from "@/components/module/module";
 import type { StatusLook, Tone } from "@/components/module/status";
 import type { ApplicationDbs, DbInspection, InspectedDb } from "@/store/applications/db.store";
 
-export type DbView = "collections" | "queries" | "outbox";
+export type DbView = "collections" | "data" | "queries" | "outbox";
 
 export type DbCollection = DbInspection["collections"][number];
 export type DbSubset = DbCollection["subsets"][number];
 export type DbQuery = DbInspection["queries"][number];
 export type DbWrite = DbInspection["outbox"][number];
+export type DbRow = NonNullable<DbCollection["data"]>[number];
 
 export type CollectionsFilter = "all" | "live" | "pending" | "loading" | "errors";
 export type QueriesFilter = "all" | "local" | "loader" | "errors";
 export type WritesFilter = "all" | "waiting" | "sent";
+export type RowsFilter = "all" | "pending" | "synced";
 
 export const emptyDbs: ApplicationDbs = { dbs: {}, selectedDbId: null, selectedCollection: null };
 
-export const formatClock = (timestamp: number) => format(new Date(timestamp), "HH:mm:ss.SSS");
-
-export const formatDate = (timestamp: number) => format(new Date(timestamp), "yyyy-MM-dd HH:mm:ss.SSS");
+export { formatClock, formatDate } from "@/utils/time";
 
 export const formatCount = (count: number) => count.toLocaleString("en-US");
 
@@ -228,4 +226,120 @@ export const countByCollection = <T extends { collection: string }>(items: T[], 
   return collections
     .map((collection) => [collection.name, items.filter((item) => item.collection === collection.name).length] as const)
     .filter(([, count]) => count > 0);
+};
+
+/* -------------------------------------------------------------------------------------------------
+ * Rows
+ * -----------------------------------------------------------------------------------------------*/
+
+/** What the pending writes over a row do to it, as the app sees it */
+export type RowChange = "synced" | "insert" | "update" | "delete";
+
+export const getRowChange = (row: DbRow): RowChange => {
+  if (row.pending.length === 0) {
+    return "synced";
+  }
+  if (!row.current) {
+    return "delete";
+  }
+  return row.server ? "update" : "insert";
+};
+
+export const rowLooks: Record<RowChange, StatusLook> = {
+  synced: { tone: "ok", label: "Synced" },
+  insert: { tone: "ok", kind: "spin", label: "Pending insert" },
+  update: { tone: "warn", kind: "spin", label: "Pending update" },
+  delete: { tone: "err", kind: "spin", label: "Pending delete" },
+};
+
+/** The row's id in lists, the same for a number key and its text */
+export const getRowId = (row: DbRow) => String(row.key);
+
+/** Fields shown as columns, beyond which the inspector shows the rest */
+export const MAX_ROW_FIELDS = 6;
+
+/**
+ * The fields of a collection's rows in the order they first appear, the key field first. Only the first rows are read,
+ * so a large collection stays quick.
+ */
+export const getRowFields = (rows: DbRow[], limit = MAX_ROW_FIELDS) => {
+  const fields: string[] = [];
+  const sample = rows.slice(0, 200);
+  sample.forEach((row) => {
+    Object.keys(row.current ?? row.server ?? {}).forEach((field) => {
+      if (!fields.includes(field)) {
+        fields.push(field);
+      }
+    });
+  });
+  const first = sample[0];
+  const values = first?.current ?? first?.server;
+  const keyField = values ? fields.find((field) => values[field] === first.key) : undefined;
+  const ordered = keyField ? [keyField, ...fields.filter((field) => field !== keyField)] : fields;
+  return { fields: ordered.slice(0, limit), keyField, hidden: Math.max(0, ordered.length - limit) };
+};
+
+/** A value in one table cell: text as it is, anything else as short JSON */
+export const formatCellValue = (value: unknown): string => {
+  if (value === undefined) {
+    return "";
+  }
+  if (typeof value === "string") {
+    return value;
+  }
+  return JSON.stringify(value) ?? String(value);
+};
+
+const isSameValue = (left: unknown, right: unknown) => JSON.stringify(left) === JSON.stringify(right);
+
+/** One field a row's pending writes change, with its server value and the value the app shows */
+export type FieldChange = { field: string; before: unknown; after: unknown; kind: "added" | "removed" | "changed" };
+
+/** The fields that differ between the server row and the row the app shows, in the row's own order */
+export const diffRow = (row: Pick<DbRow, "server" | "current">): FieldChange[] => {
+  const before = row.server ?? {};
+  const after = row.current ?? {};
+  const fields = [...new Set([...Object.keys(after), ...Object.keys(before)])];
+  return fields.flatMap((field): FieldChange[] => {
+    const inBefore = row.server !== undefined && field in before;
+    const inAfter = row.current !== undefined && field in after;
+    if (inBefore && inAfter) {
+      return isSameValue(before[field], after[field])
+        ? []
+        : [{ field, before: before[field], after: after[field], kind: "changed" }];
+    }
+    if (inAfter) {
+      return [{ field, before: undefined, after: after[field], kind: "added" }];
+    }
+    return inBefore ? [{ field, before: before[field], after: undefined, kind: "removed" }] : [];
+  });
+};
+
+/**
+ * The outbox write that made a pending change. A write and its layer share an id; a named transaction adds the index
+ * of the write, and a change copied into a linked collection ends with `@link`.
+ */
+export const findWriteOfChange = (outbox: DbWrite[], changeId: string) => {
+  const id = changeId.replace(/@link$/, "");
+  return outbox.find((write) => write.id === id || id.startsWith(`${write.id}:`));
+};
+
+/** The row a write changes, when the db reports rows */
+export const findRowOfWrite = (collection: DbCollection | undefined, write: DbWrite) =>
+  collection?.data?.find((row) => String(row.key) === String(write.key));
+
+export const rowFilters: FilterOption<RowsFilter>[] = [
+  { value: "all", label: "All" },
+  { value: "pending", label: "Pending writes", tone: "warn" },
+  { value: "synced", label: "Synced", tone: "ok" },
+];
+
+export const matchesRowFilter = (row: DbRow, filter: RowsFilter) => {
+  if (filter === "pending") {
+    return row.pending.length > 0;
+  }
+  if (filter === "synced") {
+    return row.pending.length === 0;
+  }
+  return true;
 };

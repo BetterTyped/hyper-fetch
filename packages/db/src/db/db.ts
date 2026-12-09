@@ -24,6 +24,7 @@ import { DbRuntime } from "./db.runtime";
 import type {
   DbErrorEvent,
   DbInspection,
+  DbInspectOptions,
   DbOptions,
   DehydratedDb,
   MutationOperation,
@@ -343,8 +344,11 @@ export type DbMethods = {
    * syncs are never included. Pass it to `createDb(collections, { state })` on the client.
    */
   dehydrate: () => DehydratedDb;
-  /** What the db holds right now: collections with their layers and subsets, live queries and the outbox */
-  inspect: () => DbInspection;
+  /**
+   * What the db holds right now: collections with their layers and subsets, live queries and the outbox. Pass
+   * `{ rows: true }` to add every row's server value, current value and pending writes, as each collection's `data`.
+   */
+  inspect: (options?: DbInspectOptions) => DbInspection;
   /** Listens to every change the db makes, once per batch of writes, load or outbox change */
   onChange: (listener: () => void) => () => void;
 };

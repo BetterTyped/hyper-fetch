@@ -2,8 +2,11 @@ import { ChartColumn } from "lucide-react";
 import { useState } from "react";
 
 import { StatsCache } from "./stats.cache";
+import { StatsDb } from "./stats.db";
 import { StatsOverview } from "./stats.overview";
 import { StatsPerformance } from "./stats.performance";
+import { StatsQueues } from "./stats.queues";
+import { StatsSockets } from "./stats.sockets";
 import type { StatsView } from "./stats.utils";
 import { ModuleHeader, ModulePage, ModuleViews } from "@/components/module/module";
 import { Pill } from "@/components/module/status";
@@ -15,6 +18,9 @@ const views: { value: StatsView; label: string }[] = [
   { value: "overview", label: "Overview" },
   { value: "performance", label: "Performance" },
   { value: "cache", label: "Cache" },
+  { value: "sockets", label: "Sockets" },
+  { value: "queues", label: "Queues" },
+  { value: "db", label: "DB" },
 ];
 
 /** The numbers of one app since HyperFlow started: traffic, failures, response times and the cache. */
@@ -54,6 +60,9 @@ export const ApplicationStats = () => {
           {view === "overview" && <StatsOverview name={application.name} now={now} />}
           {view === "performance" && <StatsPerformance name={application.name} />}
           {view === "cache" && <StatsCache name={application.name} now={now} />}
+          {view === "sockets" && <StatsSockets name={application.name} now={now} />}
+          {view === "queues" && <StatsQueues name={application.name} />}
+          {view === "db" && <StatsDb name={application.name} />}
         </div>
       </div>
     </ModulePage>

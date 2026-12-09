@@ -1,5 +1,4 @@
 import type { DevtoolsSocketStatus } from "@hyper-fetch/plugin-devtools";
-import { format } from "date-fns";
 
 import type { FilterOption } from "@/components/module/module";
 import type { StatusLook } from "@/components/module/status";
@@ -140,9 +139,7 @@ export const getSocketLabel = (socket: Pick<InspectedSocket, "url"> | undefined,
   return socket.url.replace(/^[a-z]+:\/\//i, "") || socket.url;
 };
 
-export const formatClock = (timestamp: number) => format(new Date(timestamp), "HH:mm:ss.SSS");
-
-export const formatDate = (timestamp: number) => format(new Date(timestamp), "yyyy-MM-dd HH:mm:ss.SSS");
+export { formatClock, formatDate } from "@/utils/time";
 
 export const pluralize = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 

@@ -2,6 +2,7 @@ import { Box, Earth, Layers, ListX } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 
+import { NetworkModuleStats } from "../stats/stats.modules";
 import { NetworkInspector } from "./network.inspector";
 import type { NetworkScope } from "./network.utils";
 import {
@@ -33,6 +34,7 @@ import {
   Navigator,
   NavigatorItem,
   NavigatorSection,
+  NavigatorStats,
 } from "@/components/module/module";
 import { Dash, MethodTag, StatusGlyph, Tag } from "@/components/module/status";
 import { DocsButton } from "@/components/ui/docs-button";
@@ -42,6 +44,7 @@ import type { DevtoolsRequestEvent } from "@/context/applications/types";
 import { useSearch } from "@/hooks/use-search";
 import { cn } from "@/lib/utils";
 import { useNetworkStore } from "@/store/applications/network.store";
+import { useModuleView } from "@/store/general/module-views.store";
 import { getDisplayEndpoint } from "@/utils/endpoint.utils";
 import { getStatus, requestStatusLook, Status } from "@/utils/request.status.utils";
 
@@ -72,6 +75,7 @@ export const ApplicationNetwork = () => {
       })),
     );
   const [scope, setScope] = useState<NetworkScope>({ kind: "all" });
+  const [view, setView] = useModuleView("network");
 
   const listSort: DataListSort = sort ? { column: sort.key, order: sort.order } : null;
 
@@ -199,7 +203,11 @@ export const ApplicationNetwork = () => {
   );
 
   const scopeActive = (kind: NetworkScope["kind"], value?: string) =>
-    scope.kind === kind && (kind === "all" || ("value" in scope && scope.value === value));
+    view === "browse" && scope.kind === kind && (kind === "all" || ("value" in scope && scope.value === value));
+  const browse = (next: NetworkScope) => {
+    setScope(next);
+    setView("browse");
+  };
 
   const header = (
     <ModuleHeader
@@ -242,18 +250,19 @@ export const ApplicationNetwork = () => {
             <NavigatorSection title="Browse">
               <NavigatorItem
                 active={scopeActive("all")}
-                onClick={() => setScope({ kind: "all" })}
+                onClick={() => browse({ kind: "all" })}
                 icon={<Layers className="size-3.5" />}
                 label="All requests"
                 count={requests.length}
               />
+              <NavigatorStats active={view === "stats"} onClick={() => setView("stats")} />
             </NavigatorSection>
             <NavigatorSection title="Methods">
               {methods.map(([method, count]) => (
                 <NavigatorItem
                   key={method}
                   active={scopeActive("method", method)}
-                  onClick={() => setScope({ kind: "method", value: method })}
+                  onClick={() => browse({ kind: "method", value: method })}
                   icon={<span className={cn("size-1.5 rounded-full", getMethodColor(method).background)} />}
                   label={method}
                   count={count}
@@ -265,7 +274,7 @@ export const ApplicationNetwork = () => {
                 <NavigatorItem
                   key={endpoint}
                   active={scopeActive("endpoint", endpoint)}
-                  onClick={() => setScope({ kind: "endpoint", value: endpoint })}
+                  onClick={() => browse({ kind: "endpoint", value: endpoint })}
                   label={endpoint}
                   mono
                   count={count}
@@ -275,6 +284,7 @@ export const ApplicationNetwork = () => {
           </Navigator>
         }
         inspector={
+          view === "browse" &&
           selected && (
             <NetworkInspector
               item={selected}
@@ -286,48 +296,56 @@ export const ApplicationNetwork = () => {
           )
         }
       >
-        <ListToolbar
-          actions={
-            <IconAction label="Clear network" icon={ListX} onClick={() => clearNetwork({ application: name })} />
-          }
-        >
-          <ListSearch
-            label="Search requests"
-            placeholder="Search requests"
-            value={searchTerm}
-            onChange={(value) => setNetworkSearchTerm({ application: name, searchTerm: value })}
-          />
-          <FilterSegments
-            label="Filter by status"
-            value={filter}
-            onChange={(value) => setNetworkFilter({ application: name, filter: value })}
-            options={statusFilters.map((option) => ({
-              ...option,
-              count: inScope.filter((item) => matchesStatus(item, option.value)).length,
-            }))}
-          />
-        </ListToolbar>
-        {items.length > 0 ? (
-          <DataList
-            label="Requests"
-            testId="network-list"
-            rows={items}
-            columns={columns}
-            getKey={(item) => item.requestId}
-            selectedKey={detailsRequestId}
-            onSelect={(requestId) => (requestId ? openDetails({ application: name, requestId }) : closeDetails(name))}
-            sort={listSort}
-            onSort={(next) =>
-              setNetworkSort({ application: name, sorting: next ? { key: next.column, order: next.order } : null })
-            }
-            isDimmed={(item) => getStatus(item) === Status.REMOVED}
-          />
+        {view === "stats" ? (
+          <NetworkModuleStats name={name} />
         ) : (
-          <ListEmpty
-            icon={Earth}
-            title="No matching requests"
-            description="No request matches the search or the status filter."
-          />
+          <>
+            <ListToolbar
+              actions={
+                <IconAction label="Clear network" icon={ListX} onClick={() => clearNetwork({ application: name })} />
+              }
+            >
+              <ListSearch
+                label="Search requests"
+                placeholder="Search requests"
+                value={searchTerm}
+                onChange={(value) => setNetworkSearchTerm({ application: name, searchTerm: value })}
+              />
+              <FilterSegments
+                label="Filter by status"
+                value={filter}
+                onChange={(value) => setNetworkFilter({ application: name, filter: value })}
+                options={statusFilters.map((option) => ({
+                  ...option,
+                  count: inScope.filter((item) => matchesStatus(item, option.value)).length,
+                }))}
+              />
+            </ListToolbar>
+            {items.length > 0 ? (
+              <DataList
+                label="Requests"
+                testId="network-list"
+                rows={items}
+                columns={columns}
+                getKey={(item) => item.requestId}
+                selectedKey={detailsRequestId}
+                onSelect={(requestId) =>
+                  requestId ? openDetails({ application: name, requestId }) : closeDetails(name)
+                }
+                sort={listSort}
+                onSort={(next) =>
+                  setNetworkSort({ application: name, sorting: next ? { key: next.column, order: next.order } : null })
+                }
+                isDimmed={(item) => getStatus(item) === Status.REMOVED}
+              />
+            ) : (
+              <ListEmpty
+                icon={Earth}
+                title="No matching requests"
+                description="No request matches the search or the status filter."
+              />
+            )}
+          </>
         )}
       </ModuleBody>
     </ModulePage>

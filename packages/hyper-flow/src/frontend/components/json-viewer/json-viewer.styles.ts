@@ -3,7 +3,8 @@ import { cn } from "@/lib/utils";
 export const jsonViewerStyles = {
   base: cn(
     // Base styles
-    "group relative px-2.5",
+    // The left padding keeps the arrow of a top-level node, which sits left of its label, inside the card
+    "group relative min-h-8 pl-[22px] pr-10",
     // All elements
     "[&_*]:!text-xs [&_*]:!font-mono",
     // Direct ul child

@@ -8,7 +8,7 @@ import { toast } from "sonner";
 
 import { Button } from "../ui/button";
 import { jsonViewerStyles } from "./json-viewer.styles";
-import { getRaw, theme, toDataKeys, updateValue } from "./json-viewer.utils";
+import { getRaw, isEmptyValue, theme, toDataKeys, updateValue } from "./json-viewer.utils";
 import { Label } from "./label/label";
 import { Value } from "./value/value";
 import { useClipboard } from "@/hooks/use-clipboard";
@@ -27,9 +27,9 @@ const CopyButton = ({ data }: { data: any }) => {
       size="icon"
       aria-label="Copy JSON"
       onClick={handleCopy}
-      className="w-9 h-9 absolute top-1 right-1 opacity-50 group-hover:opacity-100"
+      className="absolute right-1.5 top-0 size-7 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
     >
-      <Copy className="w-6 h-6" />
+      <Copy className="size-3.5" />
     </Button>
   );
 };
@@ -68,6 +68,11 @@ export const JSONViewer = ({
         <Value value={String(data)} raw={data} path={[]} onChange={(value) => onChange?.(value)} disabled={!onChange} />
       </div>
     );
+  }
+
+  // An empty object or list has nothing to fold or copy, so it reads as code on one line
+  if (isEmptyValue(data)) {
+    return <div className="px-3 font-mono text-xs leading-8 text-zinc-500">{Array.isArray(data) ? "[]" : "{}"}</div>;
   }
 
   return (

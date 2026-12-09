@@ -3,6 +3,7 @@ import { ChevronRight, Home, Maximize2, X, Minus } from "lucide-react";
 import React from "react";
 
 import { AppAvatar } from "@/components/app/app-avatar";
+import { AppChip } from "@/components/app/navbar/app-chip";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbList } from "@/components/ui/breadcrumb";
 import { useIsFocused } from "@/hooks/use-is-focused";
 import { cn } from "@/lib/utils";
@@ -149,6 +150,9 @@ export const Navbar = () => {
           </div>
         </div>
         <AppBreadcrumb />
+      </div>
+      <div className="flex min-w-0 items-center pr-1">
+        <AppChip />
       </div>
     </div>
   );

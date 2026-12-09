@@ -38,7 +38,16 @@ const stack = (series: TrafficSeries[]) => {
 };
 
 /** Requests of every live app over the last 5 minutes, stacked so the top line is the total. */
-export const TrafficChart = ({ series }: { series: TrafficSeries[] }) => {
+export const TrafficChart = ({
+  series,
+  title = "Traffic",
+  unit = "requests",
+}: {
+  series: TrafficSeries[];
+  title?: string;
+  /** What the chart counts, e.g. `messages` */
+  unit?: string;
+}) => {
   const [hovered, setHovered] = useState<number | null>(null);
   const { layers, total } = stack(series);
   const peak = Math.max(...total, 0);
@@ -55,13 +64,10 @@ export const TrafficChart = ({ series }: { series: TrafficSeries[] }) => {
   };
 
   return (
-    <section
-      aria-label="Traffic"
-      className="rounded-xl border border-white/[0.055] bg-white/[0.018] px-4 pb-2.5 pt-3.5"
-    >
+    <section aria-label={title} className="rounded-xl border border-white/[0.055] bg-white/[0.018] px-4 pb-2.5 pt-3.5">
       <header className="mb-2.5 flex items-center gap-2 text-[11px] font-semibold tracking-[.02em] text-zinc-500">
-        Traffic
-        <span className="font-mono font-medium text-zinc-600">requests / 5s · last 5 min</span>
+        {title}
+        <span className="font-mono font-medium text-zinc-600">{unit} / 5s · last 5 min</span>
         <ul aria-label="Legend" className="ml-auto flex min-w-0 flex-wrap justify-end gap-x-3.5 gap-y-1 font-medium">
           {series.map((item) => (
             <li key={item.name} className="flex items-center gap-1.5 text-zinc-400">
@@ -80,7 +86,7 @@ export const TrafficChart = ({ series }: { series: TrafficSeries[] }) => {
           preserveAspectRatio="none"
           className="block"
           role="img"
-          aria-label={`${total.reduce((sum, value) => sum + value, 0)} requests in the last 5 minutes`}
+          aria-label={`${total.reduce((sum, value) => sum + value, 0)} ${unit} in the last 5 minutes`}
         >
           {[0.25, 0.5, 0.75].map((fraction) => (
             <line
@@ -120,7 +126,7 @@ export const TrafficChart = ({ series }: { series: TrafficSeries[] }) => {
 
         {!peak && (
           <p className="pointer-events-none absolute inset-0 grid place-items-center text-[12px] text-zinc-600">
-            {series.length > 0 ? "No requests in the last 5 minutes" : "Traffic shows up here when an app connects"}
+            {series.length > 0 ? `No ${unit} in the last 5 minutes` : "Traffic shows up here when an app connects"}
           </p>
         )}
 

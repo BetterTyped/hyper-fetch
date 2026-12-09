@@ -27,6 +27,8 @@ import { useNetworkStore } from "@/store/applications/network.store";
 import { useQueueStatsStore } from "@/store/applications/queue-stats.store";
 import { useQueueStore } from "@/store/applications/queue.store";
 import { useSocketsStore } from "@/store/applications/sockets.store";
+import { useModuleViews } from "@/store/general/module-views.store";
+import { useInspectorTabs } from "@/store/general/inspector-tabs.store";
 import { useSettings } from "@/store/general/settings.store";
 import { useTracking } from "@/store/general/tracking.store";
 
@@ -50,6 +52,8 @@ export const resetStores = () => {
   reset(useDbStore);
   reset(useSettings);
   reset(useTracking);
+  reset(useInspectorTabs);
+  reset(useModuleViews);
   useConnectionStore.setState({ connections: {} });
   useApplications.setState({ applications: {} });
 };

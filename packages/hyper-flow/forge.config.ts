@@ -108,6 +108,12 @@ const config: ForgeConfig = {
        * You can manually publish your releases via GitHub after writing release notes and double-checking that your distributables work.
        */
       draft: true,
+      /**
+       * HyperFlow takes the version of the latest library tag, so a HyperFlow release between two library releases
+       * uploads to a release that already has installers with the same names. Without `force` the publisher skips
+       * them and the job passes while the release keeps the previous build.
+       */
+      force: true,
     }),
   ],
   plugins: [

@@ -2,6 +2,7 @@ import { Boxes, Eye, EyeOff, Layers, ServerCog } from "lucide-react";
 import { matchSorter } from "match-sorter";
 import { useMemo, useState } from "react";
 
+import { CacheModuleStats } from "../stats/stats.modules";
 import { CacheInspector } from "./cache.inspector";
 import { CacheStateGlyph, LifetimeCell } from "./cache.lifetime";
 import type { CacheRow, CacheScope } from "./cache.utils";
@@ -30,6 +31,7 @@ import {
   Navigator,
   NavigatorItem,
   NavigatorSection,
+  NavigatorStats,
 } from "@/components/module/module";
 import { Tag } from "@/components/module/status";
 import { DocsButton } from "@/components/ui/docs-button";
@@ -39,6 +41,7 @@ import { cn } from "@/lib/utils";
 import { useCacheStatsStore } from "@/store/applications/cache-stats.store";
 import { useCacheStore } from "@/store/applications/cache.store";
 import { useNetworkStore } from "@/store/applications/network.store";
+import { useModuleView } from "@/store/general/module-views.store";
 import { formatBytes } from "@/utils/format";
 
 const columns: DataListColumn<CacheRow>[] = [
@@ -144,6 +147,7 @@ export const ApplicationCache = () => {
   });
 
   const [scope, setScope] = useState<CacheScope>({ kind: "all" });
+  const [view, setView] = useModuleView("cache");
   const [filter, setFilter] = useState<CacheState | null>(null);
   const [sort, setSort] = useState<DataListSort>(null);
 
@@ -200,7 +204,11 @@ export const ApplicationCache = () => {
   );
 
   const scopeActive = (kind: CacheScope["kind"], value?: string) =>
-    scope.kind === kind && (!("value" in scope) || scope.value === value);
+    view === "browse" && scope.kind === kind && (!("value" in scope) || scope.value === value);
+  const browse = (next: CacheScope) => {
+    setScope(next);
+    setView("browse");
+  };
 
   const header = (
     <ModuleHeader
@@ -241,14 +249,15 @@ export const ApplicationCache = () => {
             <NavigatorSection title="Browse">
               <NavigatorItem
                 active={scopeActive("all")}
-                onClick={() => setScope({ kind: "all" })}
+                onClick={() => browse({ kind: "all" })}
                 icon={<Layers className="size-3.5" />}
                 label="All entries"
                 count={rows.length}
               />
+              <NavigatorStats active={view === "stats"} onClick={() => setView("stats")} />
               <NavigatorItem
                 active={scopeActive("unobserved")}
-                onClick={() => setScope({ kind: "unobserved" })}
+                onClick={() => browse({ kind: "unobserved" })}
                 icon={<EyeOff className="size-3.5" />}
                 label="Unobserved"
                 count={unobserved}
@@ -256,7 +265,7 @@ export const ApplicationCache = () => {
               {hydrated > 0 && (
                 <NavigatorItem
                   active={scopeActive("hydrated")}
-                  onClick={() => setScope({ kind: "hydrated" })}
+                  onClick={() => browse({ kind: "hydrated" })}
                   icon={<ServerCog className="size-3.5" />}
                   label="Hydrated"
                   count={hydrated}
@@ -269,7 +278,7 @@ export const ApplicationCache = () => {
                   <NavigatorItem
                     key={label}
                     active={scopeActive("endpoint", label)}
-                    onClick={() => setScope({ kind: "endpoint", value: label })}
+                    onClick={() => browse({ kind: "endpoint", value: label })}
                     icon={<span className={cn("size-1.5 rounded-full", getMethodColor(endpoint.method).background)} />}
                     label={endpoint.endpoint}
                     mono
@@ -280,35 +289,43 @@ export const ApplicationCache = () => {
             )}
           </Navigator>
         }
-        inspector={selected && <CacheInspector row={selected} onClose={() => closeDetails(name)} />}
+        inspector={
+          view === "browse" && selected && <CacheInspector row={selected} onClose={() => closeDetails(name)} />
+        }
       >
-        <ListToolbar>
-          <ListSearch
-            label="Search cache"
-            placeholder="Search by cache key"
-            value={searchTerm}
-            onChange={(value) => setSearchTerm(name, value)}
-          />
-          <FilterSegments label="Filter by state" value={filter} onChange={setFilter} options={filters} />
-        </ListToolbar>
-        {items.length > 0 ? (
-          <DataList
-            label="Cache entries"
-            testId="cache-list"
-            rows={items}
-            columns={columns}
-            getKey={(row) => row.cacheKey}
-            selectedKey={detailsId}
-            onSelect={(cacheKey) => (cacheKey ? openDetails({ application: name, cacheKey }) : closeDetails(name))}
-            sort={sort}
-            onSort={setSort}
-          />
+        {view === "stats" ? (
+          <CacheModuleStats name={name} />
         ) : (
-          <ListEmpty
-            icon={Boxes}
-            title="No matching cache entries"
-            description="No cache entry matches the search or the state filter."
-          />
+          <>
+            <ListToolbar>
+              <ListSearch
+                label="Search cache"
+                placeholder="Search by cache key"
+                value={searchTerm}
+                onChange={(value) => setSearchTerm(name, value)}
+              />
+              <FilterSegments label="Filter by state" value={filter} onChange={setFilter} options={filters} />
+            </ListToolbar>
+            {items.length > 0 ? (
+              <DataList
+                label="Cache entries"
+                testId="cache-list"
+                rows={items}
+                columns={columns}
+                getKey={(row) => row.cacheKey}
+                selectedKey={detailsId}
+                onSelect={(cacheKey) => (cacheKey ? openDetails({ application: name, cacheKey }) : closeDetails(name))}
+                sort={sort}
+                onSort={setSort}
+              />
+            ) : (
+              <ListEmpty
+                icon={Boxes}
+                title="No matching cache entries"
+                description="No cache entry matches the search or the state filter."
+              />
+            )}
+          </>
         )}
       </ModuleBody>
     </ModulePage>
