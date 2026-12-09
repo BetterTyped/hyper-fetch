@@ -271,6 +271,35 @@ describe("db [ Infinite queries ]", () => {
     unsubscribe();
   });
 
+  it("waits for a page a subscriber asked for while the page before it landed", async () => {
+    const { api, db } = context;
+    serveFeed(api, () => [1, 2, 3, 4, 5, 6, 7].map((id) => createPost(id)));
+    const feed = db.feed.orderBy((post) => post.createdAt);
+    let chainAt: number | undefined;
+    let chained: Promise<void> | undefined;
+    // Asks for the next page in the notification that tells the previous page finished loading
+    const unsubscribe = feed.subscribe(() => {
+      const { data, isFetching } = feed.getSnapshot();
+      if (chainAt !== undefined && !isFetching && (data?.length ?? 0) > chainAt) {
+        chainAt = undefined;
+        chained = feed.fetchNextPage();
+      }
+    });
+    await vi.waitFor(() => expect(feed.getSnapshot().status).toBe("ready"));
+    expect(ids(feed.getSnapshot().data)).toStrictEqual([1, 2]);
+
+    chainAt = 2;
+    await feed.fetchNextPage();
+    expect(chained).toBeDefined();
+    expect(ids(feed.getSnapshot().data)).toStrictEqual([1, 2, 3, 4]);
+    // The page the subscriber started is still loading, so a call now waits for it instead of resolving at once
+    await feed.fetchNextPage();
+    expect(ids(feed.getSnapshot().data)).toStrictEqual([1, 2, 3, 4, 5, 6]);
+    expect(api.callsTo("/feed")).toHaveLength(3);
+    await chained;
+    unsubscribe();
+  });
+
   it("keeps the pages when a page fails, resolves, and continues on the next call", async () => {
     const { api, db } = context;
     let failing = false;
