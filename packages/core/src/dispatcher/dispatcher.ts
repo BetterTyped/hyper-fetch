@@ -50,6 +50,8 @@ export class Dispatcher<Adapter extends AdapterInstance> {
    * serialized requests and a new object on every read.
    */
   private ownStorage: DispatcherStorageType = this.storage;
+  /** The `add` this dispatcher was created with. When it is replaced (a spy, a wrapper), every call goes through it */
+  private ownAdd: (request: RequestInstance) => string;
 
   private requestCount = new Map<string, number>();
   private runningRequests = new Map<string, RunningRequestValueType[]>();
@@ -75,6 +77,7 @@ export class Dispatcher<Adapter extends AdapterInstance> {
 
   constructor(public options?: DispatcherOptionsType) {
     this.emitter?.setMaxListeners(1000);
+    this.ownAdd = this.add;
 
     if (this.options?.storage) {
       this.storage = this.options.storage;
@@ -735,6 +738,37 @@ export class Dispatcher<Adapter extends AdapterInstance> {
       (canHaveRequestListeners(emitter, groups.deduplicatedByQuery) &&
         emitter.listenerCount(getRequestDeduplicatedByQueryKey(joinedRequest.queryKey)) > 0)
     );
+  };
+
+  /**
+   * Whether a call of `send()` can be answered by a request in flight without `add` being called for it: something
+   * is running, and `add` is the one of the dispatcher.
+   * @internal
+   */
+  unstable_hasJoinableRequests = (): boolean => {
+    return this.runningRequests.size > 0 && this.add === this.ownAdd;
+  };
+
+  /**
+   * The id of the request in flight which `add` would deduplicate a request with this queue key into, when it
+   * would do nothing else for it: nobody is told about the joining call. `undefined` otherwise.
+   * @internal
+   */
+  unstable_getJoinedRequestId = (queryKey: string, request: RequestInstance): string | undefined => {
+    if (!this.unstable_hasJoinableRequests()) {
+      return undefined;
+    }
+    const stored = this.readQueue(queryKey);
+    const latestRequest: ResolvedQueueItemType | undefined = stored?.requests[stored.requests.length - 1];
+
+    if (
+      latestRequest &&
+      getRequestType(request, latestRequest) === DispatcherMode.DEDUPLICATED &&
+      !this.getIsDeduplicationObserved(latestRequest.request)
+    ) {
+      return latestRequest.requestId;
+    }
+    return undefined;
   };
 
   // *********************************************************************

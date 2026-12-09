@@ -1,3 +1,4 @@
+/* eslint-disable max-lines */
 import { getErrorMessage } from "adapter";
 import type { AdapterInstance, ProgressType, RequestResponseType, ResponseType } from "adapter";
 import { SAFE_HTTP_METHODS } from "constants/http.constants";
@@ -140,11 +141,20 @@ export const getRequestKey = (
    * queryParams: string;
    * params: string;
    */
-  const methodKey = stringifyKey(request.method);
-  const endpointKey = useInitialValues ? request.requestOptions.endpoint : stringifyKey(request.endpoint);
-  const queryParamsKey = useInitialValues ? "" : stringifyKey(request.queryParams);
+  if (!useInitialValues) {
+    return getRequestKeyOfValues(request.method, request.endpoint, request.queryParams);
+  }
 
-  return `${methodKey}_${endpointKey}_${queryParamsKey}`;
+  return `${stringifyKey(request.method)}_${request.requestOptions.endpoint}_`;
+};
+
+/**
+ * The key `getRequestKey` gives a request with these values, for a call which has to know the key of a request
+ * before the request is built.
+ * @internal
+ */
+export const getRequestKeyOfValues = (method: unknown, endpoint: unknown, queryParams: unknown): string => {
+  return `${stringifyKey(method)}_${stringifyKey(endpoint)}_${stringifyKey(queryParams)}`;
 };
 
 export const getRequestDispatcher = <Request extends RequestInstance>(
@@ -368,6 +378,8 @@ type WaitingCallType = {
   /** The dispatcher is done with the request - removal from the queue that follows is not a separate outcome */
   isResolved: boolean;
   isDelivered: boolean;
+  /** A request was built for the call, so somebody could add hooks to it. Without one `request` is the one called */
+  hasOwnRequest: boolean;
 };
 
 /**
@@ -402,11 +414,11 @@ const settleWaitingCall = (call: WaitingCallType, response: RequestResponseType<
 
 /** Hooks can be added to the request of a call while it is sent - they hear about its outcome like any other */
 const emitWaitingHook = (
-  request: RequestInstance,
+  { request, hasOwnRequest }: WaitingCallType,
   name: "onResponse" | "onRemove",
   data: RequestResponseEventType<any> | RequestRemovedEventType<any>,
 ) => {
-  if (request.$hooks.__has(name)) {
+  if (hasOwnRequest && request.$hooks.__has(name)) {
     const enriched = { ...data, mutationContext: undefined };
     runUserCode(() => request.$hooks.__emit(name, enriched));
   }
@@ -418,7 +430,7 @@ const deliverWaitingResponse = (
   response: ResponseType<any, any, AdapterInstance>,
 ) => {
   call.isDelivered = true;
-  emitWaitingHook(call.request, "onResponse", values);
+  emitWaitingHook(call, "onResponse", values);
   settleWaitingCall(call, response);
 };
 
@@ -465,7 +477,7 @@ const onWaitingRemove = (waiting: WaitingCallsType, data: RequestRemovedEventTyp
       call.isResolved = true;
       call.isDelivered = true;
       const removedResponse = getDeletedResponse(call.request);
-      emitWaitingHook(call.request, "onRemove", data);
+      emitWaitingHook(call, "onRemove", data);
       settleWaitingCall(call, removedResponse);
     }
   }
@@ -485,44 +497,82 @@ const waitForRequest = <Request extends RequestInstance>(
   dispatcher: Dispatcher<any>,
 ): Promise<RequestResponseType<Request>> => {
   return new Promise<RequestResponseType<Request>>((resolve) => {
-    const { emitter, events } = request.client.requestManager;
     const queryKey = scopeKey(request.queryKey, request.scope);
-    const requestId = dispatcher.add(request);
-    const joined = latestWaiting;
-
-    if (
-      joined &&
-      joined.requestId === requestId &&
-      joined.dispatcher === dispatcher &&
-      // Without the count of the listeners there is no telling that the order is kept
-      emitter.getGroup === getRequestEventGroup &&
-      joined.listeners === emitter.groupListenerCount(requestEventGroups.responseById) &&
-      dispatcher.hasRunningRequest(queryKey, requestId)
-    ) {
-      joined.calls.push({ request, resolve, waiting: joined, isResolved: false, isDelivered: false });
-      joined.pending += 1;
-      return;
-    }
-
-    const waiting: WaitingCallsType = {
-      dispatcher,
-      queryKey,
-      requestId,
-      calls: [],
-      pending: 1,
-      listeners: 0,
-      unmount: () => {},
-    };
-    waiting.calls.push({ request, resolve, waiting, isResolved: false, isDelivered: false });
-    const unmountResponse = events.onResponseById(requestId, (values) => onWaitingResponse(waiting, values));
-    const unmountRemove = events.onRemoveById(requestId, (data) => onWaitingRemove(waiting, data));
-    waiting.unmount = () => {
-      unmountResponse();
-      unmountRemove();
-    };
-    waiting.listeners = emitter.groupListenerCount(requestEventGroups.responseById);
-    latestWaiting = waiting;
+    addWaitingCall(request, dispatcher, queryKey, dispatcher.add(request), resolve, true);
   });
+};
+
+/** Adds a call to the ones waiting for the request with this id, or starts listening for the request with it */
+// eslint-disable-next-line max-params -- runs for every send(), so no object is built only to pass its arguments
+const addWaitingCall = (
+  request: RequestInstance,
+  dispatcher: Dispatcher<any>,
+  queryKey: string,
+  requestId: string,
+  resolve: (response: RequestResponseType<any>) => void,
+  hasOwnRequest: boolean,
+) => {
+  const { emitter, events } = request.client.requestManager;
+  const joined = latestWaiting;
+
+  if (
+    joined &&
+    joined.requestId === requestId &&
+    joined.dispatcher === dispatcher &&
+    // Without the count of the listeners there is no telling that the order is kept
+    emitter.getGroup === getRequestEventGroup &&
+    joined.listeners === emitter.groupListenerCount(requestEventGroups.responseById) &&
+    dispatcher.hasRunningRequest(queryKey, requestId)
+  ) {
+    joined.calls.push({ request, resolve, waiting: joined, isResolved: false, isDelivered: false, hasOwnRequest });
+    joined.pending += 1;
+    return;
+  }
+
+  const waiting: WaitingCallsType = {
+    dispatcher,
+    queryKey,
+    requestId,
+    calls: [],
+    pending: 1,
+    listeners: 0,
+    unmount: () => {},
+  };
+  waiting.calls.push({ request, resolve, waiting, isResolved: false, isDelivered: false, hasOwnRequest });
+  const unmountResponse = events.onResponseById(requestId, (values) => onWaitingResponse(waiting, values));
+  const unmountRemove = events.onRemoveById(requestId, (data) => onWaitingRemove(waiting, data));
+  waiting.unmount = () => {
+    unmountResponse();
+    unmountRemove();
+  };
+  waiting.listeners = emitter.groupListenerCount(requestEventGroups.responseById);
+  latestWaiting = waiting;
+};
+
+/**
+ * Lets a call of `send()` wait for the request in flight it would be deduplicated into, without the request of the
+ * call being built: `request` is the one `send()` was called on and `queryKey` the scoped key of the one it would
+ * build. Returns `undefined` when there is nothing to join, or when somebody is told about the joining call - it is
+ * then sent the usual way. The request must have no response mapper, hooks or optimistic update.
+ * @internal
+ */
+export const joinRequestInFlight = <Request extends RequestInstance>(
+  request: Request,
+  dispatcher: Dispatcher<any>,
+  queryKey: string,
+): Promise<RequestResponseType<Request>> | undefined => {
+  const requestId = dispatcher.unstable_getJoinedRequestId(queryKey, request);
+
+  if (requestId === undefined) {
+    return undefined;
+  }
+  // The promises `sendRequest` creates for a call which only waits, so both settle in the order of the calls
+  const wait = async () => {
+    return new Promise<RequestResponseType<Request>>((resolve) => {
+      addWaitingCall(request, dispatcher, queryKey, requestId, resolve, false);
+    });
+  };
+  return wait();
 };
 
 export const sendRequest = async <Request extends RequestInstance>(

@@ -37,8 +37,13 @@ import type {
   ExtractUrlParams,
   RetryOnErrorCallbackType,
   OptimisticCallback,
+  RequestCachePolicyType,
 } from "./request.types";
 import {
+  getRequestDispatcher,
+  getRequestKey,
+  getRequestKeyOfValues,
+  joinRequestInFlight,
   linkAbortSignal,
   mapResponseForSend,
   resolveQueryParams,
@@ -704,9 +709,16 @@ export class Request<
   public read():
     | ResponseType<Response, LocalError | ExtractClientGlobalError<Client>, ExtractClientAdapterType<Client>>
     | undefined {
-    const cacheData = this.client.cache.get<Response, LocalError | ExtractClientGlobalError<Client>>(
-      scopeKey(this.cacheKey, this.scope),
-    );
+    return this.readCacheKey(scopeKey(this.cacheKey, this.scope));
+  }
+
+  /** The response kept in the cache under a scoped key */
+  private readCacheKey(
+    storageKey: string,
+  ):
+    | ResponseType<Response, LocalError | ExtractClientGlobalError<Client>, ExtractClientAdapterType<Client>>
+    | undefined {
+    const cacheData = this.client.cache.get<Response, LocalError | ExtractClientGlobalError<Client>>(storageKey);
 
     if (cacheData) {
       return {
@@ -804,19 +816,29 @@ export class Request<
    * ```
    */
   public send: RequestSendType<this> = async (options?: RequestSendOptionsType<this>) => {
-    const {
-      dispatcherType: _dispatcherType,
-      cachePolicy = "network-only",
-      optimistic: _optimistic,
-      signal: _signal,
-      ...configuration
-    } = options || {};
-
-    const request = this.clone(configuration) as unknown as this;
-
-    const sendRequestOptions = options === undefined ? undefined : { ...options, cachePolicy: undefined };
+    const cachePolicy = options?.cachePolicy === undefined ? "network-only" : options.cachePolicy;
+    // The cache or a request in flight can answer the call before a request is built for it
+    const answer = this.answerWithoutRequest(options, cachePolicy);
+    let sentRequest: this | undefined;
 
     const getResponse = async (): Promise<RequestResponseType<this>> => {
+      if (answer) {
+        return answer;
+      }
+
+      const {
+        dispatcherType: _dispatcherType,
+        cachePolicy: _cachePolicy,
+        optimistic: _optimistic,
+        signal: _signal,
+        ...configuration
+      } = options || {};
+
+      const request = this.clone(configuration) as unknown as this;
+      sentRequest = request;
+
+      const sendRequestOptions = options === undefined ? undefined : { ...options, cachePolicy: undefined };
+
       if (cachePolicy === "network-only") {
         return sendRequest(request, sendRequestOptions);
       }
@@ -843,11 +865,103 @@ export class Request<
 
     const response = await getResponse();
 
-    if (request.throwOnError && !response.success) {
+    if ((sentRequest || this).throwOnError && !response.success) {
       throw response.error;
     }
     return response;
   };
+
+  /**
+   * Answers a call of `send()` without building its request, when the cache or a request in flight has the answer
+   * and nobody can tell the difference: the call changes nothing but params, query params and payload, and the
+   * request has no response mapper, hooks or optimistic update. The keys are computed the way the built request
+   * would get them, so a client with its own key mapper always builds it. Returns `undefined` for every other call.
+   */
+  private answerWithoutRequest(
+    options: RequestSendOptionsType<this> | undefined,
+    cachePolicy: RequestCachePolicyType,
+  ): Promise<RequestResponseType<this>> | undefined {
+    if (cachePolicy === "revalidate" || this.unstable_responseMapper || this.optimistic || this.$hooks.__hasAny()) {
+      return undefined;
+    }
+
+    const { client, requestOptions } = this;
+    const isCacheRead = cachePolicy === "cache-first";
+    const [dispatcher] = getRequestDispatcher(this);
+    // Only a request which deduplicates can join, and only when something is in flight
+    const canJoin = this.deduplicate && dispatcher.unstable_hasJoinableRequests();
+
+    if (!isCacheRead && !canJoin) {
+      return undefined;
+    }
+
+    let { params } = this;
+    let queryParams: unknown = this.queryParams;
+
+    if (options) {
+      const call: { params?: typeof params; queryParams?: unknown } = options;
+      // eslint-disable-next-line no-restricted-syntax, guard-for-in
+      for (const name in call) {
+        if (name === "params") {
+          params = call.params || params;
+        } else if (name === "queryParams") {
+          queryParams = call.queryParams || queryParams;
+        } else if (name !== "payload" && name !== "cachePolicy") {
+          return undefined;
+        }
+      }
+    }
+
+    // What the constructor of the built request would read from the options of the request and the adapter
+    const defaults = client.adapter.unstable_getRequestDefaults?.(requestOptions) as
+      | Partial<ClientRequestOptions<Endpoint, Client>>
+      | undefined;
+    const method =
+      ("method" in requestOptions ? requestOptions.method : defaults?.method) ?? client.adapter.defaultMethod;
+
+    if (method !== this.method) {
+      return undefined;
+    }
+
+    let mappedKey: string | undefined;
+    /** The key the built request would have, `undefined` when only building it can tell */
+    const getKey = (name: "cacheKey" | "queryKey"): string | undefined => {
+      const isCacheKey = name === "cacheKey";
+      // A key given by hand is kept by the built request
+      if (isCacheKey ? this.updatedCacheKey : this.updatedQueryKey) {
+        return this[name];
+      }
+      const given = name in requestOptions ? requestOptions[name] : defaults?.[name];
+      if (given !== undefined && given !== null) {
+        return given;
+      }
+      if ((isCacheKey ? client.unstable_cacheKeyMapper : client.unstable_queryKeyMapper) !== getRequestKey) {
+        return undefined;
+      }
+      mappedKey ??= getRequestKeyOfValues(method, this.paramsMapper(params), resolveQueryParams(client, queryParams));
+      return mappedKey;
+    };
+
+    if (isCacheRead) {
+      const cacheKey = getKey("cacheKey");
+      if (cacheKey === undefined) {
+        return undefined;
+      }
+      const cached = this.readCacheKey(scopeKey(cacheKey, this.scope));
+      if (cached) {
+        return mapResponseForSend(this, cached);
+      }
+    }
+
+    if (!canJoin) {
+      return undefined;
+    }
+    const queryKey = getKey("queryKey");
+    if (queryKey === undefined) {
+      return undefined;
+    }
+    return joinRequestInFlight(this, dispatcher, scopeKey(queryKey, this.scope));
+  }
 
   /** Reconstruct a Request instance from a previously serialized JSON representation. */
   static fromJSON = <
