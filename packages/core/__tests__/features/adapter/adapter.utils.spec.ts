@@ -45,6 +45,93 @@ describe("Adapter [ Utils ]", () => {
       expect(() => getAdapterPayload(data)).not.toThrow();
     });
   });
+
+  describe("When the payload and headers are plain data", () => {
+    /**
+     * Node defines these globals lazily: the first read of `FormData` or `Headers` loads its bundled undici, which
+     * takes about 20 ms. Plain objects, arrays and primitives can never be one of them, so the first request of a
+     * process with such a payload must not pay for it.
+     */
+    const lazyGlobals = ["FormData", "Headers", "ReadableStream"] as const;
+    const reads: string[] = [];
+    const descriptors = new Map<string, PropertyDescriptor | undefined>();
+
+    beforeEach(() => {
+      reads.length = 0;
+      lazyGlobals.forEach((name) => {
+        const descriptor = Object.getOwnPropertyDescriptor(globalThis, name);
+        const value: unknown = descriptor?.get ? descriptor.get.call(globalThis) : descriptor?.value;
+        descriptors.set(name, descriptor);
+        Object.defineProperty(globalThis, name, {
+          configurable: true,
+          get: () => {
+            reads.push(name);
+            return value;
+          },
+        });
+      });
+    });
+
+    afterEach(() => {
+      descriptors.forEach((descriptor, name) => {
+        if (descriptor) Object.defineProperty(globalThis, name, descriptor);
+        else Reflect.deleteProperty(globalThis, name);
+      });
+    });
+
+    it.each([
+      ["object", { title: "x", tags: ["a"] }],
+      ["object without a prototype", Object.assign(Object.create(null), { title: "x" })],
+      ["array", [{ id: 1 }]],
+      ["string", "text"],
+      ["number", 1],
+      ["null", null],
+    ])("should not read the lazy globals for a %s payload", (_, payload) => {
+      const request = createClient({ url: "" })
+        .createRequest<{ response: unknown; payload: unknown }>()({ endpoint: "/issues/:id", method: "PATCH" })
+        .setPayload(payload)
+        .setHeaders({ Authorization: "Bearer token" });
+
+      getAdapterHeaders(request);
+      getAdapterPayload(payload);
+
+      expect(reads).toStrictEqual([]);
+    });
+
+    it("should not read the lazy globals for headers given as pairs", () => {
+      const request = createClient({ url: "" })
+        .createRequest<{ response: unknown; payload: { title: string } }>()({ endpoint: "/issues", method: "POST" })
+        .setPayload({ title: "x" })
+        .setHeaders([["Authorization", "Bearer token"]]);
+
+      expect(getAdapterHeaders(request)).toStrictEqual({
+        "Content-Type": "application/json",
+        Authorization: "Bearer token",
+      });
+      expect(reads).toStrictEqual([]);
+    });
+
+    it("should keep the JSON content type and body for plain payloads", () => {
+      const payload = { title: "x" };
+      const request = createClient({ url: "" })
+        .createRequest<{ response: unknown; payload: { title: string } }>()({ endpoint: "/issues", method: "POST" })
+        .setPayload(payload);
+
+      expect(getAdapterHeaders(request)).toStrictEqual({ "Content-Type": "application/json" });
+      expect(getAdapterPayload(payload)).toBe('{"title":"x"}');
+    });
+
+    it("should still send a FormData payload as it is", () => {
+      const payload = new FormData();
+      const request = createClient({ url: "" })
+        .createRequest<{ response: unknown; payload: FormData }>()({ endpoint: "/files", method: "POST" })
+        .setPayload(payload);
+
+      expect(getAdapterHeaders(request)).toStrictEqual({});
+      expect(getAdapterPayload(payload)).toBe(payload);
+    });
+  });
+
   describe("When getErrorMessage util get triggered", () => {
     it("should return abort error", async () => {
       const error = getErrorMessage("abort");
