@@ -88,7 +88,8 @@ export const api = createSdk<typeof client, TrpcSchema<AppRouter>>(client, { cam
 ```ts
 const { data: user, error, status } = await api.user.byId.$query.setPayload({ id: 1 }).send();
 
-// Optional input may be omitted, procedures without input take no payload
+// Optional input may be passed to send() or omitted, procedures without input take no payload
+await api.user.list.$query.send({ payload: { limit: 10 } });
 await api.user.list.$query.send();
 await api.health.$query.send();
 

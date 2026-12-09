@@ -1,4 +1,13 @@
-import type { RequestModel } from "@hyper-fetch/core";
+import type {
+  ExtractClientType,
+  ExtractEndpointType,
+  ExtractLocalErrorType,
+  ExtractQueryParamsType,
+  ExtractResponseType,
+  Request,
+  RequestInstance,
+  RequestModel,
+} from "@hyper-fetch/core";
 import type {
   AnyTRPCProcedure,
   AnyTRPCRouter,
@@ -7,19 +16,37 @@ import type {
   inferTransformedProcedureOutput,
 } from "@trpc/server";
 
-import type { TrpcProcedureHasPayload, TrpcProcedurePayload } from "./adapter.schema.utils";
+import type { TrpcRequestPayload } from "./adapter.schema.utils";
+
+/**
+ * `RequestModel` drops `undefined` from the payload, so the payload is set on the built request instead - an optional
+ * input keeps `undefined` and stays optional in `send()`.
+ */
+type TrpcRequestWithPayload<Model extends RequestInstance, Payload> = Request<
+  ExtractResponseType<Model>,
+  Payload,
+  ExtractQueryParamsType<Model>,
+  ExtractLocalErrorType<Model>,
+  ExtractEndpointType<Model>,
+  ExtractClientType<Model>,
+  false,
+  false,
+  false,
+  undefined
+>;
 
 type TrpcProcedureModel<
   Router extends AnyTRPCRouter,
   Procedure extends AnyTRPCProcedure,
   Endpoint extends string,
-> = RequestModel<{
-  response: inferTransformedProcedureOutput<Router, Procedure>;
-  payload: TrpcProcedurePayload<inferProcedureInput<Procedure>>;
-  hasPayload: TrpcProcedureHasPayload<inferProcedureInput<Procedure>>;
-  error: Router["_def"]["_config"]["$types"]["errorShape"];
-  endpoint: Endpoint;
-}>;
+> = TrpcRequestWithPayload<
+  RequestModel<{
+    response: inferTransformedProcedureOutput<Router, Procedure>;
+    error: Router["_def"]["_config"]["$types"]["errorShape"];
+    endpoint: Endpoint;
+  }>,
+  TrpcRequestPayload<inferProcedureInput<Procedure>>
+>;
 
 type TrpcProcedureSchema<
   Router extends AnyTRPCRouter,

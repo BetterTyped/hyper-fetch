@@ -1,4 +1,13 @@
-import type { RequestModel } from "@hyper-fetch/core";
+import type {
+  ExtractClientType,
+  ExtractEndpointType,
+  ExtractLocalErrorType,
+  ExtractQueryParamsType,
+  ExtractResponseType,
+  Request,
+  RequestInstance,
+  RequestModel,
+} from "@hyper-fetch/core";
 import type { ListenerModel } from "@hyper-fetch/sockets";
 import type { Client, NestedClient, ORPCError } from "@orpc/client";
 import type { AnyRouter, RouterClient } from "@orpc/server";
@@ -10,22 +19,47 @@ type OrpcHasNoInput<Input> = unknown extends Input ? true : [Input] extends [voi
 /** Procedures without an input are sent without the payload */
 type OrpcProcedurePayload<Input> = OrpcHasNoInput<Input> extends true ? undefined : Exclude<Input, void | undefined>;
 
-/** An optional input doesn't have to be set before sending the request */
+/** An optional input doesn't have to be set before starting the subscription */
 type OrpcProcedureHasPayload<Input> =
   OrpcHasNoInput<Input> extends true ? false : undefined extends Input ? true : false;
+
+/**
+ * Payload of a `$query` or `$mutation`. An optional input keeps `undefined`, so `send({ payload })` takes it and
+ * `send()` leaves it out. Marking it as already set (`hasPayload`) would make `send()` refuse the payload instead.
+ */
+type OrpcRequestPayload<Input> =
+  OrpcHasNoInput<Input> extends true
+    ? undefined
+    : undefined extends Input
+      ? Exclude<Input, void | undefined> | undefined
+      : Input;
 
 /** Errors from the `.errors()` map keep their code and data, any other error is not defined by the procedure */
 type OrpcProcedureError<Error> =
   | (Error extends ORPCError<infer Code, infer Data> ? OrpcErrorType<Code, Data> & { defined: true } : never)
   | (OrpcErrorType & { defined: false });
 
-type OrpcProcedureModel<Input, Output, Error, Endpoint extends string> = RequestModel<{
-  response: Output;
-  payload: OrpcProcedurePayload<Input>;
-  hasPayload: OrpcProcedureHasPayload<Input>;
-  error: OrpcProcedureError<Error>;
-  endpoint: Endpoint;
-}>;
+/**
+ * `RequestModel` drops `undefined` from the payload, so the payload is set on the built request instead - an optional
+ * input keeps `undefined` and stays optional in `send()`.
+ */
+type OrpcRequestWithPayload<Model extends RequestInstance, Payload> = Request<
+  ExtractResponseType<Model>,
+  Payload,
+  ExtractQueryParamsType<Model>,
+  ExtractLocalErrorType<Model>,
+  ExtractEndpointType<Model>,
+  ExtractClientType<Model>,
+  false,
+  false,
+  false,
+  undefined
+>;
+
+type OrpcProcedureModel<Input, Output, Error, Endpoint extends string> = OrpcRequestWithPayload<
+  RequestModel<{ response: Output; error: OrpcProcedureError<Error>; endpoint: Endpoint }>,
+  OrpcRequestPayload<Input>
+>;
 
 /** Every procedure can be read with `$query` and changed with `$mutation`, the same as in the oRPC query utils */
 type OrpcProcedureSchema<Input, Output, Error, Endpoint extends string> = {

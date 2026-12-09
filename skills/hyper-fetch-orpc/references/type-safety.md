@@ -43,16 +43,18 @@ Every procedure gets both leaves, with identical types: `$query` (method `QUERY`
 `createSocketSdk` as `$listener`s, with the input as the payload and the yielded value as the response. Procedures that
 only throw are kept.
 
-| Input schema                                            | `payload` type                            | Required before `send()` |
-| ------------------------------------------------------- | ----------------------------------------- | ------------------------ |
-| none                                                    | `undefined`                               | No                       |
-| `z.object({ id: z.number() })`                          | `{ id: number }`                          | Yes                      |
-| `z.object({ limit: z.number().optional() }).optional()` | `{ limit?: number \| undefined }`         | No                       |
-| `z.number()`                                            | `number`                                  | Yes                      |
-| discriminated union, `.nullable()`, `z.array()`         | kept as is                                | Yes                      |
-| `z.string().transform((v) => v.length)`                 | `string` (input **before** the transform) | Yes                      |
-| `z.object({ date: z.date(), total: z.bigint() })`       | `{ date: Date; total: bigint }`           | Yes                      |
-| `z.object({ file: z.instanceof(Blob) })`                | `{ file: Blob }` (sent as multipart)      | Yes                      |
+| Input schema                                            | `payload` type                                 | Required before `send()` |
+| ------------------------------------------------------- | ---------------------------------------------- | ------------------------ |
+| none                                                    | `undefined`                                    | No                       |
+| `z.object({ id: z.number() })`                          | `{ id: number }`                               | Yes                      |
+| `z.object({ limit: z.number().optional() }).optional()` | `{ limit?: number \| undefined } \| undefined` | No                       |
+| `z.number()`                                            | `number`                                       | Yes                      |
+| discriminated union, `.nullable()`, `z.array()`         | kept as is                                     | Yes                      |
+| `z.string().transform((v) => v.length)`                 | `string` (input **before** the transform)      | Yes                      |
+| `z.object({ date: z.date(), total: z.bigint() })`       | `{ date: Date; total: bigint }`                | Yes                      |
+| `z.object({ file: z.instanceof(Blob) })`                | `{ file: Blob }` (sent as multipart)           | Yes                      |
+
+An optional input can be passed to `send({ payload })`, `submit({ payload })` or `setPayload()`, or left out.
 
 | Output                                 | `response` type                                  |
 | -------------------------------------- | ------------------------------------------------ |

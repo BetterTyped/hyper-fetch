@@ -31,12 +31,12 @@ send() / useFetch() / useSubmit()             data, error and payload typed
 | nested `t.router`, `t.mergeRouters`, `lazy()` | nested keys, endpoint `"/a/b/c/leaf"`        |
 | `camelCaseName`                               | key and endpoint keep `camelCaseName`        |
 
-| Input                               | `payload` type       | Must be set before `send()` |
-| ----------------------------------- | -------------------- | --------------------------- |
-| no `.input()`                       | `undefined`          | No                          |
-| `{ id: number }`                    | `{ id: number }`     | Yes                         |
-| `{ limit?: number } \| undefined`   | `{ limit?: number }` | No                          |
-| union, `string \| null`, `number[]` | kept as is           | Yes                         |
+| Input                               | `payload` type                    | Must be set before `send()` |
+| ----------------------------------- | --------------------------------- | --------------------------- |
+| no `.input()`                       | `undefined`                       | No                          |
+| `{ id: number }`                    | `{ id: number }`                  | Yes                         |
+| `{ limit?: number } \| undefined`   | `{ limit?: number } \| undefined` | No                          |
+| union, `string \| null`, `number[]` | kept as is                        | Yes                         |
 
 | Output                                  | `response` type                                             |
 | --------------------------------------- | ----------------------------------------------------------- |
@@ -87,6 +87,7 @@ realtime.user.byId;
 ```ts
 api.health.$query.send();
 api.user.list.$query.send();
+api.user.list.$query.send({ payload: { limit: 1 } });
 api.user.byId.$query.send({ payload: { id: 1 } });
 
 // @ts-expect-error the input is required
