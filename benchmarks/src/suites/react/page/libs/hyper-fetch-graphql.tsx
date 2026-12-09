@@ -4,7 +4,7 @@ import { useFetch } from "@hyper-fetch/react";
 import gql from "graphql-tag";
 
 import type { User } from "../../../../shared/fixtures";
-import { type ReactLib, UserView, install } from "../harness";
+import { type ReactLib, type UserProps, UserView, install } from "../harness";
 
 const client = createClient({ url: "http://stub.local/graphql" }).setAdapter(GraphqlAdapter());
 
@@ -40,12 +40,15 @@ const getUser = client.createRequest<{ response: { user: User }; payload: { id: 
   `,
 });
 
+/** A component of its own, as in an app: React Compiler compiles components, not functions inside an object */
+const UserRow = ({ id, index }: UserProps) => {
+  const { data } = useFetch(getUser.setPayload({ id }));
+  return <UserView index={index} user={data?.user} />;
+};
+
 install({
   Root: ({ children }) => <>{children}</>,
-  User: ({ id, index }) => {
-    const { data } = useFetch(getUser.setPayload({ id }));
-    return <UserView index={index} user={data?.user} />;
-  },
+  User: UserRow,
   refetchAll: () => client.cache.invalidate(/.*/),
   writeCache: (user) => {
     client.cache.update(getUser.setPayload({ id: user.id }), { data: { user } });

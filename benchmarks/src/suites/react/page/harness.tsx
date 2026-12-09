@@ -72,8 +72,14 @@ const waitFor = (expected: number, version: number) => {
   });
 };
 
-/** Every library renders its data through this component */
+/**
+ * Every library renders its data through this component. It counts its own renders by writing to the tracker during
+ * render, which React Compiler refuses to compile, so in the compiled pages it stays as it is: the compiler works on
+ * the component of each library that calls the hook.
+ */
 export const UserView = ({ index, user }: { index: number; user: User | undefined | null }) => {
+  "use no memo";
+
   tracker.renders += 1;
   useLayoutEffect(() => {
     if (!user || user.version !== tracker.version || tracker.seen.has(index)) return;

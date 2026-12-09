@@ -3,7 +3,7 @@ import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 import { Provider } from "react-redux";
 
 import type { User } from "../../../../shared/fixtures";
-import { type ReactLib, UserView, install } from "../harness";
+import { type ReactLib, type UserProps, UserView, install } from "../harness";
 
 const api = createApi({
   baseQuery: fetchBaseQuery({ baseUrl: "http://stub.local" }),
@@ -18,12 +18,15 @@ const store = configureStore({
   middleware: (getDefault) => getDefault().concat(api.middleware),
 });
 
+/** A component of its own, as in an app: React Compiler compiles components, not functions inside an object */
+const UserRow = ({ id, index }: UserProps) => {
+  const { data } = api.useGetUserQuery(id);
+  return <UserView index={index} user={data} />;
+};
+
 install({
   Root: ({ children }) => <Provider store={store}>{children}</Provider>,
-  User: ({ id, index }) => {
-    const { data } = api.useGetUserQuery(id);
-    return <UserView index={index} user={data} />;
-  },
+  User: UserRow,
   refetchAll: () => {
     store.dispatch(api.util.invalidateTags(["User"]));
   },

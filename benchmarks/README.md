@@ -39,7 +39,7 @@ The React suite drives Google Chrome. Set `CHROME_PATH` when Chrome is not in it
 | `data`      | Data layers: one request, 200 at once, deduplication, cache reads and writes, heap per entry, leaks | Node, process per library |
 | `startup`   | Data layers: import, client setup and first response in a fresh process                             | Node, process per sample  |
 | `types`     | `tsc` check time, instantiations and memory, and tsserver autocomplete, hover and diagnostics       | TypeScript 5.9            |
-| `react`     | Mounting 1000 components, refetch, cache pushes, renders per component, unmount, leaks              | Chrome, production React  |
+| `react`     | Mounting 1000 components, refetch, cache pushes, renders, unmount, leaks; also with React Compiler  | Chrome, production React  |
 | `internals` | HyperFetch's hot paths, with the change against the previous run                                    | Node                      |
 
 ## What is compared with what
@@ -126,6 +126,12 @@ are much closer.
   few hundred KB that changes order from run to run, so ranking it would rank noise. A library passes under 1 MB
   (requests) or 512 KB (remounts), a library above it fails the suite, and the numbers are in `results/data.json` and
   `results/react.json` under `raw`.
+- **React Compiler is a second set of charts, not a replacement.** Every page of the `react` suite is also built with
+  its components compiled (`reactCompiler` in `src/shared/esbuild.ts`), and the charts of that build end in
+  `-compiled`. The compiler memoizes what a component hands to its hook (a request, a query key, an options object),
+  which helps the charts where components render again and not a first mount. It compiles the page only: the libraries
+  ship built, as they do in an app. A page whose component the compiler left alone fails the build, and a library that
+  sends more requests or renders more once compiled fails the suite.
 - **Real types.** Every generated typed API compiles with zero errors, and each usage function carries a
   `@ts-expect-error` on a field that does not exist, so a library whose types silently became `any` fails the run.
 - **One copy of shared packages.** React, graphql and axios resolve to a single copy on every page and in every Node
@@ -142,6 +148,7 @@ pnpm exec tsx src/profile/react.ts hyper-fetch unmount   # Chrome CPU profile of
 pnpm exec tsx src/profile/stages.ts                 # one send() split into stages, in microseconds, next to plain fetch
 pnpm exec tsx src/profile/compare.ts <core dist>    # this build of core against another one, taking turns in one process
 pnpm exec tsx src/profile/compare-react.ts <core dist> <react dist>   # the same for the hooks, in one browser
+pnpm exec tsx src/profile/compiled-hooks.ts <dir>   # the built hooks run through React Compiler, and which of them it memoized
 pnpm exec tsx src/profile/events.ts                 # listeners, events and timers one request creates
 pnpm exec tsx src/profile/emitter.ts                # the emitter against a Map of Sets as subscribers grow
 pnpm exec tsx src/profile/body-read.ts              # response.json() against the stream reader the adapter uses

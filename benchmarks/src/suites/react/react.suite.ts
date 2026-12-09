@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import puppeteer, { type Browser, type Page } from "puppeteer-core";
 
-import { singleCopies } from "../../shared/esbuild";
+import { reactCompiler, singleCopies } from "../../shared/esbuild";
 import {
   type Entry,
   type Metric,
@@ -27,13 +27,28 @@ const categories = [
 
 export const reactLibs = categories.flatMap((category) => category.libs);
 
-const outDir = join(root, ".generated/react");
+/**
+ * Every page is measured twice: as it is written, and with its components compiled by React Compiler, as in an app
+ * that turned the compiler on. The compiler memoizes what a component builds for its hook (a request, a query key, an
+ * options object), so the charts of the second kind show the hooks when they get the same argument on every render.
+ * It compiles the page only: every library ships built, and the compiler of an app does not touch it.
+ */
+const variants = [
+  { id: "plain", suffix: "", compiled: false },
+  { id: "compiled", suffix: "-compiled", compiled: true },
+] as const;
+type Variant = (typeof variants)[number];
 
-const bundle = async (lib: string) => {
+const outDir = join(root, ".generated/react");
+const pagesDir = join(root, "src/suites/react/page");
+
+const bundle = async (lib: string, variant: Variant) => {
   mkdirSync(outDir, { recursive: true });
+  const name = `${lib}${variant.suffix}`;
+  const compiled = new Set<string>();
   await build({
-    entryPoints: [join(root, "src/suites/react/page/libs", `${lib}.tsx`)],
-    outfile: join(outDir, `${lib}.js`),
+    entryPoints: [join(pagesDir, "libs", `${lib}.tsx`)],
+    outfile: join(outDir, `${name}.js`),
     bundle: true,
     minify: true,
     format: "esm",
@@ -43,12 +58,16 @@ const bundle = async (lib: string) => {
     define: { "process.env.NODE_ENV": '"production"' },
     /* Production builds of libraries that ship dev and prod variants (Apollo), as Vite and webpack pick them */
     conditions: ["production"],
-    plugins: [singleCopies],
+    plugins: variant.compiled ? [reactCompiler(pagesDir, compiled), singleCopies] : [singleCopies],
     logLevel: "error",
   });
+  /* A page whose component the compiler left alone would be the plain page under another name */
+  if (variant.compiled && !compiled.has(`libs/${lib}.tsx:UserRow`)) {
+    throw new Error(`React Compiler did not compile the component of ${lib} (compiled: ${[...compiled].join(", ")})`);
+  }
   writeFileSync(
-    join(outDir, `${lib}.html`),
-    `<!doctype html><html><head><meta charset="utf-8"><title>loading</title></head><body><div id="root"></div><script type="module" src="./${lib}.js"></script></body></html>`,
+    join(outDir, `${name}.html`),
+    `<!doctype html><html><head><meta charset="utf-8"><title>loading</title></head><body><div id="root"></div><script type="module" src="./${name}.js"></script></body></html>`,
   );
 };
 
@@ -115,7 +134,7 @@ export const runReact = async (filter: string[] = []) => {
 
   for (const lib of libs) {
     log(`react bundle ${lib}`);
-    await bundle(lib);
+    for (const variant of variants) await bundle(lib, variant);
   }
 
   const server = await startServer(outDir);
@@ -136,25 +155,29 @@ export const runReact = async (filter: string[] = []) => {
     for (let rep = 0; rep < reps; rep += 1) {
       const order = rep % 2 ? [...libs].reverse() : libs;
       for (const lib of order) {
-        log(`react ${lib} ${rep + 1}/${reps}`);
-        const url = `${server.url}/static/${lib}.html`;
-        const add = (name: string, value: Timing) => {
-          ((samples[lib] ??= {})[name] ??= []).push(value);
-        };
+        /* The two kinds of a page run right after each other, and the one that goes first changes every round */
+        for (const variant of rep % 2 ? [...variants].reverse() : variants) {
+          const name = `${lib}${variant.suffix}`;
+          log(`react ${name} ${rep + 1}/${reps}`);
+          const url = `${server.url}/static/${name}.html`;
+          const add = (phase: string, value: Timing) => {
+            ((samples[name] ??= {})[phase] ??= []).push(value);
+          };
 
-        let page = await open(browser, url);
-        add("shared", await timePhase(page, "shared", count));
-        add("refetchShared", await timePhase(page, "refetch"));
-        add("cacheWrite", await timePhase(page, "cacheWrite", 1));
-        add("unmount", await timePhase(page, "unmount"));
-        await page.close();
+          let page = await open(browser, url);
+          add("shared", await timePhase(page, "shared", count));
+          add("refetchShared", await timePhase(page, "refetch"));
+          add("cacheWrite", await timePhase(page, "cacheWrite", 1));
+          add("unmount", await timePhase(page, "unmount"));
+          await page.close();
 
-        page = await open(browser, url);
-        add("distinct", await timePhase(page, "distinct", count));
-        add("refetchDistinct", await timePhase(page, "refetch"));
-        await call(page, "unmount");
-        add("remount", await timePhase(page, "distinct", count));
-        await page.close();
+          page = await open(browser, url);
+          add("distinct", await timePhase(page, "distinct", count));
+          add("refetchDistinct", await timePhase(page, "refetch"));
+          await call(page, "unmount");
+          add("remount", await timePhase(page, "distinct", count));
+          await page.close();
+        }
       }
     }
 
@@ -184,15 +207,16 @@ export const runReact = async (filter: string[] = []) => {
   }
 
   type Key = "ms" | "calls" | "rendersPerComponent";
-  const value = (lib: string, name: string, key: Key = "ms") => {
-    const runs = (samples[lib]?.[name] ?? []).filter((t): t is NonNullable<Timing> => t !== null);
+  /** `page` is the library, or the library with the suffix of the compiled kind */
+  const value = (page: string, name: string, key: Key = "ms") => {
+    const runs = (samples[page]?.[name] ?? []).filter((t): t is NonNullable<Timing> => t !== null);
     return runs.length ? summarize(runs.map((t) => t[key] ?? Number.NaN)) : undefined;
   };
-  const entries = (ids: string[], name: string, key: Key) =>
+  const entries = (ids: string[], name: string, key: Key, variant: Variant = variants[0]) =>
     ids.flatMap((lib): Entry[] => {
-      const result = value(lib, name, key);
+      const result = value(`${lib}${variant.suffix}`, name, key);
       if (!result) return [];
-      const renders = value(lib, name, "rendersPerComponent")?.value;
+      const renders = value(`${lib}${variant.suffix}`, name, "rendersPerComponent")?.value;
       const requests = round(result.value, 0);
       return [
         {
@@ -288,24 +312,48 @@ export const runReact = async (filter: string[] = []) => {
       "unmount",
     ],
   ];
-  for (const category of categories) {
-    const ids = category.libs.filter((lib) => libs.includes(lib));
-    for (const [id, title, subtitle, name] of timed) {
-      const rows = entries(ids, name, "ms");
-      if (rows.length > 1) {
-        metrics.push({
-          kind: "bar",
-          id: `${id}-${category.id}`,
-          eyebrow: category.name,
-          title,
-          subtitle,
-          unit: "ms",
-          better: "lower",
-          entries: rows,
-        });
+  for (const variant of variants) {
+    for (const category of categories) {
+      const ids = category.libs.filter((lib) => libs.includes(lib));
+      for (const [id, title, subtitle, name] of timed) {
+        const rows = entries(ids, name, "ms", variant);
+        if (rows.length > 1) {
+          metrics.push({
+            kind: "bar",
+            id: `${id}${variant.suffix}-${category.id}`,
+            eyebrow: variant.compiled ? `${category.name} · React Compiler` : category.name,
+            title,
+            subtitle: variant.compiled ? `${subtitle}. Components compiled with React Compiler` : subtitle,
+            unit: "ms",
+            better: "lower",
+            entries: rows,
+          });
+        }
       }
     }
   }
+
+  /*
+   * A check, not a chart: the compiler must not change what a page asks the server for, and it can only take renders
+   * away. A library that sends more requests or renders more once its component is compiled fails the suite.
+   */
+  const compiler = libs.map((lib) => {
+    const [plain, compiled] = variants.map((variant) => ({
+      requests: value(`${lib}${variant.suffix}`, "shared", "calls")?.value,
+      renders: value(`${lib}${variant.suffix}`, "distinct", "rendersPerComponent")?.value,
+    }));
+    const passed =
+      compiled.requests === plain.requests &&
+      plain.renders !== undefined &&
+      compiled.renders !== undefined &&
+      compiled.renders <= plain.renders;
+    log(
+      `react compiler ${lib}: ${compiled.requests} requests (${plain.requests} as written), ` +
+        `${compiled.renders} renders per component (${plain.renders} as written), ${passed ? "passes" : "FAILS"}`,
+    );
+    if (!passed) failures.push(`compiler ${lib}`);
+    return { lib, plain, compiled, passed };
+  });
 
   /*
    * A check, not a chart: over 60 cycles every library levels off, and what is left between cycle 3 and 15 is tens of
@@ -321,5 +369,9 @@ export const runReact = async (filter: string[] = []) => {
       return { lib, kb, passed };
     });
 
-  return saveResult({ suite: "react", metrics, raw: { samples, memory, leak, failures: [...new Set(failures)] } });
+  return saveResult({
+    suite: "react",
+    metrics,
+    raw: { samples, memory, leak, compiler, failures: [...new Set(failures)] },
+  });
 };
