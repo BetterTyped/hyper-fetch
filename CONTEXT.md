@@ -130,12 +130,18 @@ one line here in the same change.
 - **Loaded subset**: the rows one loader or snapshot sync returned for one filter, order and range. It owns those rows
   until released, `gcTime` after the last query stopped using it.
 - **Outbox**: the persisted, ordered transactions written offline and replayed when the connection returns.
+- **Pending write**: a write the server has not confirmed yet. Queries see it as an optimistic layer over its row, and
+  it waits in the outbox until it is sent.
+- **Inspected row**: one row as `db.inspect({ rows: true })` shows it: the server row, the current row with pending
+  writes applied, and those pending writes.
 
 ## Tooling
 
 - **HyperFlow**: the desktop devtools app in `packages/hyper-flow`.
 - **DevtoolsPlugin**: the plugin in `@hyper-fetch/plugin-devtools` that streams a client's events to HyperFlow and
   applies the changes HyperFlow sends back.
+- **Inspector tab**: a part of a HyperFlow inspector, such as Response or Timing. Each kind of inspector opens the next
+  row on the tab picked last, and HyperFlow keeps the choice between restarts.
 - **Mirror client**: the client HyperFlow keeps for each connected application. It replays that application's events and
   presents them with the application's adapter, but never sends requests.
 - **Observer**: a subscription of the user's application to a `cacheKey`'s data or a `queryKey`'s loading state or

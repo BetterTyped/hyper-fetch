@@ -37,12 +37,12 @@ describe("Dashboard [ Settings ]", () => {
 
   /** Opens the port dialog and submits the given value. */
   const changePort = async (view: ReturnType<typeof env.renderApp>, port: string) => {
-    await view.user.click(await screen.findByRole("button", { name: /Change Port/ }));
+    await view.user.click(await screen.findByRole("button", { name: /Change port/ }));
     const dialog = within(await screen.findByRole("dialog"));
-    const input = dialog.getByLabelText("Port Number");
+    const input = dialog.getByLabelText("Port");
     await view.user.clear(input);
     await view.user.type(input, port);
-    await view.user.click(dialog.getByRole("button", { name: "Save Changes" }));
+    await view.user.click(dialog.getByRole("button", { name: "Save changes" }));
     return dialog;
   };
 
@@ -52,7 +52,24 @@ describe("Dashboard [ Settings ]", () => {
 
     expect(await screen.findByText(String(env.getPort()))).toBeInTheDocument();
     expect(await screen.findByText("Running")).toBeInTheDocument();
-    expect(screen.queryByText("Server Crashed")).not.toBeInTheDocument();
+    expect(screen.queryByText("Server crashed")).not.toBeInTheDocument();
+  });
+
+  it("should show the address apps connect to and follow the typed port in the dialog", async () => {
+    status.mockResolvedValue(true);
+    const port = env.getPort();
+    const view = env.renderApp({ url: "/settings" });
+    expect(await screen.findByText(`ws://localhost:${port}`)).toBeInTheDocument();
+
+    await view.user.click(screen.getByRole("button", { name: /Change port/ }));
+    const dialog = within(await screen.findByRole("dialog"));
+    const setup = within(dialog.getByRole("region", { name: "Plugin setup" }));
+    expect(setup.getByText(`url: "ws://localhost:${port}"`, { exact: false })).toBeInTheDocument();
+    await view.user.clear(dialog.getByLabelText("Port"));
+    await view.user.type(dialog.getByLabelText("Port"), "4100");
+
+    expect(setup.getByText('url: "ws://localhost:4100"', { exact: false })).toBeInTheDocument();
+    expect(restart).not.toHaveBeenCalled();
   });
 
   it("should show a crashed server and restart it on the current port", async () => {
@@ -66,17 +83,17 @@ describe("Dashboard [ Settings ]", () => {
     });
     const view = env.renderApp({ url: "/settings" });
 
-    expect(await screen.findByText("Server Crashed")).toBeInTheDocument();
+    expect(await screen.findByText("Server crashed")).toBeInTheDocument();
     expect(screen.getByText("Crashed")).toBeInTheDocument();
-    const alert = within(screen.getByText("Server Crashed").closest<HTMLElement>('[role="alert"]')!);
-    await view.user.click(alert.getByRole("button", { name: "Restart Server" }));
+    const alert = within(screen.getByText("Server crashed").closest<HTMLElement>('[role="alert"]')!);
+    await view.user.click(alert.getByRole("button", { name: "Restart server" }));
 
     expect(restart).toHaveBeenCalledWith({ port });
     expect(await screen.findByText("Server restarted on current port")).toBeInTheDocument();
   });
 
   it("should restart the server on the new port and connect the bridge to it", async () => {
-    const second = await startSecondServer(env.getPort());
+    const second = await startSecondServer();
     secondServer = second.server;
     const frontendSockets: WebSocket[] = [];
     second.server.wss?.on("connection", (ws, request) => {
@@ -126,7 +143,7 @@ describe("Dashboard [ Settings ]", () => {
         oldFrontendSockets.push(ws);
       }
     });
-    const second = await startSecondServer(env.getPort());
+    const second = await startSecondServer();
     secondServer = second.server;
     restart.mockResolvedValue({
       running: true,
@@ -164,7 +181,7 @@ describe("Dashboard [ Settings ]", () => {
 
     expect(await screen.findByText("Port 3000 is already in use")).toBeInTheDocument();
     expect(useSettings.getState().settings.serverPort).toBe(port);
-    expect(dialog.getByLabelText("Port Number")).toBeInTheDocument();
+    expect(dialog.getByLabelText("Port")).toBeInTheDocument();
   });
 
   it("should reject a port out of range without restarting the server", async () => {
@@ -175,13 +192,13 @@ describe("Dashboard [ Settings ]", () => {
     const dialog = await changePort(view, "70000");
 
     // The number input's `max` blocks the submit before the schema runs, so the dialog simply stays open.
-    expect(dialog.getByLabelText("Port Number")).toHaveValue(70_000);
+    expect(dialog.getByLabelText("Port")).toHaveValue(70_000);
     expect(restart).not.toHaveBeenCalled();
     expect(useSettings.getState().settings.serverPort).toBe(port);
   });
 
   it("should persist the new port", async () => {
-    const second = await startSecondServer(env.getPort());
+    const second = await startSecondServer();
     secondServer = second.server;
     restart.mockResolvedValue({
       running: true,

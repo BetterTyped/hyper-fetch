@@ -44,6 +44,12 @@
   border-left: 0px !important;
 }
 
+/* The partners line up with the card, the button and the headings, without the inset they have elsewhere */
+:global(html body) .tocWrapper :global(.bt-sp-rail) {
+  margin-right: 0;
+  margin-left: 0;
+}
+
 /* Takes its own height, and shrinks to what the column has left when the headings are longer */
 .tocContent > .tableOfContents {
   flex: 0 1 auto;
@@ -77,9 +83,9 @@
   align-items: center;
   gap: 10px;
   box-sizing: border-box;
-  width: calc(100% - 8px);
+  width: 100%;
   height: 44px;
-  margin: 0 4px 18px;
+  margin: 0 0 18px;
   padding: 0 12px 0 6px;
   border-radius: 12px;
   background:

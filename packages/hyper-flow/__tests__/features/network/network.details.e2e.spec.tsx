@@ -9,11 +9,19 @@ import { useNetworkStore } from "@/store/applications/network.store";
 const { startServer, stopServer, resetMocks, mockRequest } = createHttpMockingServer();
 
 /** Endpoints of the listed rows, top to bottom. */
-const getEndpoints = () =>
-  screen
+const getEndpoints = () => {
+  const list = screen.queryByTestId("network-list");
+  if (!list) {
+    return [];
+  }
+  return within(list)
     .queryAllByRole("row")
     .slice(1)
     .map((row) => within(row).queryAllByText(/^\//)[0]?.textContent);
+};
+
+const getInspector = () => within(screen.getByRole("complementary", { name: "Request details" }));
+const queryInspector = () => screen.queryByRole("complementary", { name: "Request details" });
 
 describe("Network [ List and details ]", () => {
   const env = createHyperFlowEnv();
@@ -33,7 +41,11 @@ describe("Network [ List and details ]", () => {
   const setup = async () => {
     const client = createClient({ url: "http://localhost:5000" });
     const { plugin } = env.connectApp({ client });
-    const getUsers = client.createRequest<{ response: { id: number }[]; error: { message: string } }>()({
+    const getUsers = client.createRequest<{
+      response: { id: number }[];
+      error: { message: string };
+      queryParams?: { page: number };
+    }>()({
       endpoint: "/users",
     });
     const getUser = client.createRequest<{ response: { id: number } }>()({ endpoint: "/users/:id" });
@@ -61,11 +73,25 @@ describe("Network [ List and details ]", () => {
   };
 
   const openDetails = async (view: View, endpoint: string) => {
-    await view.user.click(await screen.findByText(endpoint));
-    expect(await screen.findByText("/ Details", { exact: false })).toBeInTheDocument();
+    await view.user.click(await within(await screen.findByTestId("network-list")).findByText(endpoint));
+    expect(await getInspector().findByRole("button", { name: "Copy response" })).toBeInTheDocument();
   };
 
-  const getOverviewValue = (label: string) => screen.getByText(label).closest("tr")!.querySelectorAll("td")[1];
+  /** The value next to a label in the inspector's details */
+  const getDetail = (label: string) => getInspector().getByText(label).nextElementSibling!;
+
+  const openTab = async (view: View, name: string) => {
+    await view.user.click(getInspector().getByRole("tab", { name: new RegExp(`^${name}`) }));
+  };
+
+  /** What the active tab of the inspector shows */
+  const getPanel = () => getInspector().getByRole("tabpanel");
+
+  /** One folding section of the inspector */
+  const getSection = (title: string) =>
+    getInspector()
+      .getByRole("button", { name: new RegExp(`^${title}\\d*$`) })
+      .closest("section")!;
 
   describe("When filtering by status", () => {
     it("should show only requests still in flight", async () => {
@@ -149,7 +175,7 @@ describe("Network [ List and details ]", () => {
       const requests = await setup();
       await sendThree(requests);
 
-      await requests.view.user.click(screen.getByRole("button", { name: "Timestamp" }));
+      await requests.view.user.click(screen.getByRole("button", { name: "Started" }));
 
       await waitFor(() => expect(getEndpoints()).toStrictEqual(["/users/1", "/posts", "/users"]));
     });
@@ -168,7 +194,7 @@ describe("Network [ List and details ]", () => {
       await sendThree(requests);
 
       await requests.view.user.click(screen.getByRole("button", { name: "Endpoint" }));
-      await requests.view.user.click(screen.getByRole("button", { name: "Timestamp" }));
+      await requests.view.user.click(screen.getByRole("button", { name: "Started" }));
 
       await waitFor(() => expect(getEndpoints()).toStrictEqual(["/users/1", "/posts", "/users"]));
       // The endpoint column no longer drives the order, so one click on it sorts ascending again
@@ -186,38 +212,67 @@ describe("Network [ List and details ]", () => {
       const promise = getUsers.send();
       await openDetails(view, "/users");
 
-      expect(getOverviewValue("Code:")).toHaveTextContent("Unknown");
-      expect(getOverviewValue("Response Date:")).toHaveTextContent("Unknown");
-      await view.user.click(screen.getByRole("tab", { name: "Response" }));
-      expect(screen.getByText("No response")).toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: "Show Less" })).not.toBeInTheDocument();
-      await view.user.click(screen.getByRole("tab", { name: "Processing Details" }));
-      expect(screen.getByText("No processing details")).toBeInTheDocument();
+      expect(getDetail("Status code")).toHaveTextContent("–");
+      expect(getDetail("Response at")).toHaveTextContent("–");
+      await openTab(view, "Response");
+      expect(getPanel()).toHaveTextContent("No response");
+      await openTab(view, "Timing");
+      expect(getPanel()).toHaveTextContent("Not finished");
+      await view.user.click(getInspector().getByRole("button", { name: "Processing details" }));
+      expect(within(getSection("Processing details")).getByText("No processing details")).toBeInTheDocument();
 
       client.fetchDispatcher.start(getUsers.queryKey);
       await promise;
 
       await waitFor(() => {
-        expect(getOverviewValue("Code:")).toHaveTextContent("200");
+        expect(getPanel()).not.toHaveTextContent("Not finished");
       });
-      expect(screen.queryByText("No processing details")).not.toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Show Less" })).toBeInTheDocument();
+      expect(getInspector().queryByText("No processing details")).not.toBeInTheDocument();
+      expect(getPanel()).toHaveTextContent("Server");
+      await openTab(view, "Response");
+      expect(getPanel()).not.toHaveTextContent("No response");
+      await openTab(view, "Overview");
+      expect(getDetail("Status code")).toHaveTextContent("200");
+      expect(getDetail("Response at")).not.toHaveTextContent("–");
     });
 
-    it("should show the response and the request configuration", async () => {
+    it("should show the response, what the request sent and its configuration on their own tabs", async () => {
       const { getUsers, view } = await setup();
       mockRequest(getUsers, { data: [{ id: 1 }] });
-      await getUsers.send();
+      await getUsers.setQueryParams({ page: 2 }).send();
       await openDetails(view, "/users");
 
-      await view.user.click(screen.getByRole("tab", { name: "Response" }));
-      expect(screen.getByRole("tabpanel")).toHaveTextContent("data");
-      await view.user.click(screen.getByRole("button", { name: "Show Less" }));
-      expect(screen.getByRole("button", { name: "Show More" })).toBeInTheDocument();
+      await openTab(view, "Response");
+      expect(within(getPanel()).getByRole("region", { name: "Response" })).toHaveTextContent("data");
 
-      await view.user.click(screen.getByRole("tab", { name: "Request Details" }));
-      expect(screen.getByRole("tabpanel")).toHaveTextContent("endpoint");
-      expect(screen.getByRole("tabpanel")).not.toHaveTextContent("queryParams");
+      await openTab(view, "Request");
+      expect(within(getSection("Query params")).getByRole("region", { name: "Query params" })).toHaveTextContent(
+        "page",
+      );
+      expect(within(getSection("Payload")).getByText("None")).toBeInTheDocument();
+
+      await openTab(view, "Config");
+      expect(getPanel()).toHaveTextContent("endpoint");
+      expect(getPanel()).not.toHaveTextContent("queryParams");
+    });
+
+    it("should open the next request on the tab picked last", async () => {
+      const { getUsers, getPosts, view } = await setup();
+      mockRequest(getUsers, { data: [{ id: 1 }] });
+      mockRequest(getPosts, { data: [{ id: 2 }] });
+      await getUsers.send();
+      await getPosts.send();
+      await waitForFinished(2);
+      await openDetails(view, "/users");
+      await openTab(view, "Response");
+
+      await view.user.click(within(screen.getByTestId("network-list")).getByText("/posts"));
+
+      await waitFor(() => {
+        expect(getInspector().getByText("/posts", { selector: "[title]" })).toBeInTheDocument();
+      });
+      expect(getInspector().getByRole("tab", { name: "Response" })).toHaveAttribute("aria-selected", "true");
+      expect(getPanel()).toHaveTextContent("2");
     });
 
     it("should show the code of a failed request and how many times it was retried", async () => {
@@ -227,8 +282,9 @@ describe("Network [ List and details ]", () => {
       await waitForFinished(1);
       await openDetails(view, "/users");
 
-      expect(getOverviewValue("Code:")).toHaveTextContent("500");
-      expect(screen.getByText("Retried Request (1)")).toBeInTheDocument();
+      expect(getDetail("Status code")).toHaveTextContent("500");
+      expect(getDetail("Retries")).toHaveTextContent("1");
+      expect(getInspector().getByText("Retried 1×")).toBeInTheDocument();
     });
 
     it("should remove the request from the list", async () => {
@@ -240,11 +296,10 @@ describe("Network [ List and details ]", () => {
       await waitForFinished(2);
       await openDetails(view, "/users");
 
-      await view.user.click(screen.getByRole("button", { name: /Actions/ }));
-      await view.user.click(await screen.findByRole("menuitem", { name: /Remove/ }));
+      await view.user.click(getInspector().getByRole("button", { name: "Remove" }));
 
       await waitFor(() => expect(getEndpoints()).toStrictEqual(["/posts"]));
-      expect(screen.queryByText("/ Details", { exact: false })).not.toBeInTheDocument();
+      expect(queryInspector()).not.toBeInTheDocument();
     });
 
     it("should close the details", async () => {
@@ -253,12 +308,9 @@ describe("Network [ List and details ]", () => {
       await getUsers.send();
       await openDetails(view, "/users");
 
-      const toolbar = screen.getByText("/ Details", { exact: false }).parentElement!;
-      await view.user.click(within(toolbar).getAllByRole("button")[0]);
+      await view.user.click(getInspector().getByRole("button", { name: "Close" }));
 
-      await waitFor(() => {
-        expect(screen.queryByText("/ Details", { exact: false })).not.toBeInTheDocument();
-      });
+      await waitFor(() => expect(queryInspector()).not.toBeInTheDocument());
       expect(getEndpoints()).toStrictEqual(["/users"]);
     });
   });

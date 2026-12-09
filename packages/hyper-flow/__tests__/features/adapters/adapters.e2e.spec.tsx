@@ -87,9 +87,9 @@ describe("Adapters [ E2E ]", () => {
       });
 
       await view.navigate("/applications/App/network");
-      const rows = await screen.findAllByText("/users");
+      const rows = await within(await screen.findByTestId("network-list")).findAllByText("/users");
       expect(rows).toHaveLength(2);
-      expect(within(rows[0].closest("tr")!).getByText("POST")).toBeInTheDocument();
+      expect(within(rows[0].closest('[role="row"]')!).getByText("POST")).toBeInTheDocument();
     });
 
     it("should collect statistics for axios requests", async () => {
@@ -179,8 +179,9 @@ describe("Adapters [ E2E ]", () => {
       await waitFor(() => expect(getFinished()).toHaveLength(2));
 
       await view.navigate("/applications/App/network");
-      expect(await screen.findByText("GetUser")).toBeInTheDocument();
-      expect(screen.getByText("Login")).toBeInTheDocument();
+      const list = within(await screen.findByTestId("network-list"));
+      expect(await list.findByText("GetUser")).toBeInTheDocument();
+      expect(list.getByText("Login")).toBeInTheDocument();
     });
 
     it("should find graphql requests by their operation name", async () => {
@@ -195,8 +196,9 @@ describe("Adapters [ E2E ]", () => {
 
       await view.user.type(await screen.findByRole("searchbox", { name: "Search requests" }), "GetUser");
 
-      await waitFor(() => expect(screen.queryByText("Login")).not.toBeInTheDocument());
-      expect(screen.getByText("GetUser")).toBeInTheDocument();
+      const list = within(screen.getByTestId("network-list"));
+      await waitFor(() => expect(list.queryByText("Login")).not.toBeInTheDocument());
+      expect(list.getByText("GetUser")).toBeInTheDocument();
     });
 
     it("should group graphql statistics by operation instead of the whole document", async () => {
@@ -238,9 +240,11 @@ describe("Adapters [ E2E ]", () => {
       await waitFor(() => expect(getFinished()).toHaveLength(1));
 
       await view.navigate("/applications/App/network");
-      await view.user.click(await screen.findByText("GetUser"));
+      await view.user.click(await within(await screen.findByTestId("network-list")).findByText("GetUser"));
 
-      expect(await screen.findByText("/ Details", { exact: false })).toBeInTheDocument();
+      const inspector = within(screen.getByRole("complementary", { name: "Request details" }));
+      expect(await inspector.findByRole("button", { name: "Copy response" })).toBeInTheDocument();
+      expect(inspector.getByText("GetUser")).toBeInTheDocument();
     });
   });
 
@@ -282,8 +286,8 @@ describe("Adapters [ E2E ]", () => {
       ]);
 
       await view.navigate("/applications/App/network");
-      const row = await screen.findByText("users/1");
-      expect(within(row.closest("tr")!).getByText("getDoc")).toBeInTheDocument();
+      const row = await within(await screen.findByTestId("network-list")).findByText("users/1");
+      expect(within(row.closest('[role="row"]')!).getByText("getDoc")).toBeInTheDocument();
     });
   });
 });

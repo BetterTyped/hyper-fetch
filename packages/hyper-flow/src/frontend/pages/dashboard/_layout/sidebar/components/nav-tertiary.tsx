@@ -1,6 +1,6 @@
-import { LifeBuoy, Send } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
-import * as React from "react";
+import { BookOpen, LifeBuoy, Send } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import type * as React from "react";
 
 import {
   SidebarGroup,
@@ -15,6 +15,11 @@ const items: {
   link: string;
   icon: LucideIcon;
 }[] = [
+  {
+    name: "Docs",
+    link: "https://hyperfetch.bettertyped.com/docs/hyper-flow",
+    icon: BookOpen,
+  },
   {
     name: "Support",
     link: "https://github.com/BetterTyped/hyper-fetch/issues",

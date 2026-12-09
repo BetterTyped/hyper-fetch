@@ -75,13 +75,13 @@ With this setup you can install the plugin as a dev dependency (`npm install -D`
 
 ## 3. Check the connection
 
-Open HyperFlow, then start your app and let it send a request. Your app appears on the **Applications** screen with a
-green **Connected** dot. Select it to open its start page.
+Open HyperFlow, then start your app and let it send a request. Your app appears on the **Applications** screen as a
+card marked **Live**. Select it to open its [Network](/docs/hyper-flow/features/network) page.
 
 <Screenshot
   src="/img/hyper-flow/applications.webp"
-  alt="The HyperFlow Applications screen listing Acme Store and Checkout Service as connected and Admin Panel as disconnected."
-  caption="Connected apps come first. An app that closed stays listed as Disconnected, with the data HyperFlow collected."
+  alt="The HyperFlow Applications screen with 4 live apps: totals, a traffic chart of the last 5 minutes, and Live cards for Acme Store and Acme Admin with Acme Mobile API and App below."
+  caption="Each connected app gets a Live card with its traffic. An app that closed moves to the Offline list, with the data HyperFlow collected."
 />
 
 You can start HyperFlow and your app in any order. While HyperFlow is closed, the plugin retries the connection with a

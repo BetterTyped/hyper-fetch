@@ -49,8 +49,8 @@ describe("Dashboard [ Applications ]", () => {
     expect(card.getByRole("heading", { name: "Shop" })).toBeInTheDocument();
     expect(card.getByText("http://localhost:5000/api")).toBeInTheDocument();
     expect(card.getByText("http")).toBeInTheDocument();
-    expect(card.getByText("Connected")).toBeInTheDocument();
-    expect(card.getByText("Application is currently active and connected")).toBeInTheDocument();
+    expect(card.getByText("Live")).toBeInTheDocument();
+    expect(card.getByRole("img", { name: "Connected" })).toBeInTheDocument();
     expect(useApplications.getState().applications.Shop).toMatchObject({
       name: "Shop",
       environment: "staging",
@@ -70,7 +70,7 @@ describe("Dashboard [ Applications ]", () => {
     await waitFor(() => {
       expect(getCardConnectionLabel("Shop")).toBe("Disconnected");
     });
-    expect(within(getApplicationCard("Shop")).getByText("Application is currently offline")).toBeInTheDocument();
+    expect(within(getApplicationCard("Shop")).getByRole("img", { name: "Disconnected" })).toBeInTheDocument();
 
     await view.navigate("/applications/Shop");
     expect(await screen.findByText("Offline")).toBeInTheDocument();
@@ -138,22 +138,21 @@ describe("Dashboard [ Applications ]", () => {
     expect(getCardConnectionLabel("Live")).toBe("Connected");
   });
 
-  it("should open the application when its card is clicked", async () => {
+  it("should open the application on its network page when its card is clicked", async () => {
     const { plugin } = env.connectApp({ appName: "Shop" });
     const view = env.renderApp();
     await env.waitForApp(plugin, "Shop");
 
-    await view.user.click(
-      within(await findApplicationCard("Shop")).getByRole("button", {
-        name: /View Details/,
-      }),
-    );
+    await view.user.click(await findApplicationCard("Shop"));
 
     await waitFor(() => {
-      expect(view.router.state.location.pathname).toBe("/applications/Shop");
+      expect(view.router.state.location.pathname).toBe("/applications/Shop/network");
     });
-    expect(await screen.findByTestId("application-page")).toBeInTheDocument();
-    expect(await screen.findByRole("heading", { name: "Shop" })).toBeInTheDocument();
+    expect(await screen.findByTestId("network-page")).toBeInTheDocument();
+    // The breadcrumb names the app and the page
+    const breadcrumb = within(screen.getByRole("navigation", { name: "breadcrumb" }));
+    expect(breadcrumb.getByRole("link", { name: "Shop" })).toBeInTheDocument();
+    expect(breadcrumb.getByText("Network")).toHaveAttribute("aria-current", "page");
   });
 
   it("should remove an application from the list and from the persisted store", async () => {
@@ -161,10 +160,11 @@ describe("Dashboard [ Applications ]", () => {
     const view = env.renderApp();
     const card = within(await findApplicationCard("Archived"));
 
-    await view.user.click(card.getAllByRole("button")[0]);
-    await view.user.click(await screen.findByRole("menuitem", { name: /Remove Application/ }));
-    const dialog = within(await screen.findByRole("dialog"));
-    await view.user.click(dialog.getByRole("button", { name: "Remove Application" }));
+    await view.user.click(card.getByRole("button", { name: "Application actions" }));
+    await view.user.click(await screen.findByRole("menuitem", { name: /Remove application/ }));
+    const dialog = within(await screen.findByRole("alertdialog"));
+    expect(dialog.getByText("Archived")).toBeInTheDocument();
+    await view.user.click(dialog.getByRole("button", { name: "Remove" }));
 
     await waitFor(() => {
       expect(screen.queryByTestId("application-link-card-Archived")).not.toBeInTheDocument();
@@ -193,7 +193,7 @@ describe("Dashboard [ Applications ]", () => {
 
     const card = within(await findApplicationCard("Shop"));
     expect(card.getByText("http://localhost:5000")).toBeInTheDocument();
-    expect(card.getByText("Disconnected")).toBeInTheDocument();
+    expect(card.getByText("Offline")).toBeInTheDocument();
     expect(useApplications.getState().applications.Shop.environment).toBe("staging");
   });
 });

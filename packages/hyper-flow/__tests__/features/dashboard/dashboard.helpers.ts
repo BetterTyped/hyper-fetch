@@ -1,27 +1,27 @@
 import { DevtoolsPlugin } from "@hyper-fetch/plugin-devtools";
 import type { StartServer } from "@server/server";
-import { startServer } from "@server/server";
 import { screen, within } from "@testing-library/react";
 
-import { getRandomPort } from "../../utils/hyper-flow";
+import { startServerOnFreePort } from "../../utils/ports";
 
-/** The dashboard card of one application. */
+/** The dashboard card of a live application, or the row of an offline one. */
 export const getApplicationCard = (appName: string) => screen.getByTestId(`application-link-card-${appName}`);
 
 export const findApplicationCard = (appName: string) => screen.findByTestId(`application-link-card-${appName}`);
 
-/** Names of the application cards in the order the dashboard renders them. */
+/** Names of the application cards (live) and rows (offline) in the order the dashboard renders them. */
 export const getRenderedApplicationNames = () =>
   screen
     .queryAllByTestId(/^application-link-card-/)
     .map((card) => card.dataset.testid!.replace("application-link-card-", ""));
 
+/** Live apps get a card with a pulsing "Connected" dot, offline ones a row with a hollow "Disconnected" one. */
 export const getCardConnectionLabel = (appName: string) => {
   const card = within(getApplicationCard(appName));
-  if (card.queryByText("Connected")) {
+  if (card.queryByRole("img", { name: "Connected" })) {
     return "Connected";
   }
-  if (card.queryByText("Disconnected")) {
+  if (card.queryByRole("img", { name: "Disconnected" })) {
     return "Disconnected";
   }
   return null;
@@ -47,18 +47,7 @@ export const closeServer = async (server: StartServer | null) => {
 };
 
 /** A second HyperFlow server, as the Electron main process would start it after a port change. */
-export const startSecondServer = async (excludedPort: number) => {
-  let port = getRandomPort();
-  while (port === excludedPort) {
-    port = getRandomPort();
-  }
-  let server = await startServer({ port });
-  if (server.errorMessage) {
-    port = getRandomPort();
-    server = await startServer({ port });
-  }
-  return { server, port };
-};
+export const startSecondServer = () => startServerOnFreePort();
 
 /** A plugin pointed at an arbitrary HyperFlow port, for apps that are not connected through `env.connectApp`. */
 export const createPluginForPort = (appName: string, port: number) => {

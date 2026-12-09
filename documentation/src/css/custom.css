@@ -59,6 +59,10 @@ html body {
 
 :root {
   --doc-sidebar-width: clamp(250px, 18vw, 270px) !important;
+  /* The navbar search on wide screens, which the docs and blog tables of contents line up with: its width, and how
+     far it ends from the window's edge (the navbar's 40px padding, the star button and the 10px gap) */
+  --docs-search-width: 264px;
+  --docs-search-right: 188px;
   --background: 240 10% 3.9%;
   --foreground: 0 0% 98%;
   --card: 240 10% 3.9%;
@@ -1575,6 +1579,29 @@ body {
     @apply flex;
   }
 }
+
+/*
+ * From here the text column is at least as wide as the 1240px container gave it, so the container grows with the
+ * window and the table of contents sits right under the search: as wide as it, starting where it starts. `main`
+ * ends 24px from the window's edge, and the column's 16px padding sits on each side of the search width.
+ */
+@media (min-width: 1704px) {
+  .docs-wrapper main > .container {
+    max-width: none;
+    padding-right: calc(var(--docs-search-right) - 24px);
+  }
+
+  .docs-wrapper main .row > .col--3 {
+    flex: 0 0 calc(var(--docs-search-width) + 2rem);
+    max-width: calc(var(--docs-search-width) + 2rem);
+  }
+
+  /* The text takes the rest of the row, not the 75% Docusaurus forces on it (with !important) beside the table of contents */
+  .docs-wrapper main .row > .col:not(.col--3) {
+    flex: 1 1 0;
+    max-width: none !important;
+  }
+}
 @media (max-width: 997px) {
   .row.footer__links {
     display: grid;
@@ -2723,7 +2750,7 @@ html[data-nav-scrolled] .navbar__inner::before {
   justify-content: space-between;
   gap: 12px;
   box-sizing: border-box;
-  width: 264px;
+  width: var(--docs-search-width);
   height: 36px;
   margin: 0;
   padding: 0 6px 0 12px;
@@ -2968,7 +2995,8 @@ html[data-nav-scrolled] .navbar__inner::before {
     display: grid;
     grid-template-columns: minmax(0, 880px);
     column-gap: 4rem;
-    padding: 2.5rem 2.5rem 5rem 1.5rem;
+    /* No top padding: the posts and the list start right under the navbar, where the docs text starts */
+    padding: 0 2.5rem 5rem 1.5rem;
   }
   /* The list has no table of contents, so its cards take the width up to the right edge */
   .blog-layout--sidebar {
@@ -2993,6 +3021,15 @@ html[data-nav-scrolled] .navbar__inner::before {
   }
   .blog-layout__toc {
     display: none;
+  }
+}
+/* A post's table of contents sits right under the search on wide screens, like the docs one, and the text keeps the docs text width */
+@media (min-width: 1704px) {
+  .blog-layout--sidebar.blog-layout--toc {
+    grid-template-columns:
+      var(--doc-sidebar-width) minmax(0, 1fr)
+      var(--docs-search-width);
+    padding-right: var(--docs-search-right);
   }
 }
 

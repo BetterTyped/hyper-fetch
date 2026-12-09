@@ -60,9 +60,24 @@ const snapshot = db.inspect();
 db.onChange(() => console.log(db.inspect()));
 ```
 
+`inspect()` leaves the values of rows out, since it would copy every row. Pass `{ rows: true }` to see them: each
+collection gains `data`, one entry per row with its key, the row as the server sent it, the row as queries see it and
+the writes the server has not confirmed yet.
+
+```ts title="debug.ts"
+const [posts] = db.inspect({ rows: true }).collections;
+posts.data?.forEach(({ key, server, current, pending }) => {
+  if (pending.length > 0) {
+    // server: { title: "Draft" }, current: { title: "Published" }, pending: [{ type: "update", values: { title: "Published" } }]
+    console.log(key, { server, current, pending });
+  }
+});
+```
+
 ### HyperFlow
 
-Pass the db to the devtools plugin, and the [DB Inspector](/docs/hyper-flow/features/db) shows the same snapshot live:
+Pass the db to the devtools plugin, and the [DB Inspector](/docs/hyper-flow/features/db) shows the same snapshot live,
+with the rows of each collection and what every pending write changes:
 
 ```ts title="src/client.ts"
 import { DevtoolsPlugin } from "@hyper-fetch/plugin-devtools";

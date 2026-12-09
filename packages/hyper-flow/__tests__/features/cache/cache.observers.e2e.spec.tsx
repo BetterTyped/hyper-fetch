@@ -1,7 +1,7 @@
 import { createClient } from "@hyper-fetch/core";
 import { useFetch } from "@hyper-fetch/react";
 import { createHttpMockingServer } from "@hyper-fetch/testing";
-import { renderHook, screen, waitFor } from "@testing-library/react";
+import { renderHook, screen, waitFor, within } from "@testing-library/react";
 
 import { createHyperFlowEnv } from "../../utils/hyper-flow";
 
@@ -37,9 +37,9 @@ describe("Cache [ Observers ]", () => {
 
   const getRow = (cacheKey: string) =>
     waitFor(() => {
-      const row = screen
+      const row = within(screen.getByTestId("cache-list"))
         .queryAllByText(cacheKey)
-        .map((element) => element.closest<HTMLElement>("tr[role=button]"))
+        .map((element) => element.closest<HTMLElement>("[role=row]"))
         .find((element) => !!element);
       if (!row) {
         throw new Error("No cache row");
@@ -47,9 +47,18 @@ describe("Cache [ Observers ]", () => {
       return row;
     });
 
-  const getRowObservers = async (cacheKey: string) => (await getRow(cacheKey)).querySelectorAll("td")[2];
+  /** The cell of a row under the column with the given header */
+  const getCell = (row: HTMLElement, column: string) => {
+    const headers = within(screen.getByTestId("cache-list")).getAllByRole("columnheader");
+    const index = headers.findIndex((header) => header.textContent === column);
+    return within(row).getAllByRole("gridcell")[index];
+  };
 
-  const getDetailsObservers = () => screen.getByText("Observers:").closest("tr")!.querySelectorAll("td")[1];
+  const getRowObservers = async (cacheKey: string) => getCell(await getRow(cacheKey), "Observers");
+
+  const getDetailsObservers = () =>
+    within(screen.getByRole("complementary", { name: "Cache entry" })).getByText("Observers", { selector: "dt" })
+      .nextElementSibling!;
 
   describe("When components of the app read a cache key", () => {
     it("should show how many observe it and follow them mounting and unmounting", async () => {

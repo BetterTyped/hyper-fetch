@@ -15,7 +15,7 @@
   padding: 8px 12px;
   overflow: hidden;
   border: 1px solid rgba(63, 63, 70, 0.8);
-  border-radius: 8px;
+  border-radius: 12px;
   background:
     radial-gradient(
       90% 120% at 0% 50%,

@@ -59,13 +59,14 @@ Then start HyperFlow from your applications menu. The `.zip` holds the app for o
 
 ## First launch
 
-HyperFlow opens on the **Applications** screen and starts its local server on port `2137`. The list stays empty until
-an app connects, so the next step is to [connect your application](/docs/hyper-flow/connecting).
+HyperFlow opens on the **Applications** screen and starts its local server on port `2137`. Until an app connects, the
+screen shows **Waiting for your first app** with the setup steps, so the next step is to
+[connect your application](/docs/hyper-flow/connecting).
 
 <Screenshot
   src="/img/hyper-flow/applications.webp"
-  alt="The HyperFlow Applications screen with three apps: Acme Store and Checkout Service connected, Admin Panel disconnected, and a card explaining how to connect an app."
-  caption="Once apps connect, each one gets a card with its adapter, environment and connection status."
+  alt="The HyperFlow Applications screen with 4 live apps: totals for requests, failures and median time, a traffic chart of the last 5 minutes, and cards for Acme Store and Acme Admin with Acme Mobile API and App below."
+  caption="Once apps connect, each one gets a card with its environment, adapter, traffic and links to its pages."
 />
 
 If port `2137` is taken by another program, HyperFlow shows "Server is not running". Pick another port in
@@ -78,13 +79,14 @@ If port `2137` is taken by another program, HyperFlow shows "Server is not runni
 On macOS and Windows, HyperFlow checks for a new version every hour, downloads it in the background and asks you to
 restart when it is ready. On Linux, download the new `.deb` or `.rpm` from this page and install it over the old one.
 
-The version you run shows next to the logo on the home screen. Alpha builds show **Next** instead of a number.
+The version you run shows next to the HyperFlow logo at the top of the home screen's sidebar, such as `v1.4.0`. Development builds, numbered
+`0.x`, show **Next** instead.
 
 :::caution Alpha
 
 HyperFlow is in an early stage of development, so you may run into bugs or missing features. Report them on
-[GitHub Issues](https://github.com/BetterTyped/hyper-fetch/issues). The **Support** and **Feedback** links at the bottom
-of the HyperFlow sidebar open the same places.
+[GitHub Issues](https://github.com/BetterTyped/hyper-fetch/issues). **Feedback** at the bottom of the home screen's sidebar
+opens GitHub Discussions.
 
 :::
 

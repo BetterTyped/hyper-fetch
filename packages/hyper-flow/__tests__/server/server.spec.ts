@@ -5,17 +5,15 @@ import { waitFor, configure } from "@testing-library/react";
 import type { StartServer } from "../../src/server";
 import { startServer } from "../../src/server";
 import { connectDevtoolsFrontend, connectDevtoolsClient } from "../helpers/helpers";
+import { startServerOnFreePort } from "../utils/ports";
 
 configure({ asyncUtilTimeout: 10_000 });
-
-const getRandomPort = () => 10_000 + Math.floor(Math.random() * 50_000);
 
 describe("Devtools Socket Server", () => {
   let serverObject: StartServer | null = null;
   let port: number;
   beforeEach(async () => {
-    port = getRandomPort();
-    serverObject = await startServer({ port });
+    ({ server: serverObject, port } = await startServerOnFreePort());
   });
   afterEach(async () => {
     await serverObject?.server?.close();
@@ -31,8 +29,8 @@ describe("Devtools Socket Server", () => {
       });
       connectDevtoolsClient({ socketPort: port });
       expect(DEVTOOLS_FRONTEND_WS_CONNECTION).toBeDefined();
-      await waitFor(() => expect(Object.keys(connections || {}).length).toBeGreaterThan(0));
-      expect(connections!["test-client"].appStatus).toEqual(AppConnectionStatus.IN_PROGRESS);
+      // The server registers the plugin when its socket opens and moves it on with its first message, a moment later
+      await waitFor(() => expect(connections?.["test-client"]?.appStatus).toEqual(AppConnectionStatus.IN_PROGRESS));
       expect(connections!["test-client"].pluginStatus).toEqual(PluginConnectionStatus.CONNECTED);
     });
   });

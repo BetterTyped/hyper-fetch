@@ -3,6 +3,6 @@
   "position": 5,
   "link": {
     "type": "generated-index",
-    "description": "Every page of a connected app in HyperFlow: the dashboard, network, cache, queues, sockets, db and settings."
+    "description": "Every page of a connected app in HyperFlow: network, sockets, cache, queues, db, stats and settings."
   }
 }

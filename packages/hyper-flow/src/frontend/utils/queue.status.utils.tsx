@@ -1,7 +1,10 @@
 import type { QueueDataType } from "@hyper-fetch/core";
 
+import type { StatusLook } from "@/components/module/status";
+
 export enum QueueStatus {
-  PENDING = "Pending",
+  /** Nothing waits in it and it is not stopped */
+  IDLE = "Idle",
   RUNNING = "Running",
   STOPPED = "Stopped",
 }
@@ -13,18 +16,12 @@ export const getQueueStatus = (queue: QueueDataType): QueueStatus => {
   if (queue.requests.length > 0) {
     return QueueStatus.RUNNING;
   }
-  return QueueStatus.PENDING;
+  return QueueStatus.IDLE;
 };
 
-export const getQueueStatusColor = ({ queue, active }: { queue: QueueDataType; active: boolean }) => {
-  if (active) {
-    return { border: "border-blue-500" };
-  }
-  if (queue.stopped) {
-    return { border: "border-orange-500" };
-  }
-  if (queue.requests.length > 0) {
-    return { border: "border-cyan-500" };
-  }
-  return { border: "border-zinc-700" };
+/** How each queue status is drawn in lists and inspectors */
+export const queueStatusLook: Record<QueueStatus, StatusLook> = {
+  [QueueStatus.RUNNING]: { tone: "info", kind: "spin", label: QueueStatus.RUNNING },
+  [QueueStatus.IDLE]: { tone: "muted", label: QueueStatus.IDLE },
+  [QueueStatus.STOPPED]: { tone: "orange", kind: "pause", label: QueueStatus.STOPPED },
 };

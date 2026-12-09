@@ -1,4 +1,4 @@
-import type { ExtractResponseType } from "@hyper-fetch/core";
+import type { ExtractLocalErrorType, ExtractResponseType } from "@hyper-fetch/core";
 import { Hono } from "hono";
 import type { ApplyGlobalResponse, PickResponseByStatusCode } from "hono/client";
 import { expectTypeOf } from "vitest";
@@ -32,10 +32,11 @@ describe("HonoSchema [ JSON responses ]", () => {
     expect(true).toBe(true);
   });
 
-  it("should union the bodies of every branch", () => {
+  it("should union the bodies of every branch without a status in the response", () => {
     expectTypeOf<ExtractResponseType<Schema["json"]["union"]["$get"]>>().toEqualTypeOf<
       { data: string } | { message: string }
     >();
+    expectTypeOf<ExtractLocalErrorType<Schema["json"]["union"]["$get"]>>().toEqualTypeOf<undefined>();
     expect(true).toBe(true);
   });
 
@@ -49,17 +50,29 @@ describe("HonoSchema [ JSON responses ]", () => {
 });
 
 describe("HonoSchema [ Statuses ]", () => {
-  it("should union the bodies of every status", () => {
-    expectTypeOf<ExtractResponseType<Schema["statuses"]["$get"]>>().toEqualTypeOf<
-      { data: string } | { message: string }
-    >();
+  it("should put the 2xx bodies in the response and the error bodies in the error", () => {
+    expectTypeOf<ExtractResponseType<Schema["statuses"]["$get"]>>().toEqualTypeOf<{ data: string }>();
+    expectTypeOf<ExtractLocalErrorType<Schema["statuses"]["$get"]>>().toEqualTypeOf<{ message: string }>();
     expect(true).toBe(true);
   });
 
-  it("should add the response a middleware returns", () => {
-    expectTypeOf<ExtractResponseType<Schema["guarded"]["$post"]>>().toEqualTypeOf<
-      { created: true } | { error: "Unauthorized" }
-    >();
+  it("should put the error a middleware returns in the error", () => {
+    expectTypeOf<ExtractResponseType<Schema["guarded"]["$post"]>>().toEqualTypeOf<{ created: true }>();
+    expectTypeOf<ExtractLocalErrorType<Schema["guarded"]["$post"]>>().toEqualTypeOf<{ error: "Unauthorized" }>();
+    expect(true).toBe(true);
+  });
+
+  it("should leave the error undefined when every body has a 2xx status", () => {
+    expectTypeOf<ExtractLocalErrorType<Schema["json"]["number"]["$get"]>>().toEqualTypeOf<undefined>();
+    expect(true).toBe(true);
+  });
+
+  it("should leave the response undefined when no body has a 2xx status", () => {
+    const app = new Hono().get("/gone", (c) => c.json({ reason: "gone" as const }, 410));
+    type Gone = HonoSchema<typeof app>["gone"]["$get"];
+
+    expectTypeOf<ExtractResponseType<Gone>>().toEqualTypeOf<undefined>();
+    expectTypeOf<ExtractLocalErrorType<Gone>>().toEqualTypeOf<{ reason: "gone" }>();
     expect(true).toBe(true);
   });
 
@@ -67,15 +80,15 @@ describe("HonoSchema [ Statuses ]", () => {
     type SuccessSchema = HonoSchema<PickResponseByStatusCode<typeof responsesApp, 200>>;
 
     expectTypeOf<ExtractResponseType<SuccessSchema["statuses"]["$get"]>>().toEqualTypeOf<{ data: string }>();
+    expectTypeOf<ExtractLocalErrorType<SuccessSchema["statuses"]["$get"]>>().toEqualTypeOf<undefined>();
     expect(true).toBe(true);
   });
 
-  it("should add the responses ApplyGlobalResponse declares", () => {
-    type GlobalSchema = HonoSchema<
-      ApplyGlobalResponse<typeof responsesApp, { 500: { json: { error: string } } }>
-    >;
+  it("should add the error responses ApplyGlobalResponse declares to the error", () => {
+    type GlobalSchema = HonoSchema<ApplyGlobalResponse<typeof responsesApp, { 500: { json: { error: string } } }>>;
 
-    expectTypeOf<ExtractResponseType<GlobalSchema["json"]["number"]["$get"]>>().toEqualTypeOf<37 | { error: string }>();
+    expectTypeOf<ExtractResponseType<GlobalSchema["json"]["number"]["$get"]>>().toEqualTypeOf<37>();
+    expectTypeOf<ExtractLocalErrorType<GlobalSchema["json"]["number"]["$get"]>>().toEqualTypeOf<{ error: string }>();
     expect(true).toBe(true);
   });
 });
@@ -94,8 +107,9 @@ describe("HonoSchema [ Other response helpers ]", () => {
     expect(true).toBe(true);
   });
 
-  it("should type c.redirect() as undefined", () => {
-    expectTypeOf<ExtractResponseType<Schema["redirect"]["$get"]>>().toEqualTypeOf<{ stayed: true } | undefined>();
+  it("should type the 3xx body of c.redirect() as an undefined error", () => {
+    expectTypeOf<ExtractResponseType<Schema["redirect"]["$get"]>>().toEqualTypeOf<{ stayed: true }>();
+    expectTypeOf<ExtractLocalErrorType<Schema["redirect"]["$get"]>>().toEqualTypeOf<undefined>();
     expect(true).toBe(true);
   });
 

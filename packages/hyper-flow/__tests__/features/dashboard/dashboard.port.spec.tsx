@@ -22,12 +22,12 @@ describe("Dashboard [ Port configuration ]", () => {
   });
 
   const openDialog = async (view: ReturnType<typeof env.renderApp>) => {
-    await view.user.click(await screen.findByRole("button", { name: /Change Port/ }));
+    await view.user.click(await screen.findByRole("button", { name: /Change port/ }));
     return within(await screen.findByRole("dialog"));
   };
 
   const typePort = async (view: ReturnType<typeof env.renderApp>, dialog: ReturnType<typeof within>, port: string) => {
-    const input = dialog.getByLabelText("Port Number");
+    const input = dialog.getByLabelText("Port");
     await view.user.clear(input);
     await view.user.type(input, port);
   };
@@ -45,7 +45,7 @@ describe("Dashboard [ Port configuration ]", () => {
     });
 
     const reopened = await openDialog(view);
-    expect(reopened.getByLabelText("Port Number")).toHaveValue(port);
+    expect(reopened.getByLabelText("Port")).toHaveValue(port);
     expect(restart).not.toHaveBeenCalled();
   });
 
@@ -63,8 +63,8 @@ describe("Dashboard [ Port configuration ]", () => {
 
     const dialog = await openDialog(view);
     await typePort(view, dialog, "3000");
-    await view.user.click(dialog.getByRole("button", { name: "Save Changes" }));
-    await view.user.click(dialog.getByRole("button", { name: "Save Changes" }));
+    await view.user.click(dialog.getByRole("button", { name: "Save changes" }));
+    await view.user.click(dialog.getByRole("button", { name: "Save changes" }));
 
     expect(restart).toHaveBeenCalledTimes(1);
     finishRestart({ running: false, port, success: false, message: "Port 3000 is already in use" });
@@ -78,12 +78,12 @@ describe("Dashboard [ Port configuration ]", () => {
     restart.mockResolvedValue({ running: false, port, success: false, message: "Address in use" });
     const view = env.renderApp({ url: "/settings" });
 
-    const title = await screen.findByText("Server Crashed");
+    const title = await screen.findByText("Server crashed");
     const alert = within(title.closest<HTMLElement>('[role="alert"]')!);
-    await view.user.click(alert.getByRole("button", { name: "Restart Server" }));
+    await view.user.click(alert.getByRole("button", { name: "Restart server" }));
 
     expect(await screen.findByText("Address in use")).toBeInTheDocument();
     expect(restart).toHaveBeenCalledWith({ port });
-    expect(alert.getByRole("button", { name: "Restart Server" })).toBeEnabled();
+    expect(alert.getByRole("button", { name: "Restart server" })).toBeEnabled();
   });
 });

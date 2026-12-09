@@ -36,9 +36,9 @@ describe("Cache [ Details ]", () => {
     await view.navigate("/applications/App/cache");
     await getUsers.send();
     const key = await waitFor(() => {
-      const row = screen
+      const row = within(screen.getByTestId("cache-list"))
         .getAllByText(getUsers.cacheKey)
-        .map((element) => element.closest<HTMLElement>("tr[role=button]"))
+        .map((element) => element.closest<HTMLElement>("[role=row]"))
         .find((element) => !!element);
       if (!row) {
         throw new Error("No cache row");
@@ -46,14 +46,16 @@ describe("Cache [ Details ]", () => {
       return row;
     });
     await view.user.click(key);
+    await view.user.click(await screen.findByRole("tab", { name: "Data" }));
     expect(await screen.findByDisplayValue("Maciej")).toBeInTheDocument();
 
     return { client, getUsers, view };
   };
 
+  const getInspector = () => within(screen.getByRole("complementary", { name: "Cache entry" }));
+
   const simulate = async (view: Awaited<ReturnType<typeof setup>>["view"], errorName: string) => {
-    await view.user.click(await screen.findByRole("button", { name: /Actions/ }));
-    await view.user.click(await screen.findByRole("menuitem", { name: /Simulate Error/ }));
+    await view.user.click(getInspector().getByRole("button", { name: "Simulate error" }));
     const dialog = within(await screen.findByRole("dialog"));
     await view.user.click(dialog.getByText(errorName));
     return dialog;
@@ -67,7 +69,7 @@ describe("Cache [ Details ]", () => {
       });
 
       const dialog = await simulate(view, "Unauthorized");
-      await view.user.click(dialog.getByRole("button", { name: "Continue" }));
+      await view.user.click(dialog.getByRole("button", { name: "Simulate" }));
 
       await waitFor(() => {
         expect(client.cache.get(getUsers.cacheKey)).toMatchObject({
@@ -93,7 +95,7 @@ describe("Cache [ Details ]", () => {
       expect(radios.filter((radio) => radio.getAttribute("aria-checked") === "true").map((radio) => radio.id)).toEqual([
         "Forbidden",
       ]);
-      await view.user.click(dialog.getByRole("button", { name: "Continue" }));
+      await view.user.click(dialog.getByRole("button", { name: "Simulate" }));
       await waitFor(() => {
         expect(client.cache.get(getUsers.cacheKey)).toMatchObject({ error: body, status: 403 });
       });
@@ -108,7 +110,7 @@ describe("Cache [ Details ]", () => {
       const dialog = await simulate(view, "Unauthorized");
 
       const option = dialog.getByText("Unauthorized").closest("label")!;
-      expect(option).toHaveTextContent("Status: 401");
+      expect(within(option).getByText("401")).toBeInTheDocument();
       expect(option).toHaveTextContent('{"message":"Login first"}');
     });
   });
@@ -116,28 +118,46 @@ describe("Cache [ Details ]", () => {
   describe("When reading the entry", () => {
     it("should mark an entry hydrated from server rendering", async () => {
       const { client, getUsers } = await setup();
-      expect(screen.queryByText("Hydrated")).not.toBeInTheDocument();
+      expect(getInspector().queryByText("Hydrated")).not.toBeInTheDocument();
 
       // What `Hydrate` does on the client with a response rendered on the server
       client.cache.set(getUsers, (previous) => ({ ...previous!, hydrated: true }));
 
-      const hydrated = await screen.findByText("Hydrated");
-      // Shown next to the freshness of the entry in the details header
+      const hydrated = await getInspector().findByText("Hydrated");
+      // Shown next to the freshness of the entry in the inspector header
       expect(hydrated.parentElement).toHaveTextContent("Fresh");
     });
 
-    it("should collapse and expand the data and keep it collapsed on the details tab", async () => {
+    it("should open the next entry on the tab picked last and keep the choice", async () => {
+      const { client, view } = await setup();
+      await view.user.click(getInspector().getByRole("tab", { name: "Settings" }));
+      expect(getInspector().getByRole("tabpanel")).toHaveTextContent("staleTime");
+
+      const getPosts = client.createRequest<{ response: { id: number }[] }>()({ endpoint: "/posts" });
+      mockRequest(getPosts, { data: [{ id: 2 }] });
+      await getPosts.send();
+      const row = await within(screen.getByTestId("cache-list")).findByText(getPosts.cacheKey);
+      await view.user.click(row.closest<HTMLElement>("[role=row]")!);
+      await getInspector().findByText(getPosts.cacheKey, { selector: "[title]" });
+
+      expect(getInspector().getByRole("tab", { name: "Settings" })).toHaveAttribute("aria-selected", "true");
+      expect(getInspector().getByRole("tabpanel")).toHaveTextContent("staleTime");
+      // Kept in the electron store, so the next start of HyperFlow opens entries on it too
+      expect(JSON.parse(String(window.electron.store.get("inspector-tabs"))).state.tabs.cache).toBe("settings");
+    });
+
+    it("should move between tabs with the arrow keys", async () => {
       const { view } = await setup();
+      const data = getInspector().getByRole("tab", { name: "Data" });
+      expect(data).toHaveFocus();
 
-      await view.user.click(screen.getByRole("button", { name: "Show Less" }));
-      expect(screen.getByRole("button", { name: "Show More" })).toBeInTheDocument();
+      await view.user.keyboard("{ArrowRight}");
+      const settings = getInspector().getByRole("tab", { name: "Settings" });
+      expect(settings).toHaveAttribute("aria-selected", "true");
+      expect(settings).toHaveFocus();
 
-      await view.user.click(screen.getByRole("tab", { name: "Details" }));
-      expect(screen.getByRole("tabpanel")).toHaveTextContent("staleTime");
-      expect(screen.getByRole("button", { name: "Show More" })).toBeInTheDocument();
-
-      await view.user.click(screen.getByRole("button", { name: "Show More" }));
-      expect(screen.getByRole("button", { name: "Show Less" })).toBeInTheDocument();
+      await view.user.keyboard("{ArrowRight}");
+      expect(getInspector().getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true");
     });
   });
 });

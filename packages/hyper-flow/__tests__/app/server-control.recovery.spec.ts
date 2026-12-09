@@ -3,7 +3,7 @@ import { MessageOrigin } from "@hyper-fetch/plugin-devtools";
 import { createServer } from "node:net";
 import { WebSocket } from "ws";
 
-const getRandomPort = () => 20_000 + Math.floor(Math.random() * 40_000);
+import { getFreePort } from "../utils/ports";
 
 const { electron, FakeStore, createFakeWindow } = await vi.hoisted(async () => import("./electron.mock"));
 
@@ -50,14 +50,14 @@ describe("Server control [ Recovery ]", () => {
   let window: ReturnType<typeof createFakeWindow>;
   let port: number;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.spyOn(console, "log").mockImplementation(() => undefined);
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     electron.reset();
     FakeStore.data.clear();
     window = createFakeWindow();
     electron.setWindows([window]);
-    port = getRandomPort();
+    port = await getFreePort();
     storeSettingsPort(port);
   });
 

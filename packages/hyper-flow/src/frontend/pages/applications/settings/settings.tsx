@@ -1,17 +1,24 @@
-import { Settings2, Network, AlertTriangle, Trash, Server, Globe, Cpu } from "lucide-react";
-import { useState } from "react";
+import { Cpu, Globe, History, Layers, Settings2, Trash2 } from "lucide-react";
+import { useId, useState } from "react";
+import { toast } from "sonner";
 
 import { AddErrorDialog } from "./add-error-dialog";
-import { Badge } from "@/components/ui/badge";
+import { AppearanceSettings } from "./appearance";
+import { ModuleHeader, ModulePage } from "@/components/module/module";
+import { SettingsBody, SettingsCard, SettingsGroup, SettingsRow, SettingsValue } from "@/components/module/settings";
+import { Pill } from "@/components/module/status";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Section, SectionIcon, SectionHeader, SectionTitle, SectionDescription } from "@/components/ui/section";
 import { useDevtools } from "@/context/applications/devtools/use-devtools";
 import type { SimulatedError } from "@/store/applications/apps.store";
 import { useApplications } from "@/store/applications/apps.store";
 
+/** The body of an error as it is sent, on one line */
+const previewBody = (body: unknown) => (typeof body === "object" ? JSON.stringify(body) : String(body));
+
+/** The settings of one app: what its client reported, how much Network keeps, and the errors it can simulate. */
 export const ApplicationSettings = () => {
+  const historyId = useId();
   const { application, client } = useDevtools();
   const settings = useApplications((state) => state.applications[application.name].settings);
   const setSettings = useApplications((state) => state.setSettings);
@@ -37,145 +44,110 @@ export const ApplicationSettings = () => {
     setSimulatedErrors(application.name, newSimulatedErrors);
   };
 
-  // The default error has no remove button
+  // The default error has no remove button. A removal can be undone from the notification.
   const handleRemoveError = (errorName: string) => {
-    const newSimulatedErrors = { ...settings.simulatedErrors };
+    const previous = settings.simulatedErrors;
+    const newSimulatedErrors = { ...previous };
     delete newSimulatedErrors[errorName];
 
     setSimulatedErrors(application.name, newSimulatedErrors);
+    toast(`Removed ${errorName}`, {
+      action: { label: "Undo", onClick: () => setSimulatedErrors(application.name, previous) },
+    });
   };
 
+  const errors = Object.entries(settings.simulatedErrors);
+
   return (
-    <Section id="settings" className="flex flex-col px-6 w-full h-full flex-1 overflow-auto">
-      <SectionHeader>
-        <SectionIcon className="p-3 rounded-lg">
-          <Settings2 />
-        </SectionIcon>
-        <SectionTitle className="text-2xl font-bold">Application Settings</SectionTitle>
-        <SectionDescription className="text-muted-foreground">
-          Customize your application configuration and behavior
-        </SectionDescription>
-      </SectionHeader>
-      <div className="flex flex-col gap-6 py-4 w-full">
-        <Card className="border-none shadow-lg hover:shadow-xl transition-all duration-300">
-          <CardHeader>
-            <CardTitle className="text-xl">Client Configuration</CardTitle>
-            <CardDescription>Current hyper-fetch settings and environment details</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="p-6 border rounded-xl bg-card/40 duration-200">
-                <div className="flex items-center gap-3 mb-2">
-                  <Globe className="h-5 w-5 text-primary" />
-                  <p className="text-sm font-medium text-muted-foreground">Base URL</p>
-                </div>
-                <p className="text-base font-mono truncate">{client.options.url || "Not configured"}</p>
-              </div>
-              <div className="p-6 border rounded-xl bg-card/40 duration-200">
-                <div className="flex items-center gap-3 mb-2">
-                  <Server className="h-5 w-5 text-primary" />
-                  <p className="text-sm font-medium text-muted-foreground">Environment</p>
-                </div>
-                <p className="text-base">{application.environment}</p>
-              </div>
-              <div className="p-6 border rounded-xl bg-card/40 duration-200">
-                <div className="flex items-center gap-3 mb-2">
-                  <Cpu className="h-5 w-5 text-primary" />
-                  <p className="text-sm font-medium text-muted-foreground">Adapter</p>
-                </div>
-                <p className="text-base">{client.adapter.name}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+    <ModulePage testId="app-settings-page">
+      <ModuleHeader icon={Settings2} title="Settings" />
+      <SettingsBody>
+        <AppearanceSettings name={application.name} />
 
-        <Card className="border-none shadow-lg hover:shadow-xl transition-all duration-300">
-          <CardHeader>
-            <div className="flex items-center gap-2">
-              <Network className="h-5 w-5" />
-              <CardTitle className="text-xl">Network Settings</CardTitle>
-            </div>
-            <CardDescription>Configure network history and error simulation</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="p-6 border rounded-xl bg-card/40">
-              <h3 className="text-sm font-medium mb-3">Network History Limit</h3>
-              <div className="flex gap-3 items-center">
-                <Input
-                  type="number"
-                  value={historyLimitDraft ?? settings.maxRequestsHistorySize}
-                  onChange={(e) => handleHistoryLimitChange(e.target.value)}
-                  onBlur={() => setHistoryLimitDraft(null)}
-                  className="max-w-[200px] h-10"
-                  min="1"
-                  max="100000"
-                />
-                <span className="text-sm text-muted-foreground">entries</span>
-              </div>
-              <p className="text-sm text-muted-foreground mt-2">Maximum number of network requests to keep in memory</p>
-            </div>
-          </CardContent>
-        </Card>
+        <SettingsGroup title="Client" description="What the devtools plugin reported about the client of this app.">
+          <SettingsCard>
+            <SettingsRow icon={Globe} label="Base URL" description="Every request's endpoint is added to it">
+              {client.options.url ? (
+                <SettingsValue mono>{client.options.url}</SettingsValue>
+              ) : (
+                <SettingsValue muted>Not configured</SettingsValue>
+              )}
+            </SettingsRow>
+            <SettingsRow icon={Layers} label="Environment" description="Set with the environment option of the plugin">
+              {application.environment ? (
+                <Pill>{application.environment}</Pill>
+              ) : (
+                <SettingsValue muted>Not set</SettingsValue>
+              )}
+            </SettingsRow>
+            <SettingsRow icon={Cpu} label="Adapter" description="What sends the requests">
+              <SettingsValue mono>{client.adapter.name}</SettingsValue>
+            </SettingsRow>
+          </SettingsCard>
+        </SettingsGroup>
 
-        <Card className="border-none shadow-lg hover:shadow-xl transition-all duration-300">
-          <CardHeader>
-            <div className="flex flex-row items-center justify-between">
-              <div className="flex flex-col gap-2">
-                <div className="flex items-center gap-2">
-                  <AlertTriangle className="h-5 w-5 text-red-500" />
-                  <CardTitle className="text-xl">Simulated Errors</CardTitle>
+        <SettingsGroup title="Network" description="How much of this app's traffic the Network page keeps.">
+          <SettingsCard>
+            <SettingsRow
+              icon={History}
+              label="History limit"
+              htmlFor={historyId}
+              description="Requests kept in the list, the oldest go first. Kept in memory only."
+            >
+              <Input
+                id={historyId}
+                type="number"
+                value={historyLimitDraft ?? settings.maxRequestsHistorySize}
+                onChange={(e) => handleHistoryLimitChange(e.target.value)}
+                onBlur={() => setHistoryLimitDraft(null)}
+                className="w-[112px] text-right font-mono text-[12.5px]"
+                min="1"
+                max="100000"
+              />
+              <span className="text-[12px] text-zinc-500">requests</span>
+            </SettingsRow>
+          </SettingsCard>
+        </SettingsGroup>
+
+        <SettingsGroup
+          title="Simulated errors"
+          description="Responses you can put into any cache entry from the Cache page, to see how the app handles a failure."
+          action={<AddErrorDialog onAddError={handleAddError} />}
+        >
+          <SettingsCard>
+            {errors.map(([name, error]) => (
+              <div key={name} className="group flex min-h-[56px] items-center gap-3.5 px-4 py-2.5">
+                <Pill tone="err" className="min-w-[44px] justify-center font-mono">
+                  {String(error.status)}
+                </Pill>
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="flex items-center gap-2">
+                    <span className="truncate font-mono text-[12.5px] text-zinc-100">{name}</span>
+                    {name === "Default" && <Pill outline>System</Pill>}
+                  </span>
+                  <span className="truncate font-mono text-[11.5px] text-zinc-500" title={previewBody(error.body)}>
+                    {previewBody(error.body)}
+                  </span>
                 </div>
-                <CardDescription>
-                  Configure simulated error responses for testing your error handling strategies
-                </CardDescription>
-              </div>
-              <AddErrorDialog onAddError={handleAddError} />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              <div className="space-y-3">
-                {Object.entries(settings.simulatedErrors).map(([name, error]) => (
-                  <div
-                    key={name}
-                    className="flex items-center justify-between p-4 border rounded-xl bg-card/50 transition-colors duration-200 group"
-                  >
-                    <div className="flex items-center gap-4">
-                      <div className="flex flex-col items-center justify-center w-16 h-16 rounded-lg bg-red-500/10 text-red-500">
-                        <AlertTriangle className="size-5" />
-                        <span className="text-xs font-medium mt-1">{error.status}</span>
-                      </div>
-                      <div className="flex flex-col">
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono text-sm bg-muted px-3 py-0.5 rounded-md">{name}</span>
-                          {name === "Default" && <Badge variant="secondary">System</Badge>}
-                        </div>
-                        <p className="text-sm text-muted-foreground mt-1">
-                          {typeof error.body === "object" ? JSON.stringify(error.body) : error.body}
-                        </p>
-                      </div>
-                    </div>
-                    {name !== "Default" && (
-                      <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <AddErrorDialog onAddError={handleAddError} initialError={error} isEdit />
-                        <Button
-                          variant="destructive"
-                          size="sm"
-                          onClick={() => handleRemoveError(name)}
-                          className="gap-2"
-                        >
-                          <Trash className="size-4" />
-                          Remove
-                        </Button>
-                      </div>
-                    )}
+                {name !== "Default" && (
+                  <div className="flex flex-none items-center gap-1">
+                    <AddErrorDialog onAddError={handleAddError} initialError={error} isEdit />
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleRemoveError(name)}
+                      className="hover:bg-red-500/10 hover:text-red-300"
+                    >
+                      <Trash2 />
+                      Remove
+                    </Button>
                   </div>
-                ))}
+                )}
               </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    </Section>
+            ))}
+          </SettingsCard>
+        </SettingsGroup>
+      </SettingsBody>
+    </ModulePage>
   );
 };

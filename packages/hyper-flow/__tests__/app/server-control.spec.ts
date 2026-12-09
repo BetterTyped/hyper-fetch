@@ -3,7 +3,7 @@ import { MessageOrigin } from "@hyper-fetch/plugin-devtools";
 import { createServer } from "node:net";
 import { WebSocket } from "ws";
 
-const getRandomPort = () => 20_000 + Math.floor(Math.random() * 40_000);
+import { getFreePort } from "../utils/ports";
 
 const { electron, FakeStore, createFakeWindow } = await vi.hoisted(async () => import("./electron.mock"));
 
@@ -27,7 +27,9 @@ const canConnect = (port: number) =>
 
 const occupy = async (port: number) => {
   const blocker = createServer();
-  await new Promise<void>((resolve) => {
+  // Rejects when the port is taken already, the default port can be held by anything else on the machine
+  await new Promise<void>((resolve, reject) => {
+    blocker.once("error", reject);
     blocker.listen(port, resolve);
   });
   return () =>
@@ -44,12 +46,12 @@ describe("Server control [ Electron main ]", () => {
   let window: ReturnType<typeof createFakeWindow>;
   let port: number;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     electron.reset();
     FakeStore.data.clear();
     window = createFakeWindow();
     electron.setWindows([window]);
-    port = getRandomPort();
+    port = await getFreePort();
     storeSettingsPort(port);
   });
 
@@ -68,13 +70,13 @@ describe("Server control [ Electron main ]", () => {
 
   it("should fall back to the default port without settings", async () => {
     FakeStore.data.clear();
+    // Held by this spec, or already by something else on the machine: taken either way
     const release = await occupy(2137).catch(() => null);
 
     await setupServerControl();
 
-    // Either it runs on 2137, or 2137 was taken and it reports not running - never another port
-    const status = await electron.invoke("application-server-status");
-    expect(status).toBe(!release);
+    // With 2137 taken it reports not running, it never moves to another port
+    expect(await electron.invoke("application-server-status")).toBeFalse();
     await release?.();
   });
 
@@ -90,7 +92,7 @@ describe("Server control [ Electron main ]", () => {
 
   it("should move the server to a new port", async () => {
     await setupServerControl();
-    const nextPort = getRandomPort();
+    const nextPort = await getFreePort();
 
     const result = (await electron.invoke("application-server-restart", { port: nextPort })) as RestartResult;
 
@@ -110,7 +112,7 @@ describe("Server control [ Electron main ]", () => {
 
   it("should keep the running server when the new port is taken", async () => {
     await setupServerControl();
-    const takenPort = getRandomPort();
+    const takenPort = await getFreePort();
     const release = await occupy(takenPort);
 
     const result = (await electron.invoke("application-server-restart", { port: takenPort })) as RestartResult;
@@ -127,7 +129,7 @@ describe("Server control [ Electron main ]", () => {
     await setupServerControl();
     second.webContents.send.mockClear();
 
-    await electron.invoke("application-server-restart", { port: getRandomPort() });
+    await electron.invoke("application-server-restart", { port: await getFreePort() });
 
     expect(second.webContents.send).toHaveBeenCalledWith("application-server-status-change", true);
   });

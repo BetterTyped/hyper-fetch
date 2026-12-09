@@ -85,6 +85,83 @@ describe("db [ Inspection ]", () => {
     unsubscribes.forEach((unsubscribe) => unsubscribe());
   });
 
+  it("leaves the values of rows out unless asked for", async () => {
+    const { api, db } = context;
+    api.get("/posts/:postId", ({ params }) => ({ data: createPost(Number(params.postId)) }));
+    const unsubscribe = db.post.findOne(1).subscribe(() => {});
+    await vi.waitFor(() => expect(db.inspect().collections[0].rows).toBe(1));
+
+    expect(db.inspect().collections[0]).not.toHaveProperty("data");
+    expect(db.inspect({ rows: false }).collections[0]).not.toHaveProperty("data");
+    unsubscribe();
+  });
+
+  it("shows every row as the server sent it, as queries see it and with the pending writes over it", async () => {
+    const { api, db } = context;
+    api.get("/teams/:teamId/full-posts", () => ({ data: { items: [createPost(1), createPost(2)] } }));
+    const list = db.post.where((post) => eq(post.teamId, 1));
+    const unsubscribe = list.subscribe(() => {});
+    await vi.waitFor(() => expect(list.getSnapshot().status).toBe("ready"));
+    const release = deferred();
+    api.patch("/posts/:postId", async () => {
+      await release.promise;
+      return { data: createPost(1, { title: "Saved" }) };
+    });
+
+    const write = db.post.update(1, { title: "Pending" });
+
+    const [post] = db.inspect({ rows: true }).collections;
+    expect(post.data).toStrictEqual([
+      {
+        key: 1,
+        server: createPost(1),
+        current: { ...createPost(1), title: "Pending" },
+        pending: [{ id: expect.any(String), type: "update", values: { title: "Pending" } }],
+      },
+      { key: 2, server: createPost(2), current: createPost(2), pending: [] },
+    ]);
+    // The pending write and the layer over the row are the same change
+    expect(post.data?.[0].pending[0].id).toBe(post.layers[0].id);
+
+    release.resolve();
+    await write;
+    expect(db.inspect({ rows: true }).collections[0].data?.[0]).toStrictEqual({
+      key: 1,
+      server: createPost(1, { title: "Saved" }),
+      current: createPost(1, { title: "Saved" }),
+      pending: [],
+    });
+    unsubscribe();
+  });
+
+  it("shows a row only a pending insert adds, and a row a pending delete hides", async () => {
+    const requests = createRequests(createHttpClient());
+    const Post = collection(PostSchema, { key: "id" }).mutate({
+      insert: { request: requests.createPostRequest, map: (row) => ({ payload: row }) },
+      delete: { request: requests.deletePostRequest, map: (key) => ({ params: { postId: key } }) },
+    });
+    const db = createDb({ post: Post }, { offline: true, tabs: false });
+    requests.createPostRequest.client.appManager.setOnline(false);
+    db.post.insert(createPost(5));
+    await vi.waitFor(() => expect(db.inspect().outbox).toHaveLength(1));
+
+    expect(db.inspect({ rows: true }).collections[0].data).toStrictEqual([
+      {
+        key: 5,
+        server: undefined,
+        current: createPost(5),
+        pending: [{ id: expect.any(String), type: "insert", values: createPost(5) }],
+      },
+    ]);
+
+    db.post.delete(5);
+    await vi.waitFor(() => expect(db.inspect().outbox).toHaveLength(2));
+    const [row] = db.inspect({ rows: true }).collections[0].data ?? [];
+    expect(row.current).toBeUndefined();
+    expect(row.pending.map((change) => change.type)).toStrictEqual(["insert", "delete"]);
+    db.destroy();
+  });
+
   it("shows the outbox of an offline db", async () => {
     const requests = createRequests(createHttpClient());
     const Post = collection(PostSchema, { key: "id" }).mutate({

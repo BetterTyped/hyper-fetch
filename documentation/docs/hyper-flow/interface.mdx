@@ -1,99 +1,160 @@
 ---
 sidebar_position: 4
 title: HyperFlow Interface Tour
-description: "A guided tour of the HyperFlow window. The home screen with your connected apps, the sidebar of an app, its pages and how they fit together."
+description: "A guided tour of the HyperFlow window. The home screen with your live apps and their traffic, the rail of an app, the module pages and the inspector they share."
 sidebar_label: Interface tour
 ---
 
 # Interface tour
 
-HyperFlow has two levels. The **home screen** lists every app that connected. Each **app** has its own pages for its
-requests, cache, queues, sockets and dbs. This page shows where everything is.
+HyperFlow has two levels. The **home screen** shows every app that connected, with its live traffic. Each **app** has
+its own pages for its requests, sockets, cache, queues and dbs. This page shows where everything is.
 
 ---
 
 ## The home screen
 
-HyperFlow opens on **Applications**. Each card is one app, named by the `appName` you passed to the plugin.
+HyperFlow opens on **Applications**, a live overview of your apps. Each app is named by the `appName` you passed to the
+plugin.
 
 <Screenshot
   src="/img/hyper-flow/applications.webp"
-  alt="The HyperFlow home screen with application cards for Acme Store, Checkout Service and Admin Panel."
+  alt="The HyperFlow home screen with 4 live apps: the sidebar with Applications and Settings, then Docs, Support and Feedback at the bottom; totals for live apps, requests, requests per minute, failed requests, median time and open sockets; a stacked traffic chart of the last 5 minutes; and cards for Acme Store and Acme Admin with Acme Mobile API and App below."
   markers={[
-    { x: 14, y: 21.7, label: <><strong>Applications</strong> lists every app that connected.</> },
-    { x: 12, y: 27.2, label: <><strong>Settings</strong> holds the port of HyperFlow's local server.</> },
-    { x: 25.8, y: 33.6, label: <>The adapter and the <code>environment</code> you passed to the plugin.</> },
-    { x: 50.6, y: 33.6, label: <><strong>Connected</strong> or <strong>Disconnected</strong>. Connected apps are listed first.</> },
-    { x: 55, y: 42, label: <><strong>View Details</strong>, or a click anywhere on the card, opens the app.</> },
-    { x: 80, y: 53, label: <>A link to the setup guide, for when your app does not show up.</> },
+    { x: 20.8, y: 10.9, label: <>The version of HyperFlow you run.</> },
+    { x: 13.1, y: 22.2, label: <><strong>Applications</strong> is the home screen. The green count shows the live apps.</> },
+    { x: 13.1, y: 27.7, label: <><strong>Settings</strong> holds the port of HyperFlow's local server.</> },
+    { x: 79.5, y: 8.7, label: <><strong>Search apps</strong> matches the name, environment, adapter or URL.</> },
+    { x: 92.9, y: 8.7, label: <><strong>Connect app</strong> opens the devtools plugin docs.</> },
+    { x: 61.7, y: 20.3, label: <>Totals of the live apps: requests, per minute, failed, median time and open sockets.</> },
+    { x: 61.7, y: 41, label: <>Requests of each live app over the last 5 minutes, stacked so the top line is the total.</> },
+    { x: 41.4, y: 63.9, label: <>The <code>environment</code> and adapter the plugin reported, with the app's URL below.</> },
+    { x: 59.3, y: 65, label: <>The <strong>⋯</strong> menu removes the app from HyperFlow.</> },
+    { x: 32.8, y: 85.8, label: <>One chip per page with its count. A dot marks a page that needs a look.</> },
+    { x: 7, y: 90.9, label: <><strong>Docs</strong>, <strong>Support</strong> and <strong>Feedback</strong> open these docs, GitHub Issues and GitHub Discussions.</> },
   ]}
 />
 
-An app that disconnects stays on the list with the data HyperFlow collected, and picks up where it left off when it
-reconnects under the same name. To remove an app, open the **⋮** menu that appears when you hover its card.
+The header counts the live and offline apps. Under it, the totals and the traffic chart cover only the apps that are
+connected now. Hover the chart to see each app's requests at that moment.
 
-**Support** and **Feedback** at the bottom of the sidebar open GitHub issues and discussions.
+Each live app gets a card with its tile, environment, adapter and URL, a **Live** status, a sparkline of its traffic,
+and its **Requests**, **Per minute**, **Failed** and **Median** response time. The chips at the bottom link to its
+**Network**, **Sockets**, **Cache**, **Queues** and **DB** pages. A click anywhere else on the card opens the app. A
+dashed **Connect another app** card fills the empty half of the last row.
+
+An app that disconnects moves to the **Offline** list below the cards. It keeps the data HyperFlow collected and picks up
+where it left off when it reconnects under the same name. To remove an app, open its **⋯** menu and select **Remove
+application**.
+
+Until the first app connects, the home screen shows **Waiting for your first app**, with the install command, the setup
+code and the port HyperFlow listens on.
 
 ---
 
 ## Inside an app
 
-Select an app to open its start page. The sidebar on the left switches between its pages.
+Select an app to open its [Network](/docs/hyper-flow/features/network) page. The rail on the left switches between its
+pages, and the yellow **Home** button at its top goes back to the home screen. The path at the top of the window, such as
+**Home › Acme Store › Network**, says where you are: select **Home** for the home screen or the app's name for its
+Network page. Give an app its own logo and color in its
+[settings](/docs/hyper-flow/features/settings#appearance).
+
+The right side of the top bar shows the app you are in: its tile with a green dot while it is connected, its name and
+its `environment`. Select it to switch to another app on the same page, for example from the Cache of one app to the
+Cache of another, or select **All applications** to go home.
 
 <Screenshot
-  src="/img/hyper-flow/app-general.webp"
-  alt="The Acme Store app in HyperFlow with the sidebar of pages on the left, the app header and the General tab of the dashboard."
+  src="/img/hyper-flow/app-chip.webp"
+  alt="The DB page of Acme Store with the app menu open at the top right: Acme Admin, Acme Mobile API, Acme Store with a check mark, App, and All applications."
+  caption="The app menu lists every app HyperFlow knows, with the current one checked."
+/>
+
+<Screenshot
+  src="/img/hyper-flow/network.webp"
+  alt="The Network page of Acme Store: the rail of app pages on the left, a navigator with methods and endpoints, a search field and status filters with counts, and a list of requests with their status, cache, time and start time."
   markers={[
-    { x: 3, y: 9, label: <>Back to the home screen.</> },
-    { x: 3, y: 19.6, label: <>The pages of this app: App, Network, Cache, Queues, Sockets, DB and Settings.</> },
-    { x: 9.1, y: 10.2, label: <>The app's name and base URL.</> },
-    { x: 89.3, y: 10.2, label: <>The app's environment.</> },
-    { x: 8.7, y: 19, label: <>Tabs of the dashboard: General, Performance and Cache.</> },
-    { x: 46.5, y: 28.1, label: <>Live data. Every number updates as your app sends requests.</> },
+    { x: 3.1, y: 7.1, label: <>Back to the home screen.</> },
+    { x: 4.1, y: 12.9, label: <>The badge counts requests in flight.</> },
+    { x: 3.1, y: 34, label: <>The modules of this app: Network, Sockets, Cache, Queues and DB.</> },
+    { x: 3.1, y: 54.2, label: <><strong>Stats</strong> and <strong>Settings</strong> of the app.</> },
+    { x: 87.6, y: 8.1, label: <>Numbers for the whole module.</> },
+    { x: 9.3, y: 38.9, label: <>The navigator narrows the list, here to one method or endpoint.</> },
+    { x: 33, y: 14.1, label: <>Search the list. <kbd>/</kbd> focuses the field.</> },
+    { x: 67.8, y: 14.1, label: <>Status filters with the number of rows each one keeps.</> },
+    { x: 74, y: 19, label: <>Click a column header to sort by it.</> },
   ]}
 />
 
-| Page                                                    | Use it to                                                         |
-| ------------------------------------------------------- | ----------------------------------------------------------------- |
-| [App](/docs/hyper-flow/features/dashboard)          | See request totals, success rate, slow endpoints and cache usage  |
-| [Network](/docs/hyper-flow/features/network)        | Find a request and inspect its payload, response and timing       |
-| [Cache](/docs/hyper-flow/features/cache)            | Check what is cached and edit, invalidate or remove entries       |
-| [Queues](/docs/hyper-flow/features/queues)          | Watch queued requests, and stop, start or clear a queue           |
-| [Sockets](/docs/hyper-flow/features/sockets)        | Read realtime messages and the connection state                   |
-| [DB](/docs/hyper-flow/features/db)                  | Look at collections, live queries and the outbox                  |
-| [Settings](/docs/hyper-flow/features/settings)      | Set the history limit and the errors you simulate                 |
+| Page                                           | Use it to                                                            |
+| ---------------------------------------------- | -------------------------------------------------------------------- |
+| [Network](/docs/hyper-flow/features/network)   | Find a request and inspect its payload, response and timing          |
+| [Sockets](/docs/hyper-flow/features/sockets)   | Read realtime messages, topics and the state of each connection      |
+| [Cache](/docs/hyper-flow/features/cache)       | Check what is cached and edit, invalidate or remove entries          |
+| [Queues](/docs/hyper-flow/features/queues)     | Watch queued requests, and stop, start or clear a queue              |
+| [DB](/docs/hyper-flow/features/db)             | Look at collections, live queries and the outbox                     |
+| [Stats](/docs/hyper-flow/features/dashboard)   | See totals for requests, sockets, cache, queues and dbs              |
+| [Settings](/docs/hyper-flow/features/settings) | Set the history limit and the errors you simulate                    |
 
 When an app is disconnected, its pages show an **Offline** badge at the top. You can still read everything HyperFlow
 collected, but cache edits and queue controls need the app to be connected.
 
 ---
 
-## Lists and details
+## Lists and the inspector
 
-The Network, Cache and Queues pages work the same way. A list fills the page, with a search field and filters above it.
-Select a row to open its details in a panel next to the list. Drag the panel's edge to resize it, close it with the
-**X** in its toolbar, and find actions such as **Remove** or **Stop** under **Actions** in the same toolbar.
+Network, Sockets, Cache, Queues and DB share one layout. A header holds the page name, its views where it has more
+than one, such as **Messages** and **Topics** on Sockets, and the module's numbers on the right. Below it, a navigator
+on the left narrows the list, and a toolbar holds the search field and the status filters with their counts. **Stats**
+in the navigator swaps the list for that module's [stats](/docs/hyper-flow/features/dashboard#stats-in-each-module).
 
-Every value in the details is shown as a tree. Expand objects and arrays with the arrows, and copy any value with the
-button next to it.
+Select a row to open the **inspector**, a card that floats over the list from the right, so the list keeps its size.
+
+<Screenshot
+  src="/img/hyper-flow/network-details.webp"
+  alt="The inspector of a failed POST /checkout request over the Network list, with its status Failed · 502, the tabs Overview, Response, Request, Timing and Config, the failure callout, the timing bar and the Details section."
+  markers={[
+    { x: 59.9, y: 52.9, label: <>Drag the left edge to resize the inspector.</> },
+    { x: 64.6, y: 20.6, label: <>The status, followed by short facts about the row.</> },
+    { x: 75, y: 25.3, label: <>Tabs for the parts of the row. The one you pick stays picked for the next row.</> },
+    { x: 91.8, y: 16.9, label: <>Actions for this row, such as copy and remove.</> },
+    { x: 96.6, y: 16.9, label: <>Close it with <strong>×</strong> or <kbd>Esc</kbd>.</> },
+    { x: 64.8, y: 51.2, label: <>Sections fold away with a click on their title.</> },
+  ]}
+/>
+
+The rest of the row sits on **tabs** under its header, such as **Response**, **Request** and **Timing** for a request,
+or **Data** and **Extra** for a socket message. Like the Network tab of a browser, the tab you pick stays picked: move
+to another row with <kbd>↑</kbd> and <kbd>↓</kbd> and you see the same part of it, so comparing responses or payloads
+takes no extra clicks. Each kind of row remembers its own tab, and a tab with nothing to show, such as **Extra** for a
+message without extra details, is left out.
+
+The inspector starts at half the width of the list. Drag its left edge to make it wider. Hover an action to see its
+name, or drag the inspector wide enough and the names show next to the icons.
+
+Data is shown as a tree. Expand objects and arrays with the arrows, and copy any value with the button next to it.
 
 ---
 
 ## Keyboard shortcuts
 
-| Shortcut                             | Action                                         |
-| ------------------------------------ | ---------------------------------------------- |
-| <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>I</kbd> | Copy a screenshot of the window to the clipboard on macOS |
-| <kbd>⌘</kbd> <kbd>R</kbd>            | Reload the window (<kbd>Ctrl</kbd> <kbd>R</kbd>) |
-| <kbd>⌘</kbd> <kbd>M</kbd>            | Minimize the window on macOS                   |
-| <kbd>⌘</kbd> <kbd>W</kbd>            | Close the window. On macOS, HyperFlow keeps running in the background |
+| Shortcut                               | Action                                                               |
+| -------------------------------------- | -------------------------------------------------------------------- |
+| <kbd>/</kbd>                           | Focus the search field of the page                                   |
+| <kbd>↑</kbd> <kbd>↓</kbd>              | Move the selection while the list has focus                          |
+| <kbd>Esc</kbd>                         | Clear the selection, close the inspector or leave the search field   |
+| <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>I</kbd> | Copy a screenshot of the window to the clipboard on macOS            |
+| <kbd>⌘</kbd> <kbd>R</kbd>              | Reload the window (<kbd>Ctrl</kbd> <kbd>R</kbd>)                     |
+| <kbd>⌘</kbd> <kbd>M</kbd>              | Minimize the window on macOS                                         |
+| <kbd>⌘</kbd> <kbd>W</kbd>              | Close the window. On macOS, HyperFlow keeps running in the background |
 
 Reloading the window keeps every app and its settings but empties the collected requests, cache and messages.
 
 :::secondary Summary
 
-The home screen lists your apps, each app has seven pages in its sidebar, and every list opens its details in a side
-panel. The [feature pages](/docs/hyper-flow/features/dashboard) explain each page in depth.
+The home screen shows your live apps and their traffic, each app has five modules plus Stats and Settings in its rail,
+and every module opens the selected row in an inspector that floats over the list. The
+[feature pages](/docs/hyper-flow/features/dashboard) explain each page in depth.
 
 :::
 
@@ -105,7 +166,7 @@ panel. The [feature pages](/docs/hyper-flow/features/dashboard) explain each pag
   <div className="col col--6">
     <LinkCard
       type="docs"
-      title="App dashboard"
+      title="Stats"
       description="Request totals, slow endpoints and cache usage."
       to="/docs/hyper-flow/features/dashboard"
     />

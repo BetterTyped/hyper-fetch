@@ -70,10 +70,26 @@ export const stringifyValue = (response: string | unknown): string => {
 };
 
 /**
+ * Primitives, arrays and plain objects can't be a `FormData`, a stream or a `Headers` instance. Checking this first
+ * keeps the `instanceof` checks below from reading `FormData`, `Headers` or `ReadableStream`: Node defines them lazily,
+ * and the first read loads its bundled undici, which costs the first request of a process about 20 ms.
+ */
+const isPlainData = (value: unknown): boolean => {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return true;
+  }
+  const prototype: unknown = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
+};
+
+/**
  * Payloads which are sent as they are - `fetch`, XHR and other transports know how to handle them
  * (and how to describe them with the `Content-Type` header)
  */
 const isRawPayload = (payload: unknown): boolean => {
+  if (isPlainData(payload)) {
+    return false;
+  }
   return (
     (typeof FormData !== "undefined" && payload instanceof FormData) ||
     (typeof Blob !== "undefined" && payload instanceof Blob) ||
@@ -88,7 +104,7 @@ const getHeadersEntries = (headers: HeadersInit | undefined): [string, string][]
   if (!headers) {
     return [];
   }
-  if (typeof Headers !== "undefined" && headers instanceof Headers) {
+  if (!isPlainData(headers) && typeof Headers !== "undefined" && headers instanceof Headers) {
     const entries: [string, string][] = [];
     headers.forEach((value, key) => entries.push([key, value]));
     return entries;

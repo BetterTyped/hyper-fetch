@@ -14,12 +14,36 @@ compares them fairly, from each project's own docs.
 
 :::secondary What you'll learn
 
-1.  What **Socket.IO** adds to WebSocket, according to its own docs.
-2.  Why the two are **not interchangeable** on the wire.
-3.  Who should **stay on Socket.IO**, and when plain WebSocket is enough.
-4.  What **HyperFetch** gives you over a plain WebSocket or SSE connection, and what it does not do.
+1.  The difference between a **socket**, a **WebSocket** and **Socket.IO**.
+2.  What **Socket.IO** adds to WebSocket, according to its own docs.
+3.  Why the two are **not interchangeable** on the wire.
+4.  Who should **stay on Socket.IO**, and when plain WebSocket is enough.
+5.  What **HyperFetch** gives you over a plain WebSocket or SSE connection, and what it does not do.
 
 :::
+
+---
+
+## Socket vs WebSocket vs Socket.IO
+
+The three names sit on three layers, each one built on the one below.
+
+| Layer | What it is | Who can open one |
+| --- | --- | --- |
+| Socket | An operating system endpoint for a TCP or UDP connection | Native code and Node.js (`net`, `dgram`), not a web page |
+| WebSocket | A protocol over one TCP connection, started by an HTTP upgrade ([RFC 6455](https://www.rfc-editor.org/rfc/rfc6455)) | Browsers, Node.js 22+, any language |
+| Socket.IO | A library and protocol on top of WebSocket or HTTP long-polling | A Socket.IO client talking to a Socket.IO server |
+
+A raw **socket** carries bytes and nothing else. There are no messages, only a stream, so both sides agree on where one
+message ends. Browsers do not let a web page open one, for security reasons.
+
+A **WebSocket** adds what a page needs on top of TCP: an HTTP handshake that passes through ports 80 and 443, messages
+with a clear start and end, text or binary frames, and a close handshake. Each frame header is 2 to 14 bytes, and
+frames from the browser are masked so a proxy cannot mistake them for HTTP.
+
+**Socket.IO** adds an application protocol on top of that: event names, acknowledgements, rooms, reconnection and a
+fallback to long-polling. That extra layer is also why a plain WebSocket client cannot talk to a Socket.IO server, as
+the next sections show.
 
 ---
 

@@ -1,6 +1,6 @@
 import { createClient } from "@hyper-fetch/core";
 import { createHttpMockingServer } from "@hyper-fetch/testing";
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 
 import { createHyperFlowEnv } from "../../utils/hyper-flow";
 import { useApplications } from "@/store/applications/apps.store";
@@ -156,7 +156,7 @@ describe("Connection [ E2E ]", () => {
     await env.waitForApp(plugin);
     await request.send();
 
-    expect(await screen.findByText("/me")).toBeInTheDocument();
+    expect(await within(await screen.findByTestId("network-list")).findByText("/me")).toBeInTheDocument();
     expect(view.router.state.location.pathname).toBe("/applications/App/network");
   });
 
@@ -172,6 +172,6 @@ describe("Connection [ E2E ]", () => {
     await view.navigate("/applications/App/network");
 
     expect(await screen.findByText("Offline")).toBeInTheDocument();
-    expect(screen.getByText("/me")).toBeInTheDocument();
+    expect(within(screen.getByTestId("network-list")).getByText("/me")).toBeInTheDocument();
   });
 });

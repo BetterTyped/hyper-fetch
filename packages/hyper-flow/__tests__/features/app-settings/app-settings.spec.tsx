@@ -36,7 +36,7 @@ describe("Application settings [ E2E ]", () => {
     const view = env.renderApp();
     await env.waitForApp(plugin);
     await view.navigate("/applications/App/settings");
-    await screen.findByText("Application Settings");
+    await screen.findByTestId("app-settings-page");
 
     return { client, plugin, view, getUsers };
   };
@@ -51,16 +51,16 @@ describe("Application settings [ E2E ]", () => {
   ) => {
     const dialog = within(await screen.findByRole("dialog"));
     if (name !== undefined) {
-      await view.user.clear(dialog.getByLabelText("Error Name"));
-      await view.user.type(dialog.getByLabelText("Error Name"), name);
+      await view.user.clear(dialog.getByLabelText("Name"));
+      await view.user.type(dialog.getByLabelText("Name"), name);
     }
     if (status !== undefined) {
-      await view.user.clear(dialog.getByLabelText("Status Code"));
-      await view.user.type(dialog.getByLabelText("Status Code"), status);
+      await view.user.clear(dialog.getByLabelText("Status code"));
+      await view.user.type(dialog.getByLabelText("Status code"), status);
     }
     if (body !== undefined) {
-      await view.user.clear(dialog.getByLabelText("Error Body (JSON)"));
-      await view.user.click(dialog.getByLabelText("Error Body (JSON)"));
+      await view.user.clear(dialog.getByLabelText("Body"));
+      await view.user.click(dialog.getByLabelText("Body"));
       await view.user.paste(body);
     }
     return dialog;
@@ -70,7 +70,7 @@ describe("Application settings [ E2E ]", () => {
     it("should show the url, environment and adapter reported by the plugin", async () => {
       await setup();
 
-      const card = within(screen.getByText("Client Configuration").closest<HTMLElement>('[data-slot="card"]')!);
+      const card = within(screen.getByRole("region", { name: "Client" }));
       expect(card.getByText("http://localhost:5000/api")).toBeInTheDocument();
       expect(card.getByText("staging")).toBeInTheDocument();
       expect(card.getByText("http")).toBeInTheDocument();
@@ -92,13 +92,13 @@ describe("Application settings [ E2E ]", () => {
     it("should add a simulated error through the dialog", async () => {
       const { view } = await setup();
 
-      await view.user.click(screen.getByRole("button", { name: /Add Error Response/ }));
+      await view.user.click(screen.getByRole("button", { name: /New error/ }));
       const dialog = await fillErrorDialog(view, {
         name: "Unauthorized",
         status: "401",
         body: '{"message":"Login first"}',
       });
-      await view.user.click(dialog.getByRole("button", { name: "Add Error" }));
+      await view.user.click(dialog.getByRole("button", { name: "Add error" }));
 
       await waitFor(() => {
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -119,9 +119,9 @@ describe("Application settings [ E2E ]", () => {
     it("should not add an error without a name", async () => {
       const { view } = await setup();
 
-      await view.user.click(screen.getByRole("button", { name: /Add Error Response/ }));
+      await view.user.click(screen.getByRole("button", { name: /New error/ }));
       const dialog = await fillErrorDialog(view, { status: "418", body: "{}" });
-      await view.user.click(dialog.getByRole("button", { name: "Add Error" }));
+      await view.user.click(dialog.getByRole("button", { name: "Add error" }));
 
       expect(await dialog.findByText("Error name is required")).toBeInTheDocument();
       expect(Object.keys(useApplications.getState().applications.App.settings.simulatedErrors)).toStrictEqual([
@@ -141,16 +141,16 @@ describe("Application settings [ E2E ]", () => {
 
       await view.user.click(await waitFor(() => getErrorRow("Unauthorized").getByRole("button", { name: /Edit/ })));
       const dialog = within(await screen.findByRole("dialog"));
-      expect(dialog.getByText("Edit Error Response")).toBeInTheDocument();
-      expect(dialog.getByLabelText("Error Name")).toHaveValue("Unauthorized");
-      expect(dialog.getByLabelText("Status Code")).toHaveValue(401);
+      expect(dialog.getByText("Edit simulated error")).toBeInTheDocument();
+      expect(dialog.getByLabelText("Name")).toHaveValue("Unauthorized");
+      expect(dialog.getByLabelText("Status code")).toHaveValue(401);
 
       await fillErrorDialog(view, {
         name: "Forbidden",
         status: "403",
         body: '{"message":"No access"}',
       });
-      await view.user.click(dialog.getByRole("button", { name: "Save Changes" }));
+      await view.user.click(dialog.getByRole("button", { name: "Save changes" }));
 
       await waitFor(() => {
         expect(screen.queryByText("Unauthorized", { selector: "span.font-mono" })).not.toBeInTheDocument();
@@ -180,15 +180,15 @@ describe("Application settings [ E2E ]", () => {
 
       await view.user.click(await waitFor(() => getErrorRow("Unauthorized").getByRole("button", { name: /Edit/ })));
       const dialog = await fillErrorDialog(view, { status: "419" });
-      await view.user.click(dialog.getByRole("button", { name: "Save Changes" }));
+      await view.user.click(dialog.getByRole("button", { name: "Save changes" }));
       await waitFor(() => {
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
       });
 
       await view.user.click(getErrorRow("Unauthorized").getByRole("button", { name: /Edit/ }));
       const reopened = within(await screen.findByRole("dialog"));
-      expect(reopened.getByLabelText("Error Name")).toHaveValue("Unauthorized");
-      expect(reopened.getByLabelText("Status Code")).toHaveValue(419);
+      expect(reopened.getByLabelText("Name")).toHaveValue("Unauthorized");
+      expect(reopened.getByLabelText("Status code")).toHaveValue(419);
     });
 
     it("should remove a simulated error but keep the default one", async () => {
@@ -212,16 +212,32 @@ describe("Application settings [ E2E ]", () => {
       });
     });
 
+    it("should bring a removed error back from the notification", async () => {
+      const { view } = await setup();
+      const unauthorized = { name: "Unauthorized", status: 401, body: { message: "Login first" } };
+      useApplications.getState().setSimulatedErrors("App", { Unauthorized: unauthorized });
+
+      await view.user.click(await waitFor(() => getErrorRow("Unauthorized").getByRole("button", { name: /Remove/ })));
+      await view.user.click(await screen.findByRole("button", { name: "Undo" }));
+
+      await waitFor(() => {
+        expect(getErrorRow("Unauthorized").getByText("401")).toBeInTheDocument();
+      });
+      expect(useApplications.getState().applications.App.settings.simulatedErrors.Unauthorized).toStrictEqual(
+        unauthorized,
+      );
+    });
+
     it("should persist simulated errors across a restart", async () => {
       const { view } = await setup();
 
-      await view.user.click(screen.getByRole("button", { name: /Add Error Response/ }));
+      await view.user.click(screen.getByRole("button", { name: /New error/ }));
       const dialog = await fillErrorDialog(view, {
         name: "Teapot",
         status: "418",
         body: '{"tea":true}',
       });
-      await view.user.click(dialog.getByRole("button", { name: "Add Error" }));
+      await view.user.click(dialog.getByRole("button", { name: "Add error" }));
       await waitFor(() => {
         expect(getPersistedSettings().simulatedErrors.Teapot).toStrictEqual({
           name: "Teapot",
@@ -279,7 +295,7 @@ describe("Application settings [ E2E ]", () => {
       });
       await view.navigate("/applications/App/network");
       await waitFor(() => {
-        expect(screen.getAllByText("/users")).toHaveLength(3);
+        expect(within(screen.getByTestId("network-list")).getAllByText("/users")).toHaveLength(3);
       });
     });
 

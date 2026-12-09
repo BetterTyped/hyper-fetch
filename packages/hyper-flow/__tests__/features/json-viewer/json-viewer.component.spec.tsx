@@ -31,6 +31,16 @@ describe("JSON viewer [ Component ]", () => {
     expect(screen.queryByRole("button", { name: "Copy JSON" })).not.toBeInTheDocument();
   });
 
+  it.each([
+    [{}, "{}"],
+    [[], "[]"],
+  ])("should show an empty %j as code on one line, without a copy button that does not fit", (data, text) => {
+    const { container } = renderViewer({ data });
+
+    expect(container).toHaveTextContent(text);
+    expect(screen.queryByRole("button", { name: "Copy JSON" })).not.toBeInTheDocument();
+  });
+
   describe("given a plain value instead of an object", () => {
     it("should edit a string", () => {
       const onChange = vi.fn();

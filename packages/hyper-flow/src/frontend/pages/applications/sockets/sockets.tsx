@@ -1,216 +1,87 @@
-import { ArrowDownLeft, ArrowUpRight, ListXIcon, Plug, Radio, TriangleAlert, XIcon } from "lucide-react";
+import { Hash, Info, Layers, ListX, Radio } from "lucide-react";
 import { matchSorter } from "match-sorter";
-import { memo, useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 
-import { JSONViewer } from "@/components/json-viewer/json-viewer";
-import { EmptyTable } from "@/components/no-content/empty-table";
-import { Button } from "@/components/ui/button";
-import { Chip } from "@/components/ui/chip";
-import { Input } from "@/components/ui/input";
-import { ResizableSidebar } from "@/components/ui/resizable-sidebar";
-import { Section, SectionDescription, SectionHeader, SectionIcon, SectionTitle } from "@/components/ui/section";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { SocketsModuleStats } from "../stats/stats.modules";
+import type { SocketsSelection } from "./sockets.inspector";
+import { DirectionIcon, SocketsInspector } from "./sockets.inspector";
+import type { SocketsView, TopicRow, TopicsFilter } from "./sockets.utils";
+import {
+  countTopics,
+  emptySockets,
+  formatClock,
+  formatCount,
+  getPreview,
+  getSocketLabel,
+  getTopicRows,
+  matchesFilter,
+  matchesTopicFilter,
+  messageFilters,
+  pluralize,
+  socketStatusLooks,
+  topicFilters,
+} from "./sockets.utils";
+import type { DataListColumn } from "@/components/module/data-list";
+import { DataList } from "@/components/module/data-list";
+import {
+  FilterSegments,
+  IconAction,
+  Kpis,
+  ListEmpty,
+  ListSearch,
+  ListToolbar,
+  ModuleBody,
+  ModuleHeader,
+  ModulePage,
+  ModuleViews,
+  Navigator,
+  NavigatorItem,
+  NavigatorSection,
+  NavigatorStats,
+} from "@/components/module/module";
+import { Dash, StatusGlyph } from "@/components/module/status";
+import { DocsButton } from "@/components/ui/docs-button";
 import { useDevtools } from "@/context/applications/devtools/use-devtools";
 import { cn } from "@/lib/utils";
-import type {
-  ApplicationSockets as ApplicationSocketsState,
-  InspectedSocket,
-  SocketMessage,
-  SocketsFilter,
-} from "@/store/applications/sockets.store";
+import type { InspectedSocket, SocketMessage } from "@/store/applications/sockets.store";
 import { useSocketsStore } from "@/store/applications/sockets.store";
+import { useModuleView } from "@/store/general/module-views.store";
 import { formatBytes } from "@/utils/format";
 
-const statusColors = {
-  connected: "green",
-  connecting: "blue",
-  reconnecting: "orange",
-  disconnected: "gray",
-  failed: "red",
-} as const;
-
-const filters: { label: string; value: SocketsFilter }[] = [
-  { label: "All", value: "all" },
-  { label: "Received", value: "received" },
-  { label: "Sent", value: "sent" },
-  { label: "Connection", value: "connection" },
-];
-
-const eventLabels: Record<string, string> = {
-  SOCKET_CONNECTING: "Connecting",
-  SOCKET_CONNECTED: "Connected",
-  SOCKET_DISCONNECTED: "Disconnected",
-  SOCKET_RECONNECTING: "Reconnecting",
-  SOCKET_RECONNECT_FAILED: "Reconnecting failed",
-  SOCKET_ERROR: "Error",
-  SOCKET_MESSAGE_FAILED: "Sending failed",
-};
-
-const emptySockets: ApplicationSocketsState = {
-  sockets: {},
-  messages: [],
-  nextMessageId: 1,
-  selectedSocketId: null,
-  detailsMessageId: null,
-  searchTerm: "",
-  filter: "all",
-};
-
-const formatClock = (timestamp: number) =>
-  new Date(timestamp).toLocaleTimeString(undefined, {
-    hour12: false,
-    fractionalSecondDigits: 3,
-  } as Intl.DateTimeFormatOptions);
-
-const getPreview = (message: SocketMessage) => {
-  if (message.kind === "connection") {
-    return message.attempts
-      ? `${eventLabels[message.event]} (attempt ${message.attempts})`
-      : eventLabels[message.event];
-  }
-  if (message.kind === "error" || message.kind === "failed") {
-    // Errors without a message, like `new Error()` or a WebSocket error event without a type, still need a label
-    const error = message.error as { message?: string } | undefined;
-    return error?.message || eventLabels[message.event];
-  }
-  // The data arrived as JSON, so it always serializes; a message without data has nothing to preview
-  const text = typeof message.data === "string" ? message.data : (JSON.stringify(message.data) ?? "");
-  return text.length > 120 ? `${text.slice(0, 120)}…` : text;
-};
-
-const matchesFilter = (message: SocketMessage, filter: SocketsFilter) => {
-  if (filter === "all") {
-    return true;
-  }
-  if (filter === "connection") {
-    return message.kind === "connection" || message.kind === "error";
-  }
-  if (filter === "sent") {
-    return message.kind === "sent" || message.kind === "failed";
-  }
-  return message.kind === filter;
-};
-
-const DirectionIcon = ({ kind }: { kind: SocketMessage["kind"] }) => {
-  switch (kind) {
-    case "received":
-      return <ArrowDownLeft aria-label="Received" className="size-4 text-green-500" />;
-    case "sent":
-      return <ArrowUpRight aria-label="Sent" className="size-4 text-blue-400" />;
-    case "failed":
-    case "error":
-      return <TriangleAlert aria-label="Error" className="size-4 text-red-400" />;
-    default:
-      return <Plug aria-label="Connection" className="size-4 text-zinc-400" />;
-  }
-};
-
-const SocketCard = memo(
-  ({ socket, selected, onSelect }: { socket: InspectedSocket; selected: boolean; onSelect: () => void }) => {
-    const topics = Object.keys(socket.topics).length;
-    return (
-      <button
-        type="button"
-        onClick={onSelect}
-        aria-pressed={selected}
-        data-testid={`socket-card-${socket.id}`}
-        className={cn(
-          "flex min-w-[260px] flex-1 flex-col gap-2 rounded-xl border bg-zinc-900/40 p-3 text-left transition hover:bg-zinc-800/50",
-          selected ? "border-blue-400/60 ring-1 ring-blue-400/40" : "border-zinc-800",
-        )}
-      >
-        <div className="flex items-center justify-between gap-2">
-          <span className="truncate text-sm font-medium" title={socket.url}>
-            {socket.url}
-          </span>
-          <Chip color={statusColors[socket.status]}>{socket.status}</Chip>
-        </div>
-        <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-          <span>{socket.adapterName}</span>
-          <span>
-            ↓ {socket.received} · {formatBytes(socket.bytesReceived)}
-          </span>
-          <span>
-            ↑ {socket.sent} · {formatBytes(socket.bytesSent)}
-          </span>
-          {!!socket.errors && <span className="text-red-400">{socket.errors} errors</span>}
-          {!!socket.failed && <span className="text-red-400">{socket.failed} failed sends</span>}
-          {!!socket.reconnectAttempts && <span>{socket.reconnectAttempts} reconnect attempts</span>}
-          <span>{topics} topics</span>
-        </div>
-      </button>
-    );
-  },
-);
-
-const MessageRow = memo(
-  ({ message, selected, onOpen }: { message: SocketMessage; selected: boolean; onOpen: () => void }) => (
-    <TableRow
-      onClick={onOpen}
-      data-testid="socket-message"
-      className={cn("cursor-pointer", selected && "ring-1 ring-inset ring-blue-400")}
-    >
-      <TableCell className="w-8">
-        <DirectionIcon kind={message.kind} />
-      </TableCell>
-      <TableCell className="whitespace-nowrap font-mono text-xs text-muted-foreground">
-        {formatClock(message.timestamp)}
-      </TableCell>
-      <TableCell className="text-sm font-medium">{message.topic ?? "-"}</TableCell>
-      <TableCell className="max-w-[420px] truncate font-mono text-xs">{getPreview(message)}</TableCell>
-      <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
-        {message.size ? formatBytes(message.size) : "-"}
-      </TableCell>
-    </TableRow>
-  ),
-);
-
-const MessageDetails = ({ application, message }: { application: string; message: SocketMessage }) => {
-  const closeDetails = useSocketsStore((state) => state.closeDetails);
+/** The second line of a connection in the navigator: its adapter, then its problems or its traffic */
+const SocketSummary = ({ socket }: { socket: InspectedSocket }) => {
+  const problems = [
+    socket.status === "reconnecting" &&
+      !!socket.reconnectAttempts && {
+        key: "attempt",
+        text: `attempt ${socket.reconnectAttempts}`,
+        tone: "text-orange-400",
+      },
+    !!socket.errors && { key: "errors", text: pluralize(socket.errors, "error"), tone: "text-red-400" },
+    !!socket.failed && { key: "failed", text: pluralize(socket.failed, "failed send"), tone: "text-red-400" },
+  ].filter((part) => !!part);
+  const parts = [
+    { key: "adapter", text: socket.adapterName, tone: "" },
+    ...(problems.length > 0
+      ? problems
+      : [
+          {
+            key: "traffic",
+            text: `↓ ${formatCount(socket.received)} ↑ ${formatCount(socket.sent)}`,
+            tone: "tabular-nums",
+          },
+        ]),
+  ];
   return (
-    <ResizableSidebar defaultSize={{ width: "45%" }} minWidth="360px" maxWidth="100%">
-      <div className="flex max-h-full flex-col gap-3 overflow-auto px-4 py-2" data-testid="socket-message-details">
-        <div className="flex items-center gap-2 border-b border-sidebar-border pb-2">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-8"
-            aria-label="Close"
-            onClick={() => closeDetails(application)}
-          >
-            <XIcon className="size-4" />
-          </Button>
-          <DirectionIcon kind={message.kind} />
-          <span className="font-medium">{message.topic ?? eventLabels[message.event]}</span>
-          <span className="ml-auto font-mono text-xs text-muted-foreground">{formatClock(message.timestamp)}</span>
-        </div>
-        <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
-          <span>{message.socketId}</span>
-          {!!message.size && <span>{formatBytes(message.size)}</span>}
-        </div>
-        {message.data !== undefined && (
-          <section aria-label="Message data">
-            <h4 className="mb-1 text-sm font-medium">{message.kind === "received" ? "Data" : "Payload"}</h4>
-            <JSONViewer
-              data={typeof message.data === "object" && message.data !== null ? message.data : { value: message.data }}
-            />
-          </section>
-        )}
-        {message.extra !== undefined && message.extra !== null && (
-          <section aria-label="Message extra">
-            <h4 className="mb-1 text-sm font-medium">Extra</h4>
-            <JSONViewer data={message.extra} />
-          </section>
-        )}
-        {message.error !== undefined && message.error !== null && (
-          <section aria-label="Message error">
-            <h4 className="mb-1 text-sm font-medium">Error</h4>
-            <JSONViewer data={message.error} />
-          </section>
-        )}
-      </div>
-    </ResizableSidebar>
+    <>
+      {parts.map((part, index) => (
+        <span key={part.key}>
+          {index > 0 && " · "}
+          <span className={part.tone}>{part.text}</span>
+        </span>
+      ))}
+    </>
   );
 };
 
@@ -220,7 +91,6 @@ export const ApplicationSockets = () => {
   const name = application.name;
   const { sockets, messages, selectedSocketId, detailsMessageId, searchTerm, filter } = useSocketsStore(
     useShallow((state) => {
-      // The application has no entry until its plugin reports the first socket
       const app = state.applications[name] ?? emptySockets;
       return {
         sockets: app.sockets,
@@ -232,22 +102,43 @@ export const ApplicationSockets = () => {
       };
     }),
   );
-  const { selectSocket, openDetails, setSearchTerm, setFilter, clearMessages } = useSocketsStore(
+  const { selectSocket, openDetails, closeDetails, setSearchTerm, setFilter, clearMessages } = useSocketsStore(
     useShallow((state) => ({
       selectSocket: state.selectSocket,
       openDetails: state.openDetails,
+      closeDetails: state.closeDetails,
       setSearchTerm: state.setSearchTerm,
       setFilter: state.setFilter,
       clearMessages: state.clearMessages,
     })),
   );
+  const [view, setView] = useState<SocketsView>("messages");
+  const [moduleView, setModuleView] = useModuleView("sockets");
+  /** Narrows the log to one topic */
+  const [topic, setTopic] = useState<string | null>(null);
+  const [topicKey, setTopicKey] = useState<string | null>(null);
+  /** Shows the scoped connection in the inspector, when no message or topic is picked */
+  const [connectionOpen, setConnectionOpen] = useState(false);
+  const [topicSearch, setTopicSearch] = useState("");
+  const [topicFilter, setTopicFilter] = useState<TopicsFilter>("all");
 
   const socketList = useMemo(() => Object.values(sockets), [sockets]);
+  const selectedSocket = selectedSocketId ? sockets[selectedSocketId] : undefined;
+  const showConnection = socketList.length > 1 && !selectedSocketId;
 
+  /* Messages */
+
+  const inScope = useMemo(
+    () => messages.filter((message) => !selectedSocketId || message.socketId === selectedSocketId),
+    [messages, selectedSocketId],
+  );
+  const topics = useMemo(() => countTopics(inScope), [inScope]);
+  const ofTopic = useMemo(
+    () => (topic ? inScope.filter((message) => message.topic === topic) : inScope),
+    [inScope, topic],
+  );
   const visible = useMemo(() => {
-    const filtered = messages.filter(
-      (message) => (!selectedSocketId || message.socketId === selectedSocketId) && matchesFilter(message, filter),
-    );
+    const filtered = ofTopic.filter((message) => matchesFilter(message, filter));
     if (!searchTerm) {
       return filtered;
     }
@@ -257,88 +148,387 @@ export const ApplicationSockets = () => {
       baseSort: (a, b) => b.item.id - a.item.id,
       threshold: matchSorter.rankings.CONTAINS,
     }).toSorted((a, b) => b.id - a.id);
-  }, [messages, selectedSocketId, filter, searchTerm]);
+  }, [ofTopic, filter, searchTerm]);
+
+  /* Topics */
+
+  const topicRows = useMemo(
+    () => getTopicRows(selectedSocket ? [selectedSocket] : socketList),
+    [selectedSocket, socketList],
+  );
+  const visibleTopics = useMemo(() => {
+    const filtered = topicRows.filter((row) => matchesTopicFilter(row, topicFilter));
+    if (!topicSearch) {
+      return filtered;
+    }
+    return matchSorter(filtered, topicSearch, {
+      keys: ["topic", (row) => getSocketLabel(sockets[row.socketId])],
+      baseSort: (a, b) => b.item.lastAt - a.item.lastAt,
+      threshold: matchSorter.rankings.CONTAINS,
+    });
+  }, [topicRows, topicFilter, topicSearch, sockets]);
+
+  const stats = useMemo(
+    () => ({
+      connected: socketList.filter((socket) => socket.status === "connected").length,
+      received: socketList.reduce((sum, socket) => sum + socket.received, 0),
+      sent: socketList.reduce((sum, socket) => sum + socket.sent, 0),
+      errors: socketList.reduce((sum, socket) => sum + socket.errors + socket.failed, 0),
+    }),
+    [socketList],
+  );
+
+  const messageColumns = useMemo<DataListColumn<SocketMessage>[]>(
+    () => [
+      {
+        id: "direction",
+        header: "",
+        width: "18px",
+        cell: (message) => <DirectionIcon kind={message.kind} />,
+      },
+      {
+        id: "time",
+        header: "Time",
+        width: "84px",
+        cell: (message) => (
+          <span className="font-mono text-[11.5px] text-zinc-500">{formatClock(message.timestamp)}</span>
+        ),
+      },
+      {
+        id: "topic",
+        header: "Topic",
+        width: "minmax(110px,160px)",
+        cell: (message) =>
+          message.topic ? (
+            <span className="truncate font-mono text-xs" title={message.topic}>
+              {message.topic}
+            </span>
+          ) : (
+            <span className="text-zinc-500">{message.kind === "connection" ? "connection" : "error"}</span>
+          ),
+      },
+      {
+        id: "content",
+        header: "Content",
+        width: "minmax(200px,1fr)",
+        cell: (message) => {
+          const isData = message.kind === "received" || message.kind === "sent";
+          return (
+            <span
+              className={cn(
+                "truncate",
+                isData ? "font-mono text-[11.5px] text-zinc-300" : "text-zinc-400",
+                (message.kind === "error" || message.kind === "failed") && "text-red-400",
+              )}
+            >
+              {getPreview(message)}
+            </span>
+          );
+        },
+      },
+      ...(showConnection
+        ? [
+            {
+              id: "connection",
+              header: "Connection",
+              width: "minmax(90px,150px)",
+              cell: (message: SocketMessage) => (
+                <span className="truncate text-zinc-500">
+                  {getSocketLabel(sockets[message.socketId], message.socketId)}
+                </span>
+              ),
+            },
+          ]
+        : []),
+      {
+        id: "size",
+        header: "Size",
+        width: "64px",
+        align: "right",
+        cell: (message) =>
+          message.size > 0 ? <span className="tabular-nums text-zinc-400">{formatBytes(message.size)}</span> : <Dash />,
+      },
+    ],
+    [showConnection, sockets],
+  );
+
+  const topicColumns = useMemo<DataListColumn<TopicRow>[]>(
+    () => [
+      {
+        id: "icon",
+        header: "",
+        width: "14px",
+        cell: () => <Hash className="size-3.5 text-zinc-600" />,
+      },
+      {
+        id: "topic",
+        header: "Topic",
+        width: "minmax(180px,1fr)",
+        cell: (row) => <span className="truncate font-mono text-xs">{row.topic}</span>,
+      },
+      ...(showConnection
+        ? [
+            {
+              id: "connection",
+              header: "Connection",
+              width: "minmax(90px,150px)",
+              cell: (row: TopicRow) => (
+                <span className="truncate text-zinc-500">{getSocketLabel(sockets[row.socketId], row.socketId)}</span>
+              ),
+            },
+          ]
+        : []),
+      {
+        id: "received",
+        header: "Received",
+        width: "72px",
+        align: "right",
+        cell: (row) => (row.received ? <span className="tabular-nums">{formatCount(row.received)}</span> : <Dash />),
+      },
+      {
+        id: "sent",
+        header: "Sent",
+        width: "56px",
+        align: "right",
+        cell: (row) => (row.sent ? <span className="tabular-nums">{formatCount(row.sent)}</span> : <Dash />),
+      },
+      {
+        id: "last",
+        header: "Last message",
+        width: "96px",
+        align: "right",
+        cell: (row) => <span className="font-mono text-[11.5px] text-zinc-500">{formatClock(row.lastAt)}</span>,
+      },
+    ],
+    [showConnection, sockets],
+  );
 
   const details = useMemo(
     () => (detailsMessageId ? messages.find((message) => message.id === detailsMessageId) : undefined),
     [messages, detailsMessageId],
   );
+  const selectedTopic = topicKey ? topicRows.find((row) => row.key === topicKey) : undefined;
+
+  const selection = useMemo<SocketsSelection>(() => {
+    if (view === "messages" && details) {
+      return { kind: "message", message: details };
+    }
+    if (view === "topics" && selectedTopic) {
+      return {
+        kind: "topic",
+        row: selectedTopic,
+        lastMessage: messages.find(
+          (message) =>
+            message.socketId === selectedTopic.socketId &&
+            message.topic === selectedTopic.topic &&
+            message.data !== undefined,
+        ),
+      };
+    }
+    return connectionOpen && selectedSocket ? { kind: "connection", socket: selectedSocket } : null;
+  }, [view, details, selectedTopic, selectedSocket, connectionOpen, messages]);
+
+  const scopeTo = (socketId: string | null) => {
+    setModuleView("browse");
+    selectSocket(name, socketId);
+    setTopic(null);
+    setTopicKey(null);
+    setConnectionOpen(false);
+  };
+
+  const openConnection = (socketId: string) => {
+    selectSocket(name, socketId);
+    setTopicKey(null);
+    setConnectionOpen(true);
+  };
+
+  const connectionAction = selectedSocket && (
+    <IconAction
+      label="Connection details"
+      icon={Info}
+      active={selection?.kind === "connection"}
+      onClick={() => (selection?.kind === "connection" ? setConnectionOpen(false) : openConnection(selectedSocket.id))}
+    />
+  );
+
+  const showTopic = (value: string | null) => {
+    setModuleView("browse");
+    setTopic(value);
+    setView("messages");
+    closeDetails(name);
+  };
+
+  const header = (
+    <ModuleHeader
+      icon={Radio}
+      title="Sockets"
+      aside={
+        socketList.length > 0 && (
+          <Kpis
+            items={[
+              {
+                label: "Connections",
+                value: stats.connected,
+                unit: `/ ${socketList.length}`,
+                tone: stats.connected ? "ok" : undefined,
+              },
+              { label: "Received", value: formatCount(stats.received) },
+              { label: "Sent", value: formatCount(stats.sent) },
+              { label: "Errors", value: stats.errors, tone: stats.errors ? "err" : undefined },
+            ]}
+          />
+        )
+      }
+    >
+      {socketList.length > 0 && moduleView === "browse" && (
+        <ModuleViews
+          value={view}
+          onChange={setView}
+          views={[
+            { value: "messages", label: "Messages", count: inScope.length },
+            { value: "topics", label: "Topics", count: topicRows.length },
+          ]}
+        />
+      )}
+    </ModuleHeader>
+  );
+
+  if (socketList.length === 0) {
+    return (
+      <ModulePage testId="sockets-page">
+        {header}
+        <ListEmpty
+          icon={Radio}
+          title="No sockets inspected"
+          description="Pass your sockets to the devtools plugin: DevtoolsPlugin({ appName, sockets: [socket] })"
+        >
+          <DocsButton />
+        </ListEmpty>
+      </ModulePage>
+    );
+  }
 
   return (
-    <div className="relative flex h-full flex-1">
-      <Section id="sockets" className="flex h-full w-full flex-1 flex-col overflow-auto px-4">
-        <SectionHeader sticky>
-          <SectionIcon>
-            <Radio />
-          </SectionIcon>
-          <SectionTitle>Sockets</SectionTitle>
-          <SectionDescription>
-            Connections, messages and errors of the sockets your application inspects.
-          </SectionDescription>
-        </SectionHeader>
-
-        {socketList.length === 0 && (
-          <EmptyTable
-            title="No sockets inspected"
-            description="Pass your sockets to the devtools plugin: DevtoolsPlugin({ appName, sockets: [socket] })"
-          />
-        )}
-
-        {socketList.length > 0 && (
-          <>
-            <div className="flex flex-wrap gap-2 pb-3" role="group" aria-label="Sockets">
-              {socketList.length > 1 && (
-                <Button
-                  variant="ghost"
-                  aria-pressed={!selectedSocketId}
-                  className={cn("h-auto", !selectedSocketId && "bg-accent")}
-                  onClick={() => selectSocket(name, null)}
-                >
-                  All sockets
-                </Button>
-              )}
+    <ModulePage testId="sockets-page">
+      {header}
+      <ModuleBody
+        navigator={
+          <Navigator label="Browse sockets">
+            <NavigatorSection title="Connections" count={socketList.length}>
+              <NavigatorItem
+                active={moduleView === "browse" && !selectedSocketId}
+                onClick={() => scopeTo(null)}
+                icon={<Radio className="size-3.5" />}
+                label="All connections"
+                count={messages.length}
+              />
+              <NavigatorStats active={moduleView === "stats"} onClick={() => setModuleView("stats")} />
               {socketList.map((socket) => (
-                <SocketCard
+                <NavigatorItem
                   key={socket.id}
-                  socket={socket}
-                  selected={selectedSocketId === socket.id}
-                  onSelect={() => selectSocket(name, selectedSocketId === socket.id ? null : socket.id)}
+                  testId={`socket-card-${socket.id}`}
+                  active={moduleView === "browse" && selectedSocketId === socket.id}
+                  onClick={() => scopeTo(selectedSocketId === socket.id ? null : socket.id)}
+                  icon={<StatusGlyph status={socketStatusLooks[socket.status]} />}
+                  label={getSocketLabel(socket)}
+                  mono
+                  description={<SocketSummary socket={socket} />}
                 />
               ))}
-            </div>
-
-            <div className="flex flex-col gap-2 pb-3">
-              <div className="flex items-center gap-2">
-                <Input
-                  type="search"
-                  aria-label="Search messages"
-                  placeholder="Search by topic or content"
-                  value={searchTerm}
-                  onChange={(event) => setSearchTerm(name, event.target.value)}
+            </NavigatorSection>
+            {moduleView === "browse" && view === "messages" && topics.length > 0 && (
+              <NavigatorSection title="Topics" count={topics.length}>
+                <NavigatorItem
+                  active={!topic}
+                  onClick={() => setTopic(null)}
+                  icon={<Layers className="size-3.5" />}
+                  label="All messages"
+                  count={inScope.length}
                 />
-                <Button variant="secondary" onClick={() => clearMessages(name)}>
-                  <ListXIcon />
-                  Clear messages
-                </Button>
-              </div>
-              <div className="flex flex-wrap gap-1" role="group" aria-label="Filter messages">
-                {filters.map((item) => (
-                  <Button
-                    key={item.value}
-                    size="sm"
-                    variant="ghost"
-                    aria-pressed={filter === item.value}
-                    className={cn("h-7 px-2 text-xs", filter === item.value && "bg-accent text-accent-foreground")}
-                    onClick={() => setFilter(name, item.value)}
-                  >
-                    {item.label}
-                  </Button>
+                {topics.map(([value, count]) => (
+                  <NavigatorItem
+                    key={value}
+                    active={topic === value}
+                    onClick={() => setTopic(topic === value ? null : value)}
+                    icon={<Hash className="size-3" />}
+                    label={value}
+                    mono
+                    count={count}
+                  />
                 ))}
-              </div>
-            </div>
-
-            {visible.length === 0 ? (
-              <EmptyTable
+              </NavigatorSection>
+            )}
+          </Navigator>
+        }
+        inspector={
+          moduleView === "browse" &&
+          selection && (
+            <SocketsInspector
+              selection={selection}
+              sockets={sockets}
+              scoped={!!selectedSocketId}
+              onClose={(kind) => {
+                if (kind === "message") {
+                  closeDetails(name);
+                } else if (kind === "topic") {
+                  setTopicKey(null);
+                } else {
+                  setConnectionOpen(false);
+                }
+              }}
+              onScope={openConnection}
+              onOnlyTopic={showTopic}
+              onShowTopicMessages={(row) => {
+                selectSocket(name, socketList.length > 1 ? row.socketId : selectedSocketId);
+                showTopic(row.topic);
+              }}
+            />
+          )
+        }
+      >
+        {moduleView === "stats" && <SocketsModuleStats name={name} />}
+        {moduleView === "browse" && view === "messages" && (
+          <>
+            <ListToolbar
+              actions={
+                <>
+                  {connectionAction}
+                  <IconAction label="Clear messages" icon={ListX} onClick={() => clearMessages(name)} />
+                </>
+              }
+            >
+              <ListSearch
+                label="Search messages"
+                placeholder="Search by topic or content"
+                value={searchTerm}
+                onChange={(value) => setSearchTerm(name, value)}
+              />
+              <FilterSegments
+                label="Filter messages"
+                value={filter}
+                onChange={(value) => setFilter(name, value)}
+                options={messageFilters.map((option) => ({
+                  ...option,
+                  count: ofTopic.filter((message) => matchesFilter(message, option.value)).length,
+                }))}
+              />
+            </ListToolbar>
+            {visible.length > 0 ? (
+              <DataList
+                label="Messages"
+                testId="socket-messages"
+                rows={visible}
+                columns={messageColumns}
+                getKey={(message) => String(message.id)}
+                selectedKey={detailsMessageId === null ? null : String(detailsMessageId)}
+                onSelect={(key) => {
+                  setConnectionOpen(false);
+                  return key ? openDetails(name, Number(key)) : closeDetails(name);
+                }}
+              />
+            ) : (
+              <ListEmpty
+                icon={Radio}
                 title={messages.length > 0 ? "No matching messages" : "No messages yet"}
                 description={
                   messages.length > 0
@@ -346,33 +536,55 @@ export const ApplicationSockets = () => {
                     : "Messages your sockets receive and send are listed here."
                 }
               />
-            ) : (
-              <Table className="flex-1" wrapperClassName="pb-4">
-                <TableHeader className="sticky top-0 z-10 bg-sidebar">
-                  <TableRow>
-                    <TableHead />
-                    <TableHead>Time</TableHead>
-                    <TableHead>Topic</TableHead>
-                    <TableHead>Content</TableHead>
-                    <TableHead>Size</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {visible.map((message) => (
-                    <MessageRow
-                      key={message.id}
-                      message={message}
-                      selected={message.id === detailsMessageId}
-                      onOpen={() => openDetails(name, message.id)}
-                    />
-                  ))}
-                </TableBody>
-              </Table>
             )}
           </>
         )}
-      </Section>
-      {details && <MessageDetails application={name} message={details} />}
-    </div>
+        {moduleView === "browse" && view === "topics" && (
+          <>
+            <ListToolbar actions={connectionAction}>
+              <ListSearch
+                label="Search topics"
+                placeholder="Search by topic or connection"
+                value={topicSearch}
+                onChange={setTopicSearch}
+              />
+              <FilterSegments
+                label="Filter topics"
+                value={topicFilter}
+                onChange={setTopicFilter}
+                options={topicFilters.map((option) => ({
+                  ...option,
+                  count: topicRows.filter((row) => matchesTopicFilter(row, option.value)).length,
+                }))}
+              />
+            </ListToolbar>
+            {visibleTopics.length > 0 ? (
+              <DataList
+                label="Topics"
+                testId="socket-topics"
+                rows={visibleTopics}
+                columns={topicColumns}
+                getKey={(row) => row.key}
+                selectedKey={topicKey}
+                onSelect={(key) => {
+                  setConnectionOpen(false);
+                  setTopicKey(key);
+                }}
+              />
+            ) : (
+              <ListEmpty
+                icon={Hash}
+                title={topicRows.length > 0 ? "No matching topics" : "No topics yet"}
+                description={
+                  topicRows.length > 0
+                    ? "No topic matches the search or the filter."
+                    : "Topics appear once a message is received or sent on them."
+                }
+              />
+            )}
+          </>
+        )}
+      </ModuleBody>
+    </ModulePage>
   );
 };

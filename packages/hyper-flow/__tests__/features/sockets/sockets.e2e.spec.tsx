@@ -7,7 +7,10 @@ import { createHyperFlowEnv } from "../../utils/hyper-flow";
 import { useSocketsStore } from "@/store/applications/sockets.store";
 
 const getApp = () => useSocketsStore.getState().applications.App;
-const getRows = () => screen.queryAllByTestId("socket-message");
+/** The rows of the message log, without its header */
+const getRows = () => [
+  ...(screen.queryByTestId("socket-messages")?.querySelectorAll<HTMLElement>('[role="row"][data-key]') ?? []),
+];
 const getRowTexts = () => getRows().map((row) => row.textContent ?? "");
 
 describe("Sockets [ E2E ]", () => {
@@ -72,13 +75,13 @@ describe("Sockets [ E2E ]", () => {
 
     const card = await screen.findByTestId(`socket-card-${websocketUrl}`);
     expect(within(card).getByText("websockets")).toBeInTheDocument();
-    expect(within(card).getByText("disconnected")).toBeInTheDocument();
+    expect(within(card).getByRole("img", { name: "Disconnected" })).toBeInTheDocument();
 
     await connect(socket);
-    await waitFor(() => expect(within(card).getByText("connected")).toBeInTheDocument());
+    await waitFor(() => expect(within(card).getByRole("img", { name: "Connected" })).toBeInTheDocument());
 
     await socket.disconnect();
-    await waitFor(() => expect(within(card).getByText("disconnected")).toBeInTheDocument());
+    await waitFor(() => expect(within(card).getByRole("img", { name: "Disconnected" })).toBeInTheDocument());
     await waitFor(() => {
       const texts = getRowTexts();
       expect(texts.some((text) => text.includes("Connected"))).toBeTrue();
@@ -103,7 +106,7 @@ describe("Sockets [ E2E ]", () => {
 
     await view.user.click(row);
     const details = await screen.findByTestId("socket-message-details");
-    expect(within(details).getByText("Data")).toBeInTheDocument();
+    await view.user.click(within(details).getByRole("tab", { name: "Data" }));
     expect(within(details).getByDisplayValue("Hello")).toBeInTheDocument();
   });
 
@@ -174,7 +177,7 @@ describe("Sockets [ E2E ]", () => {
     expect(getRowTexts().every((text) => !text.includes("chat"))).toBeTrue();
     expect(getRowTexts().some((text) => text.includes("from feed"))).toBeTrue();
 
-    await view.user.click(screen.getByRole("button", { name: "All sockets" }));
+    await view.user.click(screen.getByRole("button", { name: /All connections/ }));
     await waitFor(() => expect(getRowTexts().some((text) => text.includes("from chat"))).toBeTrue());
   });
 
@@ -187,7 +190,7 @@ describe("Sockets [ E2E ]", () => {
     await waitFor(() => expect(getRowTexts().some((text) => text.includes("Handshake rejected"))).toBeTrue());
     const row = getRows().find((element) => element.textContent?.includes("Handshake rejected"))!;
     expect(within(row).getByLabelText("Error")).toBeInTheDocument();
-    expect(within(screen.getByTestId(`socket-card-${websocketUrl}`)).getByText("1 errors")).toBeInTheDocument();
+    expect(within(screen.getByTestId(`socket-card-${websocketUrl}`)).getByText("1 error")).toBeInTheDocument();
   });
 
   it("should know the sockets and their state after HyperFlow reloads", async () => {
@@ -207,7 +210,7 @@ describe("Sockets [ E2E ]", () => {
     await view.navigate("/applications/App/sockets");
 
     const card = await screen.findByTestId(`socket-card-${websocketUrl}`);
-    await waitFor(() => expect(within(card).getByText("connected")).toBeInTheDocument());
+    await waitFor(() => expect(within(card).getByRole("img", { name: "Connected" })).toBeInTheDocument());
   });
 
   it("should clear the log but keep counting", async () => {
@@ -243,6 +246,6 @@ describe("Sockets [ E2E ]", () => {
     await waitFor(() => expect(getRowTexts().some((text) => text.includes("Released"))).toBeTrue());
     const card = screen.getByTestId(`socket-card-${sseUrl}`);
     expect(within(card).getByText("sse")).toBeInTheDocument();
-    expect(within(card).getByText("connected")).toBeInTheDocument();
+    expect(within(card).getByRole("img", { name: "Connected" })).toBeInTheDocument();
   });
 });

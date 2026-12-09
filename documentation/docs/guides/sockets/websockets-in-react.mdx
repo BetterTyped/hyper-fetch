@@ -251,6 +251,10 @@ You do not always need a library. The `useEffect` version is fine when:
 Once you need reconnects, more than one subscriber, or several message types, the connection belongs outside the
 component, and that is the part HyperFetch takes over.
 
+If the component only receives, you may not need a socket at all. [WebSocket alternatives](/docs/guides/sockets/websocket-alternatives)
+covers SSE and streamed responses. And if your server runs Socket.IO, use its own client:
+[Socket.IO vs WebSocket](/docs/guides/sockets/socketio-vs-websocket) explains why a plain WebSocket cannot connect to it.
+
 ---
 
 :::success Congratulations!
