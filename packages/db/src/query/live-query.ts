@@ -215,43 +215,66 @@ export class LiveQuery implements SubsetObserver {
   /** The subsets the query attached to */
   private getSubsets = (): BaseSubset[] => (this.keySubset ? [this.keySubset] : this.sources);
 
-  /** Rows changed: update membership and order of just those rows */
-  onRowsChanged = (keys: Iterable<RowKey>) => {
+  /**
+   * Rows changed: update membership and order of just those rows.
+   * @param joinedChanged rows of a collection the query joins changed in the same flush, so the result is built
+   * whole, with the new joined rows, and listeners are told once
+   */
+  onRowsChanged = (keys: Iterable<RowKey>, joinedChanged = false) => {
     if (this.plan.kind === "error" || !this.isActive()) {
       return;
+    }
+    if (joinedChanged) {
+      this.childIndex.clear();
+      this.items = null;
     }
     // Most writes touch rows a query does not show, so those queries do no further work
     const touched = [...keys].filter((key) => this.members.has(key) || this.isMember(key));
     if (touched.length === 0) {
+      if (joinedChanged) {
+        this.emit();
+      }
       return;
     }
     const compare = this.getComparator();
+    const single = touched.length === 1;
+    let removed: { index: number; value: unknown } | undefined;
+    // Every touched row leaves first, so each one is then placed among rows whose values are settled. `items` stays
+    // the first rows of `sorted` through both loops.
     touched.forEach((key) => {
-      let removed: { index: number; value: unknown } | undefined;
-      if (this.members.has(key)) {
-        const index = this.sorted.indexOf(key);
-        this.sorted.splice(index, 1);
-        this.members.delete(key);
-        if (this.items && index < this.items.length) {
-          removed = { index, value: this.items.splice(index, 1)[0] };
+      if (!this.members.has(key)) {
+        return;
+      }
+      const index = this.sorted.indexOf(key);
+      this.sorted.splice(index, 1);
+      this.members.delete(key);
+      if (this.items && index < this.items.length) {
+        const value = this.items.splice(index, 1)[0];
+        if (single) {
+          removed = { index, value };
+        } else {
+          this.itemsChanged = true;
         }
       }
-      if (this.isMember(key)) {
-        const index = this.insertSorted(key, compare);
-        // A row placed past the rows `items` holds is taken in by `fillItems`, when it falls inside the window
-        if (this.items && index <= this.items.length && index < this.getWindowSize()) {
-          const value = this.select(key);
-          this.items.splice(index, 0, value);
-          // A row back in its place with the same selected value, such as after a change to a field the query does
-          // not select, leaves the result as it was
-          this.itemsChanged ||= removed?.index !== index || !Object.is(removed.value, value);
-          return;
-        }
-      } else {
-        this.selections.delete(key);
-      }
-      this.itemsChanged ||= removed !== undefined;
     });
+    touched.forEach((key) => {
+      if (!this.isMember(key)) {
+        this.selections.delete(key);
+        return;
+      }
+      const index = this.insertSorted(key, compare);
+      const { items } = this;
+      // A row placed past the rows `items` holds is taken in by `fillItems`, when it falls inside the window
+      if (items && (index < items.length || (index === items.length && index < this.getWindowSize()))) {
+        const value = this.select(key);
+        items.splice(index, 0, value);
+        // A row back in its place with the same selected value, such as after a change to a field the query does
+        // not select, leaves the result as it was
+        this.itemsChanged ||= !single || removed?.index !== index || !Object.is(removed.value, value);
+        removed = undefined;
+      }
+    });
+    this.itemsChanged ||= removed !== undefined;
     this.fillItems();
     this.syncJoins();
     this.emit();

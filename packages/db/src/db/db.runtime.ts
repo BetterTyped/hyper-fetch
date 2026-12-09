@@ -514,15 +514,15 @@ export class DbRuntime {
       this.changedRows = new Map();
       this.dirtyQueries = new Set();
       this.liveQueries.forEach((query) => {
-        const keys = rows.get(query.collection);
-        if (keys && !dirty.has(query)) {
-          query.onRowsChanged(keys);
+        if (dirty.has(query)) {
+          return;
         }
-        if (
-          !dirty.has(query) &&
-          query.isActive() &&
-          [...rows.keys()].some((collection) => query.dependsOn(collection))
-        ) {
+        const keys = rows.get(query.collection);
+        const joinedChanged = query.isActive() && [...rows.keys()].some((collection) => query.dependsOn(collection));
+        // One call per query, so listeners never see the query's own rows changed with the joined rows still old
+        if (keys) {
+          query.onRowsChanged(keys, joinedChanged);
+        } else if (joinedChanged) {
           query.onJoinedRowsChanged();
         }
       });
