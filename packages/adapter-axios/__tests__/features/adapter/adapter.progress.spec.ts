@@ -224,6 +224,45 @@ describe("Axios Adapter [ Progress ]", () => {
     });
   });
 
+  /** Axios was not asked to follow the transfer, so its size is unknown: the last event still tells it is done */
+  describe("when a listener is added while the request runs", () => {
+    it("should end the download it did not follow as complete", async () => {
+      const { client, request } = setup();
+      const downloads: { loaded: number; total: number; progress: number }[] = [];
+
+      // The adapter has chosen what axios follows by the time the request starts
+      client.requestManager.events.onRequestStart(() => {
+        client.requestManager.events.onDownloadProgress(({ loaded, total, progress }) =>
+          downloads.push({ loaded, total, progress }),
+        );
+      });
+      const sent = request.send({ payload: { text: "hello" } });
+      await respond();
+      await sent;
+
+      expect(configs[0].onDownloadProgress).toBeUndefined();
+      expect(downloads.at(-1)).toStrictEqual({ loaded: 1, total: 1, progress: 100 });
+    });
+
+    it("should end the upload it did not follow as complete", async () => {
+      const { client, request } = setup();
+      const uploads: { loaded: number; total: number; progress: number }[] = [];
+
+      // The adapter has chosen what axios follows by the time the request starts
+      client.requestManager.events.onRequestStart(() => {
+        client.requestManager.events.onUploadProgress(({ loaded, total, progress }) =>
+          uploads.push({ loaded, total, progress }),
+        );
+      });
+      const sent = request.send({ payload: { text: "hello" } });
+      await respond();
+      await sent;
+
+      expect(configs[0].onUploadProgress).toBeUndefined();
+      expect(uploads.at(-1)).toStrictEqual({ loaded: 1, total: 1, progress: 100 });
+    });
+  });
+
   describe("when the response start is listened for", () => {
     it("should announce it with the first piece of the body, before the response ends", async () => {
       const { request } = setup();

@@ -100,8 +100,8 @@ HyperFetch abort error, not an `AxiosError`, so narrow with `isAxiosError` befor
 
 Axios follows the progress of a transfer only when it gets a progress callback, so the adapter passes them when the
 request starts with something listening: a `send()` callback, a request hook, a hook callback such as
-`onSubmitUploadProgress`, or an event listener. A listener added while the request is already running gets the
-progress of the next request.
+`onSubmitUploadProgress`, or an event listener. A listener added while the request is already running gets one event
+when its transfer ends, with `progress` at 100 and no byte counts, and the full progress of the next request.
 
 ---
 
