@@ -104,31 +104,31 @@
       "entries": [
         {
           "lib": "hyper-fetch",
-          "value": 57.6,
-          "label": "57.6 ms",
+          "value": 50,
+          "label": "50 ms",
           "detail": "2 renders",
-          "spread": 4
+          "spread": 1.4
         },
         {
           "lib": "tanstack-query",
-          "value": 38.6,
-          "label": "38.6 ms",
+          "value": 38.2,
+          "label": "38.2 ms",
           "detail": "2 renders",
-          "spread": 1.6
+          "spread": 1
         },
         {
           "lib": "swr",
-          "value": 36.6,
-          "label": "36.6 ms",
+          "value": 37.2,
+          "label": "37.2 ms",
           "detail": "2 renders",
-          "spread": 2.2
+          "spread": 1.9
         },
         {
           "lib": "rtk-query",
-          "value": 78.2,
-          "label": "78.2 ms",
+          "value": 77.1,
+          "label": "77.1 ms",
           "detail": "3 renders",
-          "spread": 2.8
+          "spread": 0.9
         }
       ]
     },
@@ -143,31 +143,31 @@
       "entries": [
         {
           "lib": "hyper-fetch",
-          "value": 210.1,
-          "label": "210 ms",
+          "value": 196.1,
+          "label": "196 ms",
           "detail": "2 renders",
-          "spread": 3
+          "spread": 0.6
         },
         {
           "lib": "tanstack-query",
-          "value": 188.3,
-          "label": "188 ms",
+          "value": 183.7,
+          "label": "184 ms",
           "detail": "2 renders",
-          "spread": 2.2
+          "spread": 1.3
         },
         {
           "lib": "swr",
-          "value": 164.2,
-          "label": "164 ms",
+          "value": 161.1,
+          "label": "161 ms",
           "detail": "2 renders",
-          "spread": 2.6
+          "spread": 0.7
         },
         {
           "lib": "rtk-query",
-          "value": 646.8,
-          "label": "647 ms",
+          "value": 640.2,
+          "label": "640 ms",
           "detail": "3 renders",
-          "spread": 4.8
+          "spread": 1.2
         }
       ]
     },
@@ -182,31 +182,31 @@
       "entries": [
         {
           "lib": "hyper-fetch",
-          "value": 14.8,
-          "label": "14.8 ms",
+          "value": 12,
+          "label": "12 ms",
           "detail": "1 render",
-          "spread": 2
+          "spread": 1.7
         },
         {
           "lib": "tanstack-query",
-          "value": 8.8,
-          "label": "8.8 ms",
+          "value": 8.9,
+          "label": "8.9 ms",
           "detail": "1 render",
-          "spread": 3.4
+          "spread": 2.2
         },
         {
           "lib": "swr",
-          "value": 10.8,
-          "label": "10.8 ms",
+          "value": 10.6,
+          "label": "10.6 ms",
           "detail": "1 render",
-          "spread": 7.4
+          "spread": 2.8
         },
         {
           "lib": "rtk-query",
-          "value": 14.3,
-          "label": "14.3 ms",
+          "value": 14.1,
+          "label": "14.1 ms",
           "detail": "1 render",
-          "spread": 3.5
+          "spread": 0.7
         }
       ]
     },
@@ -221,31 +221,31 @@
       "entries": [
         {
           "lib": "hyper-fetch",
-          "value": 16.4,
-          "label": "16.4 ms",
+          "value": 12.2,
+          "label": "12.2 ms",
           "detail": "1 render",
-          "spread": 6.7
+          "spread": 2.5
         },
         {
           "lib": "tanstack-query",
-          "value": 9.2,
-          "label": "9.2 ms",
+          "value": 8.8,
+          "label": "8.8 ms",
           "detail": "1 render",
-          "spread": 4.3
+          "spread": 2.3
         },
         {
           "lib": "swr",
-          "value": 9.7,
-          "label": "9.7 ms",
+          "value": 9.5,
+          "label": "9.5 ms",
           "detail": "1 render",
-          "spread": 3.1
+          "spread": 2.1
         },
         {
           "lib": "rtk-query",
-          "value": 30.2,
-          "label": "30.2 ms",
+          "value": 29,
+          "label": "29 ms",
           "detail": "2 renders",
-          "spread": 5.3
+          "spread": 2.1
         }
       ]
     },
@@ -260,31 +260,31 @@
       "entries": [
         {
           "lib": "hyper-fetch",
-          "value": 158.5,
-          "label": "159 ms",
+          "value": 146.5,
+          "label": "147 ms",
           "detail": "1 render",
-          "spread": 2.7
+          "spread": 2.2
         },
         {
           "lib": "tanstack-query",
-          "value": 144.3,
-          "label": "144 ms",
+          "value": 139.8,
+          "label": "140 ms",
           "detail": "1 render",
-          "spread": 2.4
+          "spread": 0.9
         },
         {
           "lib": "swr",
-          "value": 126.5,
-          "label": "127 ms",
+          "value": 123.5,
+          "label": "124 ms",
           "detail": "1 render",
-          "spread": 2.4
+          "spread": 1.5
         },
         {
           "lib": "rtk-query",
-          "value": 565.5,
-          "label": "566 ms",
+          "value": 516,
+          "label": "516 ms",
           "detail": "2 renders",
-          "spread": 7.6
+          "spread": 0.7
         }
       ]
     },
@@ -299,31 +299,31 @@
       "entries": [
         {
           "lib": "hyper-fetch",
-          "value": 12.5,
-          "label": "12.5 ms",
+          "value": 9.2,
+          "label": "9.2 ms",
           "detail": "1 render",
-          "spread": 5.6
+          "spread": 2.2
         },
         {
           "lib": "tanstack-query",
-          "value": 6.5,
-          "label": "6.5 ms",
+          "value": 6.4,
+          "label": "6.4 ms",
           "detail": "1 render",
-          "spread": 3.1
+          "spread": 1.6
         },
         {
           "lib": "swr",
-          "value": 10.1,
-          "label": "10.1 ms",
+          "value": 9.9,
+          "label": "9.9 ms",
           "detail": "1 render",
-          "spread": 4
+          "spread": 1
         },
         {
           "lib": "rtk-query",
-          "value": 26.6,
-          "label": "26.6 ms",
+          "value": 13.5,
+          "label": "13.5 ms",
           "detail": "1 render",
-          "spread": 9.8
+          "spread": 3.7
         }
       ]
     },
@@ -338,27 +338,27 @@
       "entries": [
         {
           "lib": "hyper-fetch",
-          "value": 5.2,
-          "label": "5.2 ms",
-          "spread": 5.8
+          "value": 4.6,
+          "label": "4.6 ms",
+          "spread": 2.2
         },
         {
           "lib": "tanstack-query",
-          "value": 3.5,
-          "label": "3.5 ms",
-          "spread": 8.6
+          "value": 3.3,
+          "label": "3.3 ms",
+          "spread": 0
         },
         {
           "lib": "swr",
-          "value": 3.3,
-          "label": "3.3 ms",
-          "spread": 6.1
+          "value": 3.2,
+          "label": "3.2 ms",
+          "spread": 6.2
         },
         {
           "lib": "rtk-query",
-          "value": 8.3,
-          "label": "8.3 ms",
-          "spread": 3.6
+          "value": 8.2,
+          "label": "8.2 ms",
+          "spread": 1.2
         }
       ]
     },
@@ -373,24 +373,24 @@
       "entries": [
         {
           "lib": "hyper-fetch-graphql",
-          "value": 59.3,
-          "label": "59.3 ms",
+          "value": 51,
+          "label": "51 ms",
           "detail": "2 renders",
-          "spread": 3.9
+          "spread": 0.8
         },
         {
           "lib": "apollo",
-          "value": 2080.5,
-          "label": "2.08 s",
+          "value": 2011.5,
+          "label": "2.01 s",
           "detail": "2 renders",
-          "spread": 3.1
+          "spread": 0.4
         },
         {
           "lib": "urql",
-          "value": 56.2,
-          "label": "56.2 ms",
+          "value": 56.6,
+          "label": "56.6 ms",
           "detail": "2 renders",
-          "spread": 4.4
+          "spread": 1.2
         }
       ]
     },
@@ -405,24 +405,24 @@
       "entries": [
         {
           "lib": "hyper-fetch-graphql",
-          "value": 225.4,
-          "label": "225 ms",
+          "value": 207.6,
+          "label": "208 ms",
           "detail": "2 renders",
-          "spread": 2.5
+          "spread": 0.6
         },
         {
           "lib": "apollo",
-          "value": 12623.7,
-          "label": "12.6 s",
+          "value": 11951.1,
+          "label": "12 s",
           "detail": "2 renders",
-          "spread": 7.1
+          "spread": 0.4
         },
         {
           "lib": "urql",
-          "value": 174,
-          "label": "174 ms",
+          "value": 173.4,
+          "label": "173 ms",
           "detail": "2 renders",
-          "spread": 1.5
+          "spread": 0.9
         }
       ]
     },
@@ -437,22 +437,22 @@
       "entries": [
         {
           "lib": "hyper-fetch-graphql",
-          "value": 15.7,
-          "label": "15.7 ms",
+          "value": 11.3,
+          "label": "11.3 ms",
           "detail": "1 render",
-          "spread": 1.9
+          "spread": 0.9
         },
         {
           "lib": "apollo",
-          "value": 14.2,
-          "label": "14.2 ms",
+          "value": 14,
+          "label": "14 ms",
           "detail": "1 render",
-          "spread": 2.8
+          "spread": 2.1
         },
         {
           "lib": "urql",
-          "value": 9.9,
-          "label": "9.9 ms",
+          "value": 9.6,
+          "label": "9.6 ms",
           "detail": "1 render",
           "spread": 1
         }
@@ -469,24 +469,24 @@
       "entries": [
         {
           "lib": "hyper-fetch-graphql",
-          "value": 17.7,
-          "label": "17.7 ms",
+          "value": 13.2,
+          "label": "13.2 ms",
           "detail": "1 render",
-          "spread": 3.4
+          "spread": 2.3
         },
         {
           "lib": "apollo",
-          "value": 2004.1,
-          "label": "2 s",
+          "value": 1951.7,
+          "label": "1.95 s",
           "detail": "2 renders",
-          "spread": 2.4
+          "spread": 0.5
         },
         {
           "lib": "urql",
-          "value": 15.4,
-          "label": "15.4 ms",
+          "value": 15.7,
+          "label": "15.7 ms",
           "detail": "3 renders",
-          "spread": 5.8
+          "spread": 1.3
         }
       ]
     },
@@ -501,24 +501,24 @@
       "entries": [
         {
           "lib": "hyper-fetch-graphql",
-          "value": 177.1,
-          "label": "177 ms",
+          "value": 159.2,
+          "label": "159 ms",
           "detail": "1 render",
-          "spread": 2.9
+          "spread": 1
         },
         {
           "lib": "apollo",
-          "value": 2560.1,
-          "label": "2.56 s",
+          "value": 2390.9,
+          "label": "2.39 s",
           "detail": "2 renders",
-          "spread": 4.7
+          "spread": 0.5
         },
         {
           "lib": "urql",
-          "value": 148.8,
+          "value": 148.7,
           "label": "149 ms",
           "detail": "3 renders",
-          "spread": 0.6
+          "spread": 0.3
         }
       ]
     },
@@ -533,17 +533,17 @@
       "entries": [
         {
           "lib": "hyper-fetch-graphql",
-          "value": 14.2,
-          "label": "14.2 ms",
+          "value": 9.5,
+          "label": "9.5 ms",
           "detail": "1 render",
           "spread": 6.3
         },
         {
           "lib": "apollo",
-          "value": 38,
-          "label": "38 ms",
+          "value": 38.1,
+          "label": "38.1 ms",
           "detail": "1 render",
-          "spread": 2.1
+          "spread": 1.6
         }
       ]
     },
@@ -558,9 +558,9 @@
       "entries": [
         {
           "lib": "hyper-fetch-graphql",
-          "value": 5,
-          "label": "5 ms",
-          "spread": 4
+          "value": 4.6,
+          "label": "4.6 ms",
+          "spread": 2.2
         },
         {
           "lib": "apollo",
@@ -570,9 +570,492 @@
         },
         {
           "lib": "urql",
-          "value": 3.2,
-          "label": "3.2 ms",
-          "spread": 6.2
+          "value": 3.1,
+          "label": "3.1 ms",
+          "spread": 3.2
+        }
+      ]
+    },
+    {
+      "kind": "bar",
+      "id": "react-mount-shared-compiled-rest",
+      "eyebrow": "React hooks · REST · React Compiler",
+      "title": "1000 components, one resource",
+      "subtitle": "Mounting 1000 components that read the same user, until all of them show it. Components compiled with React Compiler",
+      "unit": "ms",
+      "better": "lower",
+      "entries": [
+        {
+          "lib": "hyper-fetch",
+          "value": 48.4,
+          "label": "48.4 ms",
+          "detail": "2 renders",
+          "spread": 1
+        },
+        {
+          "lib": "tanstack-query",
+          "value": 38.8,
+          "label": "38.8 ms",
+          "detail": "2 renders",
+          "spread": 0.8
+        },
+        {
+          "lib": "swr",
+          "value": 37.4,
+          "label": "37.4 ms",
+          "detail": "2 renders",
+          "spread": 1.3
+        },
+        {
+          "lib": "rtk-query",
+          "value": 77.2,
+          "label": "77.2 ms",
+          "detail": "2 renders",
+          "spread": 0.9
+        }
+      ]
+    },
+    {
+      "kind": "bar",
+      "id": "react-mount-distinct-compiled-rest",
+      "eyebrow": "React hooks · REST · React Compiler",
+      "title": "1000 components, 1000 resources",
+      "subtitle": "Mounting 1000 components that each read a different user, until all show their data. Components compiled with React Compiler",
+      "unit": "ms",
+      "better": "lower",
+      "entries": [
+        {
+          "lib": "hyper-fetch",
+          "value": 191.9,
+          "label": "192 ms",
+          "detail": "2 renders",
+          "spread": 1.6
+        },
+        {
+          "lib": "tanstack-query",
+          "value": 186.2,
+          "label": "186 ms",
+          "detail": "2 renders",
+          "spread": 1.1
+        },
+        {
+          "lib": "swr",
+          "value": 162.3,
+          "label": "162 ms",
+          "detail": "2 renders",
+          "spread": 0.4
+        },
+        {
+          "lib": "rtk-query",
+          "value": 631.7,
+          "label": "632 ms",
+          "detail": "2 renders",
+          "spread": 0.9
+        }
+      ]
+    },
+    {
+      "kind": "bar",
+      "id": "react-remount-compiled-rest",
+      "eyebrow": "React hooks · REST · React Compiler",
+      "title": "Coming back to a cached screen",
+      "subtitle": "Remounting 1000 components whose data is already cached, until all show it. Components compiled with React Compiler",
+      "unit": "ms",
+      "better": "lower",
+      "entries": [
+        {
+          "lib": "hyper-fetch",
+          "value": 12.2,
+          "label": "12.2 ms",
+          "detail": "1 render",
+          "spread": 1.6
+        },
+        {
+          "lib": "tanstack-query",
+          "value": 8.8,
+          "label": "8.8 ms",
+          "detail": "1 render",
+          "spread": 2.3
+        },
+        {
+          "lib": "swr",
+          "value": 10.7,
+          "label": "10.7 ms",
+          "detail": "1 render",
+          "spread": 2.8
+        },
+        {
+          "lib": "rtk-query",
+          "value": 14.4,
+          "label": "14.4 ms",
+          "detail": "1 render",
+          "spread": 1.4
+        }
+      ]
+    },
+    {
+      "kind": "bar",
+      "id": "react-refetch-shared-compiled-rest",
+      "eyebrow": "React hooks · REST · React Compiler",
+      "title": "Refetching 1000 subscribers",
+      "subtitle": "Invalidate a user read by 1000 components, until all show the new version. Components compiled with React Compiler",
+      "unit": "ms",
+      "better": "lower",
+      "entries": [
+        {
+          "lib": "hyper-fetch",
+          "value": 10.5,
+          "label": "10.5 ms",
+          "detail": "1 render",
+          "spread": 1.9
+        },
+        {
+          "lib": "tanstack-query",
+          "value": 9.1,
+          "label": "9.1 ms",
+          "detail": "1 render",
+          "spread": 2.2
+        },
+        {
+          "lib": "swr",
+          "value": 9.6,
+          "label": "9.6 ms",
+          "detail": "1 render",
+          "spread": 1
+        },
+        {
+          "lib": "rtk-query",
+          "value": 27.8,
+          "label": "27.8 ms",
+          "detail": "1 render",
+          "spread": 2.9
+        }
+      ]
+    },
+    {
+      "kind": "bar",
+      "id": "react-refetch-distinct-compiled-rest",
+      "eyebrow": "React hooks · REST · React Compiler",
+      "title": "Refetching 1000 queries",
+      "subtitle": "Invalidate 1000 different users on screen, until all show the new version. Components compiled with React Compiler",
+      "unit": "ms",
+      "better": "lower",
+      "entries": [
+        {
+          "lib": "hyper-fetch",
+          "value": 139.8,
+          "label": "140 ms",
+          "detail": "1 render",
+          "spread": 1.4
+        },
+        {
+          "lib": "tanstack-query",
+          "value": 138.7,
+          "label": "139 ms",
+          "detail": "1 render",
+          "spread": 1.5
+        },
+        {
+          "lib": "swr",
+          "value": 124.7,
+          "label": "125 ms",
+          "detail": "1 render",
+          "spread": 1.5
+        },
+        {
+          "lib": "rtk-query",
+          "value": 509.9,
+          "label": "510 ms",
+          "detail": "1 render",
+          "spread": 0.7
+        }
+      ]
+    },
+    {
+      "kind": "bar",
+      "id": "react-cache-write-compiled-rest",
+      "eyebrow": "React hooks · REST · React Compiler",
+      "title": "Pushing new data to the screen",
+      "subtitle": "Write a user into the cache by hand, until 1000 components show it, as a websocket push does. Components compiled with React Compiler",
+      "unit": "ms",
+      "better": "lower",
+      "entries": [
+        {
+          "lib": "hyper-fetch",
+          "value": 7.4,
+          "label": "7.4 ms",
+          "detail": "1 render",
+          "spread": 5.4
+        },
+        {
+          "lib": "tanstack-query",
+          "value": 6.8,
+          "label": "6.8 ms",
+          "detail": "1 render",
+          "spread": 1.5
+        },
+        {
+          "lib": "swr",
+          "value": 10.5,
+          "label": "10.5 ms",
+          "detail": "1 render",
+          "spread": 1.9
+        },
+        {
+          "lib": "rtk-query",
+          "value": 13.7,
+          "label": "13.7 ms",
+          "detail": "1 render",
+          "spread": 7.3
+        }
+      ]
+    },
+    {
+      "kind": "bar",
+      "id": "react-unmount-compiled-rest",
+      "eyebrow": "React hooks · REST · React Compiler",
+      "title": "Unmounting 1000 components",
+      "subtitle": "Time to unmount 1000 components and clean up their subscriptions. Components compiled with React Compiler",
+      "unit": "ms",
+      "better": "lower",
+      "entries": [
+        {
+          "lib": "hyper-fetch",
+          "value": 5,
+          "label": "5 ms",
+          "spread": 2
+        },
+        {
+          "lib": "tanstack-query",
+          "value": 3.3,
+          "label": "3.3 ms",
+          "spread": 3
+        },
+        {
+          "lib": "swr",
+          "value": 3.1,
+          "label": "3.1 ms",
+          "spread": 3.2
+        },
+        {
+          "lib": "rtk-query",
+          "value": 8.1,
+          "label": "8.1 ms",
+          "spread": 1.2
+        }
+      ]
+    },
+    {
+      "kind": "bar",
+      "id": "react-mount-shared-compiled-graphql",
+      "eyebrow": "React hooks · GraphQL · React Compiler",
+      "title": "1000 components, one resource",
+      "subtitle": "Mounting 1000 components that read the same user, until all of them show it. Components compiled with React Compiler",
+      "unit": "ms",
+      "better": "lower",
+      "entries": [
+        {
+          "lib": "hyper-fetch-graphql",
+          "value": 49.2,
+          "label": "49.2 ms",
+          "detail": "2 renders",
+          "spread": 1.8
+        },
+        {
+          "lib": "apollo",
+          "value": 2024.4,
+          "label": "2.02 s",
+          "detail": "2 renders",
+          "spread": 1.1
+        },
+        {
+          "lib": "urql",
+          "value": 56.2,
+          "label": "56.2 ms",
+          "detail": "2 renders",
+          "spread": 0.7
+        }
+      ]
+    },
+    {
+      "kind": "bar",
+      "id": "react-mount-distinct-compiled-graphql",
+      "eyebrow": "React hooks · GraphQL · React Compiler",
+      "title": "1000 components, 1000 resources",
+      "subtitle": "Mounting 1000 components that each read a different user, until all show their data. Components compiled with React Compiler",
+      "unit": "ms",
+      "better": "lower",
+      "entries": [
+        {
+          "lib": "hyper-fetch-graphql",
+          "value": 208.3,
+          "label": "208 ms",
+          "detail": "2 renders",
+          "spread": 1
+        },
+        {
+          "lib": "apollo",
+          "value": 11979.9,
+          "label": "12 s",
+          "detail": "2 renders",
+          "spread": 0.5
+        },
+        {
+          "lib": "urql",
+          "value": 173.2,
+          "label": "173 ms",
+          "detail": "2 renders",
+          "spread": 0.8
+        }
+      ]
+    },
+    {
+      "kind": "bar",
+      "id": "react-remount-compiled-graphql",
+      "eyebrow": "React hooks · GraphQL · React Compiler",
+      "title": "Coming back to a cached screen",
+      "subtitle": "Remounting 1000 components whose data is already cached, until all show it. Components compiled with React Compiler",
+      "unit": "ms",
+      "better": "lower",
+      "entries": [
+        {
+          "lib": "hyper-fetch-graphql",
+          "value": 12.2,
+          "label": "12.2 ms",
+          "detail": "1 render",
+          "spread": 0.8
+        },
+        {
+          "lib": "apollo",
+          "value": 14.5,
+          "label": "14.5 ms",
+          "detail": "1 render",
+          "spread": 1.4
+        },
+        {
+          "lib": "urql",
+          "value": 10,
+          "label": "10 ms",
+          "detail": "1 render",
+          "spread": 2
+        }
+      ]
+    },
+    {
+      "kind": "bar",
+      "id": "react-refetch-shared-compiled-graphql",
+      "eyebrow": "React hooks · GraphQL · React Compiler",
+      "title": "Refetching 1000 subscribers",
+      "subtitle": "Invalidate a user read by 1000 components, until all show the new version. Components compiled with React Compiler",
+      "unit": "ms",
+      "better": "lower",
+      "entries": [
+        {
+          "lib": "hyper-fetch-graphql",
+          "value": 10.3,
+          "label": "10.3 ms",
+          "detail": "1 render",
+          "spread": 2.9
+        },
+        {
+          "lib": "apollo",
+          "value": 1966,
+          "label": "1.97 s",
+          "detail": "1 render",
+          "spread": 0.7
+        },
+        {
+          "lib": "urql",
+          "value": 13,
+          "label": "13 ms",
+          "detail": "1 render",
+          "spread": 3.1
+        }
+      ]
+    },
+    {
+      "kind": "bar",
+      "id": "react-refetch-distinct-compiled-graphql",
+      "eyebrow": "React hooks · GraphQL · React Compiler",
+      "title": "Refetching 1000 queries",
+      "subtitle": "Invalidate 1000 different users on screen, until all show the new version. Components compiled with React Compiler",
+      "unit": "ms",
+      "better": "lower",
+      "entries": [
+        {
+          "lib": "hyper-fetch-graphql",
+          "value": 159.8,
+          "label": "160 ms",
+          "detail": "1 render",
+          "spread": 0.6
+        },
+        {
+          "lib": "apollo",
+          "value": 2392,
+          "label": "2.39 s",
+          "detail": "1 render",
+          "spread": 0.8
+        },
+        {
+          "lib": "urql",
+          "value": 145.2,
+          "label": "145 ms",
+          "detail": "1 render",
+          "spread": 0.3
+        }
+      ]
+    },
+    {
+      "kind": "bar",
+      "id": "react-cache-write-compiled-graphql",
+      "eyebrow": "React hooks · GraphQL · React Compiler",
+      "title": "Pushing new data to the screen",
+      "subtitle": "Write a user into the cache by hand, until 1000 components show it, as a websocket push does. Components compiled with React Compiler",
+      "unit": "ms",
+      "better": "lower",
+      "entries": [
+        {
+          "lib": "hyper-fetch-graphql",
+          "value": 7,
+          "label": "7 ms",
+          "detail": "1 render",
+          "spread": 1.4
+        },
+        {
+          "lib": "apollo",
+          "value": 37.2,
+          "label": "37.2 ms",
+          "detail": "1 render",
+          "spread": 1.3
+        }
+      ]
+    },
+    {
+      "kind": "bar",
+      "id": "react-unmount-compiled-graphql",
+      "eyebrow": "React hooks · GraphQL · React Compiler",
+      "title": "Unmounting 1000 components",
+      "subtitle": "Time to unmount 1000 components and clean up their subscriptions. Components compiled with React Compiler",
+      "unit": "ms",
+      "better": "lower",
+      "entries": [
+        {
+          "lib": "hyper-fetch-graphql",
+          "value": 4.7,
+          "label": "4.7 ms",
+          "spread": 4.3
+        },
+        {
+          "lib": "apollo",
+          "value": 3,
+          "label": "3 ms",
+          "spread": 3.3
+        },
+        {
+          "lib": "urql",
+          "value": 3.1,
+          "label": "3.1 ms",
+          "spread": 3.2
         }
       ]
     }
@@ -582,642 +1065,264 @@
       "hyper-fetch": {
         "shared": [
           {
-            "ms": 121.29999999701977,
+            "ms": 54.69999998807907,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 54.400000005960464,
+            "ms": 50.10000002384186,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 54.5,
+            "ms": 49.5,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 55.400000005960464,
+            "ms": 49.29999998211861,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 55.29999999701977,
+            "ms": 50.599999994039536,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 65.70000000298023,
+            "ms": 48.70000001788139,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 65.20000000298023,
+            "ms": 50,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 59.099999994039536,
+            "ms": 50,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 58.29999999701977,
+            "ms": 51.400000005960464,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 57.599999994039536,
+            "ms": 51.30000001192093,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 56,
-            "calls": 1,
-            "rendersPerComponent": 2
-          }
-        ],
-        "refetchShared": [
-          {
-            "ms": 20.600000008940697,
-            "calls": 1,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 15.299999997019768,
-            "calls": 1,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 16.80000001192093,
-            "calls": 1,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 15.700000002980232,
-            "calls": 1,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 15.099999994039536,
-            "calls": 1,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 17.900000005960464,
-            "calls": 1,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 19.299999997019768,
-            "calls": 1,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 16.400000005960464,
-            "calls": 1,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 15.700000002980232,
-            "calls": 1,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 18.700000002980232,
-            "calls": 1,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 15.5,
-            "calls": 1,
-            "rendersPerComponent": 1
-          }
-        ],
-        "cacheWrite": [
-          {
-            "ms": 14.099999994039536,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 12.200000002980232,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 12.100000008940697,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 12.700000002980232,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 11.799999997019768,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 13.799999997019768,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 14.200000002980232,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 11,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 12.5,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 13.099999994039536,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 11.799999997019768,
-            "rendersPerComponent": 1
-          }
-        ],
-        "unmount": [
-          {
-            "ms": 5.5
-          },
-          {
-            "ms": 4.899999991059303
-          },
-          {
-            "ms": 5.200000002980232
-          },
-          {
-            "ms": 4.700000002980232
-          },
-          {
-            "ms": 5.100000008940697
-          },
-          {
-            "ms": 5.399999991059303
-          },
-          {
-            "ms": 5.5
-          },
-          {
-            "ms": 5.200000002980232
-          },
-          {
-            "ms": 6
-          },
-          {
-            "ms": 5.0999999940395355
-          },
-          {
-            "ms": 4.9000000059604645
-          }
-        ],
-        "distinct": [
-          {
-            "ms": 246.59999999403954,
-            "calls": 1000,
-            "rendersPerComponent": 2
-          },
-          {
-            "ms": 203,
-            "calls": 1000,
-            "rendersPerComponent": 2
-          },
-          {
-            "ms": 203.79999999701977,
-            "calls": 1000,
-            "rendersPerComponent": 2
-          },
-          {
-            "ms": 205.29999999701977,
-            "calls": 1000,
-            "rendersPerComponent": 2
-          },
-          {
-            "ms": 202,
-            "calls": 1000,
-            "rendersPerComponent": 2
-          },
-          {
-            "ms": 232.20000000298023,
-            "calls": 1000,
-            "rendersPerComponent": 2
-          },
-          {
-            "ms": 232.20000000298023,
-            "calls": 1000,
-            "rendersPerComponent": 2
-          },
-          {
-            "ms": 210.09999999403954,
-            "calls": 1000,
-            "rendersPerComponent": 2
-          },
-          {
-            "ms": 212.29999999701977,
-            "calls": 1000,
-            "rendersPerComponent": 2
-          },
-          {
-            "ms": 210.90000000596046,
-            "calls": 1000,
-            "rendersPerComponent": 2
-          },
-          {
-            "ms": 205.19999998807907,
-            "calls": 1000,
-            "rendersPerComponent": 2
-          }
-        ],
-        "refetchDistinct": [
-          {
-            "ms": 188.79999999701977,
-            "calls": 1000,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 154.20000000298023,
-            "calls": 1000,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 154.90000000596046,
-            "calls": 1000,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 156.70000000298023,
-            "calls": 1000,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 158.5,
-            "calls": 1000,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 170.3999999910593,
-            "calls": 1000,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 166.70000000298023,
-            "calls": 1000,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 160.09999999403954,
-            "calls": 1000,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 162.90000000596046,
-            "calls": 1000,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 158,
-            "calls": 1000,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 153.69999998807907,
-            "calls": 1000,
-            "rendersPerComponent": 1
-          }
-        ],
-        "remount": [
-          {
-            "ms": 20,
-            "calls": 0,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 14.599999994039536,
-            "calls": 0,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 15.099999994039536,
-            "calls": 0,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 14.200000002980232,
-            "calls": 0,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 14.5,
-            "calls": 0,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 15,
-            "calls": 0,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 15.100000008940697,
-            "calls": 0,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 14.799999997019768,
-            "calls": 0,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 15.700000002980232,
-            "calls": 0,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 14.5,
-            "calls": 0,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 14.299999997019768,
-            "calls": 0,
-            "rendersPerComponent": 1
-          }
-        ]
-      },
-      "tanstack-query": {
-        "shared": [
-          {
-            "ms": 51.29999999701977,
-            "calls": 1,
-            "rendersPerComponent": 2
-          },
-          {
-            "ms": 38,
-            "calls": 1,
-            "rendersPerComponent": 2
-          },
-          {
-            "ms": 37.29999999701977,
-            "calls": 1,
-            "rendersPerComponent": 2
-          },
-          {
-            "ms": 38.6000000089407,
-            "calls": 1,
-            "rendersPerComponent": 2
-          },
-          {
-            "ms": 38.5,
-            "calls": 1,
-            "rendersPerComponent": 2
-          },
-          {
-            "ms": 41.8999999910593,
-            "calls": 1,
-            "rendersPerComponent": 2
-          },
-          {
-            "ms": 48.5,
-            "calls": 1,
-            "rendersPerComponent": 2
-          },
-          {
-            "ms": 36.29999999701977,
-            "calls": 1,
-            "rendersPerComponent": 2
-          },
-          {
-            "ms": 38.599999994039536,
-            "calls": 1,
-            "rendersPerComponent": 2
-          },
-          {
-            "ms": 38.5,
-            "calls": 1,
-            "rendersPerComponent": 2
-          },
-          {
-            "ms": 39.099999994039536,
+            "ms": 48.900000005960464,
             "calls": 1,
             "rendersPerComponent": 2
           }
         ],
         "refetchShared": [
+          {
+            "ms": 11.5,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
           {
             "ms": 12.300000011920929,
             "calls": 1,
             "rendersPerComponent": 1
           },
           {
-            "ms": 8.600000008940697,
+            "ms": 11.800000011920929,
             "calls": 1,
             "rendersPerComponent": 1
           },
           {
-            "ms": 9.199999988079071,
+            "ms": 12.5,
             "calls": 1,
             "rendersPerComponent": 1
           },
           {
-            "ms": 9.200000002980232,
+            "ms": 12.400000005960464,
             "calls": 1,
             "rendersPerComponent": 1
           },
           {
-            "ms": 9.200000002980232,
+            "ms": 12.699999988079071,
             "calls": 1,
             "rendersPerComponent": 1
           },
           {
-            "ms": 10,
+            "ms": 11.900000005960464,
             "calls": 1,
             "rendersPerComponent": 1
           },
           {
-            "ms": 11.200000002980232,
+            "ms": 11.900000005960464,
             "calls": 1,
             "rendersPerComponent": 1
           },
           {
-            "ms": 8.799999997019768,
+            "ms": 12.200000017881393,
             "calls": 1,
             "rendersPerComponent": 1
           },
           {
-            "ms": 8.5,
+            "ms": 12.300000011920929,
             "calls": 1,
             "rendersPerComponent": 1
           },
           {
-            "ms": 9,
-            "calls": 1,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 9.200000002980232,
+            "ms": 11.700000017881393,
             "calls": 1,
             "rendersPerComponent": 1
           }
         ],
         "cacheWrite": [
           {
-            "ms": 8.600000008940697,
+            "ms": 8.900000005960464,
             "rendersPerComponent": 1
           },
           {
-            "ms": 6.100000008940697,
+            "ms": 9.199999988079071,
             "rendersPerComponent": 1
           },
           {
-            "ms": 6.299999997019768,
+            "ms": 8.600000023841858,
             "rendersPerComponent": 1
           },
           {
-            "ms": 6.4000000059604645,
+            "ms": 10.799999982118607,
             "rendersPerComponent": 1
           },
           {
-            "ms": 6.5,
+            "ms": 9,
             "rendersPerComponent": 1
           },
           {
-            "ms": 7.5999999940395355,
+            "ms": 9.300000011920929,
             "rendersPerComponent": 1
           },
           {
-            "ms": 8.400000005960464,
+            "ms": 9.900000005960464,
             "rendersPerComponent": 1
           },
           {
-            "ms": 7,
+            "ms": 9,
             "rendersPerComponent": 1
           },
           {
-            "ms": 6.299999997019768,
+            "ms": 9,
             "rendersPerComponent": 1
           },
           {
-            "ms": 6.5,
+            "ms": 9.300000011920929,
             "rendersPerComponent": 1
           },
           {
-            "ms": 6.600000008940697,
+            "ms": 9.400000005960464,
             "rendersPerComponent": 1
           }
         ],
         "unmount": [
           {
-            "ms": 3.8999999910593033
+            "ms": 4.5999999940395355
           },
           {
-            "ms": 3.2000000029802322
+            "ms": 4.699999988079071
           },
           {
-            "ms": 3.5
+            "ms": 4.5
           },
           {
-            "ms": 3.2999999970197678
+            "ms": 5.199999988079071
           },
           {
-            "ms": 3.199999988079071
+            "ms": 5
           },
           {
-            "ms": 3.800000011920929
+            "ms": 4.4000000059604645
           },
           {
-            "ms": 4
+            "ms": 4.299999982118607
           },
           {
-            "ms": 3.7999999970197678
+            "ms": 4.4000000059604645
           },
           {
-            "ms": 3.199999988079071
+            "ms": 4.5999999940395355
           },
           {
-            "ms": 3.5
+            "ms": 4.699999988079071
           },
           {
-            "ms": 3.5
+            "ms": 4.699999988079071
           }
         ],
         "distinct": [
           {
-            "ms": 230.70000000298023,
+            "ms": 196.90000000596046,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 184.69999998807907,
+            "ms": 199.10000002384186,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 184.09999999403954,
+            "ms": 192.19999998807907,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 186.70000000298023,
+            "ms": 192.80000001192093,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 186,
+            "ms": 195.5,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 199.90000000596046,
+            "ms": 206.30000001192093,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 220.8999999910593,
+            "ms": 195.59999999403954,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 196,
+            "ms": 202.2999999821186,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 188.30000001192093,
+            "ms": 196.09999999403954,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 185.69999998807907,
+            "ms": 197.30000001192093,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 193.8999999910593,
+            "ms": 195,
             "calls": 1000,
             "rendersPerComponent": 2
           }
         ],
         "refetchDistinct": [
           {
-            "ms": 155.20000000298023,
+            "ms": 143.09999999403954,
             "calls": 1000,
             "rendersPerComponent": 1
           },
           {
-            "ms": 140.19999998807907,
-            "calls": 1000,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 138.6000000089407,
-            "calls": 1000,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 143.8999999910593,
+            "ms": 149.69999998807907,
             "calls": 1000,
             "rendersPerComponent": 1
           },
@@ -1227,44 +1332,790 @@
             "rendersPerComponent": 1
           },
           {
-            "ms": 148.30000001192093,
+            "ms": 139.69999998807907,
             "calls": 1000,
             "rendersPerComponent": 1
           },
           {
-            "ms": 161.5,
+            "ms": 142.90000000596046,
             "calls": 1000,
             "rendersPerComponent": 1
           },
           {
-            "ms": 147.5,
+            "ms": 149.40000000596046,
             "calls": 1000,
             "rendersPerComponent": 1
           },
           {
-            "ms": 144.29999999701977,
+            "ms": 146.5,
             "calls": 1000,
             "rendersPerComponent": 1
           },
           {
-            "ms": 140.8999999910593,
+            "ms": 159.89999997615814,
             "calls": 1000,
             "rendersPerComponent": 1
           },
           {
-            "ms": 147,
+            "ms": 146.80000001192093,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 148.5,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 144.69999998807907,
             "calls": 1000,
             "rendersPerComponent": 1
           }
         ],
         "remount": [
           {
-            "ms": 13.399999991059303,
+            "ms": 12,
             "calls": 0,
             "rendersPerComponent": 1
           },
           {
+            "ms": 12,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 11.800000011920929,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 12.200000017881393,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 11.799999982118607,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 12.400000005960464,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 11.699999988079071,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 11.800000011920929,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 12.099999994039536,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 11.799999982118607,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 12.200000017881393,
+            "calls": 0,
+            "rendersPerComponent": 1
+          }
+        ]
+      },
+      "hyper-fetch-compiled": {
+        "shared": [
+          {
+            "ms": 48.10000002384186,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 48.19999998807907,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 48.900000005960464,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 50,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 48.400000005960464,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 49.19999998807907,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 48.39999997615814,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 47.10000002384186,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 49.599999994039536,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 47.900000005960464,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 48.29999998211861,
+            "calls": 1,
+            "rendersPerComponent": 2
+          }
+        ],
+        "refetchShared": [
+          {
+            "ms": 10.5,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 10.400000005960464,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 10.900000005960464,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 15.800000011920929,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 10.299999982118607,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 10.599999994039536,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 10.099999994039536,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 10.600000023841858,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 10.399999976158142,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 10.800000011920929,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 9.900000005960464,
+            "calls": 1,
+            "rendersPerComponent": 1
+          }
+        ],
+        "cacheWrite": [
+          {
+            "ms": 7.699999988079071,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 7.4000000059604645,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 6.799999982118607,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 6.800000011920929,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 7.5,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 6.799999982118607,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 7.600000023841858,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 7.800000011920929,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 7,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 7.399999976158142,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 6.4000000059604645,
+            "rendersPerComponent": 1
+          }
+        ],
+        "unmount": [
+          {
+            "ms": 5.300000011920929
+          },
+          {
+            "ms": 4.699999988079071
+          },
+          {
+            "ms": 4.899999976158142
+          },
+          {
+            "ms": 5
+          },
+          {
+            "ms": 4.800000011920929
+          },
+          {
+            "ms": 4.9000000059604645
+          },
+          {
+            "ms": 5.0999999940395355
+          },
+          {
+            "ms": 5.100000023841858
+          },
+          {
+            "ms": 5
+          },
+          {
+            "ms": 5.199999988079071
+          },
+          {
+            "ms": 5.299999982118607
+          }
+        ],
+        "distinct": [
+          {
+            "ms": 191.90000000596046,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 197.59999999403954,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 192.80000001192093,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 188.90000000596046,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 190.7999999821186,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 196.7000000178814,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 188.69999998807907,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 187.09999999403954,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 195.39999997615814,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 189.2999999821186,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 194.30000001192093,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          }
+        ],
+        "refetchDistinct": [
+          {
+            "ms": 141.59999999403954,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 143,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 138.40000000596046,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 136.7999999821186,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 137.60000002384186,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 145.59999999403954,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 138.89999997615814,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 135.59999999403954,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 141.59999999403954,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 139.80000001192093,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 141.7000000178814,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          }
+        ],
+        "remount": [
+          {
+            "ms": 11.700000017881393,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 12.199999988079071,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 12,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 12.5,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 11.900000005960464,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 12.5,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 12,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 12.399999976158142,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 12.099999994039536,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 12.400000005960464,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 12.400000005960464,
+            "calls": 0,
+            "rendersPerComponent": 1
+          }
+        ]
+      },
+      "tanstack-query": {
+        "shared": [
+          {
+            "ms": 38.19999998807907,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 38.79999998211861,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 37.69999998807907,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 37.80000001192093,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 37.69999998807907,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 39.20000001788139,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 38.19999998807907,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 38.400000005960464,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 38.80000001192093,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 37.80000001192093,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 37.80000001192093,
+            "calls": 1,
+            "rendersPerComponent": 2
+          }
+        ],
+        "refetchShared": [
+          {
+            "ms": 8.800000011920929,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 9.199999988079071,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 8.599999994039536,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 9,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 8.700000017881393,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 9.099999994039536,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 9,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 8.799999982118607,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 8.599999994039536,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 8.799999982118607,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 8.900000005960464,
+            "calls": 1,
+            "rendersPerComponent": 1
+          }
+        ],
+        "cacheWrite": [
+          {
+            "ms": 6.5,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 6.4000000059604645,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 6.299999982118607,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 5.9000000059604645,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 6.199999988079071,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 7.0999999940395355,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 6.299999982118607,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 6.5,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 6.699999988079071,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 7.0999999940395355,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 6.299999982118607,
+            "rendersPerComponent": 1
+          }
+        ],
+        "unmount": [
+          {
+            "ms": 3.0999999940395355
+          },
+          {
+            "ms": 3.699999988079071
+          },
+          {
+            "ms": 3.399999976158142
+          },
+          {
+            "ms": 3.2999999821186066
+          },
+          {
+            "ms": 3.2999999821186066
+          },
+          {
+            "ms": 3.2999999821186066
+          },
+          {
+            "ms": 3.300000011920929
+          },
+          {
+            "ms": 3.300000011920929
+          },
+          {
+            "ms": 3
+          },
+          {
+            "ms": 3.4000000059604645
+          },
+          {
+            "ms": 3.2999999821186066
+          }
+        ],
+        "distinct": [
+          {
+            "ms": 186.10000002384186,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 186.09999999403954,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 186,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 181.09999999403954,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 184.5,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 179,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 182.90000000596046,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 178.59999999403954,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 189.7999999821186,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 181.09999999403954,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 183.69999998807907,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          }
+        ],
+        "refetchDistinct": [
+          {
+            "ms": 140.19999998807907,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 139.7000000178814,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 140.5,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 135.40000000596046,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 139.80000001192093,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 135.40000000596046,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 141.90000000596046,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 136,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 140.90000000596046,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 134.90000000596046,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 141.09999999403954,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          }
+        ],
+        "remount": [
+          {
             "ms": 8.5,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 8.900000005960464,
             "calls": 0,
             "rendersPerComponent": 1
           },
@@ -1274,27 +2125,365 @@
             "rendersPerComponent": 1
           },
           {
-            "ms": 8.799999997019768,
+            "ms": 9.199999988079071,
             "calls": 0,
             "rendersPerComponent": 1
           },
           {
-            "ms": 8.799999997019768,
+            "ms": 9.100000023841858,
             "calls": 0,
             "rendersPerComponent": 1
           },
           {
-            "ms": 9.5,
+            "ms": 9.099999994039536,
             "calls": 0,
             "rendersPerComponent": 1
           },
           {
-            "ms": 11.099999994039536,
+            "ms": 9.099999994039536,
             "calls": 0,
             "rendersPerComponent": 1
           },
           {
-            "ms": 9.700000002980232,
+            "ms": 8.800000011920929,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 8.400000005960464,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 9.099999994039536,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 8.599999994039536,
+            "calls": 0,
+            "rendersPerComponent": 1
+          }
+        ]
+      },
+      "tanstack-query-compiled": {
+        "shared": [
+          {
+            "ms": 38.80000001192093,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 38.5,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 38.69999998807907,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 39.900000005960464,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 38.5,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 38.79999998211861,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 39.29999998211861,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 39.099999994039536,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 38.80000001192093,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 39.20000001788139,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 38.19999998807907,
+            "calls": 1,
+            "rendersPerComponent": 2
+          }
+        ],
+        "refetchShared": [
+          {
+            "ms": 9.199999988079071,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 9,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 9.099999994039536,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 9.599999994039536,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 8.900000005960464,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 9.300000011920929,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 8.600000023841858,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 8.800000011920929,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 9.200000017881393,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 8.899999976158142,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 9.099999994039536,
+            "calls": 1,
+            "rendersPerComponent": 1
+          }
+        ],
+        "cacheWrite": [
+          {
+            "ms": 6.9000000059604645,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 6.799999982118607,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 6.5999999940395355,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 7.699999988079071,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 7.200000017881393,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 6.5,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 6.800000011920929,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 6.799999982118607,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 6.9000000059604645,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 6.700000017881393,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 7.199999988079071,
+            "rendersPerComponent": 1
+          }
+        ],
+        "unmount": [
+          {
+            "ms": 3.199999988079071
+          },
+          {
+            "ms": 3.2999999821186066
+          },
+          {
+            "ms": 3.5
+          },
+          {
+            "ms": 3
+          },
+          {
+            "ms": 3.2999999821186066
+          },
+          {
+            "ms": 3.5
+          },
+          {
+            "ms": 3.2000000178813934
+          },
+          {
+            "ms": 3.300000011920929
+          },
+          {
+            "ms": 3
+          },
+          {
+            "ms": 3.100000023841858
+          },
+          {
+            "ms": 3.300000011920929
+          }
+        ],
+        "distinct": [
+          {
+            "ms": 183.39999997615814,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 189.19999998807907,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 181.2999999821186,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 186.5,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 184.2000000178814,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 179.60000002384186,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 181.09999999403954,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 187.5,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 187,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 186.19999998807907,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 187.59999999403954,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          }
+        ],
+        "refetchDistinct": [
+          {
+            "ms": 135.5,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 141.5,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 137.19999998807907,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 138.69999998807907,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 135.90000000596046,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 134.39999997615814,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 136.2999999821186,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 140.80000001192093,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 140.59999999403954,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 140.59999999403954,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 140.5,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          }
+        ],
+        "remount": [
+          {
+            "ms": 8.599999994039536,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 8.800000011920929,
             "calls": 0,
             "rendersPerComponent": 1
           },
@@ -1304,12 +2493,42 @@
             "rendersPerComponent": 1
           },
           {
-            "ms": 9.100000008940697,
+            "ms": 8.599999994039536,
             "calls": 0,
             "rendersPerComponent": 1
           },
           {
-            "ms": 8.400000005960464,
+            "ms": 9,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 9.5,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 8.800000011920929,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 8.799999982118607,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 9.099999994039536,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 8.699999988079071,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 8.799999982118607,
             "calls": 0,
             "rendersPerComponent": 1
           }
@@ -1318,74 +2537,69 @@
       "swr": {
         "shared": [
           {
-            "ms": 48,
+            "ms": 36.5,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 36.6000000089407,
+            "ms": 28.600000023841858,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 36.1000000089407,
+            "ms": 37.19999998807907,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 27.599999994039536,
+            "ms": 37.30000001192093,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 36.29999999701977,
+            "ms": 38.60000002384186,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 40.599999994039536,
+            "ms": 38.5,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 41.30000001192093,
+            "ms": 37.599999994039536,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 36.099999994039536,
+            "ms": 36.5,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 35.79999999701977,
+            "ms": 37.20000001788139,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 37.900000005960464,
+            "ms": 35.79999998211861,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 37.29999999701977,
+            "ms": 37.10000002384186,
             "calls": 1,
             "rendersPerComponent": 2
           }
         ],
         "refetchShared": [
           {
-            "ms": 13,
+            "ms": 9.299999982118607,
             "calls": 1,
             "rendersPerComponent": 1
           },
           {
-            "ms": 9.699999988079071,
-            "calls": 1,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 9.299999997019768,
+            "ms": 9.5,
             "calls": 1,
             "rendersPerComponent": 1
           },
@@ -1395,17 +2609,37 @@
             "rendersPerComponent": 1
           },
           {
-            "ms": 9.200000002980232,
+            "ms": 9.199999988079071,
             "calls": 1,
             "rendersPerComponent": 1
           },
           {
-            "ms": 10.799999997019768,
+            "ms": 10.199999988079071,
             "calls": 1,
             "rendersPerComponent": 1
           },
           {
-            "ms": 9.899999991059303,
+            "ms": 10.099999994039536,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 9.399999976158142,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 9.5,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 9.400000005960464,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 9.700000017881393,
             "calls": 1,
             "rendersPerComponent": 1
           },
@@ -1413,34 +2647,23 @@
             "ms": 9.699999988079071,
             "calls": 1,
             "rendersPerComponent": 1
-          },
-          {
-            "ms": 11,
-            "calls": 1,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 9.799999997019768,
-            "calls": 1,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 9.5,
-            "calls": 1,
-            "rendersPerComponent": 1
           }
         ],
         "cacheWrite": [
           {
-            "ms": 13.699999988079071,
+            "ms": 9.900000005960464,
             "rendersPerComponent": 1
           },
           {
-            "ms": 9.799999997019768,
+            "ms": 10.199999988079071,
             "rendersPerComponent": 1
           },
           {
-            "ms": 9.5,
+            "ms": 9.800000011920929,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 9.900000005960464,
             "rendersPerComponent": 1
           },
           {
@@ -1448,134 +2671,145 @@
             "rendersPerComponent": 1
           },
           {
-            "ms": 9.700000002980232,
+            "ms": 10,
             "rendersPerComponent": 1
           },
           {
-            "ms": 10.699999988079071,
+            "ms": 10,
             "rendersPerComponent": 1
           },
           {
-            "ms": 11.299999997019768,
+            "ms": 9.699999988079071,
             "rendersPerComponent": 1
           },
           {
-            "ms": 9.700000002980232,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 10.200000002980232,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 10.399999991059303,
+            "ms": 9.800000011920929,
             "rendersPerComponent": 1
           },
           {
             "ms": 9.900000005960464,
             "rendersPerComponent": 1
+          },
+          {
+            "ms": 9.599999994039536,
+            "rendersPerComponent": 1
           }
         ],
         "unmount": [
           {
-            "ms": 4.5999999940395355
+            "ms": 3.199999988079071
           },
           {
-            "ms": 2.6000000089406967
+            "ms": 3.2000000178813934
+          },
+          {
+            "ms": 3.4000000059604645
+          },
+          {
+            "ms": 3.2000000178813934
           },
           {
             "ms": 3.0999999940395355
           },
           {
-            "ms": 3.2999999970197678
+            "ms": 3.5
           },
           {
-            "ms": 3.2999999970197678
+            "ms": 3.199999988079071
           },
           {
-            "ms": 3.7000000029802322
+            "ms": 3
           },
           {
-            "ms": 3.3999999910593033
+            "ms": 3.5
           },
           {
-            "ms": 2.9000000059604645
+            "ms": 3
           },
           {
-            "ms": 3.2000000029802322
-          },
-          {
-            "ms": 3.5999999940395355
-          },
-          {
-            "ms": 3.2999999970197678
+            "ms": 2.800000011920929
           }
         ],
         "distinct": [
           {
-            "ms": 188.5,
+            "ms": 160.60000002384186,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 163.5,
+            "ms": 162.19999998807907,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 158.5,
+            "ms": 162.09999999403954,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 158.6000000089407,
+            "ms": 158.09999999403954,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 166.1000000089407,
+            "ms": 165.59999999403954,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 177.29999999701977,
+            "ms": 162.40000000596046,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 196.70000000298023,
+            "ms": 159.69999998807907,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 159.8999999910593,
+            "ms": 160.5,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 162.3999999910593,
+            "ms": 161.09999999403954,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 164.8999999910593,
+            "ms": 164.40000000596046,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 164.20000000298023,
+            "ms": 160.5,
             "calls": 1000,
             "rendersPerComponent": 2
           }
         ],
         "refetchDistinct": [
           {
-            "ms": 136.29999999701977,
+            "ms": 119.90000000596046,
             "calls": 1000,
             "rendersPerComponent": 1
           },
           {
-            "ms": 125.79999999701977,
+            "ms": 125.59999999403954,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 123.30000001192093,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 120.80000001192093,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 129.2999999821186,
             "calls": 1000,
             "rendersPerComponent": 1
           },
@@ -1585,54 +2819,412 @@
             "rendersPerComponent": 1
           },
           {
-            "ms": 121.8999999910593,
+            "ms": 122,
             "calls": 1000,
             "rendersPerComponent": 1
           },
           {
-            "ms": 126.5,
+            "ms": 122.5,
             "calls": 1000,
             "rendersPerComponent": 1
           },
           {
-            "ms": 135,
+            "ms": 123.90000000596046,
             "calls": 1000,
             "rendersPerComponent": 1
           },
           {
-            "ms": 140.09999999403954,
+            "ms": 125.40000000596046,
             "calls": 1000,
             "rendersPerComponent": 1
           },
           {
-            "ms": 121.70000000298023,
-            "calls": 1000,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 129.29999999701977,
-            "calls": 1000,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 128.59999999403954,
-            "calls": 1000,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 126.20000000298023,
+            "ms": 129.7999999821186,
             "calls": 1000,
             "rendersPerComponent": 1
           }
         ],
         "remount": [
           {
-            "ms": 13.199999988079071,
+            "ms": 10.800000011920929,
             "calls": 0,
             "rendersPerComponent": 1
           },
           {
+            "ms": 10.900000005960464,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 10.599999994039536,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 10.199999988079071,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 11.5,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 10.300000011920929,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 10.199999988079071,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 9.700000017881393,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 10.700000017881393,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 10.900000005960464,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 10.300000011920929,
+            "calls": 0,
+            "rendersPerComponent": 1
+          }
+        ]
+      },
+      "swr-compiled": {
+        "shared": [
+          {
+            "ms": 38.099999994039536,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 37.39999997615814,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 37.19999998807907,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 38,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 37.5,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 38,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 37.19999998807907,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 29.200000017881393,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 36.89999997615814,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 36.80000001192093,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 37.5,
+            "calls": 1,
+            "rendersPerComponent": 2
+          }
+        ],
+        "refetchShared": [
+          {
             "ms": 9.699999988079071,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 9.599999994039536,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 9.599999994039536,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 10.299999982118607,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 9.400000005960464,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 9.400000005960464,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 9.700000017881393,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 9.599999994039536,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 9.5,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 9.400000005960464,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 10.400000005960464,
+            "calls": 1,
+            "rendersPerComponent": 1
+          }
+        ],
+        "cacheWrite": [
+          {
+            "ms": 11,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 10.5,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 10.200000017881393,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 10.400000005960464,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 10.599999994039536,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 10.099999994039536,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 10.099999994039536,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 10.099999994039536,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 10.700000017881393,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 10.600000023841858,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 10.5,
+            "rendersPerComponent": 1
+          }
+        ],
+        "unmount": [
+          {
+            "ms": 3.0999999940395355
+          },
+          {
+            "ms": 3.4000000059604645
+          },
+          {
+            "ms": 2.9000000059604645
+          },
+          {
+            "ms": 3
+          },
+          {
+            "ms": 3.0999999940395355
+          },
+          {
+            "ms": 3.0999999940395355
+          },
+          {
+            "ms": 3.300000011920929
+          },
+          {
+            "ms": 3.199999988079071
+          },
+          {
+            "ms": 3.0999999940395355
+          },
+          {
+            "ms": 2.600000023841858
+          },
+          {
+            "ms": 3.2000000178813934
+          }
+        ],
+        "distinct": [
+          {
+            "ms": 164.69999998807907,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 161.69999998807907,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 162.2999999821186,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 162.30000001192093,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 162.80000001192093,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 161.59999999403954,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 158.30000001192093,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 165,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 163.40000000596046,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 162.2000000178814,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 161.60000002384186,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          }
+        ],
+        "refetchDistinct": [
+          {
+            "ms": 126.80000001192093,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 122.19999998807907,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 124.2999999821186,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 124.69999998807907,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 125.19999998807907,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 125,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 122.40000000596046,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 126.59999999403954,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 122.19999998807907,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 124.30000001192093,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 127.09999999403954,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          }
+        ],
+        "remount": [
+          {
+            "ms": 10.700000017881393,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 9.799999982118607,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 10.900000005960464,
             "calls": 0,
             "rendersPerComponent": 1
           },
@@ -1642,42 +3234,37 @@
             "rendersPerComponent": 1
           },
           {
-            "ms": 10.899999991059303,
+            "ms": 10.400000005960464,
             "calls": 0,
             "rendersPerComponent": 1
           },
           {
-            "ms": 9.899999991059303,
+            "ms": 10.099999994039536,
             "calls": 0,
             "rendersPerComponent": 1
           },
           {
-            "ms": 12.900000005960464,
+            "ms": 10.900000005960464,
             "calls": 0,
             "rendersPerComponent": 1
           },
           {
-            "ms": 13.200000002980232,
+            "ms": 9.699999988079071,
             "calls": 0,
             "rendersPerComponent": 1
           },
           {
-            "ms": 10.200000002980232,
+            "ms": 11,
             "calls": 0,
             "rendersPerComponent": 1
           },
           {
-            "ms": 10.399999991059303,
+            "ms": 9.799999982118607,
             "calls": 0,
             "rendersPerComponent": 1
           },
           {
-            "ms": 10,
-            "calls": 0,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 10.799999997019768,
+            "ms": 11,
             "calls": 0,
             "rendersPerComponent": 1
           }
@@ -1686,22 +3273,42 @@
       "rtk-query": {
         "shared": [
           {
-            "ms": 105.19999998807907,
+            "ms": 77.69999998807907,
             "calls": 1,
             "rendersPerComponent": 3
           },
           {
-            "ms": 75.59999999403954,
+            "ms": 75.09999999403954,
             "calls": 1,
             "rendersPerComponent": 3
           },
           {
-            "ms": 76.29999999701977,
+            "ms": 75.69999998807907,
             "calls": 1,
             "rendersPerComponent": 3
           },
           {
-            "ms": 78.20000000298023,
+            "ms": 77.59999999403954,
+            "calls": 1,
+            "rendersPerComponent": 3
+          },
+          {
+            "ms": 78,
+            "calls": 1,
+            "rendersPerComponent": 3
+          },
+          {
+            "ms": 77.90000000596046,
+            "calls": 1,
+            "rendersPerComponent": 3
+          },
+          {
+            "ms": 76.39999997615814,
+            "calls": 1,
+            "rendersPerComponent": 3
+          },
+          {
+            "ms": 76.2000000178814,
             "calls": 1,
             "rendersPerComponent": 3
           },
@@ -1711,84 +3318,59 @@
             "rendersPerComponent": 3
           },
           {
-            "ms": 87.5,
-            "calls": 1,
-            "rendersPerComponent": 3
-          },
-          {
-            "ms": 90.8999999910593,
-            "calls": 1,
-            "rendersPerComponent": 3
-          },
-          {
-            "ms": 78.29999999701977,
-            "calls": 1,
-            "rendersPerComponent": 3
-          },
-          {
-            "ms": 80.5,
-            "calls": 1,
-            "rendersPerComponent": 3
-          },
-          {
             "ms": 77,
             "calls": 1,
             "rendersPerComponent": 3
           },
           {
-            "ms": 76,
+            "ms": 77.39999997615814,
             "calls": 1,
             "rendersPerComponent": 3
           }
         ],
         "refetchShared": [
           {
-            "ms": 35.20000000298023,
+            "ms": 28.400000005960464,
             "calls": 1,
             "rendersPerComponent": 2
+          },
+          {
+            "ms": 26.099999994039536,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 32.19999998807907,
+            "calls": 1,
+            "rendersPerComponent": 1
           },
           {
             "ms": 29.69999998807907,
             "calls": 1,
-            "rendersPerComponent": 2
+            "rendersPerComponent": 1
           },
           {
-            "ms": 26.5,
+            "ms": 29,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 30.799999997019768,
+            "ms": 29.30000001192093,
             "calls": 1,
             "rendersPerComponent": 1
           },
           {
-            "ms": 30.80000001192093,
-            "calls": 1,
-            "rendersPerComponent": 2
-          },
-          {
-            "ms": 31.099999994039536,
+            "ms": 23.899999976158142,
             "calls": 1,
             "rendersPerComponent": 1
           },
           {
-            "ms": 30.200000002980232,
-            "calls": 1,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 27.599999994039536,
+            "ms": 29.099999994039536,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 32,
-            "calls": 1,
-            "rendersPerComponent": 2
-          },
-          {
-            "ms": 26,
+            "ms": 28.399999976158142,
             "calls": 1,
             "rendersPerComponent": 2
           },
@@ -1796,221 +3378,211 @@
             "ms": 28.599999994039536,
             "calls": 1,
             "rendersPerComponent": 2
+          },
+          {
+            "ms": 31.299999982118607,
+            "calls": 1,
+            "rendersPerComponent": 2
           }
         ],
         "cacheWrite": [
           {
-            "ms": 17.700000002980232,
+            "ms": 25.80000001192093,
             "rendersPerComponent": 1
           },
           {
-            "ms": 29.200000002980232,
+            "ms": 12.599999994039536,
             "rendersPerComponent": 1
           },
           {
-            "ms": 22.799999997019768,
+            "ms": 13,
             "rendersPerComponent": 1
           },
           {
-            "ms": 14.099999994039536,
+            "ms": 13.5,
             "rendersPerComponent": 1
           },
           {
-            "ms": 27.399999991059303,
+            "ms": 22.80000001192093,
             "rendersPerComponent": 1
           },
           {
-            "ms": 31.799999997019768,
+            "ms": 12.5,
             "rendersPerComponent": 1
           },
           {
-            "ms": 29,
+            "ms": 13.599999994039536,
             "rendersPerComponent": 1
           },
           {
-            "ms": 26.600000008940697,
+            "ms": 13.199999988079071,
             "rendersPerComponent": 1
           },
           {
-            "ms": 26.099999994039536,
+            "ms": 13.099999994039536,
             "rendersPerComponent": 1
           },
           {
-            "ms": 27,
+            "ms": 25.19999998807907,
             "rendersPerComponent": 1
           },
           {
-            "ms": 23,
+            "ms": 14,
             "rendersPerComponent": 1
           }
         ],
         "unmount": [
           {
-            "ms": 8.300000011920929
-          },
-          {
-            "ms": 8.300000011920929
-          },
-          {
-            "ms": 8.200000002980232
+            "ms": 7.899999976158142
           },
           {
             "ms": 7.800000011920929
           },
           {
+            "ms": 8.199999988079071
+          },
+          {
+            "ms": 8.200000017881393
+          },
+          {
             "ms": 8
           },
           {
-            "ms": 9.299999997019768
+            "ms": 8.300000011920929
           },
           {
-            "ms": 9.299999997019768
+            "ms": 8.199999988079071
           },
           {
-            "ms": 7.9000000059604645
+            "ms": 8.400000005960464
           },
           {
-            "ms": 8.399999991059303
+            "ms": 8.300000011920929
           },
           {
-            "ms": 7.799999997019768
+            "ms": 7.800000011920929
           },
           {
-            "ms": 8.299999997019768
+            "ms": 8.099999994039536
           }
         ],
         "distinct": [
           {
-            "ms": 945.9000000059605,
+            "ms": 648.0999999940395,
             "calls": 1000,
             "rendersPerComponent": 3
           },
           {
-            "ms": 616,
+            "ms": 635,
             "calls": 1000,
             "rendersPerComponent": 3
           },
           {
-            "ms": 617.8999999910593,
+            "ms": 628,
             "calls": 1000,
             "rendersPerComponent": 3
           },
           {
-            "ms": 630.7000000029802,
+            "ms": 650.3000000119209,
             "calls": 1000,
             "rendersPerComponent": 3
           },
           {
-            "ms": 630.3999999910593,
+            "ms": 645.6000000238419,
             "calls": 1000,
             "rendersPerComponent": 3
           },
           {
-            "ms": 812.0999999940395,
+            "ms": 624.0999999940395,
             "calls": 1000,
             "rendersPerComponent": 3
           },
           {
-            "ms": 866.2999999970198,
+            "ms": 640.8000000119209,
             "calls": 1000,
             "rendersPerComponent": 3
           },
           {
-            "ms": 678.6999999880791,
+            "ms": 612.8000000119209,
             "calls": 1000,
             "rendersPerComponent": 3
           },
           {
-            "ms": 696.4000000059605,
+            "ms": 628.6999999880791,
             "calls": 1000,
             "rendersPerComponent": 3
           },
           {
-            "ms": 644.4000000059605,
+            "ms": 640.1999999880791,
             "calls": 1000,
             "rendersPerComponent": 3
           },
           {
-            "ms": 646.8000000119209,
+            "ms": 641.5999999940395,
             "calls": 1000,
             "rendersPerComponent": 3
           }
         ],
         "refetchDistinct": [
           {
-            "ms": 814.7999999970198,
+            "ms": 515.7000000178814,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 522.7000000029802,
+            "ms": 523.6999999880791,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 525.1000000089407,
+            "ms": 513.2000000178814,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 516.0999999940395,
+            "ms": 511.5,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 509.79999999701977,
+            "ms": 516,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 651.5999999940395,
+            "ms": 516.5999999940395,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 703.5999999940395,
+            "ms": 529.9000000059605,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 565.6999999880791,
+            "ms": 525.9000000059605,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 565.5,
+            "ms": 519,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 606.1000000089407,
+            "ms": 505.09999999403954,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 539.5999999940395,
+            "ms": 512.6000000238419,
             "calls": 1000,
             "rendersPerComponent": 2
           }
         ],
         "remount": [
           {
-            "ms": 16.600000008940697,
-            "calls": 0,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 13.800000011920929,
-            "calls": 0,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 13.799999997019768,
-            "calls": 0,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 14.599999994039536,
+            "ms": 14.699999988079071,
             "calls": 0,
             "rendersPerComponent": 1
           },
@@ -2020,27 +3592,410 @@
             "rendersPerComponent": 1
           },
           {
-            "ms": 13.700000002980232,
+            "ms": 14.199999988079071,
             "calls": 0,
             "rendersPerComponent": 1
           },
           {
-            "ms": 15.099999994039536,
+            "ms": 13.900000005960464,
             "calls": 0,
             "rendersPerComponent": 1
           },
           {
-            "ms": 15.099999994039536,
+            "ms": 14.099999994039536,
             "calls": 0,
             "rendersPerComponent": 1
           },
           {
-            "ms": 13.100000008940697,
+            "ms": 14.099999994039536,
             "calls": 0,
             "rendersPerComponent": 1
           },
           {
-            "ms": 14.799999997019768,
+            "ms": 14,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 13.5,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 14.199999988079071,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 14.199999988079071,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 13.900000005960464,
+            "calls": 0,
+            "rendersPerComponent": 1
+          }
+        ]
+      },
+      "rtk-query-compiled": {
+        "shared": [
+          {
+            "ms": 78.40000000596046,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 76.09999999403954,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 77.39999997615814,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 78.90000000596046,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 76.80000001192093,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 77.19999998807907,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 76,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 75.69999998807907,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 77.60000002384186,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 76.5,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 77.80000001192093,
+            "calls": 1,
+            "rendersPerComponent": 2
+          }
+        ],
+        "refetchShared": [
+          {
+            "ms": 30.400000005960464,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 26.69999998807907,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 27.5,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 28.799999982118607,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 23.5,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 27.80000001192093,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 30.400000005960464,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 27.799999982118607,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 28.400000005960464,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 27,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 27.5,
+            "calls": 1,
+            "rendersPerComponent": 1
+          }
+        ],
+        "cacheWrite": [
+          {
+            "ms": 12.699999988079071,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 13.700000017881393,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 23.700000017881393,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 12.800000011920929,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 26.399999976158142,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 13.5,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 12.800000011920929,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 13.299999982118607,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 25.5,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 27.099999994039536,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 26.30000001192093,
+            "rendersPerComponent": 1
+          }
+        ],
+        "unmount": [
+          {
+            "ms": 8
+          },
+          {
+            "ms": 8
+          },
+          {
+            "ms": 8.099999994039536
+          },
+          {
+            "ms": 8.5
+          },
+          {
+            "ms": 8.099999994039536
+          },
+          {
+            "ms": 8.300000011920929
+          },
+          {
+            "ms": 8
+          },
+          {
+            "ms": 8.099999994039536
+          },
+          {
+            "ms": 8.300000011920929
+          },
+          {
+            "ms": 7.899999976158142
+          },
+          {
+            "ms": 8.099999994039536
+          }
+        ],
+        "distinct": [
+          {
+            "ms": 612.5999999940395,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 631.6999999880791,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 639.7999999821186,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 634.9000000059605,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 633.3999999761581,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 626,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 628.0999999940395,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 625.5,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 638.0999999940395,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 641.0999999940395,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 628.0999999940395,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          }
+        ],
+        "refetchDistinct": [
+          {
+            "ms": 506.5,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 507.7000000178814,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 512.5,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 509.90000000596046,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 504.19999998807907,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 506.39999997615814,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 510.09999999403954,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 493.7999999821186,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 537.5,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 511.69999998807907,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 523,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          }
+        ],
+        "remount": [
+          {
+            "ms": 14,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 14.199999988079071,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 14.400000005960464,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 14,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 14.400000005960464,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 14.800000011920929,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 14.400000005960464,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 14.400000005960464,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 15,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 14.199999988079071,
             "calls": 0,
             "rendersPerComponent": 1
           },
@@ -2054,366 +4009,734 @@
       "hyper-fetch-graphql": {
         "shared": [
           {
-            "ms": 76.90000000596046,
+            "ms": 50.900000005960464,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 59.30000001192093,
+            "ms": 50.70000001788139,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 55.599999994039536,
+            "ms": 52.099999994039536,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 56.8999999910593,
+            "ms": 52.5,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 57,
+            "ms": 51.39999997615814,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 58.70000000298023,
+            "ms": 51,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 73.29999999701977,
+            "ms": 51,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 63.29999999701977,
+            "ms": 50,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 60.5,
+            "ms": 50.19999998807907,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 58.79999999701977,
+            "ms": 51.69999998807907,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 60.79999999701977,
+            "ms": 51.20000001788139,
             "calls": 1,
             "rendersPerComponent": 2
           }
         ],
         "refetchShared": [
           {
-            "ms": 20.099999994039536,
+            "ms": 13.5,
             "calls": 1,
             "rendersPerComponent": 1
           },
           {
-            "ms": 18,
+            "ms": 13.5,
             "calls": 1,
             "rendersPerComponent": 1
           },
           {
-            "ms": 17.399999991059303,
+            "ms": 13.099999994039536,
             "calls": 1,
             "rendersPerComponent": 1
           },
           {
-            "ms": 17.100000008940697,
+            "ms": 13.800000011920929,
             "calls": 1,
             "rendersPerComponent": 1
           },
           {
-            "ms": 16.299999997019768,
+            "ms": 12.800000011920929,
             "calls": 1,
             "rendersPerComponent": 1
           },
           {
-            "ms": 18.400000005960464,
+            "ms": 13.299999982118607,
             "calls": 1,
             "rendersPerComponent": 1
           },
           {
-            "ms": 20.900000005960464,
+            "ms": 12.800000011920929,
             "calls": 1,
             "rendersPerComponent": 1
           },
           {
-            "ms": 19.5,
+            "ms": 13.200000017881393,
             "calls": 1,
             "rendersPerComponent": 1
           },
           {
-            "ms": 17.700000002980232,
+            "ms": 13.199999988079071,
             "calls": 1,
             "rendersPerComponent": 1
           },
           {
-            "ms": 17.399999991059303,
+            "ms": 12.699999988079071,
             "calls": 1,
             "rendersPerComponent": 1
           },
           {
-            "ms": 17.600000008940697,
+            "ms": 13.199999988079071,
             "calls": 1,
             "rendersPerComponent": 1
           }
         ],
         "cacheWrite": [
           {
-            "ms": 16.799999997019768,
+            "ms": 8.799999982118607,
             "rendersPerComponent": 1
           },
           {
-            "ms": 14.799999997019768,
+            "ms": 10,
             "rendersPerComponent": 1
           },
           {
-            "ms": 13.300000011920929,
+            "ms": 9.099999994039536,
             "rendersPerComponent": 1
           },
           {
-            "ms": 14.200000002980232,
+            "ms": 9.199999988079071,
             "rendersPerComponent": 1
           },
           {
-            "ms": 15.700000002980232,
+            "ms": 8.899999976158142,
             "rendersPerComponent": 1
           },
           {
-            "ms": 13,
+            "ms": 8.899999976158142,
             "rendersPerComponent": 1
           },
           {
-            "ms": 16.299999997019768,
+            "ms": 10.600000023841858,
             "rendersPerComponent": 1
           },
           {
-            "ms": 17.400000005960464,
+            "ms": 10.599999994039536,
             "rendersPerComponent": 1
           },
           {
-            "ms": 14,
+            "ms": 10,
             "rendersPerComponent": 1
           },
           {
-            "ms": 13.799999997019768,
+            "ms": 10.400000005960464,
             "rendersPerComponent": 1
           },
           {
-            "ms": 13.799999997019768,
+            "ms": 9.5,
             "rendersPerComponent": 1
           }
         ],
         "unmount": [
           {
-            "ms": 5.799999997019768
+            "ms": 5.200000017881393
           },
           {
-            "ms": 5
+            "ms": 4.5999999940395355
           },
           {
-            "ms": 4.799999997019768
+            "ms": 4.700000017881393
           },
           {
-            "ms": 4.799999997019768
+            "ms": 4.5999999940395355
           },
           {
-            "ms": 4.799999997019768
+            "ms": 4.799999982118607
           },
           {
-            "ms": 4.700000002980232
+            "ms": 4.9000000059604645
           },
           {
-            "ms": 6
+            "ms": 4.5999999940395355
           },
           {
-            "ms": 5.5
+            "ms": 4.800000011920929
           },
           {
-            "ms": 5.100000008940697
+            "ms": 4.5
           },
           {
-            "ms": 5.0999999940395355
+            "ms": 4.5
           },
           {
-            "ms": 5
+            "ms": 4.600000023841858
           }
         ],
         "distinct": [
           {
-            "ms": 273.8999999910593,
+            "ms": 205.59999999403954,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 219.79999999701977,
+            "ms": 207.59999999403954,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 220,
+            "ms": 206.30000001192093,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 219.20000000298023,
+            "ms": 217.5,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 222.70000000298023,
+            "ms": 208,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 225.40000000596046,
+            "ms": 206.2000000178814,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 268.70000000298023,
+            "ms": 207.7999999821186,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 239.40000000596046,
+            "ms": 206.5,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 240.40000000596046,
+            "ms": 208.59999999403954,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 225,
+            "ms": 204,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 227,
+            "ms": 213.2000000178814,
             "calls": 1000,
             "rendersPerComponent": 2
           }
         ],
         "refetchDistinct": [
           {
-            "ms": 214.40000000596046,
+            "ms": 159.2000000178814,
             "calls": 1000,
             "rendersPerComponent": 1
           },
           {
-            "ms": 177.1000000089407,
+            "ms": 156.59999999403954,
             "calls": 1000,
             "rendersPerComponent": 1
           },
           {
-            "ms": 169.70000000298023,
+            "ms": 157.59999999403954,
             "calls": 1000,
             "rendersPerComponent": 1
           },
           {
-            "ms": 172.70000000298023,
+            "ms": 164.40000000596046,
             "calls": 1000,
             "rendersPerComponent": 1
           },
           {
-            "ms": 171.1000000089407,
+            "ms": 160.60000002384186,
             "calls": 1000,
             "rendersPerComponent": 1
           },
           {
-            "ms": 182.29999999701977,
+            "ms": 160.10000002384186,
             "calls": 1000,
             "rendersPerComponent": 1
           },
           {
-            "ms": 199.19999998807907,
+            "ms": 165.59999999403954,
             "calls": 1000,
             "rendersPerComponent": 1
           },
           {
-            "ms": 178.5,
+            "ms": 158.2999999821186,
             "calls": 1000,
             "rendersPerComponent": 1
           },
           {
-            "ms": 193.30000001192093,
+            "ms": 159.2000000178814,
             "calls": 1000,
             "rendersPerComponent": 1
           },
           {
-            "ms": 173.20000000298023,
+            "ms": 157.09999999403954,
             "calls": 1000,
             "rendersPerComponent": 1
           },
           {
-            "ms": 173.29999999701977,
+            "ms": 163,
             "calls": 1000,
             "rendersPerComponent": 1
           }
         ],
         "remount": [
           {
-            "ms": 19,
+            "ms": 10.799999982118607,
             "calls": 0,
             "rendersPerComponent": 1
           },
           {
-            "ms": 15.399999991059303,
+            "ms": 11.199999988079071,
             "calls": 0,
             "rendersPerComponent": 1
           },
           {
-            "ms": 15.300000011920929,
+            "ms": 11.800000011920929,
             "calls": 0,
             "rendersPerComponent": 1
           },
           {
-            "ms": 15.700000002980232,
+            "ms": 11.5,
             "calls": 0,
             "rendersPerComponent": 1
           },
           {
-            "ms": 15.5,
+            "ms": 11.200000017881393,
             "calls": 0,
             "rendersPerComponent": 1
           },
           {
-            "ms": 16,
+            "ms": 11,
             "calls": 0,
             "rendersPerComponent": 1
           },
           {
-            "ms": 17.100000008940697,
+            "ms": 11.400000005960464,
             "calls": 0,
             "rendersPerComponent": 1
           },
           {
-            "ms": 15.400000005960464,
+            "ms": 11.200000017881393,
             "calls": 0,
             "rendersPerComponent": 1
           },
           {
-            "ms": 16.099999994039536,
+            "ms": 11.299999982118607,
             "calls": 0,
             "rendersPerComponent": 1
           },
           {
-            "ms": 16,
+            "ms": 11.700000017881393,
             "calls": 0,
             "rendersPerComponent": 1
           },
           {
-            "ms": 15.5,
+            "ms": 11.400000005960464,
+            "calls": 0,
+            "rendersPerComponent": 1
+          }
+        ]
+      },
+      "hyper-fetch-graphql-compiled": {
+        "shared": [
+          {
+            "ms": 47.900000005960464,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 49.599999994039536,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 48.599999994039536,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 48.29999998211861,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 50.099999994039536,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 50.30000001192093,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 48.29999998211861,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 50.30000001192093,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 49.20000001788139,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 49.89999997615814,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 47.900000005960464,
+            "calls": 1,
+            "rendersPerComponent": 2
+          }
+        ],
+        "refetchShared": [
+          {
+            "ms": 10.199999988079071,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 10.299999982118607,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 10,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 11.599999994039536,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 10.700000017881393,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 10,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 10.5,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 10.299999982118607,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 10.300000011920929,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 10.699999988079071,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 9.799999982118607,
+            "calls": 1,
+            "rendersPerComponent": 1
+          }
+        ],
+        "cacheWrite": [
+          {
+            "ms": 6.9000000059604645,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 6.600000023841858,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 7.4000000059604645,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 7,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 7.299999982118607,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 6.9000000059604645,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 6.9000000059604645,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 7,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 7.100000023841858,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 7.5,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 7.4000000059604645,
+            "rendersPerComponent": 1
+          }
+        ],
+        "unmount": [
+          {
+            "ms": 4.9000000059604645
+          },
+          {
+            "ms": 4.699999988079071
+          },
+          {
+            "ms": 4.799999982118607
+          },
+          {
+            "ms": 4.5
+          },
+          {
+            "ms": 4.5
+          },
+          {
+            "ms": 5.300000011920929
+          },
+          {
+            "ms": 4.699999988079071
+          },
+          {
+            "ms": 4.699999988079071
+          },
+          {
+            "ms": 4.699999988079071
+          },
+          {
+            "ms": 4.9000000059604645
+          },
+          {
+            "ms": 5.0999999940395355
+          }
+        ],
+        "distinct": [
+          {
+            "ms": 208.90000000596046,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 207.40000000596046,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 210.5,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 207.7999999821186,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 214.80000001192093,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 208.2999999821186,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 205.40000000596046,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 208.5,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 206.30000001192093,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 210.5,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 206.2999999821186,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          }
+        ],
+        "refetchDistinct": [
+          {
+            "ms": 159.80000001192093,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 159.40000000596046,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 160.59999999403954,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 160.69999998807907,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 162,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 159.59999999403954,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 157.69999998807907,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 158.09999999403954,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 160.30000001192093,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 163.59999999403954,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 158.2999999821186,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          }
+        ],
+        "remount": [
+          {
+            "ms": 12,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 12.200000017881393,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 12.199999988079071,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 12,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 12.099999994039536,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 12.099999994039536,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 12.699999988079071,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 12.199999988079071,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 12.200000017881393,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 12.100000023841858,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 12.199999988079071,
             "calls": 0,
             "rendersPerComponent": 1
           }
@@ -2422,145 +4745,137 @@
       "apollo": {
         "shared": [
           {
-            "ms": 2490.2000000029802,
+            "ms": 2014,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 1994,
+            "ms": 1994.4000000059605,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 2010.0999999940395,
+            "ms": 2009.2999999821186,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 2016,
+            "ms": 2003.9000000059605,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 2015.2000000029802,
+            "ms": 2018.0999999940395,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 1999.0999999940395,
+            "ms": 2019.2999999821186,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 2552.7000000029802,
+            "ms": 2005.800000011921,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 2140.9000000059605,
+            "ms": 2011.5,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 2127.7000000029802,
+            "ms": 1991.7999999821186,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 2117.3999999910593,
+            "ms": 2022,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 2080.5,
+            "ms": 2039.9000000059605,
             "calls": 1,
             "rendersPerComponent": 2
           }
         ],
         "refetchShared": [
           {
-            "ms": 2702.9000000059605,
+            "ms": 1959.199999988079,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 1948.5999999940395,
+            "ms": 1941.699999988079,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 1956.5,
+            "ms": 1941.5999999940395,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 1995.8999999910593,
+            "ms": 1940.199999988079,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 1948,
+            "ms": 1965.5999999940395,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 1982.7000000029802,
+            "ms": 1949.7999999821186,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 2363.3999999910593,
+            "ms": 1945.6000000238419,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 2015.7999999970198,
+            "ms": 1975,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 2061.2000000029802,
+            "ms": 1998.2999999821186,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 2034.5,
+            "ms": 1951.7000000178814,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 2004.0999999940395,
+            "ms": 1959.3999999761581,
             "calls": 1,
             "rendersPerComponent": 2
           }
         ],
         "cacheWrite": [
           {
-            "ms": 51.6000000089407,
+            "ms": 37.400000005960464,
             "rendersPerComponent": 1
           },
           {
-            "ms": 37.20000000298023,
+            "ms": 38.900000005960464,
             "rendersPerComponent": 1
           },
           {
-            "ms": 38,
+            "ms": 37.89999997615814,
             "rendersPerComponent": 1
           },
           {
-            "ms": 37.19999998807907,
+            "ms": 38.69999998807907,
             "rendersPerComponent": 1
           },
           {
-            "ms": 38,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 37.3999999910593,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 44.29999999701977,
+            "ms": 38.10000002384186,
             "rendersPerComponent": 1
           },
           {
@@ -2568,205 +4883,546 @@
             "rendersPerComponent": 1
           },
           {
-            "ms": 38.29999999701977,
+            "ms": 37.900000005960464,
             "rendersPerComponent": 1
           },
           {
-            "ms": 39.20000000298023,
+            "ms": 37.80000001192093,
             "rendersPerComponent": 1
           },
           {
-            "ms": 38.79999999701977,
+            "ms": 38.79999998211861,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 38.70000001788139,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 39.900000005960464,
             "rendersPerComponent": 1
           }
         ],
         "unmount": [
           {
-            "ms": 4.0999999940395355
+            "ms": 2.7000000178813934
+          },
+          {
+            "ms": 3.199999988079071
+          },
+          {
+            "ms": 2.699999988079071
           },
           {
             "ms": 2.800000011920929
           },
           {
-            "ms": 2.9000000059604645
+            "ms": 3
           },
           {
-            "ms": 2.7999999970197678
+            "ms": 2.7999999821186066
           },
           {
-            "ms": 2.7000000029802322
+            "ms": 2.7000000178813934
           },
           {
-            "ms": 2.7999999970197678
+            "ms": 2.800000011920929
           },
           {
-            "ms": 3.6000000089406967
+            "ms": 3
           },
           {
-            "ms": 2.7999999970197678
+            "ms": 3.199999988079071
           },
           {
-            "ms": 2.7000000029802322
-          },
-          {
-            "ms": 2.7999999970197678
-          },
-          {
-            "ms": 2.6000000089406967
+            "ms": 3.0999999940395355
           }
         ],
         "distinct": [
           {
-            "ms": 17284.40000000596,
+            "ms": 11906.59999999404,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 11721.70000000298,
+            "ms": 11951.09999999404,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 11665,
+            "ms": 12167.299999982119,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 11678.89999999106,
+            "ms": 12007.300000011921,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 11492.199999988079,
+            "ms": 12044.200000017881,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 11897.40000000596,
+            "ms": 11941.40000000596,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 14532.40000000596,
+            "ms": 11944.699999988079,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 12686.70000000298,
+            "ms": 11953.59999999404,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 12623.699999988079,
+            "ms": 11916.59999999404,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 12732.09999999404,
+            "ms": 11831,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 13228.90000000596,
+            "ms": 12016.5,
             "calls": 1000,
             "rendersPerComponent": 2
           }
         ],
         "refetchDistinct": [
           {
-            "ms": 3259.7999999970198,
+            "ms": 2378,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 2377.5,
+            "ms": 2403.100000023842,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 2383.2999999970198,
+            "ms": 2390.2999999821186,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 2362,
+            "ms": 2404.7999999821186,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 2460.9000000059605,
+            "ms": 2390.9000000059605,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 2560.0999999940395,
+            "ms": 2391.100000023842,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 3030,
+            "ms": 2333.699999988079,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 2582.7000000029802,
+            "ms": 2330.5999999940395,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 2680.7999999970198,
+            "ms": 2360.4000000059605,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 2537.3999999910593,
+            "ms": 2395.4000000059605,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 2677,
+            "ms": 2392,
             "calls": 1000,
             "rendersPerComponent": 2
           }
         ],
         "remount": [
           {
-            "ms": 15.600000008940697,
+            "ms": 14.300000011920929,
             "calls": 0,
             "rendersPerComponent": 1
           },
           {
-            "ms": 13.900000005960464,
+            "ms": 15.099999994039536,
             "calls": 0,
             "rendersPerComponent": 1
           },
           {
-            "ms": 13.599999994039536,
+            "ms": 14.199999988079071,
             "calls": 0,
             "rendersPerComponent": 1
           },
           {
-            "ms": 14.200000002980232,
+            "ms": 14,
             "calls": 0,
             "rendersPerComponent": 1
           },
           {
-            "ms": 14.799999997019768,
+            "ms": 15,
             "calls": 0,
             "rendersPerComponent": 1
           },
           {
-            "ms": 14.5,
+            "ms": 13.700000017881393,
             "calls": 0,
             "rendersPerComponent": 1
           },
           {
-            "ms": 14.799999997019768,
+            "ms": 13.400000005960464,
             "calls": 0,
             "rendersPerComponent": 1
           },
           {
-            "ms": 13.599999994039536,
+            "ms": 13.800000011920929,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 14.400000005960464,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 13.800000011920929,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 13.800000011920929,
+            "calls": 0,
+            "rendersPerComponent": 1
+          }
+        ]
+      },
+      "apollo-compiled": {
+        "shared": [
+          {
+            "ms": 2023.7000000178814,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 2041.9000000059605,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 2047.5999999940395,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 2024.4000000059605,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 2048.7000000178814,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 2019.9000000059605,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 2097.199999988079,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 2047.9000000059605,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 2001.300000011921,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 2019.1000000238419,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 1998.4000000059605,
+            "calls": 1,
+            "rendersPerComponent": 2
+          }
+        ],
+        "refetchShared": [
+          {
+            "ms": 1934.199999988079,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 1966,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 1976.7999999821186,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 1952.4000000059605,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 1940.4000000059605,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 1944.2999999821186,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 2026.2000000178814,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 1957.699999988079,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 1990,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 1972.800000011921,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 1969.4000000059605,
+            "calls": 1,
+            "rendersPerComponent": 1
+          }
+        ],
+        "cacheWrite": [
+          {
+            "ms": 37.19999998807907,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 36.400000005960464,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 38.69999998807907,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 36.900000005960464,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 35.900000005960464,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 37.70000001788139,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 37.400000005960464,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 37.599999994039536,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 35.900000005960464,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 36.70000001788139,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 37.29999998211861,
+            "rendersPerComponent": 1
+          }
+        ],
+        "unmount": [
+          {
+            "ms": 3
+          },
+          {
+            "ms": 3
+          },
+          {
+            "ms": 2.7999999821186066
+          },
+          {
+            "ms": 2.7000000178813934
+          },
+          {
+            "ms": 2.9000000059604645
+          },
+          {
+            "ms": 3
+          },
+          {
+            "ms": 3
+          },
+          {
+            "ms": 2.9000000059604645
+          },
+          {
+            "ms": 3
+          },
+          {
+            "ms": 3.199999988079071
+          },
+          {
+            "ms": 3.0999999940395355
+          }
+        ],
+        "distinct": [
+          {
+            "ms": 12160.700000017881,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 12311.300000011921,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 12009.200000017881,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 11921.700000017881,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 11945.100000023842,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 11845.59999999404,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 11979.90000000596,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 12136,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 11932.5,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 11926.300000011921,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 12167,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          }
+        ],
+        "refetchDistinct": [
+          {
+            "ms": 2507,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 2401.5999999940395,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 2439.4000000059605,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 2409.800000011921,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 2357.199999988079,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 2348,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 2394.699999988079,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 2389.800000011921,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 2368.4000000059605,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 2372.2999999821186,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 2392,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          }
+        ],
+        "remount": [
+          {
+            "ms": 14.700000017881393,
             "calls": 0,
             "rendersPerComponent": 1
           },
@@ -2776,12 +5432,47 @@
             "rendersPerComponent": 1
           },
           {
-            "ms": 14.200000002980232,
+            "ms": 14.300000011920929,
             "calls": 0,
             "rendersPerComponent": 1
           },
           {
-            "ms": 14.200000002980232,
+            "ms": 15.199999988079071,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 14.099999994039536,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 14.400000005960464,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 14.5,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 14.599999994039536,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 14.100000023841858,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 14.199999988079071,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 14.5,
             "calls": 0,
             "rendersPerComponent": 1
           }
@@ -2790,22 +5481,37 @@
       "urql": {
         "shared": [
           {
-            "ms": 52.599999994039536,
+            "ms": 57.29999998211861,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 55.5,
+            "ms": 55.69999998807907,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 56.1000000089407,
+            "ms": 57.80000001192093,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 56.20000000298023,
+            "ms": 56.60000002384186,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 47.79999998211861,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 56.099999994039536,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 47.80000001192093,
             "calls": 1,
             "rendersPerComponent": 2
           },
@@ -2815,49 +5521,39 @@
             "rendersPerComponent": 2
           },
           {
-            "ms": 55,
+            "ms": 56.900000005960464,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 61,
+            "ms": 57.79999998211861,
             "calls": 1,
             "rendersPerComponent": 2
           },
           {
-            "ms": 61.79999999701977,
-            "calls": 1,
-            "rendersPerComponent": 2
-          },
-          {
-            "ms": 61.20000000298023,
-            "calls": 1,
-            "rendersPerComponent": 2
-          },
-          {
-            "ms": 59.20000000298023,
-            "calls": 1,
-            "rendersPerComponent": 2
-          },
-          {
-            "ms": 58.69999998807907,
+            "ms": 57.30000001192093,
             "calls": 1,
             "rendersPerComponent": 2
           }
         ],
         "refetchShared": [
           {
-            "ms": 16.700000002980232,
+            "ms": 15.900000005960464,
             "calls": 1,
             "rendersPerComponent": 3
           },
           {
-            "ms": 14.799999997019768,
+            "ms": 14.800000011920929,
             "calls": 1,
             "rendersPerComponent": 3
           },
           {
-            "ms": 14.399999991059303,
+            "ms": 15.599999994039536,
+            "calls": 1,
+            "rendersPerComponent": 3
+          },
+          {
+            "ms": 15.899999976158142,
             "calls": 1,
             "rendersPerComponent": 3
           },
@@ -2867,7 +5563,7 @@
             "rendersPerComponent": 3
           },
           {
-            "ms": 15.400000005960464,
+            "ms": 14.899999976158142,
             "calls": 1,
             "rendersPerComponent": 3
           },
@@ -2877,27 +5573,22 @@
             "rendersPerComponent": 3
           },
           {
-            "ms": 17.5,
+            "ms": 15.799999982118607,
             "calls": 1,
             "rendersPerComponent": 3
           },
           {
-            "ms": 19.599999994039536,
+            "ms": 15.800000011920929,
             "calls": 1,
             "rendersPerComponent": 3
           },
           {
-            "ms": 17,
+            "ms": 15.800000011920929,
             "calls": 1,
             "rendersPerComponent": 3
           },
           {
-            "ms": 16,
-            "calls": 1,
-            "rendersPerComponent": 3
-          },
-          {
-            "ms": 14.700000002980232,
+            "ms": 15.700000017881393,
             "calls": 1,
             "rendersPerComponent": 3
           }
@@ -2917,181 +5608,156 @@
         ],
         "unmount": [
           {
-            "ms": 3.3999999910593033
+            "ms": 2.7000000178813934
           },
           {
-            "ms": 3.2999999970197678
-          },
-          {
-            "ms": 2.7999999970197678
-          },
-          {
-            "ms": 2.7999999970197678
-          },
-          {
-            "ms": 3
-          },
-          {
-            "ms": 3.4000000059604645
-          },
-          {
-            "ms": 3.2999999970197678
-          },
-          {
-            "ms": 3.2000000029802322
-          },
-          {
-            "ms": 3.2999999970197678
+            "ms": 3.0999999940395355
           },
           {
             "ms": 3.199999988079071
           },
           {
+            "ms": 3.0999999940395355
+          },
+          {
             "ms": 3
+          },
+          {
+            "ms": 3.199999988079071
+          },
+          {
+            "ms": 2.9000000059604645
+          },
+          {
+            "ms": 3.2000000178813934
+          },
+          {
+            "ms": 3.0999999940395355
+          },
+          {
+            "ms": 3.0999999940395355
+          },
+          {
+            "ms": 3.0999999940395355
           }
         ],
         "distinct": [
-          {
-            "ms": 173.40000000596046,
-            "calls": 1000,
-            "rendersPerComponent": 2
-          },
-          {
-            "ms": 174,
-            "calls": 1000,
-            "rendersPerComponent": 2
-          },
           {
             "ms": 171.40000000596046,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 175.3999999910593,
+            "ms": 171.30000001192093,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 172.5,
+            "ms": 180.30000001192093,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 170.80000001192093,
+            "ms": 174.40000000596046,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 178.90000000596046,
+            "ms": 171.69999998807907,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 179.79999999701977,
+            "ms": 174.90000000596046,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 178.40000000596046,
+            "ms": 170.90000000596046,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 179.79999999701977,
+            "ms": 173.40000000596046,
             "calls": 1000,
             "rendersPerComponent": 2
           },
           {
-            "ms": 172.59999999403954,
+            "ms": 173.69999998807907,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 172.90000000596046,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 173.7000000178814,
             "calls": 1000,
             "rendersPerComponent": 2
           }
         ],
         "refetchDistinct": [
           {
-            "ms": 148.70000000298023,
+            "ms": 148.7999999821186,
             "calls": 1000,
             "rendersPerComponent": 3
           },
           {
-            "ms": 148.79999999701977,
+            "ms": 145.89999997615814,
             "calls": 1000,
             "rendersPerComponent": 3
           },
           {
-            "ms": 150.1000000089407,
+            "ms": 153.69999998807907,
             "calls": 1000,
             "rendersPerComponent": 3
           },
           {
-            "ms": 148.6000000089407,
+            "ms": 148.69999998807907,
             "calls": 1000,
             "rendersPerComponent": 3
           },
           {
-            "ms": 147.40000000596046,
+            "ms": 148.5,
             "calls": 1000,
             "rendersPerComponent": 3
           },
           {
-            "ms": 147.8999999910593,
+            "ms": 148.69999998807907,
             "calls": 1000,
             "rendersPerComponent": 3
           },
           {
-            "ms": 154.3999999910593,
+            "ms": 145.09999999403954,
             "calls": 1000,
             "rendersPerComponent": 3
           },
           {
-            "ms": 152,
+            "ms": 148.89999997615814,
             "calls": 1000,
             "rendersPerComponent": 3
           },
           {
-            "ms": 148.70000000298023,
+            "ms": 147.7000000178814,
             "calls": 1000,
             "rendersPerComponent": 3
           },
           {
-            "ms": 149.3999999910593,
+            "ms": 149.09999999403954,
             "calls": 1000,
             "rendersPerComponent": 3
           },
           {
-            "ms": 153.79999999701977,
+            "ms": 147.7000000178814,
             "calls": 1000,
             "rendersPerComponent": 3
           }
         ],
         "remount": [
           {
-            "ms": 10,
-            "calls": 0,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 9.900000005960464,
-            "calls": 0,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 9.900000005960464,
-            "calls": 0,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 9.799999997019768,
-            "calls": 0,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 9.700000002980232,
-            "calls": 0,
-            "rendersPerComponent": 1
-          },
-          {
-            "ms": 9.799999997019768,
+            "ms": 9.600000023841858,
             "calls": 0,
             "rendersPerComponent": 1
           },
@@ -3101,12 +5767,32 @@
             "rendersPerComponent": 1
           },
           {
-            "ms": 10,
+            "ms": 9.5,
             "calls": 0,
             "rendersPerComponent": 1
           },
           {
-            "ms": 9.900000005960464,
+            "ms": 10.300000011920929,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 9.699999988079071,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 9.700000017881393,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 9.5,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 9.600000023841858,
             "calls": 0,
             "rendersPerComponent": 1
           },
@@ -3116,7 +5802,347 @@
             "rendersPerComponent": 1
           },
           {
-            "ms": 10.700000002980232,
+            "ms": 9.5,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 9.5,
+            "calls": 0,
+            "rendersPerComponent": 1
+          }
+        ]
+      },
+      "urql-compiled": {
+        "shared": [
+          {
+            "ms": 56.20000001788139,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 55.80000001192093,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 57,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 47.5,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 61.599999994039536,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 56.19999998807907,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 56.900000005960464,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 55.80000001192093,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 56.099999994039536,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 55.80000001192093,
+            "calls": 1,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 57.400000005960464,
+            "calls": 1,
+            "rendersPerComponent": 2
+          }
+        ],
+        "refetchShared": [
+          {
+            "ms": 13,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 14.199999988079071,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 12.599999994039536,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 12.599999994039536,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 13.300000011920929,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 12.400000005960464,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 13,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 13.400000005960464,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 12.5,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 13.5,
+            "calls": 1,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 13.099999994039536,
+            "calls": 1,
+            "rendersPerComponent": 1
+          }
+        ],
+        "cacheWrite": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "unmount": [
+          {
+            "ms": 3.0999999940395355
+          },
+          {
+            "ms": 3.0999999940395355
+          },
+          {
+            "ms": 3.2999999821186066
+          },
+          {
+            "ms": 3.4000000059604645
+          },
+          {
+            "ms": 3.300000011920929
+          },
+          {
+            "ms": 3.0999999940395355
+          },
+          {
+            "ms": 2.800000011920929
+          },
+          {
+            "ms": 3.199999988079071
+          },
+          {
+            "ms": 3.199999988079071
+          },
+          {
+            "ms": 3.0999999940395355
+          },
+          {
+            "ms": 2.7000000178813934
+          }
+        ],
+        "distinct": [
+          {
+            "ms": 172.5,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 169.2999999821186,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 170.90000000596046,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 173.2999999821186,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 184.80000001192093,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 174.90000000596046,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 172.09999999403954,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 173.19999998807907,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 170.09999999403954,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 174.59999999403954,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          },
+          {
+            "ms": 173.59999999403954,
+            "calls": 1000,
+            "rendersPerComponent": 2
+          }
+        ],
+        "refetchDistinct": [
+          {
+            "ms": 143.40000000596046,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 144.80000001192093,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 144.7000000178814,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 144.7999999821186,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 150.59999999403954,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 146.19999998807907,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 145.30000001192093,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 145.59999999403954,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 145.19999998807907,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 146.40000000596046,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 143.5,
+            "calls": 1000,
+            "rendersPerComponent": 1
+          }
+        ],
+        "remount": [
+          {
+            "ms": 10.5,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 10,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 9.900000005960464,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 9.699999988079071,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 9.5,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 10.199999988079071,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 10.199999988079071,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 10,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 9.900000005960464,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 9.699999988079071,
+            "calls": 0,
+            "rendersPerComponent": 1
+          },
+          {
+            "ms": 10.099999994039536,
             "calls": 0,
             "rendersPerComponent": 1
           }
@@ -3131,63 +6157,63 @@
         ],
         [
           1,
-          1.691
+          1.669
         ],
         [
           2,
-          1.856
+          1.793
         ],
         [
           3,
-          1.9
+          1.838
         ],
         [
           4,
-          1.914
+          1.855
         ],
         [
           5,
-          1.938
+          1.868
         ],
         [
           6,
-          1.955
+          1.887
         ],
         [
           7,
-          1.96
+          1.89
         ],
         [
           8,
-          1.963
+          1.893
         ],
         [
           9,
-          1.982
+          1.913
         ],
         [
           10,
-          1.988
+          1.915
         ],
         [
           11,
-          1.989
+          1.917
         ],
         [
           12,
-          1.99
+          1.918
         ],
         [
           13,
-          1.993
+          1.919
         ],
         [
           14,
-          1.993
+          1.921
         ],
         [
           15,
-          1.993
+          1.923
         ]
       ],
       "tanstack-query": [
@@ -3197,63 +6223,63 @@
         ],
         [
           1,
-          1.31
+          1.309
         ],
         [
           2,
-          1.358
+          1.356
         ],
         [
           3,
-          1.374
+          1.372
         ],
         [
           4,
-          1.381
+          1.38
         ],
         [
           5,
-          1.391
+          1.388
         ],
         [
           6,
-          1.401
+          1.398
         ],
         [
           7,
-          1.401
+          1.4
         ],
         [
           8,
-          1.411
+          1.409
         ],
         [
           9,
-          1.437
+          1.435
         ],
         [
           10,
-          1.44
+          1.438
         ],
         [
           11,
-          1.441
+          1.439
         ],
         [
           12,
-          1.442
+          1.439
         ],
         [
           13,
-          1.442
+          1.44
         ],
         [
           14,
-          1.443
+          1.441
         ],
         [
           15,
-          1.443
+          1.441
         ]
       ],
       "swr": [
@@ -3263,63 +6289,63 @@
         ],
         [
           1,
-          1.99
+          1.986
         ],
         [
           2,
-          1.711
+          2.092
         ],
         [
           3,
-          1.693
+          1.695
         ],
         [
           4,
-          1.684
+          1.676
         ],
         [
           5,
-          1.696
+          1.691
         ],
         [
           6,
-          2.052
+          1.689
         ],
         [
           7,
-          1.736
+          1.705
         ],
         [
           8,
-          1.712
+          1.71
         ],
         [
           9,
-          1.734
+          1.726
         ],
         [
           10,
-          1.738
+          1.725
         ],
         [
           11,
-          1.734
+          1.717
         ],
         [
           12,
-          1.74
+          1.731
         ],
         [
           13,
-          1.729
+          2.066
         ],
         [
           14,
-          1.734
+          2.101
         ],
         [
           15,
-          1.732
+          1.752
         ]
       ],
       "rtk-query": [
@@ -3337,55 +6363,55 @@
         ],
         [
           3,
-          2.835
+          2.836
         ],
         [
           4,
-          2.845
+          2.846
         ],
         [
           5,
-          2.859
+          2.864
         ],
         [
           6,
-          2.86
+          2.864
         ],
         [
           7,
-          2.866
+          2.871
         ],
         [
           8,
-          2.867
+          2.872
         ],
         [
           9,
-          2.931
+          2.907
         ],
         [
           10,
-          2.936
+          3.095
         ],
         [
           11,
-          2.95
+          3.106
         ],
         [
           12,
-          2.947
+          3.104
         ],
         [
           13,
-          2.947
+          3.106
         ],
         [
           14,
-          2.95
+          3.105
         ],
         [
           15,
-          2.945
+          3.105
         ]
       ],
       "hyper-fetch-graphql": [
@@ -3395,63 +6421,63 @@
         ],
         [
           1,
-          1.717
+          1.691
         ],
         [
           2,
-          1.916
+          1.855
         ],
         [
           3,
-          1.946
+          1.888
         ],
         [
           4,
-          1.962
+          1.906
         ],
         [
           5,
-          1.99
+          1.923
         ],
         [
           6,
-          2.003
+          1.937
         ],
         [
           7,
-          2.008
+          1.94
         ],
         [
           8,
-          2.011
+          1.944
         ],
         [
           9,
-          2.03
+          1.962
         ],
         [
           10,
-          2.031
+          1.966
         ],
         [
           11,
-          2.033
+          1.967
         ],
         [
           12,
-          2.036
+          1.97
         ],
         [
           13,
-          2.037
+          1.971
         ],
         [
           14,
-          2.038
+          1.971
         ],
         [
           15,
-          2.037
+          1.973
         ]
       ],
       "apollo": [
@@ -3461,7 +6487,7 @@
         ],
         [
           1,
-          7.549
+          7.55
         ],
         [
           2,
@@ -3469,55 +6495,55 @@
         ],
         [
           3,
-          7.61
+          7.615
         ],
         [
           4,
-          7.624
+          7.625
         ],
         [
           5,
-          7.632
+          7.635
         ],
         [
           6,
-          7.648
+          7.652
         ],
         [
           7,
-          7.649
+          7.652
         ],
         [
           8,
-          7.655
+          7.658
         ],
         [
           9,
-          7.679
-        ],
-        [
-          10,
           7.683
         ],
         [
+          10,
+          7.687
+        ],
+        [
           11,
-          7.675
+          7.679
         ],
         [
           12,
-          7.691
+          7.694
         ],
         [
           13,
-          7.69
+          7.692
         ],
         [
           14,
-          7.693
+          7.697
         ],
         [
           15,
-          7.69
+          7.692
         ]
       ],
       "urql": [
@@ -3551,7 +6577,7 @@
         ],
         [
           7,
-          1.4
+          1.399
         ],
         [
           8,
@@ -3563,11 +6589,11 @@
         ],
         [
           10,
-          1.427
+          1.425
         ],
         [
           11,
-          1.431
+          1.43
         ],
         [
           12,
@@ -3579,18 +6605,18 @@
         ],
         [
           14,
-          1.439
+          1.438
         ],
         [
           15,
-          1.439
+          1.438
         ]
       ]
     },
     "leak": [
       {
         "lib": "hyper-fetch",
-        "kb": 95,
+        "kb": 87,
         "passed": true
       },
       {
@@ -3600,47 +6626,140 @@
       },
       {
         "lib": "swr",
-        "kb": 40,
+        "kb": 58,
         "passed": true
       },
       {
         "lib": "rtk-query",
-        "kb": 113,
+        "kb": 275,
         "passed": true
       },
       {
         "lib": "hyper-fetch-graphql",
-        "kb": 93,
+        "kb": 87,
         "passed": true
       },
       {
         "lib": "apollo",
-        "kb": 82,
+        "kb": 79,
         "passed": true
       },
       {
         "lib": "urql",
-        "kb": 86,
+        "kb": 85,
+        "passed": true
+      }
+    ],
+    "compiler": [
+      {
+        "lib": "hyper-fetch",
+        "plain": {
+          "requests": 1,
+          "renders": 2
+        },
+        "compiled": {
+          "requests": 1,
+          "renders": 2
+        },
+        "passed": true
+      },
+      {
+        "lib": "tanstack-query",
+        "plain": {
+          "requests": 1,
+          "renders": 2
+        },
+        "compiled": {
+          "requests": 1,
+          "renders": 2
+        },
+        "passed": true
+      },
+      {
+        "lib": "swr",
+        "plain": {
+          "requests": 1,
+          "renders": 2
+        },
+        "compiled": {
+          "requests": 1,
+          "renders": 2
+        },
+        "passed": true
+      },
+      {
+        "lib": "rtk-query",
+        "plain": {
+          "requests": 1,
+          "renders": 3
+        },
+        "compiled": {
+          "requests": 1,
+          "renders": 2
+        },
+        "passed": true
+      },
+      {
+        "lib": "hyper-fetch-graphql",
+        "plain": {
+          "requests": 1,
+          "renders": 2
+        },
+        "compiled": {
+          "requests": 1,
+          "renders": 2
+        },
+        "passed": true
+      },
+      {
+        "lib": "apollo",
+        "plain": {
+          "requests": 1,
+          "renders": 2
+        },
+        "compiled": {
+          "requests": 1,
+          "renders": 2
+        },
+        "passed": true
+      },
+      {
+        "lib": "urql",
+        "plain": {
+          "requests": 1,
+          "renders": 2
+        },
+        "compiled": {
+          "requests": 1,
+          "renders": 2
+        },
         "passed": true
       }
     ],
     "failures": []
   },
-  "date": "2026-12-08T19:13:41.638Z",
+  "date": "2026-12-09T15:39:51.906Z",
   "env": {
     "node": "v24.15.0",
     "cpu": "Apple M1 Pro",
     "cores": 10,
     "memoryGb": 16,
     "platform": "darwin arm64",
-    "load": 10.1,
+    "load": 4.1,
     "versions": {
       "@hyper-fetch/axios": "0.0.0",
       "@hyper-fetch/core": "0.0.0",
+      "@hyper-fetch/db": "0.0.0",
+      "@hyper-fetch/elysia": "0.0.0",
       "@hyper-fetch/graphql": "0.0.0",
+      "@hyper-fetch/hono": "0.0.0",
+      "@hyper-fetch/orpc": "0.0.0",
       "@hyper-fetch/react": "0.0.0",
       "@hyper-fetch/sockets": "0.0.0",
+      "@hyper-fetch/trpc": "0.0.0",
       "@apollo/client": "4.3.9",
+      "@babel/core": "7.29.17",
+      "@elysiajs/eden": "1.4.9",
       "@fontsource/figtree": "5.3.0",
       "@fontsource/jetbrains-mono": "5.3.0",
       "@hono/zod-validator": "0.9.1",
@@ -3649,10 +6768,14 @@
       "@orpc/server": "1.17.3",
       "@reduxjs/toolkit": "2.16.0",
       "@resvg/resvg-js": "2.6.2",
+      "@tanstack/db": "1.0.0-rc.1.7",
       "@tanstack/query-core": "5.108.4",
+      "@tanstack/query-db-collection": "1.5.4",
+      "@tanstack/react-db": "1.0.0-rc.1.7",
       "@tanstack/react-query": "5.108.4",
       "@trpc/client": "11.36.3",
       "@trpc/server": "11.36.3",
+      "@types/babel__core": "7.20.5",
       "@types/node": "22.20.7",
       "@types/react": "19.2.14",
       "@types/react-dom": "19.2.3",
@@ -3660,10 +6783,11 @@
       "@urql/exchange-graphcache": "9.0.2",
       "@urql/exchange-retry": "2.0.0",
       "axios": "1.22.0",
+      "babel-plugin-react-compiler": "1.0.0",
+      "elysia": "1.4.32",
       "esbuild": "0.28.2",
       "got": "16.2.0",
       "graphql": "16.15.0",
-      "graphql-request": "7.4.0",
       "graphql-tag": "2.12.7",
       "hono": "4.13.23",
       "ky": "2.2.0",
