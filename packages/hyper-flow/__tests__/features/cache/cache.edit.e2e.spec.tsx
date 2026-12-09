@@ -53,6 +53,8 @@ describe("Cache [ Editing ]", () => {
     await within(screen.getByRole("complementary", { name: "Cache entry" })).findByText(getProfile.cacheKey, {
       selector: "[title]",
     });
+    // The cached data is edited on its own tab
+    await view.user.click(screen.getByRole("tab", { name: "Data" }));
 
     const getUserData = () => client.cache.get<Profile, unknown>(getProfile.cacheKey)?.data;
     return { client, getProfile, view, getUserData };

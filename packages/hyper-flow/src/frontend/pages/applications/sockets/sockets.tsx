@@ -3,6 +3,7 @@ import { matchSorter } from "match-sorter";
 import { useMemo, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 
+import { SocketsModuleStats } from "../stats/stats.modules";
 import type { SocketsSelection } from "./sockets.inspector";
 import { DirectionIcon, SocketsInspector } from "./sockets.inspector";
 import type { SocketsView, TopicRow, TopicsFilter } from "./sockets.utils";
@@ -37,6 +38,7 @@ import {
   Navigator,
   NavigatorItem,
   NavigatorSection,
+  NavigatorStats,
 } from "@/components/module/module";
 import { Dash, StatusGlyph } from "@/components/module/status";
 import { DocsButton } from "@/components/ui/docs-button";
@@ -44,6 +46,7 @@ import { useDevtools } from "@/context/applications/devtools/use-devtools";
 import { cn } from "@/lib/utils";
 import type { InspectedSocket, SocketMessage } from "@/store/applications/sockets.store";
 import { useSocketsStore } from "@/store/applications/sockets.store";
+import { useModuleView } from "@/store/general/module-views.store";
 import { formatBytes } from "@/utils/format";
 
 /** The second line of a connection in the navigator: its adapter, then its problems or its traffic */
@@ -110,6 +113,7 @@ export const ApplicationSockets = () => {
     })),
   );
   const [view, setView] = useState<SocketsView>("messages");
+  const [moduleView, setModuleView] = useModuleView("sockets");
   /** Narrows the log to one topic */
   const [topic, setTopic] = useState<string | null>(null);
   const [topicKey, setTopicKey] = useState<string | null>(null);
@@ -325,6 +329,7 @@ export const ApplicationSockets = () => {
   }, [view, details, selectedTopic, selectedSocket, connectionOpen, messages]);
 
   const scopeTo = (socketId: string | null) => {
+    setModuleView("browse");
     selectSocket(name, socketId);
     setTopic(null);
     setTopicKey(null);
@@ -347,6 +352,7 @@ export const ApplicationSockets = () => {
   );
 
   const showTopic = (value: string | null) => {
+    setModuleView("browse");
     setTopic(value);
     setView("messages");
     closeDetails(name);
@@ -374,7 +380,7 @@ export const ApplicationSockets = () => {
         )
       }
     >
-      {socketList.length > 0 && (
+      {socketList.length > 0 && moduleView === "browse" && (
         <ModuleViews
           value={view}
           onChange={setView}
@@ -410,17 +416,18 @@ export const ApplicationSockets = () => {
           <Navigator label="Browse sockets">
             <NavigatorSection title="Connections" count={socketList.length}>
               <NavigatorItem
-                active={!selectedSocketId}
+                active={moduleView === "browse" && !selectedSocketId}
                 onClick={() => scopeTo(null)}
                 icon={<Radio className="size-3.5" />}
                 label="All connections"
                 count={messages.length}
               />
+              <NavigatorStats active={moduleView === "stats"} onClick={() => setModuleView("stats")} />
               {socketList.map((socket) => (
                 <NavigatorItem
                   key={socket.id}
                   testId={`socket-card-${socket.id}`}
-                  active={selectedSocketId === socket.id}
+                  active={moduleView === "browse" && selectedSocketId === socket.id}
                   onClick={() => scopeTo(selectedSocketId === socket.id ? null : socket.id)}
                   icon={<StatusGlyph status={socketStatusLooks[socket.status]} />}
                   label={getSocketLabel(socket)}
@@ -429,7 +436,7 @@ export const ApplicationSockets = () => {
                 />
               ))}
             </NavigatorSection>
-            {view === "messages" && topics.length > 0 && (
+            {moduleView === "browse" && view === "messages" && topics.length > 0 && (
               <NavigatorSection title="Topics" count={topics.length}>
                 <NavigatorItem
                   active={!topic}
@@ -454,6 +461,7 @@ export const ApplicationSockets = () => {
           </Navigator>
         }
         inspector={
+          moduleView === "browse" &&
           selection && (
             <SocketsInspector
               selection={selection}
@@ -478,7 +486,8 @@ export const ApplicationSockets = () => {
           )
         }
       >
-        {view === "messages" && (
+        {moduleView === "stats" && <SocketsModuleStats name={name} />}
+        {moduleView === "browse" && view === "messages" && (
           <>
             <ListToolbar
               actions={
@@ -530,7 +539,7 @@ export const ApplicationSockets = () => {
             )}
           </>
         )}
-        {view === "topics" && (
+        {moduleView === "browse" && view === "topics" && (
           <>
             <ListToolbar actions={connectionAction}>
               <ListSearch

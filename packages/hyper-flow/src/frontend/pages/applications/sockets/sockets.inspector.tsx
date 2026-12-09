@@ -16,16 +16,18 @@ import {
   getTopicRows,
   socketStatusLooks,
 } from "./sockets.utils";
-import { JSONViewer } from "@/components/json-viewer/json-viewer";
+import { isEmptyValue } from "@/components/json-viewer/json-viewer.utils";
 import {
   Callout,
-  CodeCard,
   Inspector,
   InspectorAction,
-  InspectorColumns,
+  InspectorData,
   InspectorHeader,
+  InspectorPane,
   InspectorSection,
+  InspectorTabPanels,
   KeyValues,
+  useInspectorTab,
 } from "@/components/module/inspector";
 import { Dash, StatusGlyph, StatusPill, toneStyle } from "@/components/module/status";
 import { useClipboard } from "@/hooks/use-clipboard";
@@ -85,10 +87,8 @@ const Time = ({ timestamp }: { timestamp: number }) => (
 );
 
 /** Data as JSON, a plain value shown as `{ value }` so it can still be read and copied */
-const DataCard = ({ data }: { data: unknown }) => (
-  <CodeCard>
-    <JSONViewer data={typeof data === "object" && data !== null ? data : { value: data }} />
-  </CodeCard>
+const DataCard = ({ data, label }: { data: unknown; label: string }) => (
+  <InspectorData data={typeof data === "object" && data !== null ? data : { value: data }} label={label} />
 );
 
 /** The connection a message or topic went over */
@@ -159,9 +159,15 @@ const MessageInspector = ({
   const hasData = message.data !== undefined;
   const isError = message.kind === "error" || message.kind === "failed";
   const dataTitle = message.kind === "received" ? "Data" : "Payload";
-  const hasExtra = message.extra !== undefined && message.extra !== null;
-  const hasError = message.error !== undefined && message.error !== null;
-  const hasRaw = hasData || hasExtra || hasError;
+  // Adapters send an empty extra with most messages, which says nothing, so it gets no tab
+  const hasExtra = !isEmptyValue(message.extra);
+  const hasError = !isEmptyValue(message.error);
+  const tabs = useInspectorTab<"overview" | "data" | "extra" | "error">("sockets-message", [
+    { id: "overview", label: "Overview" },
+    { id: "data", label: dataTitle, hidden: !hasData },
+    { id: "extra", label: "Extra", hidden: !hasExtra },
+    { id: "error", label: "Error", hidden: !hasError },
+  ]);
 
   const summary = (
     <>
@@ -190,34 +196,6 @@ const MessageInspector = ({
           ]}
         />
       </InspectorSection>
-    </>
-  );
-
-  const raw = (
-    <>
-      {hasData && (
-        <InspectorSection title={dataTitle}>
-          <div role="region" aria-label="Message data">
-            <DataCard data={message.data} />
-          </div>
-        </InspectorSection>
-      )}
-
-      {hasExtra && (
-        <InspectorSection title="Extra">
-          <div role="region" aria-label="Message extra">
-            <DataCard data={message.extra} />
-          </div>
-        </InspectorSection>
-      )}
-
-      {hasError && (
-        <InspectorSection title="Error details">
-          <div role="region" aria-label="Message error">
-            <DataCard data={message.error} />
-          </div>
-        </InspectorSection>
-      )}
     </>
   );
 
@@ -261,10 +239,31 @@ const MessageInspector = ({
             />
           </>
         }
+        tabs={tabs}
         onClose={onClose}
       />
 
-      {hasRaw ? <InspectorColumns data={raw}>{summary}</InspectorColumns> : summary}
+      <InspectorTabPanels
+        tabs={tabs}
+        panels={{
+          overview: summary,
+          data: (
+            <InspectorPane>
+              <DataCard data={message.data} label="Message data" />
+            </InspectorPane>
+          ),
+          extra: (
+            <InspectorPane>
+              <DataCard data={message.extra} label="Message extra" />
+            </InspectorPane>
+          ),
+          error: (
+            <InspectorPane>
+              <DataCard data={message.error} label="Message error" />
+            </InspectorPane>
+          ),
+        }}
+      />
     </div>
   );
 };
@@ -286,6 +285,10 @@ const TopicInspector = ({
   onClose: () => void;
   onShowMessages: (row: TopicRow) => void;
 }) => {
+  const tabs = useInspectorTab<"overview" | "last">("sockets-topic", [
+    { id: "overview", label: "Overview" },
+    { id: "last", label: "Last message" },
+  ]);
   return (
     <div data-testid="socket-topic-details">
       <InspectorHeader
@@ -297,45 +300,56 @@ const TopicInspector = ({
         }
         meta={[getSocketLabel(socket, row.socketId), `↓ ${formatCount(row.received)}`, `↑ ${formatCount(row.sent)}`]}
         actions={<InspectorAction icon={Filter} label="Show messages" onClick={() => onShowMessages(row)} />}
+        tabs={tabs}
         onClose={onClose}
       />
 
-      <InspectorColumns
-        data={
-          <InspectorSection title="Last message">
-            {lastMessage && lastMessage.data !== undefined ? (
-              <div className="flex flex-col gap-2">
-                <div className="flex items-center gap-2 text-[11.5px] text-zinc-500">
-                  <DirectionIcon kind={lastMessage.kind} />
-                  {directionLooks[lastMessage.kind].label} at {formatClock(lastMessage.timestamp)}
+      <InspectorTabPanels
+        tabs={tabs}
+        panels={{
+          overview: (
+            <>
+              {socket && (
+                <div className="px-5 py-5">
+                  <ConnectionCard socket={socket} />
                 </div>
-                <DataCard data={lastMessage.data} />
-              </div>
-            ) : (
-              <Note title="Not in the log">
-                The log holds no message with data on this topic. It may have been cleared.
-              </Note>
-            )}
-          </InspectorSection>
-        }
-      >
-        {socket && (
-          <div className="px-5 py-5">
-            <ConnectionCard socket={socket} />
-          </div>
-        )}
+              )}
 
-        <InspectorSection title="Details">
-          <KeyValues
-            items={[
-              ["Received", formatCount(row.received)],
-              ["Sent", formatCount(row.sent)],
-              ["Last message", <Time key="last" timestamp={row.lastAt} />],
-              ["Connection", <Mono key="connection">{getSocketLabel(socket, row.socketId)}</Mono>, { wide: true }],
-            ]}
-          />
-        </InspectorSection>
-      </InspectorColumns>
+              <InspectorSection title="Details">
+                <KeyValues
+                  items={[
+                    ["Received", formatCount(row.received)],
+                    ["Sent", formatCount(row.sent)],
+                    ["Last message", <Time key="last" timestamp={row.lastAt} />],
+                    [
+                      "Connection",
+                      <Mono key="connection">{getSocketLabel(socket, row.socketId)}</Mono>,
+                      { wide: true },
+                    ],
+                  ]}
+                />
+              </InspectorSection>
+            </>
+          ),
+          last: (
+            <InspectorPane>
+              {lastMessage && lastMessage.data !== undefined ? (
+                <>
+                  <div className="flex items-center gap-2 text-[11.5px] text-zinc-500">
+                    <DirectionIcon kind={lastMessage.kind} />
+                    {directionLooks[lastMessage.kind].label} at {formatClock(lastMessage.timestamp)}
+                  </div>
+                  <DataCard data={lastMessage.data} label="Last message" />
+                </>
+              ) : (
+                <Note title="Not in the log">
+                  The log holds no message with data on this topic. It may have been cleared.
+                </Note>
+              )}
+            </InspectorPane>
+          ),
+        }}
+      />
     </div>
   );
 };
@@ -355,6 +369,10 @@ const ConnectionInspector = ({
 }) => {
   const look = socketStatusLooks[socket.status];
   const topics = getTopicRows([socket]);
+  const tabs = useInspectorTab<"overview" | "topics">("sockets-connection", [
+    { id: "overview", label: "Overview" },
+    { id: "topics", label: "Topics", count: topics.length },
+  ]);
   return (
     <div data-testid="socket-connection-details">
       <InspectorHeader
@@ -370,96 +388,109 @@ const ConnectionInspector = ({
             : undefined
         }
         meta={[socket.adapterName, socket.connectedAt !== null && `Since ${formatClock(socket.connectedAt)}`]}
+        tabs={tabs}
         onClose={onClose}
       />
 
-      <div className="flex flex-col gap-3 px-5 py-5">
-        {(socket.errors > 0 || socket.failed > 0) && (
-          <Callout icon={TriangleAlert} tone="err" title="This connection had problems">
-            {[
-              socket.errors > 0 && `${socket.errors} socket error${socket.errors === 1 ? "" : "s"}`,
-              socket.failed > 0 && `${socket.failed} message${socket.failed === 1 ? "" : "s"} not sent`,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </Callout>
-        )}
+      <InspectorTabPanels
+        tabs={tabs}
+        panels={{
+          overview: (
+            <>
+              <div className="flex flex-col gap-3 px-5 py-5">
+                {(socket.errors > 0 || socket.failed > 0) && (
+                  <Callout icon={TriangleAlert} tone="err" title="This connection had problems">
+                    {[
+                      socket.errors > 0 && `${socket.errors} socket error${socket.errors === 1 ? "" : "s"}`,
+                      socket.failed > 0 && `${socket.failed} message${socket.failed === 1 ? "" : "s"} not sent`,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </Callout>
+                )}
 
-        <div className="grid grid-cols-2 gap-2">
-          {[
-            { label: "Received", count: socket.received, bytes: socket.bytesReceived, tone: "ok" as const },
-            { label: "Sent", count: socket.sent, bytes: socket.bytesSent, tone: "info" as const },
-          ].map((item) => (
-            <div
-              key={item.label}
-              className="rounded-[10px] bg-white/[0.025] px-3 py-2.5 shadow-[inset_0_0_0_1px_rgba(255,255,255,.055)]"
-            >
-              <div className="flex items-center gap-1.5 text-[11.5px] text-zinc-500">
-                <span style={toneStyle(item.tone)} className="size-1.5 rounded-full bg-(--t)" />
-                {item.label}
+                <div className="grid grid-cols-2 gap-2">
+                  {[
+                    { label: "Received", count: socket.received, bytes: socket.bytesReceived, tone: "ok" as const },
+                    { label: "Sent", count: socket.sent, bytes: socket.bytesSent, tone: "info" as const },
+                  ].map((item) => (
+                    <div
+                      key={item.label}
+                      className="rounded-[10px] bg-white/[0.025] px-3 py-2.5 shadow-[inset_0_0_0_1px_rgba(255,255,255,.055)]"
+                    >
+                      <div className="flex items-center gap-1.5 text-[11.5px] text-zinc-500">
+                        <span style={toneStyle(item.tone)} className="size-1.5 rounded-full bg-(--t)" />
+                        {item.label}
+                      </div>
+                      <div className="mt-1 text-[17px] font-semibold tabular-nums text-zinc-100">
+                        {formatCount(item.count)}
+                        <small className="ml-1.5 text-[11.5px] font-medium text-zinc-500">
+                          {formatBytes(item.bytes)}
+                        </small>
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
-              <div className="mt-1 text-[17px] font-semibold tabular-nums text-zinc-100">
-                {formatCount(item.count)}
-                <small className="ml-1.5 text-[11.5px] font-medium text-zinc-500">{formatBytes(item.bytes)}</small>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
 
-      <InspectorSection title="Details">
-        <KeyValues
-          items={[
-            ["Adapter", socket.adapterName],
-            ["Status", look.label],
-            [
-              "Connected at",
-              socket.connectedAt !== null ? (
-                <Time key="connected" timestamp={socket.connectedAt} />
+              <InspectorSection title="Details">
+                <KeyValues
+                  items={[
+                    ["Adapter", socket.adapterName],
+                    ["Status", look.label],
+                    [
+                      "Connected at",
+                      socket.connectedAt !== null ? (
+                        <Time key="connected" timestamp={socket.connectedAt} />
+                      ) : (
+                        <Dash key="connected" />
+                      ),
+                    ],
+                    [
+                      "Last activity",
+                      socket.lastActivity !== null ? (
+                        <Time key="activity" timestamp={socket.lastActivity} />
+                      ) : (
+                        <Dash key="activity" />
+                      ),
+                    ],
+                    ["Reconnect attempts", socket.reconnectAttempts],
+                    ["Failed sends", socket.failed],
+                    ["Errors", socket.errors],
+                    ["URL", <Mono key="url">{socket.url}</Mono>, { wide: true }],
+                  ]}
+                />
+              </InspectorSection>
+            </>
+          ),
+          topics: (
+            <InspectorPane>
+              {topics.length > 0 ? (
+                <div className="-mx-2 flex flex-col">
+                  {topics.map((topic) => (
+                    <button
+                      key={topic.key}
+                      type="button"
+                      title="Show the messages of this topic"
+                      onClick={() => onShowTopic(topic.topic)}
+                      className="flex h-8 items-center gap-2 rounded-[7px] px-2 text-left text-[12.5px] transition-colors hover:bg-white/[0.035]"
+                    >
+                      <Hash className="size-3 flex-none text-zinc-600" />
+                      <span className="truncate font-mono text-xs text-zinc-100">{topic.topic}</span>
+                      <span className="ml-auto flex gap-3 text-[11.5px] tabular-nums text-zinc-500">
+                        <span>↓ {formatCount(topic.received)}</span>
+                        <span>↑ {formatCount(topic.sent)}</span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
               ) : (
-                <Dash key="connected" />
-              ),
-            ],
-            [
-              "Last activity",
-              socket.lastActivity !== null ? (
-                <Time key="activity" timestamp={socket.lastActivity} />
-              ) : (
-                <Dash key="activity" />
-              ),
-            ],
-            ["Reconnect attempts", socket.reconnectAttempts],
-            ["Failed sends", socket.failed],
-            ["Errors", socket.errors],
-            ["URL", <Mono key="url">{socket.url}</Mono>, { wide: true }],
-          ]}
-        />
-      </InspectorSection>
-
-      <InspectorSection title="Topics" count={topics.length}>
-        {topics.length > 0 ? (
-          <div className="-mx-2 flex flex-col">
-            {topics.map((topic) => (
-              <button
-                key={topic.key}
-                type="button"
-                title="Show the messages of this topic"
-                onClick={() => onShowTopic(topic.topic)}
-                className="flex h-8 items-center gap-2 rounded-[7px] px-2 text-left text-[12.5px] transition-colors hover:bg-white/[0.035]"
-              >
-                <Hash className="size-3 flex-none text-zinc-600" />
-                <span className="truncate font-mono text-xs text-zinc-100">{topic.topic}</span>
-                <span className="ml-auto flex gap-3 text-[11.5px] tabular-nums text-zinc-500">
-                  <span>↓ {formatCount(topic.received)}</span>
-                  <span>↑ {formatCount(topic.sent)}</span>
-                </span>
-              </button>
-            ))}
-          </div>
-        ) : (
-          <Note title="No topics yet">Topics appear once a message is received or sent on them.</Note>
-        )}
-      </InspectorSection>
+                <Note title="No topics yet">Topics appear once a message is received or sent on them.</Note>
+              )}
+            </InspectorPane>
+          ),
+        }}
+      />
     </div>
   );
 };

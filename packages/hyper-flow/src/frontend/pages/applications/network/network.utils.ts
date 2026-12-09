@@ -1,5 +1,4 @@
 import type { ClientInstance } from "@hyper-fetch/core";
-import { format } from "date-fns";
 
 import type { DataListSort } from "@/components/module/data-list";
 import type { FilterOption } from "@/components/module/module";
@@ -67,7 +66,7 @@ export const splitMs = (ms: number) => {
   return { value, unit };
 };
 
-export const formatClock = (timestamp: number) => format(new Date(timestamp), "HH:mm:ss.SSS");
+export { formatClock } from "@/utils/time";
 
 export const getStatusCode = (item: DevtoolsRequestEvent): string | null => {
   const status = item.response?.status;

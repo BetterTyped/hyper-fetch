@@ -1,12 +1,14 @@
 import type { LucideIcon } from "lucide-react";
 import { ChevronRight, X } from "lucide-react";
-import type { ReactNode } from "react";
-import { useEffect, useRef, useState } from "react";
+import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import type { StatusLook, Tone } from "./status";
 import { StatusPill, toneStyle } from "./status";
+import { JSONViewer } from "@/components/json-viewer/json-viewer";
 import { ResizableSidebar } from "@/components/ui/resizable-sidebar";
 import { cn } from "@/lib/utils";
+import { useInspectorTabs } from "@/store/general/inspector-tabs.store";
 
 /** The raised surface of the card, a step lighter than the list under it. The sticky header repeats it. */
 const surface = "bg-[#1e1e20]";
@@ -63,6 +65,7 @@ export const InspectorHeader = ({
   statusLabel,
   meta = [],
   actions,
+  tabs,
   onClose,
 }: {
   title: ReactNode;
@@ -73,11 +76,13 @@ export const InspectorHeader = ({
   meta?: ReactNode[];
   /** Buttons, see `InspectorAction` */
   actions?: ReactNode;
+  /** The tabs of the inspector, from `useInspectorTab`. They stay in view under the title while the panel scrolls. */
+  tabs?: InspectorTabsState<string>;
   onClose: () => void;
 }) => {
   const facts = meta.filter((item) => item !== null && item !== undefined && item !== false && item !== "");
   return (
-    <div className={cn(surface, "sticky top-0 z-[2] border-b border-white/[0.06] px-5 pb-3.5 pt-4")}>
+    <div className={cn(surface, "sticky top-0 z-[2] border-b border-white/[0.06] px-5 pt-4", tabs ? "pb-0" : "pb-3.5")}>
       <div className="flex min-w-0 items-center gap-3">
         <div className="flex min-w-0 flex-1 items-center gap-2.5 text-base font-semibold text-zinc-100">{title}</div>
         {actions && <div className="flex flex-none items-center gap-1">{actions}</div>}
@@ -103,9 +108,163 @@ export const InspectorHeader = ({
           ))}
         </div>
       )}
+      {tabs && <InspectorTabList tabs={tabs} />}
     </div>
   );
 };
+
+/* -------------------------------------------------------------------------------------------------
+ * Tabs
+ * -----------------------------------------------------------------------------------------------*/
+
+export type InspectorTab<T extends string> = {
+  id: T;
+  label: string;
+  /** A number after the label, e.g. how many headers there are. `0` shows nothing, like a missing count. */
+  count?: number;
+  /** Left out when the row has nothing for it, e.g. a message without extra data */
+  hidden?: boolean;
+};
+
+export type InspectorTabsState<T extends string> = {
+  tabs: InspectorTab<T>[];
+  active: T;
+  // Method syntax, so the tabs of one inspector fit where any tabs are taken
+  select(tab: T): void;
+  /** Ties the tabs to their panel for screen readers */
+  baseId: string;
+};
+
+/**
+ * The tabs of one kind of inspector. The tab picked last is remembered for its `scope`, so the next row opens on it.
+ * When a row has no such tab, the first one shows, and the remembered tab comes back on the next row that has it.
+ */
+export const useInspectorTab = <T extends string>(scope: string, tabs: InspectorTab<T>[]): InspectorTabsState<T> => {
+  const baseId = useId();
+  const remembered = useInspectorTabs((state) => state.tabs[scope]);
+  const remember = useInspectorTabs((state) => state.remember);
+  const visible = tabs.filter((tab) => !tab.hidden);
+  const active = (visible.find((tab) => tab.id === remembered) ?? visible[0]).id;
+  return { tabs: visible, active, select: (tab) => remember(scope, tab), baseId };
+};
+
+const InspectorTabList = ({ tabs: { tabs, active, select, baseId } }: { tabs: InspectorTabsState<string> }) => {
+  const listRef = useRef<HTMLDivElement>(null);
+
+  // Arrow keys move between tabs, as in any tab list
+  const onKeyDown = (event: ReactKeyboardEvent) => {
+    const index = tabs.findIndex((tab) => tab.id === active);
+    const next = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: tabs.length - 1 }[event.key];
+    if (next === undefined) {
+      return;
+    }
+    event.preventDefault();
+    const tab = tabs[(next + tabs.length) % tabs.length];
+    select(tab.id);
+    listRef.current?.querySelector<HTMLElement>(`[data-tab="${tab.id}"]`)?.focus();
+  };
+
+  return (
+    <div
+      ref={listRef}
+      role="tablist"
+      aria-label="Details"
+      onKeyDown={onKeyDown}
+      className="-mx-1 mt-2.5 flex gap-1 overflow-x-auto [scrollbar-width:none]"
+    >
+      {tabs.map((tab) => {
+        const selected = tab.id === active;
+        return (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            data-tab={tab.id}
+            id={`${baseId}-tab-${tab.id}`}
+            aria-selected={selected}
+            aria-controls={`${baseId}-panel`}
+            tabIndex={selected ? 0 : -1}
+            onClick={() => select(tab.id)}
+            className={cn(
+              "relative flex h-9 flex-none items-center gap-1.5 rounded-t-[6px] px-2.5 text-[12px] font-medium outline-none transition-colors",
+              "focus-visible:bg-white/[0.05] focus-visible:text-zinc-100",
+              "after:absolute after:inset-x-2 after:bottom-0 after:h-[2px] after:rounded-full after:transition-colors",
+              selected
+                ? "text-zinc-100 after:bg-[#fbc646]"
+                : "text-zinc-500 after:bg-transparent hover:text-zinc-200 hover:after:bg-white/10",
+            )}
+          >
+            {tab.label}
+            {!!tab.count && (
+              <span className={cn("text-[11px] tabular-nums", selected ? "text-zinc-400" : "text-zinc-600")}>
+                {tab.count}
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+};
+
+/** The content of the active tab. Pass every panel; only the active one renders. */
+export const InspectorTabPanels = <T extends string>({
+  tabs,
+  panels,
+}: {
+  tabs: InspectorTabsState<T>;
+  panels: Partial<Record<T, ReactNode>>;
+}) => {
+  return (
+    <div
+      role="tabpanel"
+      id={`${tabs.baseId}-panel`}
+      aria-labelledby={`${tabs.baseId}-tab-${tabs.active}`}
+      data-testid="inspector-panel"
+    >
+      {panels[tabs.active]}
+    </div>
+  );
+};
+
+/** A tab with one block of content, e.g. a response, padded like the sections */
+export const InspectorPane = ({ children, className }: { children: ReactNode; className?: string }) => {
+  return <div className={cn("flex flex-col gap-3 px-5 py-5", className)}>{children}</div>;
+};
+
+/** Data as JSON in a framed card, or a note when there is none */
+export const InspectorData = ({
+  data,
+  label,
+  empty,
+  onChange,
+}: {
+  data: unknown;
+  /** Names the region for screen readers, e.g. "Response" */
+  label: string;
+  /** Shown when there is no data at all */
+  empty?: ReactNode;
+  /** Makes the values editable */
+  onChange?: Parameters<typeof JSONViewer>[0]["onChange"];
+}) => {
+  if ((data === undefined || data === null) && empty) {
+    return empty;
+  }
+  return (
+    <div role="region" aria-label={label}>
+      <CodeCard>
+        <JSONViewer data={data} onChange={onChange} />
+      </CodeCard>
+    </div>
+  );
+};
+
+/** A muted line for a tab or section that has nothing to show */
+export const InspectorNote = ({ title, children }: { title: string; children: ReactNode }) => (
+  <p className="text-[12.5px] text-zinc-500">
+    <b className="font-medium text-zinc-300">{title}</b> · {children}
+  </p>
+);
 
 export const InspectorAction = ({
   icon: Icon,
@@ -135,19 +294,6 @@ export const InspectorAction = ({
       <Icon className="size-[14px]" />
       <span className="hidden @[720px]/inspector:inline">{label}</span>
     </button>
-  );
-};
-
-/**
- * The body of the inspector. On a narrow card everything stacks; drag the card wide and the summary stays on the left
- * while the data, e.g. payloads and responses, moves to a column on the right.
- */
-export const InspectorColumns = ({ children, data }: { children: ReactNode; data: ReactNode }) => {
-  return (
-    <div className="@[980px]/inspector:grid @[980px]/inspector:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-      <div className="min-w-0 @[980px]/inspector:border-r @[980px]/inspector:border-white/[0.06]">{children}</div>
-      <div className="min-w-0">{data}</div>
-    </div>
   );
 };
 

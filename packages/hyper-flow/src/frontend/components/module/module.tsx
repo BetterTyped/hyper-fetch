@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { Search } from "lucide-react";
+import { ChartColumn, Search } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useRef } from "react";
 
@@ -141,6 +141,18 @@ export const ModuleBody = ({
   );
 };
 
+/**
+ * The numbers of a module in place of its list, picked with `NavigatorStats`. It scrolls on its own and lays its
+ * panels out by the room it has, like the Stats page.
+ */
+export const ModuleStats = ({ label, children }: { label: string; children: ReactNode }) => {
+  return (
+    <div role="region" aria-label={label} className="min-h-0 flex-1 overflow-y-auto">
+      <div className="@container/stats mx-auto w-full max-w-[1480px] px-4 pb-6 pt-4">{children}</div>
+    </div>
+  );
+};
+
 /* -------------------------------------------------------------------------------------------------
  * Navigator
  * -----------------------------------------------------------------------------------------------*/
@@ -173,6 +185,28 @@ export const NavigatorSection = ({
       </div>
       <div className="flex flex-col gap-px">{children}</div>
     </div>
+  );
+};
+
+/** The navigator item that swaps the list for the module's numbers. */
+export const NavigatorStats = ({
+  active,
+  onClick,
+  description,
+}: {
+  active: boolean;
+  onClick: () => void;
+  description?: ReactNode;
+}) => {
+  return (
+    <NavigatorItem
+      active={active}
+      onClick={onClick}
+      icon={<ChartColumn className="size-3.5" />}
+      label="Stats"
+      description={description}
+      testId="module-stats-nav"
+    />
   );
 };
 

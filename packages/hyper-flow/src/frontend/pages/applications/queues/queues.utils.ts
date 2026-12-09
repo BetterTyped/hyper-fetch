@@ -1,6 +1,5 @@
 import type { QueueDataType, RequestInstance } from "@hyper-fetch/core";
 import { SAFE_HTTP_METHODS } from "@hyper-fetch/core";
-import { format } from "date-fns";
 
 import type { DataListSort } from "@/components/module/data-list";
 import type { FilterOption } from "@/components/module/module";
@@ -52,7 +51,7 @@ export const matchesScope = (row: QueueRow, scope: QueueScope) => {
  * latest request sent with the key, then from a request waiting in the queue, and the default
  * "<method>_<endpoint>_<query>" key is only the last resort.
  */
-export const getQueueMethod = (queue: QueueDataType<RequestInstance>, sentMethod: string | undefined) => {
+export const getQueueMethod = (queue: QueueDataType<RequestInstance>, sentMethod?: string) => {
   return sentMethod ?? queue.requests[0]?.request.method ?? queue.queryKey.split("_")[0];
 };
 
@@ -125,7 +124,7 @@ export const formatMs = (ms: number) => {
   return `${(ms / 1000).toFixed(ms < 10_000 ? 2 : 1)} s`;
 };
 
-export const formatClock = (timestamp: number) => format(new Date(timestamp), "HH:mm:ss.SSS");
+export { formatClock } from "@/utils/time";
 
 /** Share of the processed requests that succeeded, `0%` while there are none */
 export const getSuccessRate = (stats: NetworkStats) =>

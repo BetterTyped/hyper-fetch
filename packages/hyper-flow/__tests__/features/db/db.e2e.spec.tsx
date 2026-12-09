@@ -134,6 +134,7 @@ describe("DB [ E2E ]", () => {
 
     await view.user.click(screen.getByRole("tab", { name: /Collections/ }));
     await view.user.click(getRows("db-collections")[0]);
+    await view.user.click(await screen.findByRole("tab", { name: /^Subsets/ }));
     const subsets = await screen.findAllByTestId("db-subset");
     expect(subsets.map(getCells)).toStrictEqual([
       ["team-1", "0", "2", "live fresh", "1"],
@@ -194,6 +195,24 @@ describe("DB [ E2E ]", () => {
     expect(screen.queryByRole("complementary", { name: "Db details" })).not.toBeInTheDocument();
   });
 
+  it("shows a write without a valid queue time instead of crashing", async () => {
+    // HyperFlow reads snapshots as data, so a db that reports no time must not take the page down
+    const write = { id: "w1", collection: "post", op: "insert", key: 9, sent: false, queuedAt: 2 };
+    const inspected = createInspectedDb({
+      ...inspection,
+      outbox: [write as unknown as DbInspection["outbox"][number]],
+    });
+    const view = await setup([inspected.db]);
+    await view.user.click(await screen.findByRole("tab", { name: /Outbox/ }));
+
+    const [row] = getRows("db-outbox");
+    expect(within(row).getAllByRole("gridcell")[4]).toHaveTextContent("–");
+
+    await view.user.click(row);
+    const details = within(await screen.findByTestId("db-write-details"));
+    expect(details.getByText("Queued")).toBeInTheDocument();
+  });
+
   it("switches between several dbs", async () => {
     const first = createInspectedDb(inspection);
     const second = createInspectedDb({
@@ -209,5 +228,141 @@ describe("DB [ E2E ]", () => {
       expect(getRows("db-collections").map(getCells)).toStrictEqual([["order", "1", "0", "–", "idle"]]),
     );
     expect(useDbStore.getState().applications.App.selectedDbId).toBe("db #2");
+  });
+
+  describe("given a db that reports its rows", () => {
+    const withRows: DbInspection = {
+      collections: [
+        {
+          ...inspection.collections[0],
+          layers: [
+            { id: "w1", key: 1, type: "update" },
+            { id: "w2", key: 9, type: "insert" },
+          ],
+          data: [
+            {
+              key: 1,
+              server: { id: 1, title: "Draft", likes: 2 },
+              current: { id: 1, title: "Published", likes: 2 },
+              pending: [{ id: "w1", type: "update", values: { title: "Published" } }],
+            },
+            {
+              key: 2,
+              server: { id: 2, title: "Hello", likes: 7 },
+              current: { id: 2, title: "Hello", likes: 7 },
+              pending: [],
+            },
+            {
+              key: 9,
+              current: { id: 9, title: "New", likes: 0 },
+              pending: [{ id: "w2", type: "insert", values: { id: 9 } }],
+            },
+          ],
+        },
+        { ...inspection.collections[1], data: [] },
+      ],
+      queries: [],
+      outbox: [
+        {
+          id: "w1",
+          collection: "post",
+          op: "update",
+          key: 1,
+          sent: false,
+          createdAt: 1,
+          values: { title: "Published" },
+        },
+        { id: "w2", collection: "post", op: "insert", key: 9, sent: false, createdAt: 2 },
+      ],
+    };
+
+    const openData = async () => {
+      const view = await setup([createInspectedDb(withRows).db]);
+      await view.user.click(await screen.findByRole("tab", { name: /^Data/ }));
+      await waitFor(() => expect(getRows("db-rows")).toHaveLength(3));
+      return view;
+    };
+
+    it("lists the rows of a collection with their fields and what pending writes do to them", async () => {
+      const view = await openData();
+
+      expect(
+        within(screen.getByTestId("db-rows"))
+          .getAllByRole("columnheader")
+          .map((cell) => cell.textContent),
+      ).toStrictEqual(["", "id", "title", "likes"]);
+      expect(getRows("db-rows").map(getCells)).toStrictEqual([
+        ["1", "Published", "2"],
+        ["2", "Hello", "7"],
+        ["9", "New", "0"],
+      ]);
+      expect(within(getRows("db-rows")[0]).getByRole("img", { name: "Pending update" })).toBeInTheDocument();
+      expect(within(getRows("db-rows")[2]).getByRole("img", { name: "Pending insert" })).toBeInTheDocument();
+      // The changed field shows the server value on hover
+      expect(within(getRows("db-rows")[0]).getByText("Published")).toHaveAttribute("title", "Server: Draft");
+
+      await view.user.click(
+        within(screen.getByRole("group", { name: "Filter rows" })).getByRole("button", { name: /Pending writes/ }),
+      );
+      await waitFor(() => expect(getRows("db-rows")).toHaveLength(2));
+      await view.user.type(screen.getByRole("searchbox", { name: "Search rows" }), "New");
+      await waitFor(() => expect(getRows("db-rows").map(getCells)).toStrictEqual([["9", "New", "0"]]));
+
+      const navigator = screen.getByRole("navigation", { name: "Browse dbs" });
+      await view.user.click(within(navigator).getByRole("button", { name: /^user/ }));
+      expect(await screen.findByText("user holds no rows yet.")).toBeInTheDocument();
+    });
+
+    it("shows a row as the server has it, as the app shows it and what changed, and opens its write", async () => {
+      const view = await openData();
+      await view.user.click(getRows("db-rows")[0]);
+      const details = within(await screen.findByTestId("db-row-details"));
+
+      expect(details.getByRole("region", { name: "Current row" })).toHaveTextContent("Published");
+      await view.user.click(details.getByRole("tab", { name: "Server" }));
+      expect(details.getByRole("region", { name: "Server row" })).toHaveTextContent("Draft");
+      await view.user.click(details.getByRole("tab", { name: /^Changes/ }));
+      expect(details.getByText("Changed in the app first")).toBeInTheDocument();
+      const changed = within(details.getByRole("table", { name: "Changed fields" }))
+        .getAllByRole("row")
+        .slice(1);
+      expect(
+        changed.map((row) =>
+          within(row)
+            .getAllByRole("cell")
+            .map((cell) => cell.textContent),
+        ),
+      ).toStrictEqual([["title", "Draft", "Published"]]);
+
+      await view.user.click(details.getByRole("button", { name: /w1/ }));
+
+      const write = within(await screen.findByTestId("db-write-details"));
+      expect(screen.getByRole("tab", { name: /^Outbox/ })).toHaveAttribute("aria-selected", "true");
+      expect(write.getByRole("heading")).toHaveTextContent("post / 1");
+    });
+
+    it("compares the row of a write with the server and goes back to the row", async () => {
+      const view = await setup([createInspectedDb(withRows).db]);
+      await view.user.click(await screen.findByRole("tab", { name: /^Outbox/ }));
+      await view.user.click(getRows("db-outbox")[1]);
+      const write = within(await screen.findByTestId("db-write-details"));
+
+      await view.user.click(write.getByRole("tab", { name: "Changes" }));
+      expect(write.getByText("Not on the server yet")).toBeInTheDocument();
+      await view.user.click(write.getByRole("button", { name: "Open row" }));
+
+      const row = within(await screen.findByTestId("db-row-details"));
+      expect(row.getByRole("heading")).toHaveTextContent("post / 9");
+      // The Changes tab was picked last in a row too, and Server says the row is not there yet
+      await view.user.click(row.getByRole("tab", { name: "Server" }));
+      expect(row.getByText("Not on the server")).toBeInTheDocument();
+    });
+
+    it("says to update the packages when the db does not report rows", async () => {
+      const view = await setup([createInspectedDb(inspection).db]);
+      await view.user.click(await screen.findByRole("tab", { name: /^Data/ }));
+
+      expect(await screen.findByText("Rows are not reported")).toBeInTheDocument();
+    });
   });
 });

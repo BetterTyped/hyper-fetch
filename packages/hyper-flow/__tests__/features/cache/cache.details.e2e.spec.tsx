@@ -46,6 +46,7 @@ describe("Cache [ Details ]", () => {
       return row;
     });
     await view.user.click(key);
+    await view.user.click(await screen.findByRole("tab", { name: "Data" }));
     expect(await screen.findByDisplayValue("Maciej")).toBeInTheDocument();
 
     return { client, getUsers, view };
@@ -127,22 +128,36 @@ describe("Cache [ Details ]", () => {
       expect(hydrated.parentElement).toHaveTextContent("Fresh");
     });
 
-    it("should fold and unfold the data and keep it folded while the cache settings open", async () => {
+    it("should open the next entry on the tab picked last and keep the choice", async () => {
+      const { client, view } = await setup();
+      await view.user.click(getInspector().getByRole("tab", { name: "Settings" }));
+      expect(getInspector().getByRole("tabpanel")).toHaveTextContent("staleTime");
+
+      const getPosts = client.createRequest<{ response: { id: number }[] }>()({ endpoint: "/posts" });
+      mockRequest(getPosts, { data: [{ id: 2 }] });
+      await getPosts.send();
+      const row = await within(screen.getByTestId("cache-list")).findByText(getPosts.cacheKey);
+      await view.user.click(row.closest<HTMLElement>("[role=row]")!);
+      await getInspector().findByText(getPosts.cacheKey, { selector: "[title]" });
+
+      expect(getInspector().getByRole("tab", { name: "Settings" })).toHaveAttribute("aria-selected", "true");
+      expect(getInspector().getByRole("tabpanel")).toHaveTextContent("staleTime");
+      // Kept in the electron store, so the next start of HyperFlow opens entries on it too
+      expect(JSON.parse(String(window.electron.store.get("inspector-tabs"))).state.tabs.cache).toBe("settings");
+    });
+
+    it("should move between tabs with the arrow keys", async () => {
       const { view } = await setup();
-      const data = getInspector().getByRole("button", { name: "Data" });
+      const data = getInspector().getByRole("tab", { name: "Data" });
+      expect(data).toHaveFocus();
 
-      await view.user.click(data);
-      expect(data).toHaveAttribute("aria-expanded", "false");
-      expect(screen.queryByDisplayValue("Maciej")).not.toBeInTheDocument();
+      await view.user.keyboard("{ArrowRight}");
+      const settings = getInspector().getByRole("tab", { name: "Settings" });
+      expect(settings).toHaveAttribute("aria-selected", "true");
+      expect(settings).toHaveFocus();
 
-      const settings = getInspector().getByRole("button", { name: "Cache settings" });
-      await view.user.click(settings);
-      expect(settings.closest("section")).toHaveTextContent("staleTime");
-      expect(data).toHaveAttribute("aria-expanded", "false");
-
-      await view.user.click(data);
-      expect(data).toHaveAttribute("aria-expanded", "true");
-      expect(screen.getByDisplayValue("Maciej")).toBeInTheDocument();
+      await view.user.keyboard("{ArrowRight}");
+      expect(getInspector().getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true");
     });
   });
 });

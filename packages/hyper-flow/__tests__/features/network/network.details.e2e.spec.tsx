@@ -41,7 +41,11 @@ describe("Network [ List and details ]", () => {
   const setup = async () => {
     const client = createClient({ url: "http://localhost:5000" });
     const { plugin } = env.connectApp({ client });
-    const getUsers = client.createRequest<{ response: { id: number }[]; error: { message: string } }>()({
+    const getUsers = client.createRequest<{
+      response: { id: number }[];
+      error: { message: string };
+      queryParams?: { page: number };
+    }>()({
       endpoint: "/users",
     });
     const getUser = client.createRequest<{ response: { id: number } }>()({ endpoint: "/users/:id" });
@@ -76,8 +80,18 @@ describe("Network [ List and details ]", () => {
   /** The value next to a label in the inspector's details */
   const getDetail = (label: string) => getInspector().getByText(label).nextElementSibling!;
 
+  const openTab = async (view: View, name: string) => {
+    await view.user.click(getInspector().getByRole("tab", { name: new RegExp(`^${name}`) }));
+  };
+
+  /** What the active tab of the inspector shows */
+  const getPanel = () => getInspector().getByRole("tabpanel");
+
   /** One folding section of the inspector */
-  const getSection = (title: string) => getInspector().getByRole("button", { name: title }).closest("section")!;
+  const getSection = (title: string) =>
+    getInspector()
+      .getByRole("button", { name: new RegExp(`^${title}\\d*$`) })
+      .closest("section")!;
 
   describe("When filtering by status", () => {
     it("should show only requests still in flight", async () => {
@@ -200,7 +214,10 @@ describe("Network [ List and details ]", () => {
 
       expect(getDetail("Status code")).toHaveTextContent("–");
       expect(getDetail("Response at")).toHaveTextContent("–");
-      expect(within(getSection("Response")).getByText("No response")).toBeInTheDocument();
+      await openTab(view, "Response");
+      expect(getPanel()).toHaveTextContent("No response");
+      await openTab(view, "Timing");
+      expect(getPanel()).toHaveTextContent("Not finished");
       await view.user.click(getInspector().getByRole("button", { name: "Processing details" }));
       expect(within(getSection("Processing details")).getByText("No processing details")).toBeInTheDocument();
 
@@ -208,27 +225,54 @@ describe("Network [ List and details ]", () => {
       await promise;
 
       await waitFor(() => {
-        expect(getDetail("Status code")).toHaveTextContent("200");
+        expect(getPanel()).not.toHaveTextContent("Not finished");
       });
       expect(getInspector().queryByText("No processing details")).not.toBeInTheDocument();
-      expect(getInspector().queryByText("No response")).not.toBeInTheDocument();
+      expect(getPanel()).toHaveTextContent("Server");
+      await openTab(view, "Response");
+      expect(getPanel()).not.toHaveTextContent("No response");
+      await openTab(view, "Overview");
+      expect(getDetail("Status code")).toHaveTextContent("200");
       expect(getDetail("Response at")).not.toHaveTextContent("–");
     });
 
-    it("should show the response and the request configuration", async () => {
+    it("should show the response, what the request sent and its configuration on their own tabs", async () => {
       const { getUsers, view } = await setup();
       mockRequest(getUsers, { data: [{ id: 1 }] });
-      await getUsers.send();
+      await getUsers.setQueryParams({ page: 2 }).send();
       await openDetails(view, "/users");
 
-      expect(getSection("Response")).toHaveTextContent("data");
-      // Sections fold away
-      await view.user.click(getInspector().getByRole("button", { name: "Response" }));
-      expect(getSection("Response")).not.toHaveTextContent("data");
+      await openTab(view, "Response");
+      expect(within(getPanel()).getByRole("region", { name: "Response" })).toHaveTextContent("data");
 
-      await view.user.click(getInspector().getByRole("button", { name: "Request config" }));
-      expect(getSection("Request config")).toHaveTextContent("endpoint");
-      expect(getSection("Request config")).not.toHaveTextContent("queryParams");
+      await openTab(view, "Request");
+      expect(within(getSection("Query params")).getByRole("region", { name: "Query params" })).toHaveTextContent(
+        "page",
+      );
+      expect(within(getSection("Payload")).getByText("None")).toBeInTheDocument();
+
+      await openTab(view, "Config");
+      expect(getPanel()).toHaveTextContent("endpoint");
+      expect(getPanel()).not.toHaveTextContent("queryParams");
+    });
+
+    it("should open the next request on the tab picked last", async () => {
+      const { getUsers, getPosts, view } = await setup();
+      mockRequest(getUsers, { data: [{ id: 1 }] });
+      mockRequest(getPosts, { data: [{ id: 2 }] });
+      await getUsers.send();
+      await getPosts.send();
+      await waitForFinished(2);
+      await openDetails(view, "/users");
+      await openTab(view, "Response");
+
+      await view.user.click(within(screen.getByTestId("network-list")).getByText("/posts"));
+
+      await waitFor(() => {
+        expect(getInspector().getByText("/posts", { selector: "[title]" })).toBeInTheDocument();
+      });
+      expect(getInspector().getByRole("tab", { name: "Response" })).toHaveAttribute("aria-selected", "true");
+      expect(getPanel()).toHaveTextContent("2");
     });
 
     it("should show the code of a failed request and how many times it was retried", async () => {

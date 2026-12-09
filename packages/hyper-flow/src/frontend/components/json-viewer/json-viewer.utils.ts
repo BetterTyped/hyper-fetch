@@ -77,3 +77,10 @@ export const getRaw = (target: unknown, keys: DataKeys): unknown => {
   }
   return reference;
 };
+
+/** Nothing worth showing: no value, or an object or list without entries */
+export const isEmptyValue = (value: unknown) =>
+  value === null ||
+  value === undefined ||
+  (Array.isArray(value) && value.length === 0) ||
+  (typeof value === "object" && !Array.isArray(value) && Object.keys(value as object).length === 0);

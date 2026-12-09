@@ -106,7 +106,7 @@ describe("Sockets [ E2E ]", () => {
 
     await view.user.click(row);
     const details = await screen.findByTestId("socket-message-details");
-    expect(within(details).getByText("Data")).toBeInTheDocument();
+    await view.user.click(within(details).getByRole("tab", { name: "Data" }));
     expect(within(details).getByDisplayValue("Hello")).toBeInTheDocument();
   });
 

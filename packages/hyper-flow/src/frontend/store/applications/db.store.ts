@@ -8,6 +8,17 @@ export type DbInspection = {
     name: string;
     rows: number;
     layers: { id: string; key: string | number; type: "insert" | "update" | "delete" }[];
+    /**
+     * Every row with its server value, its value with pending writes applied and those writes. Sent by
+     * `@hyper-fetch/db` with `inspect({ rows: true })`, missing from older versions. JSON drops `undefined`, so a row
+     * only an insert adds has no `server`, and a row a delete hides has no `current`.
+     */
+    data?: {
+      key: string | number;
+      server?: Record<string, unknown>;
+      current?: Record<string, unknown>;
+      pending: { id: string; type: "insert" | "update" | "delete"; values: Record<string, unknown> }[];
+    }[];
     subsets: {
       id: string;
       kind: "list" | "key";
