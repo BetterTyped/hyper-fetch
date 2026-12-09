@@ -16,6 +16,27 @@ const toTransferableError = (error: unknown) => {
   return error;
 };
 
+/** What an event of a socket says beyond its data. Its fields are getters, so JSON alone would send `{}`. */
+const eventFields = ["type", "origin", "lastEventId", "code", "reason", "wasClean"] as const;
+
+/**
+ * Adapters pass the raw event as a message's extra, e.g. the `MessageEvent` of a WebSocket. It travels as its fields
+ * that have a value, and any other extra as it is.
+ */
+const toTransferableExtra = (extra: unknown) => {
+  if (typeof Event === "undefined" || !(extra instanceof Event)) {
+    return extra;
+  }
+  const fields: Record<string, unknown> = {};
+  eventFields.forEach((field) => {
+    const value: unknown = Reflect.get(extra, field);
+    if (value !== undefined && value !== null && value !== "") {
+      fields[field] = value;
+    }
+  });
+  return fields;
+};
+
 const getStatus = (socket: SocketInstance): DevtoolsSocketStatus => {
   if (socket.adapter.connected) {
     return "connected";
@@ -52,7 +73,7 @@ export const createSocketReporter = ({
     ),
     socket.events.onError(({ error }) => report(SocketEvents.ERROR, { ...base(), error: toTransferableError(error) })),
     socket.events.onListenerEvent(({ topic, data, extra }) =>
-      report(SocketEvents.MESSAGE_RECEIVED, { ...base(), topic, data, extra }),
+      report(SocketEvents.MESSAGE_RECEIVED, { ...base(), topic, data, extra: toTransferableExtra(extra) }),
     ),
     socket.events.onEmitterStartEvent(({ emitter }) =>
       report(SocketEvents.MESSAGE_SENT, { ...base(), topic: emitter.topic, data: emitter.payload }),

@@ -142,6 +142,23 @@ describe("DevtoolsPlugin [ Sockets ]", () => {
     expect(findEvent(SocketEvents.MESSAGE_RECEIVED)?.data).toMatchObject({ topic: "chat", data: { text: "Hello" } });
   });
 
+  it("should report the event a message came with in a form that survives JSON", async () => {
+    await connectPlugin();
+    const clientPromise = backend.waitForClient();
+    await socket.connect();
+    await waitForConnection(socket);
+    const client = await clientPromise;
+
+    client.send(JSON.stringify({ topic: "chat", data: { text: "Hello" } }));
+
+    // The adapter passes the MessageEvent, whose fields are getters that JSON leaves out
+    await vi.waitFor(() => expect(findEvent(SocketEvents.MESSAGE_RECEIVED)).toBeDefined());
+    expect(findEvent(SocketEvents.MESSAGE_RECEIVED)?.data.extra).toStrictEqual({
+      type: "message",
+      origin: new URL(backendUrl).origin,
+    });
+  });
+
   it("should report sent messages with their payload", async () => {
     await connectPlugin();
     await socket.connect();

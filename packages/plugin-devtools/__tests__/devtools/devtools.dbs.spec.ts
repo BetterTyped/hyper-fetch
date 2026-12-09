@@ -135,4 +135,18 @@ describe("DevtoolsPlugin [ Dbs ]", () => {
       [DbEvents.SNAPSHOT, { version: 3 }],
     ]);
   });
+
+  it("asks the db for the values of its rows, so HyperFlow can show the data", async () => {
+    const inspect = vi.fn((options?: { rows?: boolean }) => ({ withRows: options?.rows === true }));
+    const db: DevtoolsDb = { inspect, onChange: () => () => {} };
+    const created = DevtoolsPlugin({ appName: "App", url: `ws://localhost:${hyperFlow.port}`, dbs: [db] });
+    plugin = created;
+    new Client({ url: "http://localhost:5000" }).addPlugin(created);
+    await vi.waitFor(() => expect(created.data.eventHandler?.isConnected).toBe(true));
+    hyperFlow.initializeApp();
+
+    await vi.waitFor(() => expect(hyperFlow.dbEvents()).toHaveLength(1));
+    expect(hyperFlow.dbEvents()[0].data.inspection).toStrictEqual({ withRows: true });
+    expect(inspect).toHaveBeenCalledWith({ rows: true });
+  });
 });
