@@ -59,7 +59,8 @@ type RequestEventsStore<R extends RequestInstance> = {
   queueListeners: null | { request: R; unmounts: Map<QueueEventName, VoidFunction> };
   // Rollback and invalidation are settled by the core - here we only deliver the context to the callbacks
   optimisticResults: Map<string, OptimisticCallbackResult<any>>;
-  // Requests which already got their last response - their removal from the queue is only a cleanup
+  // Requests followed by their ids which already got their last response - their removal from the queue is only
+  // a cleanup. An id is kept as long as its listeners are, so a hook which lives for days does not collect them.
   settledRequests: Set<string>;
   // Requests sent with their ids (useSubmit) which are submitted or in flight. The hook is loading as long as there
   // are any - also between two queued requests and when the requests have different keys.
@@ -79,6 +80,8 @@ const createRequestEventsStore = <R extends RequestInstance>(
     const event = store.lifecycleEvents.get(requestId);
     event?.unmount();
     store.lifecycleEvents.delete(requestId);
+    // Nothing listens for its removal anymore, so nothing is going to ask whether it was settled
+    store.settledRequests.delete(requestId);
   };
 
   const clearLifecycleListeners = () => {
@@ -89,6 +92,7 @@ const createRequestEventsStore = <R extends RequestInstance>(
     });
     events.clear();
     store.pendingRequests.clear();
+    store.settledRequests.clear();
   };
 
   // ******************
@@ -267,7 +271,9 @@ const createRequestEventsStore = <R extends RequestInstance>(
       const { success } = values.response;
       const { isCanceled, isOffline, willRetry } = values.details;
       const willRespondAgain = !success && !isCanceled && (willRetry || (!!req.offline && isOffline));
-      if (!willRespondAgain) {
+      // Only a request followed by its id (useSubmit) listens for its removal. The responses heard by the cache key
+      // (useFetch, useCache) have no such listener, so their ids would never be removed.
+      if (!willRespondAgain && store.lifecycleEvents.has(values.requestId)) {
         store.settledRequests.add(values.requestId);
       }
 
