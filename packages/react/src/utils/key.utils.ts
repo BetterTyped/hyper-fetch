@@ -11,37 +11,66 @@ export const keyReplacer = (_key: string, value: unknown) => {
 
 /**
  * The replacer is there for the `BigInt` values only, and a replacer function makes the serialization several times
- * slower. Requests without a `BigInt` give the same result without it, so it is used only when the plain
+ * slower. Values without a `BigInt` give the same result without it, so it is used only when the plain
  * serialization refuses the value.
  */
-const serializeRequest = (request: RequestInstance): string => {
-  const json = request.toJSON();
+const serialize = (value: unknown): string => {
   try {
-    return JSON.stringify(json);
+    return JSON.stringify(value);
   } catch {
-    return JSON.stringify(json, keyReplacer);
+    return JSON.stringify(value, keyReplacer);
   }
 };
 
 type UpdateKeyEntry = { key: string; isMockerEnabled: boolean; hasMock: boolean };
 
 /**
- * The key tells when the request of a hook has changed. Building it means serializing the whole request, so it is
- * kept for the instance - a request passed again (created outside of the component or memoized) is not serialized
- * with every render. Requests are immutable, apart from their mock, which is set in place and so it is checked.
- * Other instances are still compared by their values, as their keys are built from them.
+ * Key of a request built by serializing it whole. It is kept for the instance - a request passed again (created
+ * outside of the component or memoized) is not serialized with every render. Requests are immutable, apart from their
+ * mock, which is set in place and so it is checked.
  */
-const updateKeys = new WeakMap<RequestInstance, UpdateKeyEntry>();
-export const getUpdateKey = (request: RequestInstance): string => {
+const serializedKeys = new WeakMap<RequestInstance, UpdateKeyEntry>();
+const getSerializedKey = (request: RequestInstance): string => {
   const { isMockerEnabled } = request;
   const hasMock = !!request.unstable_mock;
-  const entry = updateKeys.get(request);
+  const entry = serializedKeys.get(request);
 
   if (entry && entry.isMockerEnabled === isMockerEnabled && entry.hasMock === hasMock) {
     return entry.key;
   }
 
-  const key = serializeRequest(request);
-  updateKeys.set(request, { key, isMockerEnabled, hasMock });
+  const key = serialize(request.toJSON());
+  serializedKeys.set(request, { key, isMockerEnabled, hasMock });
   return key;
+};
+
+/** A value of a variant in its key. A value which is not set leaves nothing, so it differs from every value */
+const serializeValue = (value: unknown): string => (value === undefined ? "" : serialize(value));
+
+/**
+ * The key tells when the request of a hook has changed: requests built the same way have the same key exactly when
+ * they serialize the same.
+ *
+ * `useFetch(getUser.setParams({ userId }))` passes a new request with every render. Such a request is a variant of
+ * the one it was made from: only its params, query params and payload differ, and core remembers its origin. Its key
+ * is the key of the origin - serialized once for all its variants - with those three values, so a render does not
+ * serialize the whole request to learn that nothing changed. Any other request is serialized, once per instance.
+ *
+ * The one thing the key of a variant does not match is the key of an equal request which is not a variant, because
+ * another setter was called after the values: `setParams(...).setRetry(3)` against `setRetry(3).setParams(...)`.
+ * A component builds its request the same way with every render, so the two do not meet in one hook.
+ */
+export const getUpdateKey = (request: RequestInstance): string => {
+  const origin = request.unstable_origin;
+
+  if (!origin) {
+    return getSerializedKey(request);
+  }
+
+  // The parts are JSON texts, which end where they end, so no two sets of values give the same text
+  const values = `${serializeValue(request.params)}|${serializeValue(request.queryParams)}|${serializeValue(request.payload)}`;
+  // The mock is set in place, on the variant as well
+  const mock = `${request.isMockerEnabled ? 1 : 0}${request.unstable_mock ? 1 : 0}`;
+
+  return `${getSerializedKey(origin)}|${values}|${mock}`;
 };

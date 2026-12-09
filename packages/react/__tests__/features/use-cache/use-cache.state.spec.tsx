@@ -305,7 +305,8 @@ describe("useCache [ State ]", () => {
 
   describe("when the same request instance is passed again", () => {
     it("should serialize the request once for all of its renders", () => {
-      const instance = userRequest(1);
+      // Changed by something else than its values, so it is not a variant of another request
+      const instance = userRequest(1).clone();
       const toJSON = vi.spyOn(instance, "toJSON");
       const { rerender } = renderHook(() => useCache(instance).data);
 
@@ -313,6 +314,17 @@ describe("useCache [ State ]", () => {
       rerender();
 
       expect(toJSON).toHaveBeenCalledTimes(1);
+    });
+    it("should not serialize a variant of a request in any of its renders", () => {
+      const instance = userRequest(1);
+      const toJSON = vi.spyOn(instance, "toJSON");
+      const { rerender } = renderHook(() => useCache(instance).data);
+
+      rerender();
+      rerender();
+
+      expect(instance.unstable_origin).toBeDefined();
+      expect(toJSON).not.toHaveBeenCalled();
     });
     it("should keep its listeners between the renders", () => {
       const instance = userRequest(1);
