@@ -15,6 +15,7 @@ import { Tabs } from "../persistence/tabs";
 import { LiveQuery } from "../query/live-query";
 import { SOURCE_DEFINITION, getSourcePlan } from "../query/planner";
 import type { QueryDefinition } from "../query/query.types";
+import type { Store } from "../store/store";
 import type { KeySubset } from "../subset/key-subset";
 import { ListSubset } from "../subset/list-subset";
 import { startTimer } from "../utils/timer.utils";
@@ -22,6 +23,8 @@ import { CollectionRuntime } from "./collection.runtime";
 import type {
   DbErrorEvent,
   DbInspection,
+  DbInspectedRow,
+  DbInspectOptions,
   DbNotation,
   DbOptions,
   DehydratedDb,
@@ -39,6 +42,21 @@ const getInsertId = (collection: string) => JSON.stringify([collection]);
  * The running db. It owns the collections, batches writes into transactions so every query updates once, revalidates
  * stale subsets on focus and reconnect, and connects persistence, the outbox and other tabs.
  */
+/** Every row of a store with a server row or a pending write: server rows first, then the ones only a write adds */
+const inspectRows = (store: Store): DbInspectedRow[] => {
+  const layers = store.getLayers();
+  const keys = new Set<RowKey>(store.getServerKeys());
+  layers.forEach((layer) => keys.add(layer.key));
+  return [...keys].map((key) => ({
+    key,
+    server: store.getServerRow(key),
+    current: store.get(key),
+    pending: layers
+      .filter((layer) => layer.key === key)
+      .map(({ id, type, values }) => ({ id, type, values: { ...values } })),
+  }));
+};
+
 export class DbRuntime {
   readonly collections = new Map<string, CollectionRuntime>();
   readonly gcTime: number;
@@ -159,12 +177,16 @@ export class DbRuntime {
     this.changeListeners.forEach((listener) => listener());
   };
 
-  /** What the db holds right now: collections with their layers and subsets, live queries and the outbox */
-  inspect = (): DbInspection => ({
+  /**
+   * What the db holds right now: collections with their layers and subsets, live queries and the outbox. With
+   * `{ rows: true }`, every row's server value, current value and pending writes too.
+   */
+  inspect = (options: DbInspectOptions = {}): DbInspection => ({
     collections: [...this.collections.values()].map((collection) => ({
       name: collection.name,
       rows: collection.store.keys().length,
       layers: collection.store.getLayers().map(({ id, key, type }) => ({ id, key, type })),
+      ...(options.rows && { data: inspectRows(collection.store) }),
       subsets: collection.getSubsets().map((subset) => ({
         id: subset instanceof ListSubset ? subset.id : String((subset as KeySubset).key),
         kind: subset instanceof ListSubset ? ("list" as const) : ("key" as const),
