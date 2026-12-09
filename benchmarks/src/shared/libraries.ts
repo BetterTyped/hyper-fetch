@@ -92,6 +92,20 @@ export const libraries: Record<string, Library> = {
     ours: true,
   },
   eden: { name: "Eden", tag: "treaty", logo: "integration-elysia.svg", color: "#a855f7" },
+  /* The db suite: TanStack DB without indexes is how it is installed, and with them is how it can be set up */
+  "hyper-fetch-db": { name: "HyperFetch DB", logo: "integration-hyper-fetch.svg", color: "#f5a623", ours: true },
+  "tanstack-db": {
+    name: "TanStack DB",
+    tag: "no indexes, its default",
+    logo: "integration-tanstack-dark.svg",
+    color: "#fb923c",
+  },
+  "tanstack-db-indexed": {
+    name: "TanStack DB",
+    tag: "with indexes",
+    logo: "integration-tanstack-dark.svg",
+    color: "#fdba74",
+  },
   "hyper-fetch-elysia": {
     name: "HyperFetch",
     tag: "ElysiaSchema",

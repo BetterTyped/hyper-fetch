@@ -41,6 +41,7 @@ The React suite drives Google Chrome. Set `CHROME_PATH` when Chrome is not in it
 | `types`     | `tsc` check time, instantiations and memory, and tsserver autocomplete, hover and diagnostics       | TypeScript 5.9            |
 | `react`     | Mounting 1000 components, refetch, cache pushes, renders, unmount, leaks; also with React Compiler  | Chrome, production React  |
 | `clients`   | Typed clients on their own backend (tRPC, oRPC, Hono, Elysia): the `types` measurements, one call   | TypeScript 5.9, Node      |
+| `db`        | Client databases, HyperFetch DB and TanStack DB: live queries, joins, writes, rollback, React list  | Node, Chrome for React    |
 | `internals` | HyperFetch's hot paths, with the change against the previous run                                    | Node                      |
 
 ## What is compared with what
@@ -139,6 +140,12 @@ are much closer.
   tRPC router, oRPC router, Hono app or Elysia app and make the same calls, and both are answered by that backend's own
   fetch handler in the same process. The client a backend ships is the first row, HyperFetch typed from the same backend
   the second. Run `pnpm exec tsx src/suites/clients/check.ts` to compile every pair and make one call through each.
+- **Client databases load and write through a server.** `@hyper-fetch/db` sends every write, so TanStack DB is set up
+  as query collections with write handlers, not as a local-only collection, and both talk to one server in the same
+  process. The cases follow TanStack DB's own benchmark (issues and their authors, at 100, 1,000 and 10,000 rows) where
+  both libraries can express them; its aggregates are left out because HyperFetch DB has none. TanStack DB has two rows,
+  as installed and with `autoIndex: "eager"`. `DB_CHECK=1 pnpm bench db` runs every case once at 100 rows and checks
+  that all three rows return the same rows in the same order.
 - **One copy of shared packages.** React, graphql, axios and the backends of the `clients` suite resolve to a single
   copy on every page and in every Node process, so nobody pays for a duplicate and every library runs on the same
   version (`src/shared/esbuild.ts`, `src/shared/single-copies.hook.mjs`).

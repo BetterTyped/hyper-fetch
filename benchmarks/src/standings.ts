@@ -12,7 +12,7 @@ import { libraries } from "./shared/libraries";
 
 if (!existsSync(resultsDir)) throw new Error("No results yet: run pnpm bench first");
 
-const order = ["runtime", "startup", "data", "react", "types", "clients"];
+const order = ["runtime", "startup", "data", "react", "types", "clients", "db"];
 const isOurs = (lib: string) => lib.startsWith("hyper-fetch");
 const name = (lib: string) => libraries[lib]?.name ?? lib;
 const times = (ratio: number) => `${ratio >= 10 ? Math.round(ratio) : ratio.toFixed(1)}×`;

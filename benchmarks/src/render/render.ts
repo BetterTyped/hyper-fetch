@@ -147,6 +147,8 @@ const packageOf: Record<string, string> = {
   "orpc-client": "@orpc/client",
   "hono-client": "hono",
   eden: "@elysiajs/eden",
+  "tanstack-db": "@tanstack/db",
+  "tanstack-db-indexed": "@tanstack/db",
 };
 
 const versionOf = (id: string, result: SuiteResult) => {
@@ -171,6 +173,9 @@ const contextLine = (result: SuiteResult, metric: Metric) => {
     clients: metric.id.startsWith("clients-call-")
       ? `${node} · median of runs, one process per client`
       : `TypeScript ${result.env.versions.typescript} · tsc and tsserver · ${machine}`,
+    db: metric.id.startsWith("db-react-")
+      ? `Chrome headless · React ${result.env.versions.react} production build · ${machine}`
+      : `${node} · median of runs, one process per library and size`,
     react: `Chrome headless · React ${result.env.versions.react} production build · ${machine}`,
     internals: node,
   };
