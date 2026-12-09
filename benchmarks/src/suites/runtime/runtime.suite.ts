@@ -30,8 +30,7 @@ const child = join(root, "src/suites/runtime/runtime.child.ts");
  * - `stub`: `fetch` answers from memory, so the time is the library's own overhead per request.
  * - `network`: a real local server in another process, so the time is what an app sees end to end.
  *
- * Every library runs in its own process, `ROUNDS` times in alternating order. The median round is kept for the
- * overhead, and the best round for real HTTP, where the rounds differ the most.
+ * Every library runs in its own process, `ROUNDS` times in alternating order, and the median round is kept.
  */
 export const runRuntime = async (filter: string[] = []) => {
   const rounds = Number(process.env.ROUNDS ?? 3);
@@ -55,6 +54,11 @@ export const runRuntime = async (filter: string[] = []) => {
     server.stop();
   }
 
+  return saveResult({ suite: "runtime", metrics: buildRuntimeMetrics(results), raw: results });
+};
+
+/** The charts of the runtime suite from the rounds of every library, so stored rounds can be charted again */
+export const buildRuntimeMetrics = (results: Record<string, ChildResult[]>): BarMetric[] => {
   /* With a stubbed transport axios runs on its fetch adapter, in Node its default is the http module */
   const tags: Record<string, string> = {
     "stub:axios": "fetch adapter",
@@ -62,18 +66,14 @@ export const runRuntime = async (filter: string[] = []) => {
     "stub:hyper-fetch": "HTTP adapter",
     "network:hyper-fetch": "HTTP adapter",
   };
-  const pick = (mode: string, read: (r: ChildResult) => number, reduce?: (values: number[]) => number) =>
+  const pick = (mode: string, read: (r: ChildResult) => number) =>
     Object.entries(results)
       .filter(([key]) => key.startsWith(`${mode}:`))
-      .map(([key, runs]) => ({ lib: key.split(":")[1], tag: tags[key], ...summarize(runs.map(read), reduce) }));
-  /* Over real HTTP the best round is kept: whatever else the machine is doing can only slow a request down */
-  const fastest = (values: number[]) => Math.max(...values);
-  const shortest = (values: number[]) => Math.min(...values);
-
+      .map(([key, runs]) => ({ lib: key.split(":")[1], tag: tags[key], ...summarize(runs.map(read)) }));
   const us = (entries: ReturnType<typeof pick>) =>
     entries.map((e) => ({ ...e, value: round(e.value * 1000, 1), label: `${round(e.value * 1000, 1)} µs` }));
 
-  const metrics: BarMetric[] = [
+  return [
     {
       kind: "bar",
       id: "runtime-overhead-get",
@@ -104,21 +104,11 @@ export const runRuntime = async (filter: string[] = []) => {
       better: "lower",
       entries: us(pick("stub", (r) => r.list.mean)),
     },
-    {
-      kind: "bar",
-      id: "runtime-network-get",
-      eyebrow: "Real HTTP",
-      title: "Sequential GET requests per second",
-      subtitle: "One request after another against a local server in a separate process",
-      unit: "req/s",
-      better: "higher",
-      note: "best of runs",
-      entries: pick("network", (r) => r.get.hz, fastest).map((e) => ({
-        ...e,
-        value: Math.round(e.value),
-        label: `${Math.round(e.value).toLocaleString("en-US")} req/s`,
-      })),
-    },
+    /*
+     * There is no chart of sequential requests over real HTTP: one request after another waits on the local server and
+     * the loopback, which vary more between rounds (up to 30%) than the clients differ, so the chart ranked lucky rounds.
+     * The cost of a client is `runtime-overhead-get`, and a burst keeps the server busy enough to show the client.
+     */
     {
       kind: "bar",
       id: "runtime-network-burst",
@@ -127,14 +117,11 @@ export const runRuntime = async (filter: string[] = []) => {
       subtitle: "Time to settle a burst of 200 parallel GET requests against a local server",
       unit: "ms",
       better: "lower",
-      note: "best of runs",
-      entries: pick("network", (r) => r.burst.medianMs, shortest).map((e) => ({
+      entries: pick("network", (r) => r.burst.medianMs).map((e) => ({
         ...e,
         value: round(e.value, 1),
         label: formatMs(e.value),
       })),
     },
   ];
-
-  return saveResult({ suite: "runtime", metrics, raw: results });
 };

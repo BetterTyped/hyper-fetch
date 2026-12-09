@@ -119,8 +119,9 @@ are much closer.
   full garbage collection before each one. Without it a collection made due by the mount is charged to the refetch or to
   the cache push, whichever it happens to land in.
 - **Medians, with the spread shown.** The median round is reported, and the chart prints how far a typical round was
-  from it (`±4%`, the median absolute deviation) next to it, plus the distance to the best row (`2.3×`). Real HTTP keeps
-  the best round instead: whatever else the machine is doing can only slow a request down.
+  from it (`±4%`, the median absolute deviation) next to it, plus the distance to the best row (`2.3×`). There is no
+  chart of sequential requests over real HTTP: each one waits on the local server, which varies more between rounds than
+  the clients differ.
 - **Library overhead vs real HTTP.** The `stub` runs replace `fetch` with an in-memory one, which isolates the library's
   own work. The `network` runs hit a real local server.
 - **Leaks are a check, not a chart.** The heap is measured after a full GC across 20 000 requests and across 12 remounts
