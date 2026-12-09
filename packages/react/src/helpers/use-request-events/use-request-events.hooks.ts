@@ -57,14 +57,16 @@ type RequestEventsStore<R extends RequestInstance> = {
   dataEvents: UseRequestEventsDataMap | null;
   // Queue the hook follows, with the listeners added once their callback is registered
   queueListeners: null | { request: R; unmounts: Map<QueueEventName, VoidFunction> };
+  // The three below are filled only for the requests followed by their ids (useSubmit), so each is created with
+  // its first entry - the hooks which follow a request by its keys (useFetch, useCache) never have them.
   // Rollback and invalidation are settled by the core - here we only deliver the context to the callbacks
-  optimisticResults: Map<string, OptimisticCallbackResult<any>>;
+  optimisticResults: Map<string, OptimisticCallbackResult<any>> | null;
   // Requests followed by their ids which already got their last response - their removal from the queue is only
   // a cleanup. An id is kept as long as its listeners are, so a hook which lives for days does not collect them.
-  settledRequests: Set<string>;
+  settledRequests: Set<string> | null;
   // Requests sent with their ids (useSubmit) which are submitted or in flight. The hook is loading as long as there
   // are any - also between two queued requests and when the requests have different keys.
-  pendingRequests: Set<string>;
+  pendingRequests: Set<string> | null;
   // Queue which the loading and data listeners follow - the one of the latest request
   listenedQueryKey: string | null;
   /** What the hook returns - the same callbacks setters and listeners helpers with every render */
@@ -81,7 +83,7 @@ const createRequestEventsStore = <R extends RequestInstance>(
     event?.unmount();
     store.lifecycleEvents.delete(requestId);
     // Nothing listens for its removal anymore, so nothing is going to ask whether it was settled
-    store.settledRequests.delete(requestId);
+    store.settledRequests?.delete(requestId);
   };
 
   const clearLifecycleListeners = () => {
@@ -91,8 +93,8 @@ const createRequestEventsStore = <R extends RequestInstance>(
       value.unmount();
     });
     events.clear();
-    store.pendingRequests.clear();
-    store.settledRequests.clear();
+    store.pendingRequests?.clear();
+    store.settledRequests?.clear();
   };
 
   // ******************
@@ -127,9 +129,9 @@ const createRequestEventsStore = <R extends RequestInstance>(
     lifecycleEvents: new Map(),
     dataEvents: null,
     queueListeners: null,
-    optimisticResults: new Map(),
-    settledRequests: new Set(),
-    pendingRequests: new Set(),
+    optimisticResults: null,
+    settledRequests: null,
+    pendingRequests: null,
     listenedQueryKey: null,
     result: null as unknown as UseRequestEventsReturnType<R>,
     mount: () => {
@@ -167,7 +169,7 @@ const createRequestEventsStore = <R extends RequestInstance>(
     // receive is built only for a hook which has one to call
     const { onFinishedCallback } = store;
     if (callback || onFinishedCallback) {
-      const opt = store.optimisticResults.get(values.requestId);
+      const opt = store.optimisticResults?.get(values.requestId);
       const paramsWithContext = { ...values, mutationContext: opt?.context } as any;
       callback?.(paramsWithContext);
       // Read again - it is the callback registered when it is called, also when the first callback has just set it
@@ -175,7 +177,7 @@ const createRequestEventsStore = <R extends RequestInstance>(
     }
     // Retried and offline requests respond again, their callbacks still need the context
     if (!willRetry && (!isOfflineError || isCanceled)) {
-      store.optimisticResults.delete(values.requestId);
+      store.optimisticResults?.delete(values.requestId);
     }
   };
 
@@ -204,7 +206,7 @@ const createRequestEventsStore = <R extends RequestInstance>(
         !loading &&
         !dispatcher.hasRunningRequests(queryKey) &&
         !getIsWaitingForRetry?.(queryKey) &&
-        store.pendingRequests.size === 0;
+        !store.pendingRequests?.size;
       if (loading || canDisableLoading) {
         actions.setLoading(loading);
       }
@@ -264,7 +266,7 @@ const createRequestEventsStore = <R extends RequestInstance>(
       const { dispatcher, actions } = store.props;
 
       // This attempt is over - a retried request becomes pending again when its next attempt starts
-      store.pendingRequests.delete(values.requestId);
+      store.pendingRequests?.delete(values.requestId);
 
       // Marked before the mapper runs - an async mapper answers after the dispatcher removed the request.
       // Failed attempts which are retried or kept for the connection to return respond once again.
@@ -274,13 +276,14 @@ const createRequestEventsStore = <R extends RequestInstance>(
       // Only a request followed by its id (useSubmit) listens for its removal. The responses heard by the cache key
       // (useFetch, useCache) have no such listener, so their ids would never be removed.
       if (!willRespondAgain && store.lifecycleEvents.has(values.requestId)) {
+        store.settledRequests ??= new Set();
         store.settledRequests.add(values.requestId);
       }
 
       // The loading listeners follow the queue of the latest request. A request sent earlier to another queue
       // (other params) is not heard by them, so when it is the last one, it ends the loading state here.
       const queryKey = scopeKey(req.queryKey, req.scope);
-      const isLastRequest = store.pendingRequests.size === 0 && !dispatcher.hasRunningRequests(queryKey);
+      const isLastRequest = !store.pendingRequests?.size && !dispatcher.hasRunningRequests(queryKey);
       if (isLastRequest && store.listenedQueryKey !== null && store.listenedQueryKey !== queryKey) {
         actions.setLoading(dispatcher.hasRunningRequests(store.listenedQueryKey));
       }
@@ -309,7 +312,7 @@ const createRequestEventsStore = <R extends RequestInstance>(
     // Removed before its last response - aborted with the hook, deleted or cleared from the queue. No response is
     // going to reach the listeners anymore, so the removal is what ends the request: the abort callback runs with
     // the same "deleted" response that `submit()` resolves with.
-    if (!store.settledRequests.has(requestId) && store.lifecycleEvents.has(requestId)) {
+    if (!store.settledRequests?.has(requestId) && store.lifecycleEvents.has(requestId)) {
       const timestamp = Date.now();
       handleResponseCallbacks({
         request: removedRequest,
@@ -335,9 +338,9 @@ const createRequestEventsStore = <R extends RequestInstance>(
         },
       });
     }
-    store.settledRequests.delete(requestId);
-    store.pendingRequests.delete(requestId);
-    store.optimisticResults.delete(requestId);
+    store.settledRequests?.delete(requestId);
+    store.pendingRequests?.delete(requestId);
+    store.optimisticResults?.delete(requestId);
     removeLifecycleListener(requestId);
   };
 
@@ -361,7 +364,7 @@ const createRequestEventsStore = <R extends RequestInstance>(
       }
       store.props.setCacheData(cacheData);
       // Cache data brings the loading state of its own queue only - other requests of the hook can still be pending
-      if (store.pendingRequests.size > 0) {
+      if (store.pendingRequests?.size) {
         store.props.actions.setLoading(true);
       }
     });
@@ -476,14 +479,16 @@ const createRequestEventsStore = <R extends RequestInstance>(
      * useSubmit handles requesting by requestIds, this makes it possible to track single requests
      */
     if (optimisticResult) {
+      store.optimisticResults ??= new Map();
       store.optimisticResults.set(requestId, optimisticResult);
     }
-    store.pendingRequests.add(requestId);
+    const pendingRequests = (store.pendingRequests ??= new Set());
+    pendingRequests.add(requestId);
     const onRequestStart = handleRequestStart(req);
     const requestRemove = requestManager.events.onRemoveById(requestId, handleRemove);
     const requestStartUnmount = requestManager.events.onRequestStartById<R>(requestId, (details) => {
       // Every attempt, also a retry or one postponed until the connection returned
-      store.pendingRequests.add(requestId);
+      pendingRequests.add(requestId);
       onRequestStart(details);
     });
     const responseStartUnmount = requestManager.events.onResponseStartById(requestId, handleResponseStart(req));
@@ -534,7 +539,7 @@ const createRequestEventsStore = <R extends RequestInstance>(
       currentDispatcher.delete(queryKey, item.requestId, scopeKey(item.request.abortKey, item.request.scope));
     });
     // They were not running, so no loading event is going to end the loading state they kept
-    if (waitingForRetry.length && !currentDispatcher.hasRunningRequests(queryKey) && !store.pendingRequests.size) {
+    if (waitingForRetry.length && !currentDispatcher.hasRunningRequests(queryKey) && !store.pendingRequests?.size) {
       actions.setLoading(false);
     }
   };

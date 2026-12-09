@@ -13,13 +13,14 @@ import type { UseFetchOptionsType, UseFetchReturnType } from "hooks/use-fetch";
 import { useProvider } from "provider";
 import { useEffect, useRef, useState } from "react";
 import { createTrackedProxy, getBounceData } from "utils";
+import { createBounceController } from "utils/bounce-controller.utils";
 import { getUpdateKey } from "utils/key.utils";
 import { isSameScope } from "utils/scope.utils";
 
 // Imported from its file - the defaults are read when this module loads, before the index of the hook is ready
 import { useFetchDefaultOptions } from "./use-fetch.constants";
 import type { FetchOptions, FetchStore } from "./use-fetch.store";
-import { createFetchStore, suspenseFreshTime } from "./use-fetch.store";
+import { createFetchStore, idleBounce, suspenseFreshTime } from "./use-fetch.store";
 
 type SuspenseEntry = { promise: Promise<void>; resolve: () => void; cleanup: () => void };
 type SuspenseResult = Pick<
@@ -133,12 +134,17 @@ export const useFetch = <R extends RequestInstance, TSelected = ExtractResponseT
 
   // The bounce state is the only one kept outside of the tracked state - it renders the hook when it changes
   const [, setBounceVersion] = useState(0);
-  // The logger, the timers and the handlers are created once, with the first render
+  // The handlers are created once, with the first render
   const storeRef = useRef<FetchStore<R, TSelected> | null>(null);
   if (!storeRef.current) {
-    storeRef.current = createFetchStore<R, TSelected>(request, () => setBounceVersion((version) => version + 1));
+    storeRef.current = createFetchStore<R, TSelected>(request);
   }
   const fetchStore = storeRef.current;
+  // The bounce timers are created with the first render which bounces. They stay when the option is turned off
+  // again - a call can still wait for its timer.
+  if (mergedOptions.bounce && fetchStore.bounce === idleBounce) {
+    fetchStore.bounce = createBounceController(() => setBounceVersion((version) => version + 1));
+  }
   fetchStore.request = request;
   fetchStore.options = mergedOptions;
   fetchStore.updateKey = updateKey;

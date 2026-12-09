@@ -75,11 +75,29 @@ export const haveInputsChanged = (previous: unknown[] | null, current: unknown[]
   previous.length !== current.length ||
   current.some((input, index) => !Object.is(input, previous[index]));
 
-export const createFetchStore = <R extends RequestInstance, TSelected>(
-  request: R,
-  onBounceChange: VoidFunction,
-): FetchStore<R, TSelected> => {
-  const logger = request.client.loggerManager.initialize(request.client, "useFetch");
+/**
+ * The logger of the hooks of a client. Its methods only add the module to the log and pass it to the logger manager
+ * the client has at that moment, so every hook of the client can use the same ones.
+ */
+const loggers = new WeakMap<object, LoggerMethods>();
+const getLogger = (client: RequestInstance["client"]): LoggerMethods => {
+  let logger = loggers.get(client);
+  if (!logger) {
+    logger = client.loggerManager.initialize(client, "useFetch");
+    loggers.set(client, logger);
+  }
+  return logger;
+};
+
+/**
+ * The bounce of the hooks which do not bounce. It never gets a call to hold, so it has nothing to tell apart
+ * between the hooks: it is never active and its resets have nothing to drop. A hook gets a controller of its own
+ * with the first render which turns the `bounce` option on.
+ */
+export const idleBounce = createBounceController(() => undefined);
+
+export const createFetchStore = <R extends RequestInstance, TSelected>(request: R): FetchStore<R, TSelected> => {
+  const logger = getLogger(request.client);
 
   // ******************
   // Fetching
@@ -344,7 +362,7 @@ export const createFetchStore = <R extends RequestInstance, TSelected>(
 
   const store: FetchStore<R, TSelected> = {
     logger,
-    bounce: createBounceController(onBounceChange),
+    bounce: idleBounce,
     refreshTimer: null,
     isMounted: false,
     isSuspenseResolved: false,
