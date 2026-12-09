@@ -100,6 +100,20 @@ const scenarios = (core: Core): Scenario[] => {
         return ms;
       },
     },
+    {
+      name: "a read answered from the cache",
+      unit: "µs",
+      run: async () => {
+        const COUNT = 2000;
+        const userId = 9000;
+        check((await getUser.send({ params: { userId } })).data, userId);
+        const start = performance.now();
+        for (let i = 0; i < COUNT; i += 1) {
+          check((await getUser.send({ params: { userId }, cachePolicy: "cache-first" })).data, userId);
+        }
+        return ((performance.now() - start) / COUNT) * 1000;
+      },
+    },
   ];
 };
 
