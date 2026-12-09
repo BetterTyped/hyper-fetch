@@ -59,7 +59,7 @@ Select a row to open the entry in the inspector.
 
 <Screenshot
   src="/img/hyper-flow/cache-details.webp"
-  alt="The inspector of the GET_/products_ cache entry with the status Fresh, its observers and size, the lifetime track with Updated, Stale in and Removed in, and the Details and Data sections."
+  alt="The inspector of the GET_/products_ cache entry with the status Fresh, its observers and size, the tabs Overview, Data and Settings, the lifetime track with Updated, Stale in and Removed in, and the Details section."
   caption="An entry with its lifetime and data. The values are editable."
 />
 
@@ -75,9 +75,10 @@ The lifetime track draws the entry's whole life: fresh, then stale until the app
 - **Removed in** counts down `cacheTime`. When it ends, the entry is removed from the cache.
 
 **Details** lists the status, observers, update time, size, stale and cache time, retries, cache version, the key, the
-endpoint that wrote the entry and its scope. **Data** holds the response: `data`, `error`, `status`, `success`, `extra`
-and the timestamps. **Cache settings**, folded by default, holds the rest of the entry, such as `staleTime` and
-`cacheTime`.
+endpoint that wrote the entry and its scope. The callout, the lifetime track and **Details** sit on the **Overview**
+tab. The **Data** tab holds the response: `data`, `error`, `status`, `success`, `extra` and the timestamps. The
+**Settings** tab holds the rest of the entry, such as `staleTime` and `cacheTime`. The tab you pick stays picked as you
+move from entry to entry, so you can compare the data of several entries in a row.
 
 ---
 

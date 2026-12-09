@@ -71,8 +71,13 @@ close it with **×** or <kbd>Esc</kbd>.
 
 <Screenshot
   src="/img/hyper-flow/network-details.webp"
-  alt="The inspector of a failed POST /checkout request with the status Failed · 502, Retried 1× and Cached, a callout saying the request failed with 502, a timing bar with Queued, Preparing, Server and Total, and the Details and Response sections."
+  alt="The inspector of a failed POST /checkout request with the status Failed · 502, Retried 1× and Cached, the tabs Overview, Response, Request, Timing and Config, a callout saying the request failed with 502, a timing bar with Queued, Preparing, Server and Total, and the Details section."
   caption="A request that failed with a 502 after one retry."
+  markers={[
+    { x: 64.6, y: 20.6, label: <>The status, followed by short facts about the request.</> },
+    { x: 75, y: 25.3, label: <>Tabs for the rest of the request. The one you pick stays picked for the next request.</> },
+    { x: 91.8, y: 16.9, label: <><strong>Copy response</strong> and <strong>Remove</strong>.</> },
+  ]}
 />
 
 The header shows the method and endpoint, the status with its code, such as **Failed · 502**, and the duration. It
@@ -86,18 +91,19 @@ that is **paused** because its queue is stopped. Once the response arrives, a ti
 - **Preparing**: the time from leaving the queue until it was sent.
 - **Server**: the time it waited for the response.
 
-The sections below fold away with a click on their title:
+The rest of the request sits on tabs under the header. The tab you pick stays picked as you move from request to
+request, so you can walk the list with <kbd>↑</kbd> and <kbd>↓</kbd> and compare the same part of each one, the way the
+Network tab of your browser does.
 
-| Section                | What it shows                                                                                                         |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| **Details**            | Method, status code, when it started and when the response arrived, retries, duration, endpoint, cache, query and abort key |
-| **Response**           | The response data, error, status and extra details such as response headers                                          |
-| **Request**            | The payload, params, query params and headers that were sent                                                          |
-| **Processing details** | Timestamps of each step, retries and whether the request was canceled or offline. Folded by default                   |
-| **Request config**     | The rest of the request configuration, such as `cacheKey`, `staleTime` and `retry`. Folded by default                  |
+| Tab          | What it shows                                                                                                          |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| **Overview** | The callout, the timing bar and **Details**: method, status code, start and response time, retries, duration, endpoint, cache, query and abort key |
+| **Response** | The response data, error, status and extra details such as response headers                                           |
+| **Request**  | The payload, params, query params and headers that were sent. Its count says how many of them the request had          |
+| **Timing**   | The phases, the timestamps of each step and the processing details, such as retries and whether it was canceled       |
+| **Config**   | The rest of the request configuration, such as `cacheKey`, `staleTime` and `retry`                                     |
 
-**Response** and **Processing details** stay empty until the response arrives. Drag the inspector wide and the response
-and request move to a column of their own, next to the timing and details.
+**Response** and **Timing** say so until the response arrives.
 
 The icons in the header act on the request. **Copy response** copies the response as JSON, so you can paste it into a
 test. **Remove** deletes the request from HyperFlow's list. Your app is not affected.

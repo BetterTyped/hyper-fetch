@@ -1,23 +1,44 @@
 ---
 sidebar_position: 1
 title: HyperFlow Stats for Requests, Performance and Cache
-description: "The HyperFlow Stats page sums up a connected HyperFetch app: request totals, success rate and traffic, endpoints, methods and failures, p50 to p99 response times with a latency histogram, slowest endpoints and cache usage."
+description: "The HyperFlow Stats page sums up a connected HyperFetch app: request totals, success rate and traffic, endpoints, methods and failures, p50 to p99 response times, cache usage, socket messages, queues and dbs. Every module has the same stats in its own sidebar."
 sidebar_label: Stats
 ---
 
 # Stats
 
 The **Stats** page sums up everything one app did since it connected. Open an app and select **Stats** in its rail.
-Its three views answer the first questions of any debugging session: are requests failing, which endpoints are slow,
-and is the cache doing its job.
+Its views answer the first questions of any debugging session: are requests failing, which endpoints are slow, is the
+cache doing its job, and what the sockets, queues and dbs are up to.
 
 | View            | Answers                                                                           |
 | --------------- | --------------------------------------------------------------------------------- |
 | **Overview**    | How much traffic there is, which endpoints and methods it hits and what fails     |
 | **Performance** | How fast responses are, where the time goes and which endpoint is slowest         |
 | **Cache**       | How big the cache is, how fresh its entries are and which requests skip it        |
+| **Sockets**     | How many messages come and go, on which topics and over which connection          |
+| **Queues**      | Which queues do the most work, how long it takes and what waits right now         |
+| **DB**          | How many rows each collection holds and which ones have writes waiting            |
 
 The header shows the app's environment, its adapter and its base URL. Every number updates live.
+
+## Stats in each module
+
+Every module has the same numbers in its own sidebar. Select **Stats** under **Browse** on
+[Network](/docs/hyper-flow/features/network), [Sockets](/docs/hyper-flow/features/sockets),
+[Cache](/docs/hyper-flow/features/cache), [Queues](/docs/hyper-flow/features/queues) or
+[DB](/docs/hyper-flow/features/db), and the list gives way to that module's stats, next to the navigator you were using.
+Select **Stats** again, or anything else in the sidebar, to go back to the list. Each module remembers which of the two
+you had open.
+
+<Screenshot
+  src="/img/hyper-flow/network-stats.webp"
+  alt="The Network page of Acme Store with Stats selected in its sidebar: totals for requests, success rate, failed requests, median time, data received and sent, a traffic chart and the endpoints table."
+  caption="Network with its stats: the Overview and Performance views in one place."
+/>
+
+Network shows the **Overview** and **Performance** views one after the other, and Cache shows the **Cache** view. The
+other modules show the views below.
 
 ---
 
@@ -78,6 +99,35 @@ Sort out a slow screen in two steps: check **Slowest endpoints** for the endpoin
 - **Not cached** lists requests sent with the cache turned off.
 
 For a list of every entry with its freshness and observers, open the [Cache](/docs/hyper-flow/features/cache) page.
+
+---
+
+## Sockets
+
+- **Totals** count the open connections out of all sockets, the messages received and sent, the messages that failed
+  to send, the socket errors and the topics.
+- **Messages** charts received and sent messages over the last 5 minutes.
+- **Topics** ranks topics by messages, with how many of them were received and sent.
+- **Connections** lists each socket with its messages in and out, failed sends and the data it moved.
+
+---
+
+## Queues
+
+- **Totals** count the queues, the requests waiting, the stopped queues, the requests processed and failed, and the
+  average time a request spent in its queue.
+- **Busiest queues** ranks queues by the requests they processed, with failures and average time.
+- **Right now** lists the queues that hold requests, with how many of them run, wait or are paused.
+
+---
+
+## DB
+
+- **Totals** count the collections, the rows, the live queries, the share of queries answered locally, the pending
+  writes and the rows changed optimistically.
+- **Collections** ranks collections by rows, with their optimistic changes and subsets.
+- **Pending writes** counts the inserts, updates and deletes waiting in the outbox for each collection, and how many
+  of them are not sent yet.
 
 ---
 

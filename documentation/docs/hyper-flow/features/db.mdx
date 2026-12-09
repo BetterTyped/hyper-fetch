@@ -1,23 +1,24 @@
 ---
 sidebar_position: 6
 title: DB Inspector for @hyper-fetch/db in HyperFlow
-description: "Inspect @hyper-fetch/db dbs in HyperFlow. See every collection with its rows, loaded subsets, pending writes and optimistic layers, the plan of each live query, and the offline outbox."
+description: "Inspect @hyper-fetch/db dbs in HyperFlow. Browse every row of a collection as the server has it and as the app shows it, see what each pending write changes, the loaded subsets, the plan of each live query, and the offline outbox."
 sidebar_label: DB
 ---
 
 # DB
 
-The **DB** page shows what a [`@hyper-fetch/db`](/docs/db/overview) db holds: its collections, the subsets of rows
-each loader fetched, every live query with its plan, and the writes waiting in the outbox. Use it to answer why a query
-sent a request, why it did not, or why a row has not reached the server yet.
+The **DB** page shows what a [`@hyper-fetch/db`](/docs/db/overview) db holds: its collections, every row in them, the
+subsets of rows each loader fetched, every live query with its plan, and the writes waiting in the outbox. Use it to
+answer why a query sent a request, why it did not, what a row looks like before and after a pending write, or why a row
+has not reached the server yet.
 
 <Screenshot
   src="/img/hyper-flow/db.webp"
-  alt="The DB page of Acme Store in the Collections view with the inspector of the products collection: its pending writes, a bar of loaded subsets by rows, the Details section, the Subsets table with the catalog subset and key 21, and the optimistic layers."
+  alt="The DB page of Acme Store in the Collections view with the inspector of the products collection: its status Pending writes, the tabs Overview, Subsets, Pending and Queries, a bar of loaded subsets by rows and the Details section."
   caption="The products collection with its loaded subsets and pending writes."
 />
 
-The page has three views next to its name: **Collections**, **Live queries** and **Outbox**. The header counts the
+The page has four views next to its name: **Collections**, **Data**, **Live queries** and **Outbox**. The header counts the
 **Rows** the dbs hold, the **Live queries**, the **Pending writes** and the share of queries **Answered locally**.
 
 ---
@@ -42,7 +43,8 @@ client.addPlugin(
 
 The plugin sends a snapshot whenever the db changes, at most once per tick, and one whenever HyperFlow connects. The
 **Databases** section of the navigator lists every db with its collections, queries and waiting writes, and picks which
-one to show. In the **Live queries** and **Outbox** views, the navigator also narrows the list to one collection.
+one to show. In the **Data** view, the navigator picks the collection whose rows you see. In the **Live queries** and
+**Outbox** views, it narrows the list to one collection.
 
 ---
 
@@ -51,9 +53,11 @@ one to show. In the **Live queries** and **Outbox** views, the navigator also na
 The **Collections** view lists each collection with its rows, loaded subsets, pending writes and whether a sync keeps
 it **live**. Filter it to collections that are **Live**, have **Pending writes**, are **Loading** or have **Errors**.
 
-Select a collection to open it in the inspector. A bar splits its rows by the subsets that loaded them, and **Details**
-counts its rows, subsets, live queries, optimistic layers and outbox writes, with the time of the snapshot. The
-**Subsets** table lists the sets of rows a loader fetched for one combination of conditions:
+Select a collection to open it in the inspector. Its tabs stay picked as you move between collections. On **Overview**,
+a bar splits its rows by the subsets that loaded them, and **Details** counts its rows, subsets, live queries,
+optimistic layers and outbox writes, with the time of the snapshot. **Browse rows**, the icon in the header, opens the
+collection in the **Data** view. The **Subsets** tab lists the sets of rows a loader fetched for one combination of
+conditions:
 
 | Subset column | Meaning                                                                          |
 | ------------- | -------------------------------------------------------------------------------- |
@@ -63,8 +67,51 @@ counts its rows, subsets, live queries, optimistic layers and outbox writes, wit
 | **State**     | `loading`, `live` when syncs keep it current, `fresh` or `stale`, and `error`    |
 | **Queries**   | How many live queries read the subset                                            |
 
-**Optimistic layers** lists the writes the app already shows but the server has not confirmed, and **Live queries**
-lists the queries that read the collection. Select one to open it in the **Live queries** view.
+**Pending** lists the writes the app already shows but the server has not confirmed. Select one to open its row in
+the **Data** view. **Queries** lists the live queries that read the collection. Select one to open it in
+the **Live queries** view.
+
+---
+
+## Data
+
+The **Data** view lists the rows of one collection, as the app shows them. Pick the collection in the navigator. The
+columns are the first six fields of its rows, starting with the key, and a dot in front of each row says what a
+pending write does to it:
+
+| Dot                | Meaning                                                                         |
+| ------------------ | ------------------------------------------------------------------------------- |
+| **Synced**         | The row matches the server                                                      |
+| **Pending insert** | The app added the row and the server has not confirmed it yet                   |
+| **Pending update** | The app changed the row. The changed fields are yellow; hover one for the server value |
+| **Pending delete** | The app removed the row, so it is struck through and hidden from every query    |
+
+Filter the rows to those with **Pending writes** or those that are **Synced**, and search by the key or any value.
+
+<Screenshot
+  src="/img/hyper-flow/db-data.webp"
+  alt="The DB page in the Data view with the products collection picked in the navigator: rows with the columns id, name, price, stock and published, and row 12 marked with a pending update."
+  caption="The rows of products. Row 12 has a pending update."
+/>
+
+Select a row to inspect it. **Current** shows the row as the app shows it, with every pending write applied, and
+**Server** shows it as the server last sent it. **Changes** compares the two field by field, crossing out the server
+value next to the new one, and lists the pending writes on the row with their operation and fields. Select a write to
+open it in the **Outbox** view.
+
+<Screenshot
+  src="/img/hyper-flow/db-row.webp"
+  alt="The inspector of row 12 of products on the Changes tab: the status Pending update, a callout saying 1 field differs from the server until the pending writes are confirmed, a table with the stock field going from 23 to 17, and the pending write w-12."
+  caption="Row 12 differs from the server in one field until its write is confirmed."
+/>
+
+:::note Rows need recent packages
+
+The rows come from `db.inspect({ rows: true })`, which the devtools plugin calls for you. With older versions of
+`@hyper-fetch/db` or `@hyper-fetch/plugin-devtools`, the Data view says **Rows are not reported**. Update both packages
+to see them.
+
+:::
 
 ---
 
@@ -83,8 +130,8 @@ rows it returns, its subscribers and the socket syncs that keep it live. **Answe
 
 The filters **Local**, **Loader** and **Errors** keep one kind of query. Select a query to see its plan as
 three steps: the conditions sent to the loader, the conditions filtered locally, and the result. **Details** lists its
-limit, `where` and order, and the inspector also lists its **Syncs**, its parts when it is split, and the full
-**Definition** and **Plan**. **Copy plan** copies the plan, the same one `query.explain()` returns in code.
+limit, `where` and order. The **Syncs** tab lists the socket syncs that keep it live, **Parts** the parts of a split
+query, and **Plan** the full definition and plan. **Copy plan** copies the plan, the same one `query.explain()` returns in code.
 
 ---
 
@@ -94,8 +141,10 @@ With `offline` writes turned on, the **Outbox** view lists writes waiting to rea
 replay, with their operation, collection and key, whether they were sent, the writes they wait on and when they were
 queued. Filter it to writes that are **Waiting** or **Sent**. An empty outbox shows **The outbox is empty.**
 
-Select a write to see whether the app already applied it optimistically, its transaction, the writes it depends on and
-its values.
+Select a write to see whether the app already applied it optimistically and the writes it depends on. Select one of
+them to open it. The **Changes** tab compares the row of the write with the server field by field, the same way a row
+does, and **Open row** in the header opens that row in the **Data** view. **Values** holds what the write sends, and
+**Transaction** the writes that commit with it.
 
 The DB page is read-only. It updates every time the db changes.
 
