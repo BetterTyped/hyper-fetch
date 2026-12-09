@@ -339,6 +339,7 @@ export const useFetch = <R extends RequestInstance, TSelected = ExtractResponseT
   // The returned object is built again only when one of its parts changed - the state is also changed in place
   // by the actions, so its fields are compared, not the object
   const values = fetchStore.resultValues;
+  const hasSameBounce = !!values && values.bounce.active === isBounceActive && values.bounce.reset === resetBounce;
   if (
     fetchStore.result &&
     values &&
@@ -351,15 +352,16 @@ export const useFetch = <R extends RequestInstance, TSelected = ExtractResponseT
     values.retries === state.retries &&
     values.responseTimestamp === state.responseTimestamp &&
     values.requestTimestamp === state.requestTimestamp &&
-    values.bounce.active === isBounceActive &&
-    values.bounce.reset === resetBounce &&
+    hasSameBounce &&
     fetchStore.resultActions === actions &&
     fetchStore.resultCallbacks === callbacks
   ) {
     return fetchStore.result;
   }
 
-  const resultValues = {
+  // Every response builds this object in every hook showing it. The fields are listed one by one, in the order they
+  // always had: spreading the actions and the callbacks copies them key by key, several times slower than a literal.
+  const resultValues: UseFetchReturnType<R, TSelected> = {
     data: state.data,
     error: state.error,
     loading: state.loading,
@@ -369,11 +371,31 @@ export const useFetch = <R extends RequestInstance, TSelected = ExtractResponseT
     retries: state.retries,
     responseTimestamp: state.responseTimestamp,
     requestTimestamp: state.requestTimestamp,
-    bounce: getBounceData({ active: isBounceActive, reset: resetBounce }),
-    ...actions,
-    ...callbacks,
+    // Kept while its values are the same
+    bounce: hasSameBounce ? values.bounce : getBounceData({ active: isBounceActive, reset: resetBounce }),
+    setData: actions.setData,
+    setError: actions.setError,
+    setLoading: actions.setLoading,
+    setStatus: actions.setStatus,
+    setSuccess: actions.setSuccess,
+    setExtra: actions.setExtra,
+    setRetries: actions.setRetries,
+    setResponseTimestamp: actions.setResponseTimestamp,
+    setRequestTimestamp: actions.setRequestTimestamp,
+    clearState: actions.clearState,
+    abort: callbacks.abort,
+    onSuccess: callbacks.onSuccess,
+    onError: callbacks.onError,
+    onAbort: callbacks.onAbort,
+    onOfflineError: callbacks.onOfflineError,
+    onFinished: callbacks.onFinished,
+    onRequestStart: callbacks.onRequestStart,
+    onResponseStart: callbacks.onResponseStart,
+    onDownloadProgress: callbacks.onDownloadProgress,
+    onUploadProgress: callbacks.onUploadProgress,
+    onRetry: callbacks.onRetry,
     refetch: fetchStore.refetch,
-  } as UseFetchReturnType<R, TSelected>;
+  };
 
   fetchStore.resultValues = resultValues;
   fetchStore.resultActions = actions;

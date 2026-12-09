@@ -210,6 +210,77 @@ describe("useFetch [ Callbacks ]", () => {
     });
   });
 
+  describe("when only some of the callbacks are registered", () => {
+    it("should pass the whole response to onFinished when it is the only callback", async () => {
+      const onFinished = vi.fn();
+      renderHook(() => {
+        const state = useFetch(request.setParams({ id: 1 }));
+        state.onFinished(onFinished);
+        return state.data;
+      });
+      await advance();
+      calls[0].succeed({ id: 1 });
+      await settle();
+
+      expect(onFinished).toHaveBeenCalledOnce();
+      const [params] = onFinished.mock.calls[0];
+      expect(Object.keys(params)).toStrictEqual(["request", "requestId", "response", "details", "mutationContext"]);
+      expect(params.response.data).toStrictEqual({ id: 1 });
+      expect(params.requestId).toBe(calls[0].requestId);
+      expect(params.mutationContext).toBeUndefined();
+    });
+    it("should give every callback of one response the same object", async () => {
+      const received: unknown[] = [];
+      renderHook(() => {
+        const state = useFetch(request.setParams({ id: 1 }));
+        state.onSuccess((params) => {
+          received.push(params);
+        });
+        state.onFinished((params) => {
+          received.push(params);
+        });
+        return state.data;
+      });
+      await advance();
+      calls[0].succeed({ id: 1 });
+      await settle();
+
+      expect(received).toHaveLength(2);
+      expect(received[0]).toBe(received[1]);
+    });
+    it("should call onFinished registered by the success callback of the same response", async () => {
+      const onFinished = vi.fn();
+      renderHook(() => {
+        const state = useFetch(request.setParams({ id: 1 }));
+        state.onSuccess(() => state.onFinished(onFinished));
+        return state.data;
+      });
+      await advance();
+      calls[0].succeed({ id: 1 });
+      await settle();
+
+      expect(onFinished).toHaveBeenCalledOnce();
+    });
+    it("should give the callbacks of two hooks objects of their own", async () => {
+      const received: unknown[] = [];
+      const useUser = () => {
+        const state = useFetch(request.setParams({ id: 1 }));
+        state.onSuccess((params) => {
+          received.push(params);
+        });
+        return state.data;
+      };
+      renderHook(() => [useUser(), useUser()]);
+      await advance();
+      calls[0].succeed({ id: 1 });
+      await settle();
+
+      expect(received).toHaveLength(2);
+      expect(received[0]).not.toBe(received[1]);
+      expect(received[0]).toStrictEqual(received[1]);
+    });
+  });
+
   describe("when the key changes", () => {
     it("should not call the callbacks for the response of the previous key", async () => {
       const { spies, rerender } = renderCallbacks(1);

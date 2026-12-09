@@ -142,6 +142,19 @@ const getDateInEvent = (memo: CacheEventMemo, timestamp: number) => {
   return date;
 };
 
+/** Fields of the state a cache event brings, in the order they are compared */
+const cacheStateKeys = [
+  "data",
+  "error",
+  "status",
+  "success",
+  "extra",
+  "retries",
+  "responseTimestamp",
+  "requestTimestamp",
+  "loading",
+] as const;
+
 const createTrackedStore = <T extends RequestInstance, TData>(
   props: UseTrackedStateProps<T, TData>,
   scopedCacheKey: string,
@@ -160,9 +173,19 @@ const createTrackedStore = <T extends RequestInstance, TData>(
   // Dependency Tracking
   // ******************
 
-  const renderKeyTrigger = (keys: StateKey<T, TData>[]) => {
-    const shouldRerender = store.renderKeys.some((renderKey) => keys.includes(renderKey));
-    if (shouldRerender) {
+  // Called by every hook of a request for every event of it - loops, so no function is created per call
+  const renderKeyTrigger = (keys: readonly StateKey<T, TData>[]) => {
+    const { renderKeys } = store;
+    for (const key of keys) {
+      if (renderKeys.includes(key)) {
+        emitChange();
+        return;
+      }
+    }
+  };
+
+  const renderOneKeyTrigger = (key: StateKey<T, TData>) => {
+    if (store.renderKeys.includes(key)) {
       emitChange();
     }
   };
@@ -336,19 +359,23 @@ const createTrackedStore = <T extends RequestInstance, TData>(
       loading: store.props.dispatcher.hasRunningRequests(store.scopedQueryKey) || getIsWaitingForRetry(),
     };
 
-    const nextState: State<T, TData> = { ...previousState };
-    const changedKeys = (Object.keys(newStateValues) as StateKey<T, TData>[]).filter((key) => {
-      const isEqualValue = handleCompare(previousState[key], newStateValues[key], memo);
-      // Equal values keep their previous reference, so they stay stable between renders
-      if (!isEqualValue) {
+    // Equal values keep their previous reference, so they stay stable between renders. An event which brings nothing
+    // new - the same data pushed again, or seen by a hook that already has it - leaves the state as it is.
+    let nextState: State<T, TData> | null = null;
+    let changedKeys: StateKey<T, TData>[] | null = null;
+    for (const key of cacheStateKeys) {
+      if (!handleCompare(previousState[key], newStateValues[key], memo)) {
+        nextState ??= { ...previousState };
+        changedKeys ??= [];
         (nextState as Record<string, unknown>)[key] = newStateValues[key];
+        changedKeys.push(key);
       }
-      return !isEqualValue;
-    });
+    }
 
-    store.state = nextState;
-
-    renderKeyTrigger(changedKeys);
+    if (nextState && changedKeys) {
+      store.state = nextState;
+      renderKeyTrigger(changedKeys);
+    }
   };
 
   const setIsDataProcessing = (processingCacheKey: string, isProcessing: boolean) => {
@@ -392,11 +419,11 @@ const createTrackedStore = <T extends RequestInstance, TData>(
     setData: (data) => {
       store.isLocalData = true;
       store.state.data = data instanceof Function ? data(store.state.data ?? null) : data;
-      renderKeyTrigger(["data"]);
+      renderOneKeyTrigger("data");
     },
     setError: (error) => {
       store.state.error = error instanceof Function ? error(store.state.error ?? null) : error;
-      renderKeyTrigger(["error"]);
+      renderOneKeyTrigger("error");
     },
     setLoading: (loading) => {
       const value = loading instanceof Function ? loading(store.state.loading) : loading;
@@ -404,7 +431,7 @@ const createTrackedStore = <T extends RequestInstance, TData>(
         return;
       }
       store.state.loading = value;
-      renderKeyTrigger(["loading"]);
+      renderOneKeyTrigger("loading");
     },
     setStatus: (status) => {
       const value = status instanceof Function ? status(store.state.status ?? null) : status;
@@ -412,7 +439,7 @@ const createTrackedStore = <T extends RequestInstance, TData>(
         return;
       }
       store.state.status = value;
-      renderKeyTrigger(["status"]);
+      renderOneKeyTrigger("status");
     },
     setSuccess: (success) => {
       const value = success instanceof Function ? success(store.state.success || false) : success;
@@ -420,7 +447,7 @@ const createTrackedStore = <T extends RequestInstance, TData>(
         return;
       }
       store.state.success = value;
-      renderKeyTrigger(["success"]);
+      renderOneKeyTrigger("success");
     },
     setExtra: (extra) => {
       const value = extra instanceof Function ? extra(store.state.extra) : extra;
@@ -428,7 +455,7 @@ const createTrackedStore = <T extends RequestInstance, TData>(
         return;
       }
       store.state.extra = value;
-      renderKeyTrigger(["extra"]);
+      renderOneKeyTrigger("extra");
     },
     setRetries: (retries) => {
       const value = retries instanceof Function ? retries(store.state.retries || 0) : retries;
@@ -436,7 +463,7 @@ const createTrackedStore = <T extends RequestInstance, TData>(
         return;
       }
       store.state.retries = value;
-      renderKeyTrigger(["retries"]);
+      renderOneKeyTrigger("retries");
     },
     setResponseTimestamp: (timestamp) => {
       const value = timestamp instanceof Function ? timestamp(store.state.responseTimestamp) : timestamp;
@@ -448,7 +475,7 @@ const createTrackedStore = <T extends RequestInstance, TData>(
       };
 
       store.state.responseTimestamp = getTimestamp(store.state.responseTimestamp);
-      renderKeyTrigger(["responseTimestamp"]);
+      renderOneKeyTrigger("responseTimestamp");
     },
     setRequestTimestamp: (timestamp) => {
       const value = timestamp instanceof Function ? timestamp(store.state.requestTimestamp) : timestamp;
@@ -460,7 +487,7 @@ const createTrackedStore = <T extends RequestInstance, TData>(
       };
 
       store.state.requestTimestamp = getTimestamp(store.state.requestTimestamp);
-      renderKeyTrigger(["requestTimestamp"]);
+      renderOneKeyTrigger("requestTimestamp");
     },
     clearState: () => {
       store.rawData = null;
@@ -477,7 +504,7 @@ const createTrackedStore = <T extends RequestInstance, TData>(
         responseTimestamp: null,
         requestTimestamp: null,
       } as State<T, TData>;
-      renderKeyTrigger(Object.keys(store.state) as StateKey<T, TData>[]);
+      renderKeyTrigger(cacheStateKeys);
     },
   };
 

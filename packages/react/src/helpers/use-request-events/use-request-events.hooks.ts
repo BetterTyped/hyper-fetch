@@ -142,24 +142,33 @@ const createRequestEventsStore = <R extends RequestInstance>(
     const { request, logger } = store.props;
     const { success } = values.response;
     const { isOffline, isCanceled, willRetry } = values.details;
-    const opt = store.optimisticResults.get(values.requestId);
-    const paramsWithContext = { ...values, mutationContext: opt?.context } as any;
     const isOfflineError = request.offline && isOffline && !success;
 
+    let callback: OnSuccessCallbackType<R> | OnErrorCallbackType<R> | null;
     if (isOfflineError) {
       logger.debug({ title: "Performing offline error callback", type: "system", extra: values });
-      store.onOfflineErrorCallback?.(paramsWithContext);
+      callback = store.onOfflineErrorCallback;
     } else if (isCanceled) {
       logger.debug({ title: "Performing abort callback", type: "system", extra: values });
-      store.onAbortCallback?.(paramsWithContext);
+      callback = store.onAbortCallback;
     } else if (success) {
       logger.debug({ title: "Performing success callback", type: "system", extra: values });
-      store.onSuccessCallback?.(paramsWithContext);
+      callback = store.onSuccessCallback;
     } else {
       logger.debug({ title: "Performing error callback", type: "system", extra: values });
-      store.onErrorCallback?.(paramsWithContext);
+      callback = store.onErrorCallback;
     }
-    store.onFinishedCallback?.(paramsWithContext);
+
+    // One response reaches every hook of its request, and most of them registered no callback - what the callbacks
+    // receive is built only for a hook which has one to call
+    const { onFinishedCallback } = store;
+    if (callback || onFinishedCallback) {
+      const opt = store.optimisticResults.get(values.requestId);
+      const paramsWithContext = { ...values, mutationContext: opt?.context } as any;
+      callback?.(paramsWithContext);
+      // Read again - it is the callback registered when it is called, also when the first callback has just set it
+      store.onFinishedCallback?.(paramsWithContext);
+    }
     // Retried and offline requests respond again, their callbacks still need the context
     if (!willRetry && (!isOfflineError || isCanceled)) {
       store.optimisticResults.delete(values.requestId);
@@ -283,11 +292,10 @@ const createRequestEventsStore = <R extends RequestInstance>(
           handleResponseCallbacks({ ...values, response });
         })();
       }
-      // Callbacks receive the same (mapped) response as the hook state
-      return handleResponseCallbacks({
-        ...values,
-        response: (data || values.response) as ResponseType<any, any, ExtractAdapterType<R>>,
-      });
+      // Callbacks receive the same (mapped) response as the hook state - without a mapper it is the one of the event
+      return handleResponseCallbacks(
+        data ? { ...values, response: data as ResponseType<any, any, ExtractAdapterType<R>> } : values,
+      );
     };
   };
 

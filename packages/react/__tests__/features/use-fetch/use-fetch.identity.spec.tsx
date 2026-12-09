@@ -215,6 +215,130 @@ describe("useFetch [ Identity ]", () => {
     });
   });
 
+  describe("when the returned object is built again", () => {
+    const names = [
+      "data",
+      "error",
+      "loading",
+      "status",
+      "success",
+      "extra",
+      "retries",
+      "responseTimestamp",
+      "requestTimestamp",
+      "bounce",
+      "setData",
+      "setError",
+      "setLoading",
+      "setStatus",
+      "setSuccess",
+      "setExtra",
+      "setRetries",
+      "setResponseTimestamp",
+      "setRequestTimestamp",
+      "clearState",
+      "abort",
+      "onSuccess",
+      "onError",
+      "onAbort",
+      "onOfflineError",
+      "onFinished",
+      "onRequestStart",
+      "onResponseStart",
+      "onDownloadProgress",
+      "onUploadProgress",
+      "onRetry",
+      "refetch",
+    ];
+
+    const renderBoth = async () => {
+      const view = renderWhole();
+      await advance();
+      const loading = view.result.current;
+      calls[0].succeed(user);
+      await settle();
+      return { ...view, loading, loaded: view.result.current };
+    };
+
+    it("should keep every field as its own property, in the same order", async () => {
+      const { loading, loaded } = await renderBoth();
+
+      expect(loaded).not.toBe(loading);
+      expect(Object.keys(loading)).toStrictEqual(names);
+      expect(Object.keys(loaded)).toStrictEqual(names);
+    });
+    it("should give the rest of the fields when some of them are taken out", async () => {
+      const { loaded } = await renderBoth();
+
+      const { data, ...rest } = loaded;
+      const copy = { ...loaded };
+
+      expect(data).toStrictEqual(user);
+      expect(Object.keys(rest)).toStrictEqual(names.slice(1));
+      expect(copy.data).toStrictEqual(user);
+      expect(copy.refetch).toBe(loaded.refetch);
+      expect(Object.keys(copy)).toStrictEqual(names);
+    });
+    it("should keep the actions, the callbacks and the refetch of the previous object", async () => {
+      const { loading, loaded } = await renderBoth();
+      const functions = names.slice(10) as (keyof typeof loaded)[];
+
+      functions.forEach((name) => {
+        expect(loaded[name]).toBeFunction();
+        expect(loaded[name]).toBe(loading[name]);
+      });
+    });
+    it("should keep the bounce of the previous object while it did not change", async () => {
+      const { loading, loaded } = await renderBoth();
+
+      expect(loaded.bounce).toBe(loading.bounce);
+      expect(loaded.bounce.active).toBeFalse();
+      expect(loaded.bounce.reset).toBeFunction();
+      expect(Object.keys(loaded.bounce)).toStrictEqual(["active", "reset", "throttle", "debounce"]);
+    });
+    it("should return a new bounce when it becomes active", async () => {
+      const { result, rerender } = renderHook(
+        ({ page }) => {
+          const state = useFetch(request.setQueryParams({ page }), { bounce: true, bounceTime: 100 });
+          return { state, active: state.bounce.active };
+        },
+        { initialProps: { page: 1 } },
+      );
+      await advance();
+      calls[0].succeed(user);
+      await settle();
+      const first = result.current.state.bounce;
+
+      rerender({ page: 2 });
+      await advance();
+
+      expect(result.current.state.bounce).not.toBe(first);
+      expect(first.active).toBeFalse();
+      expect(result.current.state.bounce.active).toBeTrue();
+    });
+    it("should track the fields read from every object it returned", async () => {
+      const renders = { count: 0 };
+      const { result } = renderHook(() => {
+        renders.count += 1;
+        return useFetch(request);
+      });
+      await advance();
+      // Nothing was read, so the response does not render the hook
+      calls[0].succeed(user);
+      await settle();
+      const rendersBefore = renders.count;
+
+      // Read from the object of the first render, which is all it holds - the hook follows the field from now on
+      expect(result.current.data).toBeNull();
+      act(() => {
+        result.current.setData({ id: 2, name: "Kacper" });
+      });
+
+      expect(renders.count).toBe(rendersBefore + 1);
+      expect(result.current.data).toStrictEqual({ id: 2, name: "Kacper" });
+    });
+  });
+
   describe("when the helpers render again", () => {
     const renderHelpers = () => {
       const logger = client.loggerManager.initialize(client, "test");
@@ -271,6 +395,44 @@ describe("useFetch [ Identity ]", () => {
       Object.values(result.current.events[1]).forEach((listener, index) => {
         expect(listener).toBe(listenerFunctions[index]);
       });
+    });
+    it("should keep the state when the cache brings what it already holds", () => {
+      const { result, rerender } = renderHelpers();
+      const response = {
+        data: user,
+        error: null,
+        status: 200,
+        success: true,
+        extra: client.adapter.defaultExtra,
+        requestTimestamp: 1000,
+        responseTimestamp: 2000,
+      };
+      const details = { retries: 0, isCanceled: false, isOffline: false, willRetry: false };
+      const write = () => {
+        act(() => {
+          result.current.tracked[2].setCacheData({
+            ...response,
+            ...details,
+            version: client.cache.version,
+            cacheKey: request.cacheKey,
+            scope: request.scope,
+            staleTime: request.staleTime,
+            cacheTime: request.cacheTime,
+            cached: true,
+          } as Parameters<(typeof result.current.tracked)[2]["setCacheData"]>[0]);
+        });
+        rerender();
+      };
+
+      write();
+      const [state] = result.current.tracked;
+      expect(state.data).toStrictEqual(user);
+
+      write();
+
+      expect(result.current.tracked[0]).toBe(state);
+      expect(result.current.tracked[0].data).toBe(state.data);
+      expect(result.current.tracked[0].responseTimestamp).toBe(state.responseTimestamp);
     });
     it("should return a new tuple of the state when it is replaced", async () => {
       const { result, rerender } = renderHook(
