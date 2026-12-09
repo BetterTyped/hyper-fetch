@@ -155,7 +155,16 @@ const backendFiles: Record<Backend, (resources: number) => BackendFiles> = {
       );
       mounts.push(`  .use(r${k})`);
     }
-    api.push(`export const app = new Elysia()\n${mounts.join("\n")};`, `export type App = typeof app;`);
+    /*
+     * Elysia's type for one instance with 100 `.use` calls in a row is deeper than TypeScript allows (TS2589), so the
+     * resources are mounted in modules of 10, the way a large Elysia app is split. Both clients read the same app.
+     */
+    const modules: string[] = [];
+    for (let start = 0; start < n; start += 10) {
+      api.push(`const m${start / 10} = new Elysia()\n${mounts.slice(start, start + 10).join("\n")};`);
+      modules.push(`  .use(m${start / 10})`);
+    }
+    api.push(`export const app = new Elysia()\n${modules.join("\n")};`, `export type App = typeof app;`);
     return {
       api: api.join("\n"),
       handler: [
