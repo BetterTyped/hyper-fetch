@@ -1,5 +1,12 @@
 import { createClient, createSdk } from "@hyper-fetch/core";
-import type { ExtractPayloadType, ExtractQueryParamsType, ExtractResponseType } from "@hyper-fetch/core";
+import type {
+  ExtractLocalErrorType,
+  ExtractPayloadType,
+  ExtractQueryParamsType,
+  ExtractResponseType,
+} from "@hyper-fetch/core";
+import type { MiddlewareHandler, TypedResponse } from "hono";
+import { Hono } from "hono";
 import { expectTypeOf } from "vitest";
 
 import type { HonoSchema } from "../../../src";
@@ -45,10 +52,28 @@ describe("HonoSchema [ Validator inputs ]", () => {
     expect(true).toBe(true);
   });
 
-  it("should add the response a validator returns to the route response", () => {
-    expectTypeOf<ExtractResponseType<Schema["strict"]["$post"]>>().toEqualTypeOf<
-      { name: string } | { error: "Name is required" }
-    >();
+  it("should put the 400 body a validator returns in the error, not the response", () => {
+    expectTypeOf<ExtractResponseType<Schema["strict"]["$post"]>>().toEqualTypeOf<{ name: string }>();
+    expectTypeOf<ExtractLocalErrorType<Schema["strict"]["$post"]>>().toEqualTypeOf<{ error: "Name is required" }>();
+    expect(true).toBe(true);
+  });
+
+  it("should put the failure body of a zod-validator-like middleware in the error", () => {
+    type Row = { id: number };
+    type Failure = { success: false; error: { issues: { message: string }[] } };
+    // `@hono/zod-validator` types its middleware this way: the failed validation answers with a 400 JSON body
+    const zodLikeValidator = (() => {}) as unknown as MiddlewareHandler<
+      {},
+      "/rows",
+      { in: { query: { page?: string } }; out: { query: { page?: number } } },
+      Response & TypedResponse<Failure, 400, "json">
+    >;
+    const app = new Hono().get("/rows", zodLikeValidator, (c) => c.json<Row[]>([]));
+    type Rows = HonoSchema<typeof app>["rows"]["$get"];
+
+    expectTypeOf<ExtractResponseType<Rows>>().toEqualTypeOf<Row[]>();
+    expectTypeOf<ExtractLocalErrorType<Rows>>().toEqualTypeOf<Failure>();
+    expectTypeOf<ExtractQueryParamsType<Rows>>().toEqualTypeOf<{ page?: string }>();
     expect(true).toBe(true);
   });
 });
@@ -76,6 +101,18 @@ describe("HonoSchema [ Validator inputs on createSdk ]", () => {
     sdk.posts.$postId.$put.setParams({ postId: "1" });
     // @ts-expect-error - the Hono path names the param postId
     sdk.posts.$postId.$put.setParams({ id: "1" });
+    expect(true).toBe(true);
+  });
+
+  it("should split the response of send() into data and error by status", () => {
+    const check = async () => {
+      const { data, error } = await sdk.strict.$post.send({ payload: { name: "John" } });
+
+      expectTypeOf(data).toEqualTypeOf<{ name: string } | null>();
+      expectTypeOf(error).toEqualTypeOf<Error | { error: "Name is required" } | null>();
+    };
+
+    expectTypeOf(check).toBeFunction();
     expect(true).toBe(true);
   });
 

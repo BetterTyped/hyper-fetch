@@ -27,6 +27,45 @@ type ExtractOutput<T> = "output" extends keyof T ? T["output"] : undefined;
 type ExtractJson<T> = "json" extends keyof T ? T["json"] : undefined;
 type ExtractQuery<T> = "query" extends keyof T ? T["query"] : undefined;
 
+/** `true` when one of the statuses is a 2xx, the statuses `fetch` resolves as a success */
+type HasSuccessStatus<S> = number extends S
+  ? true
+  : true extends (S extends number ? (`${S}` extends `2${string}` ? true : false) : false)
+    ? true
+    : false;
+
+/**
+ * A route has one entry per response it can send, each with its `status`. Like the `ok` flag of Hono's
+ * `ClientResponse`, an entry whose status can't be a 2xx is an error. `c.json()` without a status types it
+ * with every status, so its body is a success.
+ */
+type IsErrorEndpoint<T> = T extends { status: infer S } ? (HasSuccessStatus<S> extends true ? false : true) : false;
+
+/** Distributes over the entries of a route and keeps the outputs of the ones on the given side */
+type ExtractOutputs<T, IsError extends boolean> = T extends any
+  ? IsErrorEndpoint<T> extends IsError
+    ? ExtractOutput<T>
+    : never
+  : never;
+
+/** `true` when at least one entry of the route is on the given side, even when its output is `never` */
+type HasOutputs<T, IsError extends boolean> = IsError extends (T extends any ? IsErrorEndpoint<T> : never)
+  ? true
+  : false;
+
+/**
+ * `fetch` resolves a 2xx status as a success, so the response is the union of the bodies sent with a 2xx status.
+ * A route that only answers with other statuses gets `undefined`, because a `never` response breaks the `Extract*`
+ * helpers of core.
+ */
+type ExtractResponse<T> = HasOutputs<T, false> extends true ? ExtractOutputs<T, false> : undefined;
+
+/**
+ * Bodies sent with any other status - the `400` of a failed validator, the `401` of an auth middleware, a `4xx`
+ * or `5xx` the handler returns. `undefined` when the route has none.
+ */
+type ExtractError<T> = HasOutputs<T, true> extends true ? ExtractOutputs<T, true> : undefined;
+
 /** Hono encodes methods as `$get`, `$post`, ... on every path entry of the schema. */
 type ExtractMethodKeys<T> = Extract<keyof T, `$${string}`>;
 
@@ -56,10 +95,10 @@ type ExpandAllMethod<Methods> = "$all" extends keyof Methods
  */
 type ConvertMethods<Methods, Endpoint extends string, Client extends ClientInstance> = {
   [K in ExtractHttpMethodKeys<Methods> as K extends `$${infer M extends string}` ? `$${Lowercase<M>}` : never]: Request<
-    ExtractOutput<Methods[K]>,
+    ExtractResponse<Methods[K]>,
     ExtractJson<ExtractInput<Methods[K]>>,
     ExtractQuery<ExtractInput<Methods[K]>>,
-    undefined,
+    ExtractError<Methods[K]>,
     Endpoint,
     Client
   >;
@@ -158,8 +197,14 @@ type ConvertSchema<Schema extends Record<string, any>, Client extends ClientInst
 /**
  * Converts the type of a Hono app into a Hyper Fetch SDK schema for `createSdk`.
  *
- * Every route becomes a `Request` whose response, JSON payload, query params and endpoint come
- * from the Hono route definition and its validators. Path segments become nested properties,
+ * Every route becomes a `Request` whose response, local error, JSON payload, query params and
+ * endpoint come from the Hono route definition and its validators. Like `fetch` at runtime, the
+ * response is the union of the bodies sent with a 2xx status (or without a status, as in
+ * `c.json(user)`), and the local error is the union of the bodies sent with any other status:
+ * `c.json({ message }, 404)`, the `400` of a failed validator such as `zValidator()`, the `401`
+ * of an auth middleware. Either is `undefined` when the route has no such body.
+ *
+ * Path segments become nested properties,
  * `:param` segments become `$param` properties, and kebab-case segments become camelCase.
  *
  * Routes below an optional `:param?` segment appear both without and with the param, and regex

@@ -122,14 +122,20 @@ The same requests work with `useFetch` and `useSubmit` from [`@hyper-fetch/react
 
 | Request generic | Comes from                                                      |
 | --------------- | --------------------------------------------------------------- |
-| Response        | The handler output, for example the value passed to `c.json()`  |
+| Response        | The bodies the handler returns with a 2xx status, or no status  |
+| Local error     | The bodies returned with any other status, `undefined` without  |
 | Payload         | The output of the route's `json` validator, `undefined` without |
 | Query params    | The input of the route's `query` validator, `undefined` without |
 | Endpoint        | The Hono path as `createSdk` sends it, which types `setParams()` |
 
-When a handler returns different bodies per status, such as `c.json(user)` and `c.json({ message }, 404)`, the
-response type is the union of both. At runtime a `404` still resolves with `success: false` and the body in `error`.
-The client's [global error type](/docs/core/client) applies to every route.
+When a handler returns different bodies per status, such as `c.json(user)` and `c.json({ message }, 404)`, the response
+type is `User` and the local error is `{ message: string }`, the same split as at runtime: a `404` resolves with
+`success: false` and its body in `error`. A validator or middleware that answers early is split the same way, so the
+`400` body of a failed `zValidator()` from `@hono/zod-validator` is typed in `error`.
+
+A body returned without a status, like `c.json({ message })`, is typed by Hono with every status, so it counts as a
+success. Pass the status to type it as an error. The client's [global error type](/docs/core/client) is added to the
+`error` of every route, for errors the Hono schema cannot see, such as a thrown `HTTPException`.
 
 ---
 

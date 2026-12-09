@@ -9,7 +9,7 @@ description:
   `app.route()`, `basePath()`, optional `:id?` or regex `:id{[0-9]+}` params, `.all()`, `app.on()`, kebab-case paths or
   `validator("json" | "query" | "form")` to typed requests, sends array query params or file uploads to Hono, replaces
   the Hono RPC client (`hc`), or hits a schema that resolves to `{}`, a missing route, a 404 from a camelCase or
-  trailing-slash path, or error bodies in the response type.
+  trailing-slash path, or types the `4xx` bodies of handlers, validators and middleware as `error`.
 ---
 
 # HyperFetch Hono integration
@@ -96,7 +96,9 @@ await sdk.auth.googleLogin.$get.send(); // GET /auth/google-login
    `hono/trailing-slash`.
 6. **Send array query params as repeated keys.** HyperFetch sends `tags[]=a&tags[]=b` by default, which Hono reads as a
    key named `tags[]`. Call `client.adapter.setQueryParamsMapperConfig({ arrayFormat: "none" })` once.
-7. **Type the error on the client.** Routes get no local error type, so `error` is the client's global error. Declare it
+7. **Return error bodies with their status.** `c.json({ message }, 404)` types `{ message }` as the route's error. A
+   body returned without a status (`c.json({ message })`) counts as a success and lands in the response type. Errors
+   the schema cannot see (`HTTPException`, `app.onError`, network failures) are the client's global error: declare it
    with `createClient<{ error: ApiError }>(...)`.
 8. **Validate with `json` and `query` validators.** They are the only ones that type the request: `json` types
    `setPayload()`, `query` types `setQueryParams()`. `form`, `header`, `cookie` and `param` validators add no typing.
@@ -133,8 +135,11 @@ await sdk.auth.googleLogin.$get.send(); // GET /auth/google-login
 
 Each request is typed as follows:
 
-- **Response**: the handler output, a union of every body the route can return: each status, each branch, bodies a
-  validator or middleware returns early. See "Responses that differ at runtime" below.
+- **Response**: the union of the bodies the route returns with a 2xx status, or without a status (`c.json(user)`).
+  `undefined` when no body has a 2xx status. See "Responses that differ at runtime" below.
+- **Error**: the union of the bodies returned with any other status: `c.json({ message }, 404)`, a validator's `400`
+  (`@hono/zod-validator` included), a middleware's `401`. `undefined` when there are none. The `error` of a response is
+  this union plus the client's global error.
 - **Payload**: the `json` validator output type, `undefined` without one.
 - **Query params**: the `query` validator input type (values are `string | string[]`), `undefined` without one.
 - **Params**: from the `:param` segments of the endpoint, values `string | number`.
@@ -174,22 +179,31 @@ const users = new Hono().get("/:userId", (c) => {
 });
 ```
 
-The response type becomes `User | { message: string }`, although at runtime the 404 body lands in `error`, never in
-`data`. Narrow `data` (`if (data && "id" in data)`) or keep error bodies out of the output type by throwing
-`HTTPException` from the handler, since thrown responses are not part of the Hono schema. The same applies to a
-middleware or validator that returns `c.json(..., 401)`: its body joins the response union but arrives in `error`.
+The response type is `User` and the route's error is `{ message: string }`, the same split as at runtime: a 404
+resolves with `success: false`, `data: null` and the body in `error`. A middleware or validator that answers early is
+split the same way, so the `400` body of a failed `zValidator()` is typed in `error`:
+
+```ts
+const { data, error } = await sdk.users.$userId.$get.setParams({ userId: "missing" }).send();
+// data: User | null
+// error: { message: string } | ApiError | null
+```
+
+Pass the status on error bodies. `c.json({ message })` without one has Hono's every-status type, so it counts as a
+success and joins the response type. A thrown `HTTPException` is not part of the Hono schema, so its body is the
+client's global error.
 
 ### Responses that differ at runtime
 
-| Handler                       | Typed as         | Resolves as                                     |
-| ----------------------------- | ---------------- | ----------------------------------------------- |
-| `c.json({ at: new Date() })`  | `{ at: string }` | ISO string, as typed                            |
-| `c.json({ n: 1n })` (bigint)  | `never`          | do not return it, JSON cannot carry a bigint    |
-| `c.text("42")`                | `"42"`           | `42`, text that is valid JSON is parsed         |
-| `c.body(null)`, 204 responses | `null`           | `""`                                            |
-| `c.redirect("/x")`            | `undefined`      | the body of the redirect target (fetch follows) |
-| `c.newResponse()`             | `{}`             | the raw body with its status                    |
-| `c.notFound()`                | `{}`             | a 404 with `error: "404 Not Found"`             |
+| Handler                       | Typed as          | Resolves as                                     |
+| ----------------------------- | ----------------- | ----------------------------------------------- |
+| `c.json({ at: new Date() })`  | `{ at: string }`  | ISO string, as typed                            |
+| `c.json({ n: 1n })` (bigint)  | `never`           | do not return it, JSON cannot carry a bigint    |
+| `c.text("42")`                | `"42"`            | `42`, text that is valid JSON is parsed         |
+| `c.body(null)`, 204 responses | `null`            | `""`                                            |
+| `c.redirect("/x")`            | `undefined` error | the body of the redirect target (fetch follows) |
+| `c.newResponse()`             | `{}`              | the raw body with its status                    |
+| `c.notFound()`                | `{}`              | a 404 with `error: "404 Not Found"`             |
 
 ### React hooks
 
@@ -202,7 +216,7 @@ export const UserName = ({ userId }: { userId: string }) => {
   const { data, loading } = useFetch(sdk.users.$userId.$get.setParams({ userId }));
 
   if (loading) return <p>Loading...</p>;
-  return <p>{data && "name" in data ? data.name : null}</p>;
+  return <p>{data?.name}</p>;
 };
 
 export const AddUser = () => {
@@ -286,13 +300,20 @@ or duplicated, so a backend change breaks the frontend build at the call site.
 - `Client`: only for using the schema outside `createSdk`. `createSdk` injects its own client, so the client's global
   error and adapter types reach every route up to 10 levels deep.
 
-Per route: `Request<Output, JsonInput, QueryInput, undefined, Endpoint, Client>`. Pin contracts with core helpers:
+Per route: `Request<Output2xx, JsonInput, QueryInput, OutputNon2xx, Endpoint, Client>`. Pin contracts with core
+helpers:
 
 ```ts
-import type { ExtractEndpointType, ExtractPayloadType, ExtractResponseType } from "@hyper-fetch/core";
+import type {
+  ExtractEndpointType,
+  ExtractLocalErrorType,
+  ExtractPayloadType,
+  ExtractResponseType,
+} from "@hyper-fetch/core";
 
 type GetUser = AppSchema["users"]["$userId"]["$get"];
-type UserOut = ExtractResponseType<GetUser>; // User (union with error bodies if the handler returns them)
+type UserOut = ExtractResponseType<GetUser>; // User, the 2xx bodies
+type UserError = ExtractLocalErrorType<GetUser>; // bodies returned with a 4xx or 5xx, `undefined` without
 type CreateIn = ExtractPayloadType<AppSchema["users"]["$post"]>; // { name: string }
 type Path = ExtractEndpointType<GetUser>; // "/users/:userId"
 ```
@@ -327,7 +348,7 @@ success-only schemas and every inference-loss case.
 | `/users/` route 404s                        | Endpoint drops the trailing slash, Hono is strict            | Register `/users`, or `appendTrailingSlash()`         |
 | Regex param route 404s                      | Value does not match the Hono pattern                        | Validate before sending, the type only knows the name |
 | Query array is empty on the server          | Default `tags[]=` format                                     | `setQueryParamsMapperConfig({ arrayFormat: "none" })` |
-| `data` type includes the error body         | Handler, validator or middleware returns `c.json(body, 4xx)` | Narrow `data`, or throw `HTTPException`               |
+| `data` type includes an error body          | The handler returns it without a status: `c.json(body)`      | Pass the status: `c.json(body, 404)`                  |
 | `"/users/:userId"` rejected by `$configure` | Endpoint keys stop at `:param` segments                      | `"users.$userId.$get"` or `"/users/*"`                |
 | `error` is typed `Error`                    | No global error declared                                     | `createClient<{ error: ApiError }>`                   |
 | Payload is `undefined` for a form route     | Only `json` validators type the payload                      | `client.createRequest<{ payload: FormData }>()`       |

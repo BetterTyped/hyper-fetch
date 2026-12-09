@@ -12,7 +12,7 @@ HonoSchema<typeof app>                        "path → $method → endpoint" re
         │ import type { AppSchema }
 createSdk<typeof client, AppSchema>(client)   injects the client type into every Request (10 levels deep)
         │
-sdk.users.$userId.$get                        Request<Output, Json, Query, undefined, "/users/:userId", typeof client>
+sdk.users.$userId.$get                        Request<Output2xx, Json, Query, OutputNon2xx, "/users/:userId", typeof client>
         │
 send() / useFetch() / useSubmit()             data, error, payload, params, queryParams all typed
 ```
@@ -45,10 +45,10 @@ send() / useFetch() / useSubmit()             data, error, payload, params, quer
 
 | Request slot  | Taken from                                                        | Example                                  |
 | ------------- | ----------------------------------------------------------------- | ---------------------------------------- |
-| `response`    | handler output, union over statuses, branches and early responses | `User`, or `User \| { message: string }` |
+| `response`    | outputs with a 2xx status or no status, `undefined` without any   | `User`                                   |
 | `payload`     | `json` validator output (`input.json`), else `undefined`          | `{ title: string; draft?: boolean }`     |
 | `queryParams` | `query` validator input, else `undefined`                         | `{ page: string \| string[] }`           |
-| local `error` | always `undefined`                                                | -                                        |
+| local `error` | outputs with any other status, `undefined` without any            | `{ message: string }`                    |
 | `endpoint`    | the path as `createSdk` sends it                                  | `"/users/:userId/posts"`                 |
 | `params`      | core `ExtractUrlParams` of the endpoint                           | `{ userId: string \| number }`           |
 | client        | `ClientInstance`, or the `Client` generic / `createSdk`           | `typeof client`                          |
@@ -70,8 +70,9 @@ Validators that type nothing on the request:
 
 ## Error typing
 
-Routes carry no local error, so `error` is the client's global error type. `createSdk` injects the client, so declare it
-once:
+The `error` of a response is the route's local error, the bodies it returns with a non-2xx status, plus the client's
+global error type. The global error covers what the Hono schema cannot see: a thrown `HTTPException`, `app.onError`,
+`c.notFound()`. `createSdk` injects the client, so declare it once:
 
 ```ts
 import { createClient, createSdk } from "@hyper-fetch/core";
@@ -90,26 +91,32 @@ Match `ApiError` to what your Hono `app.onError` and `c.json(..., 4xx)` response
 timeouts still produce `Error` instances at runtime, and `c.notFound()` sends the text `"404 Not Found"`, so guard
 fields other than `message` (`if (error && "code" in error)`).
 
-### Error bodies in the output union
+### Error bodies by status
 
-A handler that returns `c.json({ message }, 404)` adds `{ message }` to the response type, although at runtime it
-arrives in `error`, never in `data`. The same goes for a middleware that returns `c.json({ error }, 401)` before
-`next()`, and for a validator that returns `c.json(..., 400)` instead of a value:
+Hono types every body a route returns with its status, the same data `hc` uses for `ClientResponse` and its `ok` flag.
+`HonoSchema` splits the bodies like `fetch` does at runtime: a body whose status can be a 2xx is the response, any
+other is the local error. That covers a handler that returns `c.json({ message }, 404)`, a middleware that returns
+`c.json({ error }, 401)` before `next()`, and a validator that returns `c.json(..., 400)` instead of a value, such as
+`zValidator()` from `@hono/zod-validator`:
 
 ```ts
-const { data } = await sdk.users.$userId.$get.setParams({ userId: "1" }).send();
-if (data && "id" in data) {
-  data.name; // narrowed to User
-}
+const app = new Hono().get("/users/:userId", (c) => {
+  if (c.req.param("userId") === "missing") return c.json({ message: "User not found" }, 404);
+  return c.json(user);
+});
+
+const { data, error } = await sdk.users.$userId.$get.setParams({ userId: "1" }).send();
+// data: User | null
+// error: { message: string } | ApiError | null
 ```
 
-Ways to keep the output clean:
+A body returned without a status (`c.json({ message })`) is typed by Hono with every status, so it counts as a success.
+Pass the status to move it into `error`. A redirect has a 3xx status, so `c.redirect()` adds `undefined` to the error;
+`fetch` follows the redirect and resolves with the target's body.
 
-- Throw `new HTTPException(404, { message })`. Thrown responses are not part of the Hono schema. Shape that body in
-  `app.onError` so it matches the client's `ApiError`.
-- Build the schema from Hono's `PickResponseByStatusCode`. It keeps only the statuses you list, and only works when
-  every success return passes that status literally (`c.json(user, 200)`). A route whose status is not written out, or
-  that uses an explicit generic like `c.json<User>(...)`, resolves to `never`:
+`PickResponseByStatusCode` keeps only the statuses you list, and only works when every return passes that status
+literally (`c.json(user, 200)`). A route whose status is not written out, or that uses an explicit generic like
+`c.json<User>(...)`, resolves to `never`:
 
 ```ts
 import type { PickResponseByStatusCode } from "hono/client";
@@ -127,7 +134,7 @@ export type AppSchema = HonoSchema<PickResponseByStatusCode<typeof app, 200 | 20
 ```
 
 `ApplyGlobalResponse<typeof app, { 500: { json: { error: string } } }>` does the opposite and adds a body to every
-route's output.
+route: a 2xx body to the response, any other to the error.
 
 ## What the compiler rejects
 

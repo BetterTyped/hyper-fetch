@@ -44,8 +44,25 @@ describe("Trpc Adapter [ Schema ]", () => {
   it("should infer the input of the procedures", () => {
     expectTypeOf<ExtractPayloadType<ById>>().toEqualTypeOf<{ id: number }>();
     expectTypeOf<ExtractPayloadType<Create>>().toEqualTypeOf<{ name: string }>();
-    expectTypeOf<ExtractPayloadType<List>>().toEqualTypeOf<{ limit?: number }>();
+    expectTypeOf<ExtractPayloadType<List>>().toEqualTypeOf<{ limit?: number } | undefined>();
     expectTypeOf<ExtractPayloadType<Health>>().toEqualTypeOf<undefined>();
+  });
+
+  it("should accept an optional input in send() and let it be left out", () => {
+    const check = () => {
+      api.user.list.$query.send({ payload: { limit: 1 } });
+      api.user.list.$query.send({ payload: undefined });
+      api.user.list.$query.send({});
+      api.user.list.$query.send();
+      api.user.list.$query.setPayload(undefined).send();
+
+      // @ts-expect-error wrong input type
+      api.user.list.$query.send({ payload: { limit: "1" } });
+      // @ts-expect-error the input is already set
+      api.user.list.$query.setPayload({ limit: 1 }).send({ payload: { limit: 2 } });
+    };
+
+    expectTypeOf(check).toBeFunction();
   });
 
   it("should require the input only when the procedure needs it", () => {
@@ -164,6 +181,13 @@ describe("Trpc Adapter [ Schema ]", () => {
       submitHook.submit({ payload: { name: "John" } });
       // @ts-expect-error wrong input type
       submitHook.submit({ payload: { id: 1 } });
+
+      const listHook = useFetch(api.user.list.$query);
+      const listSubmitHook = useSubmit(api.user.list.$query);
+
+      expectTypeOf(listHook.data).toEqualTypeOf<User[] | null>();
+      listSubmitHook.submit({ payload: { limit: 1 } });
+      listSubmitHook.submit();
     };
 
     expectTypeOf(useTypedHooks).toBeFunction();

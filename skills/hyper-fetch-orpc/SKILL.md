@@ -124,7 +124,8 @@ const { data: created } = await api.planet.create.$mutation.send({ payload: { na
 ```
 
 `data` is the procedure output and the payload is the input before schema transformation. A payload is required only
-when the input is required. On the wire both are `POST {url}/planet/find` with the serialized input as a JSON body.
+when the input is required: an optional input can be passed to `send({ payload })` or left out. On the wire both are
+`POST {url}/planet/find` with the serialized input as a JSON body.
 
 ### React hooks
 
