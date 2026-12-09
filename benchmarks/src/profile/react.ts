@@ -1,12 +1,14 @@
 import { build } from "esbuild";
 /**
  * CPU profile of the React benchmark page in Chrome: which functions a library spends its time in while 1000
- * components mount, refetch and unmount. The page is bundled unminified so the names are readable.
+ * components mount, come back to a cached screen, refetch, get data pushed into the cache and unmount. The page is
+ * bundled unminified so the names are readable.
  *
  *   pnpm exec tsx src/profile/react.ts                         # hyper-fetch, distinct mount
  *   pnpm exec tsx src/profile/react.ts hyper-fetch unmount 40  # library, scenario, top functions
  *
- * Scenarios: shared, distinct, refetch, unmount.
+ * Scenarios: shared, distinct, remount, refetch, cacheWrite, unmount. Each is prepared the way the `react` suite
+ * reaches it, and only the scenario itself runs under the profiler.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -83,18 +85,26 @@ try {
     page.evaluate((m, a) => (window as unknown as { bench: Bench }).bench[m](...a), method, args);
 
   /* Everything a scenario needs to exist first runs before the profiler starts */
-  const mount = scenario === "shared" ? "shared" : "distinct";
-  if (scenario === "refetch" || scenario === "unmount") await run(mount, count);
+  const isMount = scenario === "shared" || scenario === "distinct";
+  if (scenario === "cacheWrite") await run("shared", count);
+  else if (!isMount) await run("distinct", count);
+  /* Coming back to a cached screen: the same components mount again with their data in the cache */
+  if (scenario === "remount") await run("unmount");
+  const profiled = scenario === "remount" ? "distinct" : scenario;
+  const args = profiled === "shared" || profiled === "distinct" ? [count] : profiled === "cacheWrite" ? [1] : [];
 
   const cdp = await page.createCDPSession();
   await cdp.send("Profiler.enable");
   await cdp.send("Profiler.setSamplingInterval", { interval: 100 });
   await cdp.send("Profiler.start");
-  const timing = await run(scenario, ...(scenario === "shared" || scenario === "distinct" ? [count] : []));
+  const timing = await run(profiled, ...args);
   const { profile } = await cdp.send("Profiler.stop");
 
   console.log(`${lib} ${scenario}: ${timing?.ms.toFixed(1)} ms for ${count} components (under the profiler)`);
-  printProfile(profile as unknown as Profile, Number(topArg), fileOf);
+  /* The library is everything in the bundle which is not React, the scheduler or the page of the benchmark */
+  const isLibrary = (group: string) =>
+    group.startsWith("@") || !["react", "react-dom", "scheduler", "benchmark page", "(native)"].includes(group);
+  printProfile(profile as unknown as Profile, Number(topArg), fileOf, (group) => isLibrary(group));
   const file = join(outDir, `${lib}-${scenario}.cpuprofile`);
   writeFileSync(file, JSON.stringify(profile));
   console.log(`\nProfile: ${file}`);
