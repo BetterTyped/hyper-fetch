@@ -1,6 +1,6 @@
 # Making HyperFetch the fastest
 
-What the benchmarks found, what the two rounds of work changed, and what is still behind. Every open item names the
+What the benchmarks found, what the three rounds of work changed, and what is still behind. Every open item names the
 chart that shows the gap, the code that causes it, and the command that proves a change worked.
 
 Numbers come from the run stored in `results/` (`ROUNDS=5`). Timings were taken on a busy machine, so read them as
@@ -17,6 +17,13 @@ The second round had two parts. On the request path it took a sixth off a reques
 identical reads once the code is warm, for 1.4 KB of gzip more in an app. In a mounted hook it took a quarter off a
 refetch and off a cache push to 1000 hooks and a tenth off a remount, which leaves the hooks 1.3 to 1.9 times behind the
 fastest library. None of the goals of the hooks was reached, and what is left is mostly outside the hook.
+
+The third round went back to both, with every step judged by two builds taking turns and kept only at 3% or more. On the
+request path a call that is answered from the cache or joins a request in flight no longer builds a request: 1000
+identical reads and a cached read are both more than twice as fast, and a request is a tenth cheaper. In the hooks a
+render no longer serializes its request, which took a quarter off a refetch and a third off a cache push to 1000
+components, and a tenth or more off a mount and a remount. It cost 1.5 KB of gzip and changed no emitted type a user can
+see. The charts below are still those of the second round until the suites run again.
 
 ## What the first round changed
 
@@ -303,6 +310,116 @@ What was measured and dropped:
 - **A key for the request without `JSON.stringify`.** Comparing the fields of the request with the ones of the previous
   render was correct and slower: 8.6% of a cache push against 6.6% for the native serializer.
 
+## What the third round changed on the request path
+
+The third round took items 1 and 2 of the list below as far as they go without changing what a user can see. Every step
+was judged by two builds taking turns in one process (`src/profile/compare.ts`), kept only at 3% or more on the number
+it named, and checked against the emitted types of `packages/core/dist`, which did not change apart from one internal
+field.
+
+The whole round against the build it started from, 100 rounds:
+
+| What                           | Before   | After    | Faster |
+| ------------------------------ | -------- | -------- | ------ |
+| `send()`, one after another    | 21.60 µs | 19.69 µs | 1.10×  |
+| The HTTP adapter alone         | 11.33 µs | 10.93 µs | 1.04×  |
+| 200 different requests at once | 3.17 ms  | 2.99 ms  | 1.06×  |
+| 1000 identical reads at once   | 1.56 ms  | 0.66 ms  | 2.38×  |
+| A read answered from the cache | 0.89 µs  | 0.40 µs  | 2.23×  |
+
+Before the round one `send()` created 39 promises, took 13 turns of the microtask queue and allocated about 40 KB,
+against 18 promises, 5 turns and about 12 KB for a plain `fetch` with `json()` of the same response
+(`src/profile/stages.ts` counts all three). After it: 33 promises and 10 turns.
+
+What was kept:
+
+- **The dispatcher reads its queue without copying it.** One request copied the queue five times and built the names of
+  ten events nobody listened for. The dispatcher now reads the queues of its own storage as they are stored, and its
+  emitter counts listeners the way the request manager's does. A custom storage and a queue restored as JSON are still
+  resolved on every read. One `send()` went from 20.58 to 18.33 µs in the stage profile.
+- **A call that joins or reads the cache builds no request.** `send()` cloned the request before it looked at the cache
+  or the dispatcher. A call that is answered from the cache or joins a request in flight now computes the keys the clone
+  would get and is answered without it, when nobody can tell the difference: default key mappers, no response mapper,
+  hooks or optimistic update on the request, and nobody told about deduplicated calls. 1000 identical reads went from
+  1.73 to 1.00 ms and a cached read from 0.95 to 0.55 µs. It is also the largest size cost of the round, 574 B.
+- **`send()` resolves with the promise of the response.** `send()` and `sendRequest` were `async` functions returning
+  another promise, so a response passed three promises before the caller heard it. Six promises and three turns less per
+  call: 1000 identical reads 0.87 to 0.68 ms, a cached read 0.55 to 0.45 µs. Two orders pinned by the new ordering spec
+  changed, both to "the caller hears earlier".
+- **A one-piece body is not copied and the decoder is shared.** The adapter alone went from 11.36 to 10.65 µs.
+- **A request makes its listener lists with its first listener.** Every request was born with eight empty lists for
+  `$hooks`. `setParams` went from 639 to 594 ns and a clone from 572 to 500 ns. `$hooks` keeps its twelve members.
+- **`runResponseMapper` returns before preparing anything** for a request without a mapper. Every hook of a request
+  calls it with every response.
+
+What was measured and dropped:
+
+- **Building log entries and plugin payloads only for someone who reads them.** 1.00× to 1.03×. The specs written for it
+  stayed: they pin every log and plugin call of a request in flight.
+- **`$hooks` as a lazy accessor.** 3% on a mount, 4% on a refetch and 10% on a cache push under the hooks, and
+  `new Request` from 283 to 241 ns. It turns a documented property into a getter in the emitted types and takes it out
+  of `Object.keys(request)`, so it was decided against: `$hooks` stays a property.
+- **A lighter request instance** (methods created on first use) was not built. After the listener lists moved, the field
+  initializers of a request are about 0.3% of a mount by profile, and the change would turn 45 properties into accessors
+  in the emitted types.
+
+Found by the counters and left for later: structural sharing of the response allocates about 3.5 KB per `send()`, and
+the small Maps a request keeps about 1.7 KB.
+
+## What the third round changed in the hooks
+
+The same rules, judged by `src/profile/compare-react.ts`: two builds of core and of the hooks in one browser, taking
+turns, with the page and the phases of the `react` suite. Against the builds from before the hooks work, 1000
+components, 21 rounds:
+
+| What                    | Before   | After    | Faster |
+| ----------------------- | -------- | -------- | ------ |
+| Mount, one user         | 54.3 ms  | 48.5 ms  | 1.12×  |
+| Refetch, one user       | 14.6 ms  | 11.9 ms  | 1.24×  |
+| Push into the cache     | 11.4 ms  | 8.8 ms   | 1.33×  |
+| Unmount                 | 4.8 ms   | 4.5 ms   | 1.07×  |
+| Mount, 1000 users       | 196.4 ms | 191.2 ms | 1.02×  |
+| Refetch, 1000 users     | 147.8 ms | 141.5 ms | 1.04×  |
+| Back to a cached screen | 14.2 ms  | 11.7 ms  | 1.21×  |
+
+The changes of the request path gave the hooks nothing on their own (0.99× to 1.03×): a mounted hook was not waiting for
+core.
+
+What was kept:
+
+- **A render no longer serializes its request.** `useFetch(getUser.setParams({ userId }))` passes a new request with
+  every render, and the hook serialized all 37 fields of it to learn whether it changed. A request made by `setParams`,
+  `setQueryParams` or `setPayload` now remembers the request it came from (a **variant** and its **origin**, see
+  `CONTEXT.md`), and its key is the key of the origin, serialized once for all its variants, with those three values.
+  Mount 58.2 to 54.0 ms, refetch 16.5 to 14.7 ms, cache push 12.3 to 11.3 ms, remount 14.7 to 13.1 ms. One documented
+  difference: a variant and an equal request built in another order of setters have different keys.
+- **A changed result is built with less.** The result lists its 32 fields instead of spreading the actions and the
+  callbacks into it, the `bounce` object is kept while its values are the same, a cache event is compared in a loop that
+  allocates nothing until something differs, and what the callbacks receive is built only in a hook that has a callback.
+  Refetch 13.7 to 12.4 ms, cache push 10.3 to 9.6 ms.
+- **A hook is created with what it uses.** The hooks of a client share a logger, the bounce controller is created by the
+  first render that turns `bounce` on, and the three collections only `useSubmit` fills are created with their first
+  entry. Mount 50.4 to 48.5 ms, unmount 4.7 to 4.5 ms.
+
+What was measured and dropped:
+
+- **Reading the cache once on a mount.** Skipping the second pass over data the render already used gave 1.01× to 1.02×.
+  Half of the library's time on a remount is sending the revalidation request, not reading the cache.
+- **The stores of a hook as classes.** Creating the three stores is about 2.4% of a mount by profile.
+- **Copying the result from an object built once per hook.** 42 B smaller and 3% slower than listing the fields.
+- **`@hyper-fetch/react` built with React Compiler.** `src/profile/compiled-hooks.ts` runs the compiler over the built
+  hooks. It memoizes seven small ones and declines `useFetch`, `useSubmit`, `useCache`, `useTrackedState` and
+  `useRequestEvents`, which read refs during render, so the hooks on the charts come out byte for byte the same.
+
+Not a speed problem, fixed on the way: a hook kept the id of every request it ever answered (`useFetch` with `refresh`
+and every `useSubmit`). The ids are now forgotten once nothing can ask about them.
+
+The round cost 1,493 B minified and gzipped, 1,089 B in core and 404 B in the hooks, against a budget of 2 KB.
+
+Found and not changed: the SDK proxy builds a new request on every property access, so `sdk.users.$get` written inline
+in a component is a request without an origin on every render and is still serialized. Caching it would change what
+`setMock` on an SDK leaf does, so it needs a decision of its own.
+
 ## Where HyperFetch stands
 
 Every chart of the last run, from `pnpm standings`. The place is among the other libraries of the chart, and plain
@@ -400,6 +517,11 @@ each are created and thrown away.
 (`const { send } = request`) stop working, the emitted types change from properties to methods, and the SDK proxy would
 call the methods with the proxy as `this`. That is a breaking change and needs a decision first.
 
+**After the third round:** the identical reads and the cached reads no longer clone (see the third round), so this item
+is left only where a request is really made: every setter, and every render that calls one. The listener lists of
+`$hooks` are made on first use, which took a clone from 572 to 500 ns. Making `$hooks` itself a getter was measured and
+decided against, because it changes a documented property.
+
 **Verify:** `pnpm bench internals data`, `pnpm exec tsx src/profile/profile.ts dedup`.
 
 ### 2. A `send()` does twice the work of the `fetch` it wraps
@@ -428,6 +550,10 @@ events and the lifecycle of the adapter, also when it uses no queueing, retry, p
 taken as soon as one of them is on, and fewer objects, closures and promises per request. Nothing a user can see may
 change, so it needs a plan of its own and a spec for every feature that leaves the short path.
 
+**After the third round:** the dispatcher no longer copies its queue, `send()` settles with one promise instead of
+three, and a one-piece body is not copied. A `send()` creates 33 promises and takes 10 turns of the microtask queue,
+against 39 and 13 before, and 18 and 5 for a plain `fetch`. The short path is still the change that is left.
+
 **Verify:** `pnpm exec tsx src/profile/stages.ts`, `pnpm exec tsx src/profile/compare.ts <dist before>`,
 `pnpm bench data runtime react`.
 
@@ -452,7 +578,15 @@ time, so nothing in the hook moves it.
 request costs a comparison of two strings instead of a clone and a serialization. That is a change in core. One
 subscription per cache key was built and measured and does not pay (see the second round).
 
-**Verify:** `pnpm bench react`, `pnpm exec tsx src/profile/react.ts hyper-fetch refetch`.
+**After the third round:** the key is done. A request made by `setParams`, `setQueryParams` or `setPayload` remembers
+its origin, and a render compares the key of the origin and the three values instead of serializing the request. The
+clone behind `setParams` is still made on every render (item 1), and React Compiler removes it in an app that uses the
+compiler: the `-compiled` React charts show that case. An SDK leaf written inline (`sdk.users.$get` in a render) is a
+new request with no origin on every property access, so it is still serialized. Caching SDK leaves would change what
+`setMock` on a leaf does and needs a decision of its own.
+
+**Verify:** `pnpm bench react`, `pnpm exec tsx src/profile/react.ts hyper-fetch refetch`,
+`pnpm exec tsx src/profile/compare-react.ts <core dist> <react dist>`.
 
 ### 4. The GraphQL adapter loads the `graphql` parser at startup
 
@@ -474,6 +608,8 @@ public `garbageCollectors` map and its specs depend on that. One timer for the e
 map to change, so it waits for a major.
 
 ## Not a speed problem, found on the way
+
+- **A hook kept the id of every request it answered.** Fixed in the third round, with a spec.
 
 - **No one-call cache insert.** `client.cache.set` wants a whole response with timestamps and flags, and
   `client.cache.update` only changes an entry that exists. Seeding the cache from a server response takes a helper
