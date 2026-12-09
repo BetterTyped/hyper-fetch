@@ -10,6 +10,17 @@ type OnceListener = Listener & { listener: Listener };
  */
 type ListenersGroup = { counts: Map<Listener, number>; size: number; snapshot: Listener[] | null };
 
+/**
+ * The methods of an emitter which the event helpers of the modules call, such as `getCacheEvents`. The `EventEmitter`
+ * of HyperFetch has them, and so does the one of Node.js, so the helpers take either without depending on the
+ * `events` package.
+ */
+export type EventEmitterLike = {
+  emit(type: EventName, ...args: any[]): boolean;
+  on(type: EventName, listener: Listener): unknown;
+  removeListener(type: EventName, listener: Listener): unknown;
+};
+
 /** Options of the `EventEmitter` */
 export type EventEmitterOptions = {
   /**

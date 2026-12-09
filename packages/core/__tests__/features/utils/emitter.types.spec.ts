@@ -3,6 +3,7 @@ import { Client } from "client";
 import { getDispatcherEvents } from "dispatcher";
 import type NodeEventEmitter from "events";
 import { getAppManagerEvents, getRequestManagerEvents } from "managers";
+import type { EventEmitterLike } from "utils";
 import { EventEmitter } from "utils";
 
 /**
@@ -26,10 +27,11 @@ describe("EventEmitter [ Types ]", () => {
     expectTypeOf(getCacheEvents).toBeCallableWith(new EventEmitter());
     expectTypeOf(getDispatcherEvents).toBeCallableWith(new EventEmitter());
     expectTypeOf(getAppManagerEvents).toBeCallableWith(new EventEmitter());
-    expectTypeOf(getRequestManagerEvents).parameter(0).toEqualTypeOf<NodeEventEmitter>();
-    expectTypeOf(getCacheEvents).parameter(0).toEqualTypeOf<NodeEventEmitter>();
-    expectTypeOf(getDispatcherEvents).parameter(0).toEqualTypeOf<NodeEventEmitter>();
-    expectTypeOf(getAppManagerEvents).parameter(0).toEqualTypeOf<NodeEventEmitter>();
+    expectTypeOf(getRequestManagerEvents).parameter(0).toEqualTypeOf<EventEmitterLike>();
+    expectTypeOf(getCacheEvents).parameter(0).toEqualTypeOf<EventEmitterLike>();
+    expectTypeOf(getDispatcherEvents).parameter(0).toEqualTypeOf<EventEmitterLike>();
+    expectTypeOf(getAppManagerEvents).parameter(0).toEqualTypeOf<EventEmitterLike>();
+    expectTypeOf<NodeEventEmitter>().toExtend<EventEmitterLike>();
     expect(true).toBe(true);
   });
 

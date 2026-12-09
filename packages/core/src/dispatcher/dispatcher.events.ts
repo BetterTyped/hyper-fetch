@@ -9,7 +9,7 @@ import {
   getDispatcherRunningKey,
   getDispatcherRunningByKey,
 } from "dispatcher";
-import type EventEmitter from "events";
+import type { EventEmitterLike } from "utils";
 import type { RequestInstance } from "request";
 import { EventEmitter as CountingEmitter } from "utils";
 
@@ -22,7 +22,7 @@ const dispatcherEventsGroup = 0;
  */
 export const getDispatcherEventGroup = (): number => dispatcherEventsGroup;
 
-export const getDispatcherEvents = (emitter: EventEmitter) => {
+export const getDispatcherEvents = (emitter: EventEmitterLike) => {
   // The emitter of a dispatcher counts its listeners. Any other emitter gets every event.
   const counts = emitter instanceof CountingEmitter && emitter.getGroup === getDispatcherEventGroup ? emitter : null;
 

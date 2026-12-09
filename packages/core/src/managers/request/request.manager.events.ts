@@ -1,7 +1,7 @@
 import type { AdapterInstance } from "adapter";
 import type { Client } from "client";
 /* eslint-disable max-params */
-import type EventEmitter from "events";
+import type { EventEmitterLike } from "utils";
 import type {
   RequestEventType,
   RequestLoadingEventType,
@@ -52,7 +52,7 @@ import type { ExtendRequest } from "types";
 import { EventEmitter as CountingEmitter } from "utils";
 
 /** Create event emitters and listeners for the request lifecycle: loading, progress, response, retry, abort, deduplication, and removal. */
-export const getRequestManagerEvents = (emitter: EventEmitter) => {
+export const getRequestManagerEvents = (emitter: EventEmitterLike) => {
   // The emitter of the request manager counts the listeners of every kind of event. Any other emitter gets them all.
   const counts = emitter instanceof CountingEmitter && emitter.getGroup === getRequestEventGroup ? emitter : null;
 

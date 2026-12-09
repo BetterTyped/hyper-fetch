@@ -1,8 +1,8 @@
-import type EventEmitter from "events";
+import type { EventEmitterLike } from "utils";
 import { AppEvents } from "managers";
 
 /** Create event emitters and listeners for application-level focus, blur, online, and offline state changes. */
-export const getAppManagerEvents = (emitter: EventEmitter) => ({
+export const getAppManagerEvents = (emitter: EventEmitterLike) => ({
   /** Emit when the application window gains focus */
   emitFocus: (): void => {
     emitter.emit(AppEvents.FOCUS);
