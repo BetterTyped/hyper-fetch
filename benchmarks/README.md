@@ -141,6 +141,7 @@ pnpm exec tsx src/profile/profile.ts dedup          # V8 CPU profile of a scenar
 pnpm exec tsx src/profile/react.ts hyper-fetch unmount   # Chrome CPU profile of the React page, by package and function
 pnpm exec tsx src/profile/stages.ts                 # one send() split into stages, in microseconds, next to plain fetch
 pnpm exec tsx src/profile/compare.ts <core dist>    # this build of core against another one, taking turns in one process
+pnpm exec tsx src/profile/compare-react.ts <core dist> <react dist>   # the same for the hooks, in one browser
 pnpm exec tsx src/profile/events.ts                 # listeners, events and timers one request creates
 pnpm exec tsx src/profile/emitter.ts                # the emitter against a Map of Sets as subscribers grow
 pnpm exec tsx src/profile/body-read.ts              # response.json() against the stream reader the adapter uses
@@ -153,7 +154,8 @@ the quickest check of whether a change helped.
 
 On a busy machine two runs differ by more than most changes gain. `compare.ts` runs the build from before a change and
 the current one in the same process, round by round, so both see the same load: copy `packages/core/dist` aside before
-the change, build, and pass the copy.
+the change, build, and pass the copy. `compare-react.ts` does the same for the hooks with the page and the phases of
+the `react` suite, and takes the copies of both `packages/core/dist` and `packages/react/dist`.
 
 ## Results
 
