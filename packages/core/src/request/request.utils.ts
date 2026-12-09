@@ -182,6 +182,11 @@ export const runResponseMapper = <Request extends RequestInstance>(
   request: Request,
   response: ResponseType<any, any, AdapterInstance>,
 ): MappedResponse => {
+  // Every hook of a request asks for every response and cache change - nothing is created for a request without one
+  if (!request.unstable_responseMapper) {
+    return undefined;
+  }
+
   const getFailedResponse = (error: unknown) => {
     request.client.logger.error({
       title: "Response mapper failed",
