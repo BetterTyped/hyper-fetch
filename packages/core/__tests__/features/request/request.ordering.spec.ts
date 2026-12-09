@@ -556,13 +556,14 @@ describe("Request [ Ordering ]", () => {
         "dispatcher queue 1",
         "event remove /first",
         "-- the first request was answered",
+        // The caller has its response as soon as it is delivered, before the next request of the queue starts
+        "first resolved true",
         "dispatcher running 1",
         "event loading true /second",
         "plugin onAdapterFetch /second",
         "plugin onRequestTrigger /second",
         "plugin onRequestStart /second",
         "event requestStart /second",
-        "first resolved true",
         "-- the adapter has the second request",
         "event responseStart /second",
         "plugin onRequestSuccess /second",
@@ -691,9 +692,10 @@ describe("Request [ Ordering ]", () => {
         "event remove /second",
         "plugin onDispatcherQueueDrained",
         "dispatcher drained",
-        "-- both were answered",
+        // Both callers continue before the code which waited for the adapter to finish its own step
         "first resolved true",
         "second resolved true",
+        "-- both were answered",
       ]);
     });
 

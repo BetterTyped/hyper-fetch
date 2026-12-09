@@ -49,6 +49,7 @@ import {
   resolveQueryParams,
   scopeKey,
   sendRequest,
+  sendRequestCall,
   subscribeRequestCallbacks,
 } from "./request.utils";
 
@@ -815,13 +816,15 @@ export class Request<
    * Promise<{ data: Data | null, error: Error | null, status: HttpStatus, ... }>
    * ```
    */
-  public send: RequestSendType<this> = async (options?: RequestSendOptionsType<this>) => {
-    const cachePolicy = options?.cachePolicy === undefined ? "network-only" : options.cachePolicy;
-    // The cache or a request in flight can answer the call before a request is built for it
-    const answer = this.answerWithoutRequest(options, cachePolicy);
-    let sentRequest: this | undefined;
+  public send: RequestSendType<this> = (options?: RequestSendOptionsType<this>) => {
+    // Not an `async` method on purpose: the promise of the response is returned as it is, so the caller continues in
+    // the turn the response is delivered. What throws on the way ends as a rejection, as it would in an `async` one.
+    // `throwOnError` is decided where that promise is settled, so it adds no promise of its own either.
+    try {
+      const cachePolicy = options?.cachePolicy === undefined ? "network-only" : options.cachePolicy;
+      // The cache or a request in flight can answer the call before a request is built for it
+      const answer = this.answerWithoutRequest(options, cachePolicy);
 
-    const getResponse = async (): Promise<RequestResponseType<this>> => {
       if (answer) {
         return answer;
       }
@@ -835,40 +838,30 @@ export class Request<
       } = options || {};
 
       const request = this.clone(configuration) as unknown as this;
-      sentRequest = request;
-
+      const { throwOnError } = request;
       const sendRequestOptions = options === undefined ? undefined : { ...options, cachePolicy: undefined };
+      const cached = cachePolicy === "network-only" ? undefined : request.read();
 
-      if (cachePolicy === "network-only") {
-        return sendRequest(request, sendRequestOptions);
+      if (!cached) {
+        return sendRequestCall(request, sendRequestOptions, throwOnError);
       }
-
-      const cached = request.read();
-
       if (cachePolicy === "cache-first") {
-        if (cached) {
-          return mapResponseForSend(request, cached);
-        }
-        return sendRequest(request, sendRequestOptions);
+        return mapResponseForSend(request, cached, throwOnError);
       }
-
       // revalidate
-      if (cached) {
-        const resolved = await mapResponseForSend(request, cached);
+      return mapResponseForSend(request, cached).then((resolved) => {
         // Background revalidation; promise from send() already resolved with cache snapshot
         // eslint-disable-next-line @typescript-eslint/no-floating-promises
         sendRequest(request, sendRequestOptions);
+
+        if (throwOnError && !resolved.success) {
+          throw resolved.error;
+        }
         return resolved;
-      }
-      return sendRequest(request, sendRequestOptions);
-    };
-
-    const response = await getResponse();
-
-    if ((sentRequest || this).throwOnError && !response.success) {
-      throw response.error;
+      });
+    } catch (error) {
+      return Promise.reject(error);
     }
-    return response;
   };
 
   /**
@@ -949,7 +942,7 @@ export class Request<
       }
       const cached = this.readCacheKey(scopeKey(cacheKey, this.scope));
       if (cached) {
-        return mapResponseForSend(this, cached);
+        return mapResponseForSend(this, cached, this.throwOnError);
       }
     }
 

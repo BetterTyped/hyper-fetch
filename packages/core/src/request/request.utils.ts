@@ -204,14 +204,30 @@ export const runResponseMapper = <Request extends RequestInstance>(
 export const mapResponseForSend = async <Request extends RequestInstance>(
   request: Request,
   response: ResponseType<any, any, AdapterInstance>,
+  /** Reject with the error of a failed response, as the `throwOnError` option asks */
+  shouldThrow?: boolean,
 ): Promise<RequestResponseType<Request>> => {
   const mapping = runResponseMapper(request, response);
+  const mapped = (mapping instanceof Promise ? await mapping : mapping || response) as RequestResponseType<Request>;
 
-  if (mapping instanceof Promise) {
-    return (await mapping) as RequestResponseType<Request>;
+  if (shouldThrow && !mapped.success) {
+    throw mapped.error;
   }
+  return mapped;
+};
 
-  return (mapping || response) as RequestResponseType<Request>;
+/**
+ * Promise of one call. With `shouldThrow` - the `throwOnError` option of `send()` - a failed response rejects it with
+ * its error. It is decided where the promise is settled, with no promise added for it, so a call with the option hears
+ * its outcome in the same turn as a call without it.
+ */
+const createCallPromise = <Request extends RequestInstance>(
+  shouldThrow: boolean | undefined,
+  start: (resolve: (response: RequestResponseType<Request>) => void) => void,
+) => {
+  return new Promise<RequestResponseType<Request>>((resolve, reject) => {
+    start(shouldThrow ? (response) => (response.success ? resolve(response) : reject(response.error)) : resolve);
+  });
 };
 
 /**
@@ -495,8 +511,9 @@ const onWaitingRemove = (waiting: WaitingCallsType, data: RequestRemovedEventTyp
 const waitForRequest = <Request extends RequestInstance>(
   request: Request,
   dispatcher: Dispatcher<any>,
+  shouldThrow: boolean | undefined,
 ): Promise<RequestResponseType<Request>> => {
-  return new Promise<RequestResponseType<Request>>((resolve) => {
+  return createCallPromise<Request>(shouldThrow, (resolve) => {
     const queryKey = scopeKey(request.queryKey, request.scope);
     addWaitingCall(request, dispatcher, queryKey, dispatcher.add(request), resolve, true);
   });
@@ -566,39 +583,75 @@ export const joinRequestInFlight = <Request extends RequestInstance>(
   if (requestId === undefined) {
     return undefined;
   }
-  // The promises `sendRequest` creates for a call which only waits, so both settle in the order of the calls
-  const wait = async () => {
-    return new Promise<RequestResponseType<Request>>((resolve) => {
-      addWaitingCall(request, dispatcher, queryKey, requestId, resolve, false);
-    });
-  };
-  return wait();
+  // The same single promise `sendRequest` gives a call which only waits, so both settle in the order of the calls
+  return createCallPromise<Request>(request.throwOnError, (resolve) => {
+    addWaitingCall(request, dispatcher, queryKey, requestId, resolve, false);
+  });
 };
 
-export const sendRequest = async <Request extends RequestInstance>(
+/** Response of a call whose optimistic callback threw or rejected. Nothing was sent for it */
+const getOptimisticFailure = <Request extends RequestInstance>(request: Request, error: unknown) => {
+  return {
+    data: null,
+    error: new Error(
+      `Optimistic callback failed: ${error instanceof Error ? error.message : error}`,
+    ) as unknown as ExtractErrorType<Request>,
+    status: null,
+    success: false,
+    extra: request.client.adapter.defaultExtra,
+    requestTimestamp: Date.now(),
+    responseTimestamp: Date.now(),
+  } as RequestResponseType<Request>;
+};
+
+/** Promise of a call which failed before anything was sent for it */
+const getFailedCall = <Request extends RequestInstance>(
+  response: RequestResponseType<Request>,
+  shouldThrow: boolean,
+): Promise<RequestResponseType<Request>> => {
+  return shouldThrow ? Promise.reject(response.error) : Promise.resolve(response);
+};
+
+/**
+ * Sends the request and resolves with its response, also with a failed one: `throwOnError` belongs to `send()`.
+ *
+ * It is not an `async` function on purpose: the promise it returns is the one the response settles, so the caller
+ * continues in the turn the response is delivered - with callbacks and without them, which keeps calls made together
+ * settling in the order they were made. Only an async optimistic callback is waited for. What throws on the way ends
+ * as a rejection, as it would in an `async` function.
+ */
+export const sendRequest = <Request extends RequestInstance>(
   request: Request,
   options?: RequestSendOptionsType<Request>,
+): Promise<RequestResponseType<Request>> => sendRequestCall(request, options, false);
+
+/**
+ * `sendRequest` for `send()`: with `shouldThrow` the promise rejects with the error of a failed response
+ * @internal
+ */
+export const sendRequestCall = <Request extends RequestInstance>(
+  request: Request,
+  options: RequestSendOptionsType<Request> | undefined,
+  shouldThrow: boolean,
 ): Promise<RequestResponseType<Request>> => {
-  const { client } = request;
-  const { requestManager } = client;
-  const [dispatcher] = getRequestDispatcher(request, options?.dispatcherType);
-  const signal = options?.signal;
+  try {
+    // Nothing is queued, sent or optimistically changed for a call that was aborted before it started
+    if (options?.signal?.aborted) {
+      return getFailedCall(getAbortedResponse(request), shouldThrow);
+    }
 
-  // Nothing is queued, sent or optimistically changed for a call that was aborted before it started
-  if (signal?.aborted) {
-    return getAbortedResponse(request);
-  }
+    // The per-call option replaces the optimistic callback of the request
+    const optimisticSource = (options?.optimistic ?? request.optimistic) as
+      | OptimisticSendOptionType<RequestInstance>
+      | undefined;
 
-  let mutationContext: OptimisticCallbackResult<any> | undefined;
-  let pendingOptimistic: OptimisticPendingType | undefined;
-  // The per-call option replaces the optimistic callback of the request
-  const optimisticSource = (options?.optimistic ?? request.optimistic) as
-    | OptimisticSendOptionType<RequestInstance>
-    | undefined;
+    if (!optimisticSource) {
+      return startRequest(request, options, shouldThrow);
+    }
 
-  if (optimisticSource) {
+    let result: ReturnType<Extract<typeof optimisticSource, (...args: any[]) => any>>;
     try {
-      const result = Array.isArray(optimisticSource)
+      result = Array.isArray(optimisticSource)
         ? optimisticSource
         : optimisticSource({
             request,
@@ -608,30 +661,43 @@ export const sendRequest = async <Request extends RequestInstance>(
             queryParams: request.queryParams,
             optimistic,
           });
-      // Synchronous callbacks change the cache within the send() call, async ones once they resolve
-      mutationContext = getOptimisticResult(result instanceof Promise ? await result : result);
     } catch (error) {
-      return {
-        data: null,
-        error: new Error(
-          `Optimistic callback failed: ${error instanceof Error ? error.message : error}`,
-        ) as unknown as ExtractErrorType<Request>,
-        status: null,
-        success: false,
-        extra: client.adapter.defaultExtra,
-        requestTimestamp: Date.now(),
-        responseTimestamp: Date.now(),
-      };
+      return getFailedCall(getOptimisticFailure(request, error), shouldThrow);
     }
-    pendingOptimistic = applyOptimistic(client, mutationContext);
+
+    // Synchronous callbacks change the cache within the send() call, async ones once they resolve
+    if (result instanceof Promise) {
+      return result.then(
+        (value) => startRequest(request, options, shouldThrow, getOptimisticResult(value)),
+        (error) => getFailedCall(getOptimisticFailure(request, error), shouldThrow),
+      );
+    }
+    return startRequest(request, options, shouldThrow, getOptimisticResult(result));
+  } catch (error) {
+    return Promise.reject(error);
   }
+};
+
+/** Queues the request and listens for its outcome, with the optimistic changes of the call already decided */
+// eslint-disable-next-line max-params -- runs for every send(), so no object is built only to pass its arguments
+const startRequest = <Request extends RequestInstance>(
+  request: Request,
+  options: RequestSendOptionsType<Request> | undefined,
+  shouldThrow: boolean,
+  mutationContext?: OptimisticCallbackResult<any>,
+): Promise<RequestResponseType<Request>> => {
+  const { client } = request;
+  const { requestManager } = client;
+  const [dispatcher] = getRequestDispatcher(request, options?.dispatcherType);
+  const signal = options?.signal;
+  const pendingOptimistic = mutationContext && applyOptimistic(client, mutationContext);
 
   // A call with nothing of its own to run shares the listeners of the calls waiting for the same request
-  if (!optimisticSource && !signal && !hasSendCallbacks(options) && !request.$hooks.__hasAny()) {
-    return waitForRequest(request, dispatcher);
+  if (!mutationContext && !signal && !hasSendCallbacks(options) && !request.$hooks.__hasAny()) {
+    return waitForRequest(request, dispatcher, shouldThrow);
   }
 
-  return new Promise<RequestResponseType<Request>>((resolve) => {
+  return createCallPromise<Request>(shouldThrow, (resolve) => {
     // The dispatcher is done with the request - removal from the queue that follows is not a separate outcome
     let isResolved = false;
     let isDelivered = false;
