@@ -143,6 +143,10 @@ const packageOf: Record<string, string> = {
   hono: "hono",
   "hono-zod": "hono",
   "openapi-fetch": "openapi-fetch",
+  "trpc-client": "@trpc/client",
+  "orpc-client": "@orpc/client",
+  "hono-client": "hono",
+  eden: "@elysiajs/eden",
 };
 
 const versionOf = (id: string, result: SuiteResult) => {
@@ -164,6 +168,9 @@ const contextLine = (result: SuiteResult, metric: Metric) => {
     startup: `${node} · median of fresh processes`,
     data: `${node} · median of runs, one process per library`,
     types: `TypeScript ${result.env.versions.typescript} · tsc and tsserver · ${machine}`,
+    clients: metric.id.startsWith("clients-call-")
+      ? `${node} · median of runs, one process per client`
+      : `TypeScript ${result.env.versions.typescript} · tsc and tsserver · ${machine}`,
     react: `Chrome headless · React ${result.env.versions.react} production build · ${machine}`,
     internals: node,
   };

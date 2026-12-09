@@ -13,7 +13,7 @@ The benchmarks have their own install, so their dependencies never touch the mon
 from `packages/*/dist`, so build it first.
 
 ```bash
-pnpm exec nx run-many -t build -p core,react,graphql,axios,sockets
+pnpm exec nx run-many -t build -p core,react,graphql,axios,sockets,trpc,orpc,hono,elysia,db
 ```
 
 ```bash
@@ -40,6 +40,7 @@ The React suite drives Google Chrome. Set `CHROME_PATH` when Chrome is not in it
 | `startup`   | Data layers: import, client setup and first response in a fresh process                             | Node, process per sample  |
 | `types`     | `tsc` check time, instantiations and memory, and tsserver autocomplete, hover and diagnostics       | TypeScript 5.9            |
 | `react`     | Mounting 1000 components, refetch, cache pushes, renders, unmount, leaks; also with React Compiler  | Chrome, production React  |
+| `clients`   | Typed clients on their own backend (tRPC, oRPC, Hono, Elysia): the `types` measurements, one call   | TypeScript 5.9, Node      |
 | `internals` | HyperFetch's hot paths, with the change against the previous run                                    | Node                      |
 
 ## What is compared with what
@@ -127,16 +128,20 @@ are much closer.
   (requests) or 512 KB (remounts), a library above it fails the suite, and the numbers are in `results/data.json` and
   `results/react.json` under `raw`.
 - **React Compiler is a second set of charts, not a replacement.** Every page of the `react` suite is also built with
-  its components compiled (`reactCompiler` in `src/shared/esbuild.ts`), and the charts of that build end in
-  `-compiled`. The compiler memoizes what a component hands to its hook (a request, a query key, an options object),
-  which helps the charts where components render again and not a first mount. It compiles the page only: the libraries
-  ship built, as they do in an app. A page whose component the compiler left alone fails the build, and a library that
-  sends more requests or renders more once compiled fails the suite.
+  its components compiled (`reactCompiler` in `src/shared/esbuild.ts`), and the charts of that build end in `-compiled`.
+  The compiler memoizes what a component hands to its hook (a request, a query key, an options object), which helps the
+  charts where components render again and not a first mount. It compiles the page only: the libraries ship built, as
+  they do in an app. A page whose component the compiler left alone fails the build, and a library that sends more
+  requests or renders more once compiled fails the suite.
 - **Real types.** Every generated typed API compiles with zero errors, and each usage function carries a
   `@ts-expect-error` on a field that does not exist, so a library whose types silently became `any` fails the run.
-- **One copy of shared packages.** React, graphql and axios resolve to a single copy on every page and in every Node
-  process, so nobody pays for a duplicate and every library runs on the same version (`src/shared/esbuild.ts`,
-  `src/shared/single-copies.hook.mjs`).
+- **Typed clients are compared on one backend.** In the `clients` suite both rows of a pair import the same generated
+  tRPC router, oRPC router, Hono app or Elysia app and make the same calls, and both are answered by that backend's own
+  fetch handler in the same process. The client a backend ships is the first row, HyperFetch typed from the same backend
+  the second. Run `pnpm exec tsx src/suites/clients/check.ts` to compile every pair and make one call through each.
+- **One copy of shared packages.** React, graphql, axios and the backends of the `clients` suite resolve to a single
+  copy on every page and in every Node process, so nobody pays for a duplicate and every library runs on the same
+  version (`src/shared/esbuild.ts`, `src/shared/single-copies.hook.mjs`).
 
 ## Finding out why
 

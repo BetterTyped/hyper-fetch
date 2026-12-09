@@ -21,20 +21,20 @@ export const typeLibs = [
 ] as const;
 export type TypeLib = (typeof typeLibs)[number];
 
-const entity = (k: number) =>
+export const entity = (k: number) =>
   `export type R${k} = { id: string; name: string; index: ${k}; count: number; tags: string[]; status: "active" | "archived"; meta: { createdAt: string; owner: { id: string; email: string } } };`;
 
-const zodEntity = (k: number) =>
+export const zodEntity = (k: number) =>
   `const R${k} = z.object({ id: z.string(), name: z.string(), index: z.literal(${k}), count: z.number(), tags: z.array(z.string()), status: z.enum(["active", "archived"]), meta: z.object({ createdAt: z.string(), owner: z.object({ id: z.string(), email: z.string() }) }) });`;
 
-const createBody = (k: number) =>
+export const createBody = (k: number) =>
   `{ name: "n", index: ${k}, count: 1, tags: [], status: "active", meta: { createdAt: "", owner: { id: "1", email: "a@b.c" } } }`;
 
 /**
  * Statements that read the typed results, so the checker has to resolve every response type. The expected error
  * proves the result is really typed: if it were `any`, the unused directive would fail the check.
  */
-const reads = (list: string, one: string) => `
+export const reads = (list: string, one: string) => `
   const first: string | undefined = ${list}?.[0]?.name;
   const email: string | undefined = ${one}?.meta.owner.email;
   // @ts-expect-error the response has no such field

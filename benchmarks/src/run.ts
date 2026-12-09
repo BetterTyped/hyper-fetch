@@ -23,6 +23,7 @@ const suites: Record<string, () => Promise<unknown>> = {
   runtime: async () => (await import("./suites/runtime/runtime.suite")).runRuntime(only),
   data: async () => (await import("./suites/data/data.suite")).runData(only),
   types: async () => (await import("./suites/types/types.suite")).runTypes(only),
+  clients: async () => (await import("./suites/clients/clients.suite")).runClients(only),
   react: async () => (await import("./suites/react/react.suite")).runReact(only),
   startup: async () => (await import("./suites/startup/startup.suite")).runStartup(only),
   internals: async () => (await import("./suites/internals/internals.suite")).runInternals(),

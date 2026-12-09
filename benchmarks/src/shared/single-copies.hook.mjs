@@ -3,9 +3,12 @@
  * and graphql would load the versions the monorepo pins, next to the ones the other libraries get from this folder.
  * An app has one copy of each, so imports of them from outside this folder resolve as if they came from inside it.
  *
+ * The backends of the `clients` suite are here for the same reason: `@hyper-fetch/orpc` loads `@orpc/client` at run
+ * time, and a client and a backend of two versions would not be what an app runs.
+ *
  * Set `BENCH_RESOLVE_LOG=1` to print every redirect.
  */
-const SHARED = /^(axios|graphql|graphql-tag|react|react-dom)(\/.*)?$/;
+const SHARED = /^(axios|graphql|graphql-tag|react|react-dom|@trpc\/[^/]+|@orpc\/[^/]+|hono|elysia)(\/.*)?$/;
 const root = new URL("../../", import.meta.url).href;
 
 export const resolve = async (specifier, context, nextResolve) => {

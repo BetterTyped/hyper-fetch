@@ -13,7 +13,7 @@ import { TsServer } from "./tsserver";
  */
 const tsc = join(root, "node_modules/typescript/lib/tsc.js");
 
-type TscResult = {
+export type TscResult = {
   checkMs: number;
   totalMs: number;
   instantiations: number;
@@ -21,9 +21,9 @@ type TscResult = {
   memoryMb: number;
   errors: string[];
 };
-type EditorResult = { loadMs: number; completionMs: number; hoverMs: number; diagnosticsMs: number };
+export type EditorResult = { loadMs: number; completionMs: number; hoverMs: number; diagnosticsMs: number };
 
-const runTsc = (dir: string): TscResult => {
+export const runTsc = (dir: string): TscResult => {
   const out = spawnSync(process.execPath, ["--max-old-space-size=8192", tsc, "-p", dir, "--extendedDiagnostics"], {
     encoding: "utf8",
   });
@@ -51,7 +51,7 @@ const position = (file: string, needle: string, after = true) => {
   throw new Error(`"${needle}" not found in ${file}`);
 };
 
-const runEditor = async (dir: string, probe: Probe, samples: number): Promise<EditorResult> => {
+export const runEditor = async (dir: string, probe: Probe, samples: number): Promise<EditorResult> => {
   const file = join(dir, "usage.ts");
   const server = new TsServer();
   try {

@@ -66,6 +66,39 @@ export const libraries: Record<string, Library> = {
   orpc: { name: "oRPC", tag: "zod inputs", logo: "integration-orpc-dark.svg", color: "#a3e635" },
   hono: { name: "Hono RPC", tag: "typed validators", logo: "integration-hono.svg", color: "#ff5b11" },
   "hono-zod": { name: "Hono RPC", tag: "zod validators", logo: "integration-hono.svg", color: "#ff5b11" },
+  /* The clients suite: the client a backend ships, and HyperFetch typed from the same backend */
+  "trpc-client": { name: "tRPC", tag: "createTRPCClient", logo: "integration-trpc.svg", color: "#398ccb" },
+  "hyper-fetch-trpc": {
+    name: "HyperFetch",
+    tag: "tRPC adapter",
+    logo: "integration-hyper-fetch.svg",
+    color: "#f5a623",
+    ours: true,
+  },
+  "orpc-client": { name: "oRPC", tag: "createORPCClient", logo: "integration-orpc-dark.svg", color: "#a3e635" },
+  "hyper-fetch-orpc": {
+    name: "HyperFetch",
+    tag: "oRPC adapter",
+    logo: "integration-hyper-fetch.svg",
+    color: "#f5a623",
+    ours: true,
+  },
+  "hono-client": { name: "Hono RPC", tag: "hc", logo: "integration-hono.svg", color: "#ff5b11" },
+  "hyper-fetch-hono": {
+    name: "HyperFetch",
+    tag: "HonoSchema",
+    logo: "integration-hyper-fetch.svg",
+    color: "#f5a623",
+    ours: true,
+  },
+  eden: { name: "Eden", tag: "treaty", logo: "integration-elysia.svg", color: "#a855f7" },
+  "hyper-fetch-elysia": {
+    name: "HyperFetch",
+    tag: "ElysiaSchema",
+    logo: "integration-hyper-fetch.svg",
+    color: "#f5a623",
+    ours: true,
+  },
 };
 
 /** Unknown ids (like operation names in the internals chart) render as plain HyperFetch rows without a logo */
