@@ -53,6 +53,19 @@ import {
   subscribeRequestCallbacks,
 } from "./request.utils";
 
+/** Tells whether the configuration of a clone changes nothing but the params, the query params or the payload */
+const changesOnlyValues = (configuration: object | undefined): boolean => {
+  let hasValues = false;
+  // eslint-disable-next-line no-restricted-syntax, guard-for-in
+  for (const name in configuration) {
+    if (name !== "params" && name !== "queryParams" && name !== "payload") {
+      return false;
+    }
+    hasValues = true;
+  }
+  return hasValues;
+};
+
 type ClientAdapterOptions<C extends ClientInstance> = ExtractAdapterOptionsType<ExtractClientAdapterType<C>>;
 type ClientAdapterMethod<C extends ClientInstance> = ExtractAdapterMethodType<ExtractClientAdapterType<C>>;
 type ClientRequestOptions<E, C extends ClientInstance> = RequestOptionsType<
@@ -139,6 +152,7 @@ export class Request<
     "unstable_responseMapper",
     "retryOnError",
     "optimistic",
+    "unstable_origin",
   ] as const;
 
   // The `= undefined` initializers below are load-bearing. Metro (React Native) compiles
@@ -163,6 +177,13 @@ export class Request<
   retryOnError?: RetryOnErrorCallbackType<RequestInstance> = undefined;
   /** @internal */
   optimistic?: OptimisticCallback<RequestInstance, any> = undefined;
+  /**
+   * The request this one was made from by changing only its params, query params or payload. Everything else about
+   * the two is the same, so the variants of one request can be told apart by these three values, without
+   * serializing them whole - the hooks do it on every render. A request changed in any other way has no origin.
+   * @internal
+   */
+  unstable_origin?: RequestInstance = undefined;
 
   unstable_hasParams: HasParams = false as HasParams;
   unstable_hasPayload: HasPayload = false as HasPayload;
@@ -631,6 +652,9 @@ export class Request<
     cloned.unstable_mock = this.unstable_mock;
     cloned.isMockerEnabled = this.isMockerEnabled;
     cloned.optimistic = this.optimistic;
+    if (changesOnlyValues(configuration)) {
+      cloned.unstable_origin = this.unstable_origin || this;
+    }
     // A new request starts with its own empty hooks - they are replaced only when there is something to inherit
     if (this.$hooks.__hasAny()) {
       cloned.$hooks = createRequestHooks(this.$hooks.__snapshot());
