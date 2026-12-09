@@ -1,6 +1,29 @@
-import type { ResponseSuccessType, ResponseErrorType, ProgressDataType, ProgressType, AdapterInstance } from "adapter";
+import type {
+  ResponseSuccessType,
+  ResponseErrorType,
+  ProgressDataType,
+  ProgressType,
+  AdapterInstance,
+  AdapterListenedEventType,
+} from "adapter";
 import { getErrorMessage, RequestProcessingError } from "adapter";
 import type { LoggerMethods } from "managers";
+import {
+  getDownloadProgressByIdKey,
+  getDownloadProgressByQueryKey,
+  getDownloadProgressKey,
+  getRequestStarByQueryKey,
+  getRequestStartByIdKey,
+  getRequestStartKey,
+  getResponseStartByIdKey,
+  getResponseStartByQueryKey,
+  getResponseStartKey,
+  getUploadProgressByIdKey,
+  getUploadProgressByQueryKey,
+  getUploadProgressKey,
+  canHaveRequestListeners,
+  requestEventGroups as groups,
+} from "managers";
 import type { RequestInstance, ProgressEventType } from "request";
 import { getProgressData, scopeKey } from "request";
 import type {
@@ -11,6 +34,19 @@ import type {
   ExtractAdapterStatusType,
   ExtractAdapterExtraType,
 } from "types";
+
+/** Tells a promise, or anything else which is awaited like one, from a plain value */
+const isThenable = (value: unknown): value is PromiseLike<unknown> =>
+  !!value &&
+  (typeof value === "object" || typeof value === "function") &&
+  typeof (value as { then?: unknown }).then === "function";
+
+/**
+ * One turn of the microtask queue. A response which nothing intercepts still waits for it: an adapter calls
+ * `onSuccess` or `onError` in the middle of its own step, and some close the response after that call. The plugins and
+ * the caller hear of the response once that step is done, with interceptors or without them.
+ */
+const adapterStepDone = Promise.resolve();
 
 export const getAdapterBindings = async <T extends AdapterInstance>({
   request: baseRequest,
@@ -29,7 +65,8 @@ export const getAdapterBindings = async <T extends AdapterInstance>({
   // eslint-disable-next-line @typescript-eslint/naming-convention
   const { unstable_payloadMapper } = baseRequest.client.adapter;
 
-  const logger = loggerManager.initialize(baseRequest.client, "Adapter");
+  // The adapter keeps its logger - bindings created without an initialized adapter get their own
+  const logger = baseRequest.client.adapter?.logger ?? loggerManager.initialize(baseRequest.client, "Adapter");
 
   let requestStartTimestamp: null | number = null;
   let responseStartTimestamp: null | number = null;
@@ -55,9 +92,13 @@ export const getAdapterBindings = async <T extends AdapterInstance>({
     },
   });
 
-  request = await request.client.unstable_modifyRequest(request);
+  // A step nothing is registered for is not waited for: every await is a turn of the microtask queue, and a client
+  // without interceptors would spend several of them before its request reaches the transport
+  if (request.client.unstable_onRequestCallbacks.length) {
+    request = await request.client.unstable_modifyRequest(request);
+  }
 
-  if (request.auth) {
+  if (request.auth && request.client.unstable_onAuthCallbacks.length) {
     request = await request.client.unstable_modifyAuth(request);
   }
 
@@ -73,9 +114,13 @@ export const getAdapterBindings = async <T extends AdapterInstance>({
   let payload = request.payload;
 
   if (request.unstable_payloadMapper) {
-    payload = await request.unstable_payloadMapper<ExtractPayloadType<RequestInstance>>(request.payload);
+    payload = request.unstable_payloadMapper<ExtractPayloadType<RequestInstance>>(request.payload);
   } else if (unstable_payloadMapper) {
-    payload = await unstable_payloadMapper(payload);
+    payload = unstable_payloadMapper(payload);
+  }
+  // Only a mapper which returns a promise is waited for
+  if (isThenable(payload)) {
+    payload = await payload;
   }
 
   // Defaults from `adapter.setAdapterDefaults()`, overridden by the options of the request
@@ -105,11 +150,72 @@ export const getAdapterBindings = async <T extends AdapterInstance>({
     return Math.max(total, loaded, previousTotal);
   };
 
+  /**
+   * Tells if anything listens for an event of this request right now: a callback or a hook of the call, a listener
+   * of its queue or of every request, or an observer of all the events like the devtools. Adapters use it to skip the
+   * work a transport needs only for reporting, e.g. following the progress of a transfer. Listeners come and go
+   * while the request is running, so ask at the moment the work would be done.
+   */
+  const hasListeners = (event: AdapterListenedEventType): boolean => {
+    const { emitter } = requestManager;
+
+    if (emitter.emitCallbacks.length > 0) {
+      return true;
+    }
+
+    const { queryKey } = request;
+
+    switch (event) {
+      case "requestStart": {
+        return (
+          (canHaveRequestListeners(emitter, groups.requestStartById) &&
+            emitter.listenerCount(getRequestStartByIdKey(requestId)) > 0) ||
+          (canHaveRequestListeners(emitter, groups.requestStartByQuery) &&
+            emitter.listenerCount(getRequestStarByQueryKey(queryKey)) > 0) ||
+          (canHaveRequestListeners(emitter, groups.requestStart) && emitter.listenerCount(getRequestStartKey()) > 0)
+        );
+      }
+      case "responseStart": {
+        return (
+          (canHaveRequestListeners(emitter, groups.responseStartById) &&
+            emitter.listenerCount(getResponseStartByIdKey(requestId)) > 0) ||
+          (canHaveRequestListeners(emitter, groups.responseStartByQuery) &&
+            emitter.listenerCount(getResponseStartByQueryKey(queryKey)) > 0) ||
+          (canHaveRequestListeners(emitter, groups.responseStart) && emitter.listenerCount(getResponseStartKey()) > 0)
+        );
+      }
+      case "uploadProgress": {
+        return (
+          (canHaveRequestListeners(emitter, groups.uploadProgressById) &&
+            emitter.listenerCount(getUploadProgressByIdKey(requestId)) > 0) ||
+          (canHaveRequestListeners(emitter, groups.uploadProgressByQuery) &&
+            emitter.listenerCount(getUploadProgressByQueryKey(queryKey)) > 0) ||
+          (canHaveRequestListeners(emitter, groups.uploadProgress) && emitter.listenerCount(getUploadProgressKey()) > 0)
+        );
+      }
+      default: {
+        return (
+          (canHaveRequestListeners(emitter, groups.downloadProgressById) &&
+            emitter.listenerCount(getDownloadProgressByIdKey(requestId)) > 0) ||
+          (canHaveRequestListeners(emitter, groups.downloadProgressByQuery) &&
+            emitter.listenerCount(getDownloadProgressByQueryKey(queryKey)) > 0) ||
+          (canHaveRequestListeners(emitter, groups.downloadProgress) &&
+            emitter.listenerCount(getDownloadProgressKey()) > 0)
+        );
+      }
+    }
+  };
+
   const handleRequestProgress = (
     startTimestamp: number,
     progressTimestamp: number,
     progressEvent: ProgressEventType,
   ) => {
+    // Progress is counted for the ones who listen
+    if (!hasListeners("uploadProgress")) {
+      return;
+    }
+
     const progress = getProgressData(new Date(startTimestamp), new Date(progressTimestamp), progressEvent);
 
     if (!isSameProgress(previousRequestProgress, progress)) {
@@ -123,6 +229,10 @@ export const getAdapterBindings = async <T extends AdapterInstance>({
     progressTimestamp: number,
     progressEvent: ProgressEventType,
   ) => {
+    if (!hasListeners("downloadProgress")) {
+      return;
+    }
+
     const progress = getProgressData(new Date(startTimestamp), new Date(progressTimestamp), progressEvent);
 
     if (!isSameProgress(previousResponseProgress, progress)) {
@@ -271,8 +381,18 @@ export const getAdapterBindings = async <T extends AdapterInstance>({
     };
     // The client turns a throwing interceptor into an error response and isolates throwing plugins,
     // so none of them can leave the request without any response
-    response = (await request.client.unstable_modifyResponse?.(response, request)) as typeof data;
-    response = (await request.client.unstable_modifySuccessResponse?.(response, request)) as typeof data;
+    let isIntercepted = false;
+    if (request.client.unstable_onResponseCallbacks.length) {
+      isIntercepted = true;
+      response = (await request.client.unstable_modifyResponse(response, request)) as typeof data;
+    }
+    if (request.client.unstable_onSuccessCallbacks.length) {
+      isIntercepted = true;
+      response = (await request.client.unstable_modifySuccessResponse(response, request)) as typeof data;
+    }
+    if (!isIntercepted) {
+      await adapterStepDone;
+    }
 
     client.triggerPlugins("onRequestSuccess", { response, request });
     client.triggerPlugins("onRequestFinished", { response, request });
@@ -426,6 +546,7 @@ export const getAdapterBindings = async <T extends AdapterInstance>({
     getRequestStartTimestamp,
     getResponseStartTimestamp,
     createAbortListener,
+    hasListeners,
     onBeforeRequest,
     onRequestStart,
     onRequestProgress,
@@ -477,8 +598,18 @@ export function getAdapterOnError<T extends AdapterInstance>({
 
     // The client turns a throwing interceptor into an error response and isolates throwing plugins,
     // so none of them can leave the request without any response
-    response = (await client.unstable_modifyResponse(response, request)) as typeof response;
-    response = (await client.unstable_modifyErrorResponse(response, request)) as typeof response;
+    let isIntercepted = false;
+    if (client.unstable_onResponseCallbacks.length) {
+      isIntercepted = true;
+      response = (await client.unstable_modifyResponse(response, request)) as typeof response;
+    }
+    if (client.unstable_onErrorCallbacks.length) {
+      isIntercepted = true;
+      response = (await client.unstable_modifyErrorResponse(response, request)) as typeof response;
+    }
+    if (!isIntercepted) {
+      await adapterStepDone;
+    }
 
     client.triggerPlugins("onRequestError", { response, request });
     client.triggerPlugins("onRequestFinished", { response, request });

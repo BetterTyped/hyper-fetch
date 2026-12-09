@@ -201,7 +201,8 @@ export const client = createClient<{ error: GraphqlErrorType }>({ url }).setAdap
 - The name comes from the operation name, then the first field, then `graphql-request`. Name your operations.
 - The abort key ignores variables, so `request.abort()` stops every running call of that operation.
 - An explicit `setCacheKey("my-key")` wins and makes every variable set share one entry.
-- Deduplication is off by default. Turn it on per request with `deduplicate: true`.
+- Queries are deduplicated by default: identical queries with the same variables in flight share one network call.
+  Mutations, subscriptions and documents that do not parse are not. Set `deduplicate` on the request to change it.
 - Outside browsers the client defaults to `"server"` mode, which caches only scoped requests (see `hyper-fetch-core`).
 
 ## Options

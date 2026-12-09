@@ -1,8 +1,10 @@
+/* eslint-disable max-lines */
 import { getErrorMessage } from "adapter";
 import type { AdapterInstance, ProgressType, RequestResponseType, ResponseType } from "adapter";
 import { SAFE_HTTP_METHODS } from "constants/http.constants";
 import type { Dispatcher } from "dispatcher";
-import type { RequestResponseEventType } from "managers";
+import type { RequestRemovedEventType, RequestResponseEventType } from "managers";
+import { getRequestEventGroup, requestEventGroups } from "managers";
 import type { OptimisticPendingType } from "optimistic";
 import { applyOptimistic, getOptimisticResult, optimistic, settleOptimistic } from "optimistic";
 import type { ExtractAdapterType, ExtractErrorType } from "types";
@@ -139,11 +141,20 @@ export const getRequestKey = (
    * queryParams: string;
    * params: string;
    */
-  const methodKey = stringifyKey(request.method);
-  const endpointKey = useInitialValues ? request.requestOptions.endpoint : stringifyKey(request.endpoint);
-  const queryParamsKey = useInitialValues ? "" : stringifyKey(request.queryParams);
+  if (!useInitialValues) {
+    return getRequestKeyOfValues(request.method, request.endpoint, request.queryParams);
+  }
 
-  return `${methodKey}_${endpointKey}_${queryParamsKey}`;
+  return `${stringifyKey(request.method)}_${request.requestOptions.endpoint}_`;
+};
+
+/**
+ * The key `getRequestKey` gives a request with these values, for a call which has to know the key of a request
+ * before the request is built.
+ * @internal
+ */
+export const getRequestKeyOfValues = (method: unknown, endpoint: unknown, queryParams: unknown): string => {
+  return `${stringifyKey(method)}_${stringifyKey(endpoint)}_${stringifyKey(queryParams)}`;
 };
 
 export const getRequestDispatcher = <Request extends RequestInstance>(
@@ -171,6 +182,11 @@ export const runResponseMapper = <Request extends RequestInstance>(
   request: Request,
   response: ResponseType<any, any, AdapterInstance>,
 ): MappedResponse => {
+  // Every hook of a request asks for every response and cache change - nothing is created for a request without one
+  if (!request.unstable_responseMapper) {
+    return undefined;
+  }
+
   const getFailedResponse = (error: unknown) => {
     request.client.logger.error({
       title: "Response mapper failed",
@@ -193,19 +209,37 @@ export const runResponseMapper = <Request extends RequestInstance>(
 export const mapResponseForSend = async <Request extends RequestInstance>(
   request: Request,
   response: ResponseType<any, any, AdapterInstance>,
+  /** Reject with the error of a failed response, as the `throwOnError` option asks */
+  shouldThrow?: boolean,
 ): Promise<RequestResponseType<Request>> => {
   const mapping = runResponseMapper(request, response);
+  const mapped = (mapping instanceof Promise ? await mapping : mapping || response) as RequestResponseType<Request>;
 
-  if (mapping instanceof Promise) {
-    return (await mapping) as RequestResponseType<Request>;
+  if (shouldThrow && !mapped.success) {
+    throw mapped.error;
   }
+  return mapped;
+};
 
-  return (mapping || response) as RequestResponseType<Request>;
+/**
+ * Promise of one call. With `shouldThrow` - the `throwOnError` option of `send()` - a failed response rejects it with
+ * its error. It is decided where the promise is settled, with no promise added for it, so a call with the option hears
+ * its outcome in the same turn as a call without it.
+ */
+const createCallPromise = <Request extends RequestInstance>(
+  shouldThrow: boolean | undefined,
+  start: (resolve: (response: RequestResponseType<Request>) => void) => void,
+) => {
+  return new Promise<RequestResponseType<Request>>((resolve, reject) => {
+    start(shouldThrow ? (response) => (response.success ? resolve(response) : reject(response.error)) : resolve);
+  });
 };
 
 /**
  * Passes the lifecycle events of one request id to the callbacks given to `send()` / `exec()` and to the request
- * `$hooks`. Returns the function that removes the listeners.
+ * `$hooks`. Only the events which have a callback or a hook are listened for, so it has to be called after
+ * `onBeforeSent` - the last place to add hooks to the request which is being sent. Returns the function that removes
+ * the listeners.
  */
 export const subscribeRequestCallbacks = <Request extends RequestInstance>({
   request,
@@ -218,37 +252,56 @@ export const subscribeRequestCallbacks = <Request extends RequestInstance>({
   options: RequestSendActionsType<Request> | undefined;
   mutationContext?: OptimisticCallbackResult<any>;
 }) => {
-  const { requestManager } = request.client;
+  const { events } = request.client.requestManager;
   const { $hooks } = request;
+  const unmounts: VoidFunction[] = [];
 
-  const unmounts = [
-    requestManager.events.onRequestStartById<Request>(requestId, (data) => {
-      const enriched = { ...data, mutationContext };
-      runUserCode(() => options?.onRequestStart?.(enriched));
-      runUserCode(() => $hooks.__emit("onRequestStart", enriched));
-    }),
-    requestManager.events.onResponseStartById<Request>(requestId, (data) => {
-      const enriched = { ...data, mutationContext };
-      runUserCode(() => options?.onResponseStart?.(enriched));
-      runUserCode(() => $hooks.__emit("onResponseStart", enriched));
-    }),
-    requestManager.events.onUploadProgressById<Request>(requestId, (data) => {
-      const enriched = { ...data, mutationContext };
-      runUserCode(() => options?.onUploadProgress?.(enriched));
-      runUserCode(() => $hooks.__emit("onUploadProgress", enriched));
-    }),
-    requestManager.events.onDownloadProgressById<Request>(requestId, (data) => {
-      const enriched = { ...data, mutationContext };
-      runUserCode(() => options?.onDownloadProgress?.(enriched));
-      runUserCode(() => $hooks.__emit("onDownloadProgress", enriched));
-    }),
-    // Failed attempts which are retried do not reach `onResponse` - this is how they are announced
-    requestManager.events.onRetryById<Request>(requestId, (data) => {
-      const enriched = { ...data, mutationContext };
-      runUserCode(() => options?.onRetry?.(enriched));
-      runUserCode(() => $hooks.__emit("onRetry", enriched));
-    }),
-  ];
+  if (options?.onRequestStart || $hooks.__has("onRequestStart")) {
+    unmounts.push(
+      events.onRequestStartById<Request>(requestId, (data) => {
+        const enriched = { ...data, mutationContext };
+        runUserCode(() => options?.onRequestStart?.(enriched));
+        runUserCode(() => $hooks.__emit("onRequestStart", enriched));
+      }),
+    );
+  }
+  if (options?.onResponseStart || $hooks.__has("onResponseStart")) {
+    unmounts.push(
+      events.onResponseStartById<Request>(requestId, (data) => {
+        const enriched = { ...data, mutationContext };
+        runUserCode(() => options?.onResponseStart?.(enriched));
+        runUserCode(() => $hooks.__emit("onResponseStart", enriched));
+      }),
+    );
+  }
+  if (options?.onUploadProgress || $hooks.__has("onUploadProgress")) {
+    unmounts.push(
+      events.onUploadProgressById<Request>(requestId, (data) => {
+        const enriched = { ...data, mutationContext };
+        runUserCode(() => options?.onUploadProgress?.(enriched));
+        runUserCode(() => $hooks.__emit("onUploadProgress", enriched));
+      }),
+    );
+  }
+  if (options?.onDownloadProgress || $hooks.__has("onDownloadProgress")) {
+    unmounts.push(
+      events.onDownloadProgressById<Request>(requestId, (data) => {
+        const enriched = { ...data, mutationContext };
+        runUserCode(() => options?.onDownloadProgress?.(enriched));
+        runUserCode(() => $hooks.__emit("onDownloadProgress", enriched));
+      }),
+    );
+  }
+  // Failed attempts which are retried do not reach `onResponse` - this is how they are announced
+  if (options?.onRetry || $hooks.__has("onRetry")) {
+    unmounts.push(
+      events.onRetryById<Request>(requestId, (data) => {
+        const enriched = { ...data, mutationContext };
+        runUserCode(() => options?.onRetry?.(enriched));
+        runUserCode(() => $hooks.__emit("onRetry", enriched));
+      }),
+    );
+  }
 
   return () => unmounts.forEach((unmount) => unmount());
 };
@@ -284,30 +337,326 @@ export const getAbortedResponse = <Request extends RequestInstance>(request: Req
   };
 };
 
-export const sendRequest = async <Request extends RequestInstance>(
-  request: Request,
-  options?: RequestSendOptionsType<Request>,
-): Promise<RequestResponseType<Request>> => {
-  const { client } = request;
-  const { requestManager } = client;
-  const [dispatcher] = getRequestDispatcher(request, options?.dispatcherType);
-  const signal = options?.signal;
+/** Response of a call whose request was taken out of the queue before it was answered */
+const getDeletedResponse = <Request extends RequestInstance>(request: Request): RequestResponseType<Request> => {
+  return {
+    data: null,
+    status: null,
+    success: false,
+    error: getErrorMessage("deleted") as unknown as ExtractErrorType<Request>,
+    extra: request.client.adapter.defaultExtra,
+    requestTimestamp: Date.now(),
+    responseTimestamp: Date.now(),
+  };
+};
 
-  // Nothing is queued, sent or optimistically changed for a call that was aborted before it started
-  if (signal?.aborted) {
-    return getAbortedResponse(request);
+/** The request a call of `send()` waits for: the dispatcher which holds it, its queue and its id */
+type QueuedRequestType = { dispatcher: Dispatcher<any>; queryKey: string; requestId: string };
+
+/** Failed attempts stay in the dispatcher queue when they are going to be sent again */
+const isRequestResent = (
+  { dispatcher, queryKey, requestId }: QueuedRequestType,
+  request: RequestInstance,
+  { response, details }: RequestResponseEventType<any>,
+): boolean => {
+  if (response.success || details.isCanceled) {
+    return false;
+  }
+  // One that was taken out of the queue while it was running (cleared queue) has just given its last response
+  if (!dispatcher.getRequest(queryKey, requestId)) {
+    return false;
+  }
+  return details.willRetry || (request.offline && details.isOffline);
+};
+
+const hasSendCallbacks = <Request extends RequestInstance>(
+  options: RequestSendActionsType<Request> | undefined,
+): boolean => {
+  return (
+    !!options &&
+    !!(
+      options.onBeforeSent ||
+      options.onRequestStart ||
+      options.onResponseStart ||
+      options.onUploadProgress ||
+      options.onDownloadProgress ||
+      options.onRetry ||
+      options.onResponse ||
+      options.onRemove
+    )
+  );
+};
+
+/**
+ * A call of `send()` which only waits for the outcome of its request: it has no callbacks, hooks, signal or
+ * optimistic update to run on the way.
+ */
+type WaitingCallType = {
+  request: RequestInstance;
+  resolve: (response: RequestResponseType<any>) => void;
+  /** The calls it waits with */
+  waiting: WaitingCallsType;
+  /** The dispatcher is done with the request - removal from the queue that follows is not a separate outcome */
+  isResolved: boolean;
+  isDelivered: boolean;
+  /** A request was built for the call, so somebody could add hooks to it. Without one `request` is the one called */
+  hasOwnRequest: boolean;
+};
+
+/**
+ * Calls waiting for one request which were made one right after another. They listen for its response and for its
+ * removal from the queue once, in place of a pair of listeners for each call.
+ */
+type WaitingCallsType = QueuedRequestType & {
+  calls: WaitingCallType[];
+  /** Number of the calls which did not get their outcome yet */
+  pending: number;
+  /** Listeners of the responses by id the client had right after the last call joined */
+  listeners: number;
+  unmount: VoidFunction;
+};
+
+/** The calls the last waiting call was added to: the only ones the next call can join */
+let latestWaiting: WaitingCallsType | undefined;
+
+/** Gives a waiting call its outcome. The listeners are removed with the last call. */
+const settleWaitingCall = (call: WaitingCallType, response: RequestResponseType<any>) => {
+  const { waiting } = call;
+  call.resolve(response);
+  waiting.pending -= 1;
+
+  if (waiting.pending === 0) {
+    waiting.unmount();
+    if (latestWaiting === waiting) {
+      latestWaiting = undefined;
+    }
+  }
+};
+
+/** Hooks can be added to the request of a call while it is sent - they hear about its outcome like any other */
+const emitWaitingHook = (
+  { request, hasOwnRequest }: WaitingCallType,
+  name: "onResponse" | "onRemove",
+  data: RequestResponseEventType<any> | RequestRemovedEventType<any>,
+) => {
+  if (hasOwnRequest && request.$hooks.__has(name)) {
+    const enriched = { ...data, mutationContext: undefined };
+    runUserCode(() => request.$hooks.__emit(name, enriched));
+  }
+};
+
+const deliverWaitingResponse = (
+  call: WaitingCallType,
+  values: RequestResponseEventType<any>,
+  response: ResponseType<any, any, AdapterInstance>,
+) => {
+  call.isDelivered = true;
+  emitWaitingHook(call, "onResponse", values);
+  settleWaitingCall(call, response);
+};
+
+/** Passes a response of the request to the calls waiting for it, each through its own response mapper */
+const onWaitingResponse = (waiting: WaitingCallsType, values: RequestResponseEventType<any>) => {
+  const { calls } = waiting;
+  // A call can't join while its request is being answered, and one that would has to wait for the next response
+  const count = calls.length;
+
+  for (let index = 0; index < count; index += 1) {
+    const call = calls[index];
+    if (!call.isDelivered) {
+      const { request } = call;
+      // Retries and offline postponing end with another response the call keeps waiting for
+      const isResent = isRequestResent(waiting, request, values);
+      call.isResolved = !isResent;
+
+      const mapping = request.unstable_responseMapper ? runResponseMapper(request, values.response) : undefined;
+
+      if (mapping instanceof Promise) {
+        mapping.then((data) => {
+          if (!call.isDelivered && (data.success || !isResent)) {
+            deliverWaitingResponse(call, values, data);
+          }
+        });
+      } else {
+        const data = mapping || values.response;
+        if (data.success || !isResent) {
+          deliverWaitingResponse(call, values, data);
+        }
+      }
+    }
+  }
+};
+
+/** The request left the queue: the calls which did not get its last response end with the response of a deleted one */
+const onWaitingRemove = (waiting: WaitingCallsType, data: RequestRemovedEventType<any>) => {
+  const { calls } = waiting;
+  const count = calls.length;
+
+  for (let index = 0; index < count; index += 1) {
+    const call = calls[index];
+    if (!call.isResolved && !call.isDelivered) {
+      call.isResolved = true;
+      call.isDelivered = true;
+      const removedResponse = getDeletedResponse(call.request);
+      emitWaitingHook(call, "onRemove", data);
+      settleWaitingCall(call, removedResponse);
+    }
+  }
+};
+
+/**
+ * Sends a request for a call which only waits for its outcome. Such calls do not need listeners of their own: the
+ * ones made one right after another for the same request in flight - a request and the calls deduplicated into it -
+ * share one listener of the response and one of the removal, so a thousand of them cost two listeners.
+ *
+ * A call joins the calls before it only when it keeps the order the listeners would be called in: nothing else
+ * started or stopped listening for a response since the last call joined, and the request is still in flight.
+ * Otherwise it listens on its own, as the first of the next calls.
+ */
+const waitForRequest = <Request extends RequestInstance>(
+  request: Request,
+  dispatcher: Dispatcher<any>,
+  shouldThrow: boolean | undefined,
+): Promise<RequestResponseType<Request>> => {
+  return createCallPromise<Request>(shouldThrow, (resolve) => {
+    const queryKey = scopeKey(request.queryKey, request.scope);
+    addWaitingCall(request, dispatcher, queryKey, dispatcher.add(request), resolve, true);
+  });
+};
+
+/** Adds a call to the ones waiting for the request with this id, or starts listening for the request with it */
+// eslint-disable-next-line max-params -- runs for every send(), so no object is built only to pass its arguments
+const addWaitingCall = (
+  request: RequestInstance,
+  dispatcher: Dispatcher<any>,
+  queryKey: string,
+  requestId: string,
+  resolve: (response: RequestResponseType<any>) => void,
+  hasOwnRequest: boolean,
+) => {
+  const { emitter, events } = request.client.requestManager;
+  const joined = latestWaiting;
+
+  if (
+    joined &&
+    joined.requestId === requestId &&
+    joined.dispatcher === dispatcher &&
+    // Without the count of the listeners there is no telling that the order is kept
+    emitter.getGroup === getRequestEventGroup &&
+    joined.listeners === emitter.groupListenerCount(requestEventGroups.responseById) &&
+    dispatcher.hasRunningRequest(queryKey, requestId)
+  ) {
+    joined.calls.push({ request, resolve, waiting: joined, isResolved: false, isDelivered: false, hasOwnRequest });
+    joined.pending += 1;
+    return;
   }
 
-  let mutationContext: OptimisticCallbackResult<any> | undefined;
-  let pendingOptimistic: OptimisticPendingType | undefined;
-  // The per-call option replaces the optimistic callback of the request
-  const optimisticSource = (options?.optimistic ?? request.optimistic) as
-    | OptimisticSendOptionType<RequestInstance>
-    | undefined;
+  const waiting: WaitingCallsType = {
+    dispatcher,
+    queryKey,
+    requestId,
+    calls: [],
+    pending: 1,
+    listeners: 0,
+    unmount: () => {},
+  };
+  waiting.calls.push({ request, resolve, waiting, isResolved: false, isDelivered: false, hasOwnRequest });
+  const unmountResponse = events.onResponseById(requestId, (values) => onWaitingResponse(waiting, values));
+  const unmountRemove = events.onRemoveById(requestId, (data) => onWaitingRemove(waiting, data));
+  waiting.unmount = () => {
+    unmountResponse();
+    unmountRemove();
+  };
+  waiting.listeners = emitter.groupListenerCount(requestEventGroups.responseById);
+  latestWaiting = waiting;
+};
 
-  if (optimisticSource) {
+/**
+ * Lets a call of `send()` wait for the request in flight it would be deduplicated into, without the request of the
+ * call being built: `request` is the one `send()` was called on and `queryKey` the scoped key of the one it would
+ * build. Returns `undefined` when there is nothing to join, or when somebody is told about the joining call - it is
+ * then sent the usual way. The request must have no response mapper, hooks or optimistic update.
+ * @internal
+ */
+export const joinRequestInFlight = <Request extends RequestInstance>(
+  request: Request,
+  dispatcher: Dispatcher<any>,
+  queryKey: string,
+): Promise<RequestResponseType<Request>> | undefined => {
+  const requestId = dispatcher.unstable_getJoinedRequestId(queryKey, request);
+
+  if (requestId === undefined) {
+    return undefined;
+  }
+  // The same single promise `sendRequest` gives a call which only waits, so both settle in the order of the calls
+  return createCallPromise<Request>(request.throwOnError, (resolve) => {
+    addWaitingCall(request, dispatcher, queryKey, requestId, resolve, false);
+  });
+};
+
+/** Response of a call whose optimistic callback threw or rejected. Nothing was sent for it */
+const getOptimisticFailure = <Request extends RequestInstance>(request: Request, error: unknown) => {
+  return {
+    data: null,
+    error: new Error(
+      `Optimistic callback failed: ${error instanceof Error ? error.message : error}`,
+    ) as unknown as ExtractErrorType<Request>,
+    status: null,
+    success: false,
+    extra: request.client.adapter.defaultExtra,
+    requestTimestamp: Date.now(),
+    responseTimestamp: Date.now(),
+  } as RequestResponseType<Request>;
+};
+
+/** Promise of a call which failed before anything was sent for it */
+const getFailedCall = <Request extends RequestInstance>(
+  response: RequestResponseType<Request>,
+  shouldThrow: boolean,
+): Promise<RequestResponseType<Request>> => {
+  return shouldThrow ? Promise.reject(response.error) : Promise.resolve(response);
+};
+
+/**
+ * Sends the request and resolves with its response, also with a failed one: `throwOnError` belongs to `send()`.
+ *
+ * It is not an `async` function on purpose: the promise it returns is the one the response settles, so the caller
+ * continues in the turn the response is delivered - with callbacks and without them, which keeps calls made together
+ * settling in the order they were made. Only an async optimistic callback is waited for. What throws on the way ends
+ * as a rejection, as it would in an `async` function.
+ */
+export const sendRequest = <Request extends RequestInstance>(
+  request: Request,
+  options?: RequestSendOptionsType<Request>,
+): Promise<RequestResponseType<Request>> => sendRequestCall(request, options, false);
+
+/**
+ * `sendRequest` for `send()`: with `shouldThrow` the promise rejects with the error of a failed response
+ * @internal
+ */
+export const sendRequestCall = <Request extends RequestInstance>(
+  request: Request,
+  options: RequestSendOptionsType<Request> | undefined,
+  shouldThrow: boolean,
+): Promise<RequestResponseType<Request>> => {
+  try {
+    // Nothing is queued, sent or optimistically changed for a call that was aborted before it started
+    if (options?.signal?.aborted) {
+      return getFailedCall(getAbortedResponse(request), shouldThrow);
+    }
+
+    // The per-call option replaces the optimistic callback of the request
+    const optimisticSource = (options?.optimistic ?? request.optimistic) as
+      | OptimisticSendOptionType<RequestInstance>
+      | undefined;
+
+    if (!optimisticSource) {
+      return startRequest(request, options, shouldThrow);
+    }
+
+    let result: ReturnType<Extract<typeof optimisticSource, (...args: any[]) => any>>;
     try {
-      const result = Array.isArray(optimisticSource)
+      result = Array.isArray(optimisticSource)
         ? optimisticSource
         : optimisticSource({
             request,
@@ -317,25 +666,43 @@ export const sendRequest = async <Request extends RequestInstance>(
             queryParams: request.queryParams,
             optimistic,
           });
-      // Synchronous callbacks change the cache within the send() call, async ones once they resolve
-      mutationContext = getOptimisticResult(result instanceof Promise ? await result : result);
     } catch (error) {
-      return {
-        data: null,
-        error: new Error(
-          `Optimistic callback failed: ${error instanceof Error ? error.message : error}`,
-        ) as unknown as ExtractErrorType<Request>,
-        status: null,
-        success: false,
-        extra: client.adapter.defaultExtra,
-        requestTimestamp: Date.now(),
-        responseTimestamp: Date.now(),
-      };
+      return getFailedCall(getOptimisticFailure(request, error), shouldThrow);
     }
-    pendingOptimistic = applyOptimistic(client, mutationContext);
+
+    // Synchronous callbacks change the cache within the send() call, async ones once they resolve
+    if (result instanceof Promise) {
+      return result.then(
+        (value) => startRequest(request, options, shouldThrow, getOptimisticResult(value)),
+        (error) => getFailedCall(getOptimisticFailure(request, error), shouldThrow),
+      );
+    }
+    return startRequest(request, options, shouldThrow, getOptimisticResult(result));
+  } catch (error) {
+    return Promise.reject(error);
+  }
+};
+
+/** Queues the request and listens for its outcome, with the optimistic changes of the call already decided */
+// eslint-disable-next-line max-params -- runs for every send(), so no object is built only to pass its arguments
+const startRequest = <Request extends RequestInstance>(
+  request: Request,
+  options: RequestSendOptionsType<Request> | undefined,
+  shouldThrow: boolean,
+  mutationContext?: OptimisticCallbackResult<any>,
+): Promise<RequestResponseType<Request>> => {
+  const { client } = request;
+  const { requestManager } = client;
+  const [dispatcher] = getRequestDispatcher(request, options?.dispatcherType);
+  const signal = options?.signal;
+  const pendingOptimistic = mutationContext && applyOptimistic(client, mutationContext);
+
+  // A call with nothing of its own to run shares the listeners of the calls waiting for the same request
+  if (!mutationContext && !signal && !hasSendCallbacks(options) && !request.$hooks.__hasAny()) {
+    return waitForRequest(request, dispatcher, shouldThrow);
   }
 
-  return new Promise<RequestResponseType<Request>>((resolve) => {
+  return createCallPromise<Request>(shouldThrow, (resolve) => {
     // The dispatcher is done with the request - removal from the queue that follows is not a separate outcome
     let isResolved = false;
     let isDelivered = false;
@@ -350,25 +717,18 @@ export const sendRequest = async <Request extends RequestInstance>(
     let unlinkSignal = () => {};
     const { $hooks } = request;
 
-    // Failed attempts stay in the dispatcher queue when they are going to be sent again
-    const getWillBeResent = ({ response, details }: RequestResponseEventType<Request>) => {
-      if (response.success || details.isCanceled) {
-        return false;
-      }
-      // One that was taken out of the queue while it was running (cleared queue) has just given its last response
-      if (!dispatcher.getRequest(queryKey, requestId)) {
-        return false;
-      }
-      return details.willRetry || (request.offline && details.isOffline);
-    };
+    const queued: QueuedRequestType = { dispatcher, queryKey, requestId };
+    const getWillBeResent = (values: RequestResponseEventType<Request>) => isRequestResent(queued, request, values);
 
     // Settlement and delivery read the same event - the mapper has to run only once per response
-    const mappings = new WeakMap<RequestResponseEventType<Request>, MappedResponse>();
+    let mappedEvent: RequestResponseEventType<Request> | undefined;
+    let mappedResponse: MappedResponse;
     const getMapping = (values: RequestResponseEventType<Request>) => {
-      if (!mappings.has(values)) {
-        mappings.set(values, runResponseMapper(request, values.response));
+      if (mappedEvent !== values) {
+        mappedEvent = values;
+        mappedResponse = runResponseMapper(request, values.response);
       }
-      return mappings.get(values);
+      return mappedResponse;
     };
 
     // Attached ahead of `onBeforeSent`, so listeners added there already observe the settled cache
@@ -456,17 +816,7 @@ export const sendRequest = async <Request extends RequestInstance>(
         isDelivered = true;
 
         // Taken out of the queue by the signal of the caller, it ends the same way an aborted request does
-        const removedResponse: RequestResponseType<Request> = isRemovedBySignal
-          ? getAbortedResponse(request)
-          : {
-              data: null,
-              status: null,
-              success: false,
-              error: getErrorMessage("deleted") as unknown as ExtractErrorType<Request>,
-              extra: request.client.adapter.defaultExtra,
-              requestTimestamp: Date.now(),
-              responseTimestamp: Date.now(),
-            };
+        const removedResponse = isRemovedBySignal ? getAbortedResponse(request) : getDeletedResponse(request);
 
         if (pendingOptimistic && !isSettled) {
           isSettled = true;

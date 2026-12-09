@@ -163,6 +163,9 @@ export type ResponseErrorType<GenericErrorType, Adapter extends AdapterInstance>
 
 // Progress
 
+/** Events of a request an adapter reports and can ask about with the `hasListeners` binding */
+export type AdapterListenedEventType = "requestStart" | "responseStart" | "uploadProgress" | "downloadProgress";
+
 export type ProgressDataType = {
   /** Total size in bytes */
   total?: number;

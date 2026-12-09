@@ -10,15 +10,18 @@ type LoadPageOptions = {
   isCancelled: () => boolean;
 };
 
+// Read once: every error created captures a stack trace
+let cancelMessages: string[] | undefined;
+const getCancelMessages = () => {
+  cancelMessages ??= [getErrorMessage("abort").message, getErrorMessage("deleted").message];
+  return cancelMessages;
+};
+
 /**
  * Cancelled pages are not failures: the list simply did not need them anymore
  */
 export const isCancelledResponse = (response: any) => {
-  const message = response?.error?.message;
-  return (
-    !response?.success &&
-    (message === getErrorMessage("abort").message || message === getErrorMessage("deleted").message)
-  );
+  return !response?.success && getCancelMessages().includes(response?.error?.message);
 };
 
 /**

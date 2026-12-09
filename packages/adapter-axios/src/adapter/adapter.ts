@@ -41,6 +41,7 @@ export const AxiosAdapter = new Adapter<
       onRequestStart,
       onSuccess,
       getAbortController,
+      hasListeners,
     }) => {
       const { method } = request;
 
@@ -72,6 +73,11 @@ export const AxiosAdapter = new Adapter<
         onResponseStart();
       };
 
+      // With a progress callback axios follows every chunk of the transfer, so it gets them only when something
+      // listens. The first downloaded bytes also tell when the upload has ended and the response has started.
+      const isUploadListened = hasListeners("uploadProgress");
+      const isDownloadListened = isUploadListened || hasListeners("downloadProgress") || hasListeners("responseStart");
+
       onRequestStart();
       axios({
         ...adapterOptions,
@@ -80,13 +86,17 @@ export const AxiosAdapter = new Adapter<
         url: fullUrl,
         signal: controller?.signal,
         headers: new AxiosHeaders(headers as RawAxiosHeaders),
-        onUploadProgress: (progressEvent) => {
-          onRequestProgress(progressEvent);
-        },
-        onDownloadProgress: (progressEvent) => {
-          startResponse();
-          onResponseProgress(progressEvent);
-        },
+        ...(isUploadListened && {
+          onUploadProgress: (progressEvent) => {
+            onRequestProgress(progressEvent);
+          },
+        }),
+        ...(isDownloadListened && {
+          onDownloadProgress: (progressEvent) => {
+            startResponse();
+            onResponseProgress(progressEvent);
+          },
+        }),
       })
         .then((response) => {
           startResponse();

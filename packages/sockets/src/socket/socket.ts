@@ -1,5 +1,5 @@
 import type { LogLevel } from "@hyper-fetch/core";
-import { LoggerManager, AppManager, Time } from "@hyper-fetch/core";
+import { LoggerManager, AppManager, Time, EventEmitter } from "@hyper-fetch/core";
 import type { SocketAdapterInstance } from "adapter";
 import type { WebsocketAdapterType } from "adapter-websockets/websocket-adapter";
 import { WebsocketAdapter } from "adapter-websockets/websocket-adapter";
@@ -7,7 +7,6 @@ import type { ReconnectDelayType, ShouldReconnectType } from "connection";
 import type { ListenerDeliveryType, ResolveDeliveredType } from "delivery";
 import type { EmitterInstance, EmitterOptionsType } from "emitter";
 import { Emitter } from "emitter";
-import EventEmitter from "events";
 import type { ListenerOptionsType, ResolveListenerPayloadType, ResolveListenerResponseType } from "listener";
 import { Listener } from "listener";
 import type {

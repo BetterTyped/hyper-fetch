@@ -108,7 +108,7 @@ request, set the key with `setCacheKey`, `setQueryKey` or `setAbortKey`, see [Re
 
 ## Customize request ids
 
-Each `send()` gets a random `requestId`, used in lifecycle events and to stop a single request. `setRequestIdMapper`
+Each `send()` gets a unique `requestId`, used in lifecycle events and to stop a single request. `setRequestIdMapper`
 replaces the generator, for example to match ids in your backend logs or to get predictable ids in tests.
 
 ```ts title="src/api/client.ts"

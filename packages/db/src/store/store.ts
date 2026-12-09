@@ -120,17 +120,25 @@ export class Store {
     const next: Row = current ? { ...current } : {};
     const accepted: Row = {};
     let changed = !current;
+    /*
+     * The fields one write sets share one record, which is never changed, only replaced: a row of many fields costs one
+     * record rather than one per field. A field keeps a record of its own only when it keeps an older version.
+     */
+    let shared: FieldMeta | undefined;
+    const recordFor = (previous?: FieldMeta): FieldMeta => {
+      if (!hasVersion && previous?.version !== undefined) {
+        return { seq: stamp.seq, wall: stamp.wall, version: previous.version };
+      }
+      shared ??= { seq: stamp.seq, wall: stamp.wall, version: hasVersion ? incomingVersion : undefined };
+      return shared;
+    };
 
     Object.keys(values).forEach((field) => {
       const meta = fieldsMeta.get(field);
       if (!this.accepts(meta, stamp, hasVersion ? incomingVersion : undefined)) {
         return;
       }
-      fieldsMeta.set(field, {
-        seq: stamp.seq,
-        wall: stamp.wall,
-        version: hasVersion ? incomingVersion : meta?.version,
-      });
+      fieldsMeta.set(field, recordFor(meta));
       accepted[field] = values[field];
       if (!current || !isEqualValue(current[field], values[field])) {
         next[field] = values[field];
@@ -144,7 +152,7 @@ export class Store {
         if (field in values || !this.accepts(fieldsMeta.get(field), stamp, hasVersion ? incomingVersion : undefined)) {
           return;
         }
-        fieldsMeta.set(field, { seq: stamp.seq, wall: stamp.wall, version: hasVersion ? incomingVersion : undefined });
+        fieldsMeta.set(field, recordFor());
         delete next[field];
         changed = true;
       });

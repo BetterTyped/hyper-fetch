@@ -1,6 +1,6 @@
+import type { EventEmitterLike } from "@hyper-fetch/core";
 import type { SocketAdapterInstance } from "adapter";
 import type { EmitterInstance } from "emitter";
-import type EventEmitter from "events";
 import type { ListenerInstance } from "listener";
 import {
   getErrorKey,
@@ -24,7 +24,7 @@ import {
 } from "socket";
 import type { ExtractAdapterExtraType } from "types";
 
-export const getSocketEvents = <Adapter extends SocketAdapterInstance>(eventEmitter: EventEmitter) =>
+export const getSocketEvents = <Adapter extends SocketAdapterInstance>(eventEmitter: EventEmitterLike) =>
   ({
     emitError: <ResponseType>({ error }: { error: ResponseType }): void => {
       eventEmitter.emit(getErrorKey(), { error });

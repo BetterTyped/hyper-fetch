@@ -209,6 +209,108 @@ describe("Cache [ Timing ]", () => {
       expect(vi.getTimerCount()).toBe(1);
     });
 
+    it("should keep the timer of the element when the new response is collected later", () => {
+      client.cache.set(request, createCacheResponse({ id: 1 }));
+      const collector = client.cache.garbageCollectors.get(request.cacheKey);
+      vi.advanceTimersByTime(600);
+
+      client.cache.set(request, createCacheResponse({ id: 2 }));
+
+      expect(client.cache.garbageCollectors.get(request.cacheKey)).toBe(collector);
+
+      vi.advanceTimersByTime(400);
+
+      // The timer fired at the time of the first response and waits for the rest of the second one
+      expect(client.cache.get(request.cacheKey)?.data).toStrictEqual({ id: 2 });
+      expect(client.cache.garbageCollectors.size).toBe(1);
+      expect(vi.getTimerCount()).toBe(1);
+
+      vi.advanceTimersByTime(599);
+      expect(client.cache.get(request.cacheKey)).toBeDefined();
+
+      vi.advanceTimersByTime(1);
+      expect(client.cache.get(request.cacheKey)).toBeUndefined();
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it("should delete the element once when many writes moved its collection", () => {
+      const spy = vi.fn();
+      client.cache.events.onDelete(spy);
+      client.cache.set(request, createCacheResponse({ id: 1 }));
+
+      for (let index = 0; index < 10; index += 1) {
+        vi.advanceTimersByTime(300);
+        client.cache.set(request, createCacheResponse({ id: index }));
+      }
+
+      expect(client.cache.get(request.cacheKey)?.data).toStrictEqual({ id: 9 });
+      expect(vi.getTimerCount()).toBe(1);
+
+      vi.advanceTimersByTime(cacheTime);
+
+      expect(client.cache.get(request.cacheKey)).toBeUndefined();
+      expect(spy).toHaveBeenCalledTimes(1);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it("should collect earlier when the cache time of the latest request is shorter", () => {
+      client.cache.set(request.setCacheTime(5000), createCacheResponse({ id: 1 }));
+      const collector = client.cache.garbageCollectors.get(request.cacheKey);
+
+      client.cache.set(request.setCacheTime(1000), createCacheResponse({ id: 2 }));
+
+      expect(client.cache.garbageCollectors.get(request.cacheKey)).not.toBe(collector);
+      expect(vi.getTimerCount()).toBe(1);
+
+      vi.advanceTimersByTime(999);
+      expect(client.cache.get(request.cacheKey)).toBeDefined();
+
+      vi.advanceTimersByTime(1);
+      expect(client.cache.get(request.cacheKey)).toBeUndefined();
+    });
+
+    it("should stop the timer when the latest request keeps the element forever", () => {
+      client.cache.set(request, createCacheResponse({ id: 1 }));
+
+      client.cache.set(request.setCacheTime(Infinity), createCacheResponse({ id: 2 }));
+
+      expect(client.cache.garbageCollectors.size).toBe(0);
+      expect(vi.getTimerCount()).toBe(0);
+
+      vi.advanceTimersByTime(cacheTime * 10);
+
+      expect(client.cache.get(request.cacheKey)?.data).toStrictEqual({ id: 2 });
+    });
+
+    it("should keep the element written while the application is offline at the time of its first timer", () => {
+      client.cache.set(request, createCacheResponse({ id: 1 }));
+      vi.advanceTimersByTime(600);
+      client.cache.set(request, createCacheResponse({ id: 2 }));
+      client.appManager.setOnline(false);
+
+      vi.advanceTimersByTime(cacheTime * 2);
+
+      expect(client.cache.get(request.cacheKey)?.data).toStrictEqual({ id: 2 });
+
+      client.appManager.setOnline(true);
+
+      expect(client.cache.get(request.cacheKey)).toBeUndefined();
+    });
+
+    it("should schedule the collection again when the timers were removed by hand", () => {
+      client.cache.set(request, createCacheResponse({ id: 1 }));
+      client.cache.garbageCollectors.forEach((timer) => clearTimeout(timer));
+      client.cache.garbageCollectors.clear();
+
+      client.cache.set(request, createCacheResponse({ id: 2 }));
+
+      expect(client.cache.garbageCollectors.size).toBe(1);
+
+      vi.advanceTimersByTime(cacheTime);
+
+      expect(client.cache.get(request.cacheKey)).toBeUndefined();
+    });
+
     it("should use the cache time of the latest request", () => {
       client.cache.set(request, createCacheResponse({ id: 1 }));
       client.cache.set(request.setCacheTime(5000), createCacheResponse({ id: 2 }));

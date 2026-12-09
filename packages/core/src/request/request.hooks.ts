@@ -29,6 +29,10 @@ export interface RequestHooks<R extends RequestInstance> {
   onRemove: (cb: (eventData: RequestEventType<R>) => void) => () => void;
   /** @internal Invoke all registered listeners for a given hook */
   __emit: (name: HookName, data: any) => void;
+  /** @internal Tell if a hook has any listener - a call subscribes only to the events somebody listens for */
+  __has: (name: HookName) => boolean;
+  /** @internal Tell if any hook has a listener - a clone copies the hooks only when there is something to copy */
+  __hasAny: () => boolean;
   /** @internal Get a snapshot of all registered listeners (used by clone) */
   __snapshot: () => Record<HookName, ((...args: any[]) => void)[]>;
 }
@@ -47,29 +51,30 @@ const HOOK_NAMES: HookName[] = [
 export function createRequestHooks<R extends RequestInstance>(
   initial?: Record<HookName, ((...args: any[]) => void)[]>,
 ): RequestHooks<R> {
-  const listeners: Record<HookName, ((...args: any[]) => void)[]> = {
-    onBeforeSent: [],
-    onRequestStart: [],
-    onResponseStart: [],
-    onUploadProgress: [],
-    onDownloadProgress: [],
-    onResponse: [],
-    onRetry: [],
-    onRemove: [],
-  };
+  type Listener = (...args: any[]) => void;
+  // A request is created by every setter and every send(), mostly to never get a listener - the list of a hook is
+  // made by its first listener
+  let listeners: Partial<Record<HookName, Listener[]>> | undefined;
 
   if (initial) {
-    HOOK_NAMES.forEach((name) => {
-      listeners[name] = [...initial[name]];
-    });
+    listeners = {};
+    for (const name of HOOK_NAMES) {
+      if (initial[name].length) {
+        listeners[name] = [...initial[name]];
+      }
+    }
   }
 
   const subscribe = (name: HookName) => {
-    return (cb: (...args: any[]) => void) => {
-      listeners[name].push(cb);
+    return (cb: Listener) => {
+      listeners ??= {};
+      const list = (listeners[name] ??= []);
+      list.push(cb);
       return () => {
-        const idx = listeners[name].indexOf(cb);
-        if (idx !== -1) {listeners[name].splice(idx, 1);}
+        const idx = list.indexOf(cb);
+        if (idx !== -1) {
+          list.splice(idx, 1);
+        }
       };
     };
   };
@@ -84,14 +89,21 @@ export function createRequestHooks<R extends RequestInstance>(
     onRetry: subscribe("onRetry"),
     onRemove: subscribe("onRemove"),
     __emit(name: HookName, data: any) {
-      listeners[name].forEach((cb) => {
+      listeners?.[name]?.forEach((cb) => {
         cb(data);
       });
     },
+    __has(name: HookName) {
+      return !!listeners?.[name]?.length;
+    },
+    __hasAny() {
+      const lists = listeners;
+      return !!lists && HOOK_NAMES.some((name) => !!lists[name]?.length);
+    },
     __snapshot() {
-      const snap = {} as Record<HookName, ((...args: any[]) => void)[]>;
+      const snap = {} as Record<HookName, Listener[]>;
       HOOK_NAMES.forEach((name) => {
-        snap[name] = [...listeners[name]];
+        snap[name] = [...(listeners?.[name] || [])];
       });
       return snap;
     },

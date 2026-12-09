@@ -216,7 +216,7 @@ Compared with the HTTP adapter:
 
 - `error` is always a list, even for network failures, so type the client with `GraphqlErrorType`.
 - A `200` response with `errors` is a failure unless `errorPolicy` is `"all"`.
-- Deduplication is off by default. Set `deduplicate: true` on the request to share in-flight calls.
+- Queries are deduplicated by default, mutations are not. Set `deduplicate` on the request to change it.
 - Keep mutations on `POST`. `GraphqlMethod.GET` is for queries that browsers or CDNs should cache.
 - A string literal document with `$id: ID!` in `endpoint` is read as a URL param by TypeScript. Use `gql` or `document`.
 

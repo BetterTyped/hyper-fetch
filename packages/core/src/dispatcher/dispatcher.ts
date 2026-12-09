@@ -11,12 +11,28 @@ import type {
   ResolvedQueueItemType,
   RunningRequestValueType,
 } from "dispatcher";
-import { getRequestType, canRetryRequest, getDispatcherEvents, DispatcherMode } from "dispatcher";
+import {
+  getRequestType,
+  canRetryRequest,
+  getDispatcherEvents,
+  getDispatcherEventGroup,
+  DispatcherMode,
+} from "dispatcher";
 import type { ResponseDetailsType, LoggerMethods } from "managers";
+import {
+  getRequestDeduplicatedByCacheKey,
+  getRequestDeduplicatedByQueryKey,
+  getRequestDeduplicatedKey,
+  canHaveRequestListeners,
+  requestEventGroups as groups,
+} from "managers";
 import { isStaleOptimisticResponse } from "optimistic";
 import type { RequestInstance, RequestJSON } from "request";
 import { Request, scopeKey } from "request";
-import { EventEmitter, throwOutsideLifecycle } from "utils";
+import { EventEmitter, getUniqueRequestId, throwOutsideLifecycle } from "utils";
+
+/** Whether the request of a queued item is kept as JSON data, the way a persistent storage hands it out */
+const isSerializedItem = (item: QueueDataType["requests"][number]) => !(item.request instanceof Request);
 
 /**
  * Dispatcher controls and manages the requests that are going to be executed with adapter. It manages them based on the options provided with request.
@@ -24,9 +40,18 @@ import { EventEmitter, throwOutsideLifecycle } from "utils";
  * stop, start and cancel requests.
  */
 export class Dispatcher<Adapter extends AdapterInstance> {
-  public emitter = new EventEmitter();
+  /** Counts the listeners of the dispatcher events, so `events` emits nothing when it has none */
+  public emitter = new EventEmitter({ getGroup: getDispatcherEventGroup });
   public events = getDispatcherEvents(this.emitter);
   public storage: DispatcherStorageType = new Map<string, QueueDataType<any>>();
+  /**
+   * The storage created by the dispatcher itself. It gives back the object it was given, so the dispatcher reads its
+   * queues without resolving and copying them. A storage given in the options, or one assigned later, can hand out
+   * serialized requests and a new object on every read.
+   */
+  private ownStorage: DispatcherStorageType = this.storage;
+  /** The `add` this dispatcher was created with. When it is replaced (a spy, a wrapper), every call goes through it */
+  private ownAdd: (request: RequestInstance) => string;
 
   private requestCount = new Map<string, number>();
   private runningRequests = new Map<string, RunningRequestValueType[]>();
@@ -44,19 +69,43 @@ export class Dispatcher<Adapter extends AdapterInstance> {
   /** Operations of the lazy storage run one after another, so it always ends with the latest state of the queues */
   private lazyOperations: Promise<void> = Promise.resolve();
 
+  /** Message of a request aborted by HyperFetch, kept so it is not read from a new error for every response */
+  private abortMessage = getErrorMessage("abort").message;
+
   private logger: LoggerMethods;
   private client: ClientInstance<{ adapter: Adapter }>;
 
   constructor(public options?: DispatcherOptionsType) {
     this.emitter?.setMaxListeners(1000);
+    this.ownAdd = this.add;
 
     if (this.options?.storage) {
       this.storage = this.options.storage;
     }
     if (this.options?.lazyStorage) {
       this.storage = this.withLazyStorage(this.storage, this.options.lazyStorage);
+      // The lazy storage is written through - the queues are still read from the storage it wraps
+      if (!this.options.storage) {
+        this.ownStorage = this.storage;
+      }
     }
   }
+
+  /**
+   * Queue as it is kept in the storage, for the reads of the dispatcher itself. With its own storage nothing is
+   * resolved or copied - `undefined` means there is no queue for the key yet. A stored queue is never changed, every
+   * change stores a new one: whoever holds the previous one (a flush in progress, a listener) keeps it as it was.
+   * A queue with serialized requests (written to the storage from outside) is resolved the way `getQueue` does it.
+   */
+  private readQueue = <R extends RequestInstance = RequestInstance>(
+    queryKey: string,
+  ): ResolvedQueueDataType<R> | undefined => {
+    const stored = this.storage.get<R>(queryKey);
+    if (stored && (this.storage !== this.ownStorage || stored.requests.some(isSerializedItem))) {
+      return this.getQueue<R>(queryKey);
+    }
+    return stored as ResolvedQueueDataType<R> | undefined;
+  };
 
   // *********************************************************************
   // *********************************************************************
@@ -269,20 +318,18 @@ export class Dispatcher<Adapter extends AdapterInstance> {
    * Return request from queue state
    */
   getRequest = <Request extends RequestInstance = RequestInstance>(queryKey: string, requestId: string) => {
-    const initialQueueState: QueueDataType<Request> = { queryKey, requests: [], stopped: false };
-    const storedEntity = this.storage.get<Request>(queryKey) || initialQueueState;
-
-    return storedEntity.requests.find((req) => req.requestId === requestId);
+    return this.storage.get<Request>(queryKey)?.requests.find((req) => req.requestId === requestId);
   };
 
   /**
    * Get value of the active queue status based on the stopped status
    */
   getIsActiveQueue = (queryKey: string) => {
-    const queue = this.getQueue(queryKey);
-    const hasAvailableRequests = queue.requests.some((req) => !req.stopped);
-    const isRunningQueue = !queue.stopped;
-    return hasAvailableRequests && isRunningQueue;
+    const queue = this.readQueue(queryKey);
+    if (!queue || queue.stopped) {
+      return false;
+    }
+    return queue.requests.some((req) => !req.stopped);
   };
 
   /**
@@ -292,8 +339,11 @@ export class Dispatcher<Adapter extends AdapterInstance> {
     queryKey: string,
     element: ResolvedQueueItemType<Request>,
   ) => {
-    const queue = this.getQueue<Request>(queryKey);
-    queue.requests.push(element);
+    const stored = this.readQueue<Request>(queryKey);
+    // A new queue for every change - the stored one is read without copying, so it has to stay as it is
+    const queue: ResolvedQueueDataType<Request> = stored
+      ? { ...stored, requests: [...stored.requests, element] }
+      : { queryKey, requests: [element], stopped: false };
 
     this.client.triggerPlugins("onDispatcherItemAdded", { dispatcher: this, queue, queueItem: element });
 
@@ -331,14 +381,16 @@ export class Dispatcher<Adapter extends AdapterInstance> {
    * their own response. All the others would never be heard of again - those are reported as removed.
    */
   private removeQueueItems = (queryKey: string, answeredIds: string[]) => {
-    const queue = this.getQueue(queryKey);
-    const newQueue = { queryKey, requests: [], stopped: queue.stopped };
+    const queue = this.readQueue(queryKey);
+    const newQueue = { queryKey, requests: [], stopped: !!queue?.stopped };
     this.storage.set(queryKey, newQueue);
 
     // Emit Queue Changes
     this.client.triggerPlugins("onDispatcherQueueCleared", { dispatcher: this, queue: newQueue });
     this.events.emitQueueChanged(newQueue);
-    this.emitRemovedItems(queue.requests, answeredIds);
+    if (queue) {
+      this.emitRemovedItems(queue.requests, answeredIds);
+    }
     this.events.emitDrained(newQueue);
 
     return newQueue;
@@ -363,7 +415,7 @@ export class Dispatcher<Adapter extends AdapterInstance> {
    * not just answered and - for the requests kept for later with the `offline` option - when there is a connection.
    * Nothing is sent while the page unloads - the browser would cancel it right away.
    */
-  private canPerformRequest = (item: ResolvedQueueItemType, runningIds: Set<string>) => {
+  private canPerformRequest = (item: ResolvedQueueItemType, isRunning: boolean) => {
     const isWaitingForNetwork = !this.client.appManager.isOnline && item.request.offline;
 
     return (
@@ -372,7 +424,7 @@ export class Dispatcher<Adapter extends AdapterInstance> {
       !isWaitingForNetwork &&
       !this.retryTimers.has(item.requestId) &&
       !this.answeredRequests.has(item.requestId) &&
-      !runningIds.has(item.requestId)
+      !isRunning
     );
   };
 
@@ -380,32 +432,45 @@ export class Dispatcher<Adapter extends AdapterInstance> {
    * Method used to flush the queue requests
    */
   flushQueue = async (queryKey: string) => {
-    const queue = this.getQueue(queryKey);
-    const runningRequests = this.getRunningRequests(queryKey);
-    const queueItem = queue.requests.find((request) => !request.stopped);
+    const queue = this.readQueue(queryKey);
+    const requests = queue?.requests;
+    const runningRequests = this.runningRequests.get(queryKey);
+    const queueItem = requests?.find((request) => !request.stopped);
 
-    const isStopped = queue && queue.stopped;
-    const isOffline = !this.client.appManager.isOnline;
+    const isStopped = !!queue?.stopped;
     const isConcurrent = !queueItem?.request.queued;
-    const isInactive = runningRequests.length === 0;
-    const isEmpty = !queueItem;
+    const isInactive = !runningRequests?.length;
 
     // When there are no requests to flush, when its stopped, there is running request
     // or there is no request to trigger - we don't want to perform actions
-    if (isStopped || isEmpty) {
-      this.logger.debug({ title: "Skipping queue trigger", type: "system", extra: { isStopped, isOffline, isEmpty } });
+    if (isStopped || !requests || !queueItem) {
+      if (this.client.debug) {
+        const isOffline = !this.client.appManager.isOnline;
+        this.logger.debug({
+          title: "Skipping queue trigger",
+          type: "system",
+          extra: { isStopped, isOffline, isEmpty: !queueItem },
+        });
+      }
     } else if (isConcurrent) {
+      if (requests.length === 1) {
+        // The usual queue of one request - nothing to collect
+        if (this.canPerformRequest(queueItem, this.hasRunningRequest(queryKey, queueItem.requestId))) {
+          this.performRequest(queueItem);
+        }
+        return;
+      }
       // Collected once - looking for every request in the list of the running ones gets slow with a long queue
-      const runningIds = new Set(runningRequests.map((running) => running.requestId));
-      queue.requests.forEach((element) => {
-        if (this.canPerformRequest(element, runningIds)) {
+      const runningIds = new Set(runningRequests?.map((running) => running.requestId));
+      requests.forEach((element) => {
+        if (this.canPerformRequest(element, runningIds.has(element.requestId))) {
           runningIds.add(element.requestId);
           this.performRequest(element);
         }
       });
     }
     // One by one - the first request holds the queue also while it waits for its retry or for the network
-    else if (isInactive && this.canPerformRequest(queueItem, new Set())) {
+    else if (isInactive && this.canPerformRequest(queueItem, false)) {
       await this.performRequest(queueItem);
       this.flushQueue(queryKey);
     }
@@ -529,17 +594,15 @@ export class Dispatcher<Adapter extends AdapterInstance> {
    * Single place for changing the running requests - notifies about the change
    */
   private setRunningRequests = (queryKey: string, runningRequests: RunningRequestValueType[]) => {
-    const previousRequests = this.getRunningRequests(queryKey);
+    const previousRequests = this.runningRequests.get(queryKey);
     if (runningRequests.length > 0) {
       this.runningRequests.set(queryKey, runningRequests);
-    } else {
+    } else if (previousRequests) {
       // Do not keep an empty list for every queryKey that was ever used
       this.runningRequests.delete(queryKey);
     }
-    if (
-      previousRequests.length !== runningRequests.length ||
-      previousRequests.some((req, i) => req !== runningRequests[i])
-    ) {
+    const previousLength = previousRequests ? previousRequests.length : 0;
+    if (previousLength !== runningRequests.length || previousRequests?.some((req, i) => req !== runningRequests[i])) {
       this.events.emitRunningRequestsChanged({ queryKey, runningRequests });
     }
   };
@@ -549,7 +612,8 @@ export class Dispatcher<Adapter extends AdapterInstance> {
    */
   addRunningRequest = (queryKey: string, requestId: string, request: RequestInstance): RunningRequestValueType => {
     const newRunningRequest = { requestId, request, timestamp: Date.now() };
-    this.setRunningRequests(queryKey, [...this.getRunningRequests(queryKey), newRunningRequest]);
+    const runningRequests = this.runningRequests.get(queryKey);
+    this.setRunningRequests(queryKey, runningRequests ? [...runningRequests, newRunningRequest] : [newRunningRequest]);
     return newRunningRequest;
   };
 
@@ -564,8 +628,16 @@ export class Dispatcher<Adapter extends AdapterInstance> {
    * Check if request is currently processing
    */
   hasRunningRequest = (queryKey: string, requestId: string) => {
-    const runningRequests = this.getRunningRequests(queryKey);
-    return !!runningRequests.some((req) => req.requestId === requestId);
+    const runningRequests = this.runningRequests.get(queryKey);
+    if (!runningRequests) {
+      return false;
+    }
+    for (let index = 0; index < runningRequests.length; index += 1) {
+      if (runningRequests[index].requestId === requestId) {
+        return true;
+      }
+    }
+    return false;
   };
 
   /**
@@ -605,7 +677,11 @@ export class Dispatcher<Adapter extends AdapterInstance> {
    * Delete request by id, but do NOT clear it from queue and do NOT cancel them
    */
   deleteRunningRequest = (queryKey: string, requestId: string) => {
-    const runningRequests = this.getRunningRequests(queryKey);
+    const runningRequests = this.runningRequests.get(queryKey);
+    // Nothing runs for the key - nothing changes and nothing is announced
+    if (!runningRequests) {
+      return;
+    }
     this.setRunningRequests(
       queryKey,
       runningRequests.filter((req) => req.requestId !== requestId),
@@ -643,6 +719,58 @@ export class Dispatcher<Adapter extends AdapterInstance> {
     };
   };
 
+  /**
+   * Whether anything is going to hear about a call which joins the given request. The events by the id of the joining
+   * call can be listened for only when the client creates predictable ids, so with a custom id mapper it is always
+   * true. The observers of the emitter (devtools) and the debug logs get every joining call as well.
+   */
+  private getIsDeduplicationObserved = (joinedRequest: RequestInstance) => {
+    const { emitter } = this.client.requestManager;
+
+    return (
+      this.client.debug ||
+      this.client.unstable_requestIdMapper !== getUniqueRequestId ||
+      emitter.emitCallbacks.length > 0 ||
+      (canHaveRequestListeners(emitter, groups.deduplicated) &&
+        emitter.listenerCount(getRequestDeduplicatedKey()) > 0) ||
+      (canHaveRequestListeners(emitter, groups.deduplicatedByCache) &&
+        emitter.listenerCount(getRequestDeduplicatedByCacheKey(joinedRequest.cacheKey)) > 0) ||
+      (canHaveRequestListeners(emitter, groups.deduplicatedByQuery) &&
+        emitter.listenerCount(getRequestDeduplicatedByQueryKey(joinedRequest.queryKey)) > 0)
+    );
+  };
+
+  /**
+   * Whether a call of `send()` can be answered by a request in flight without `add` being called for it: something
+   * is running, and `add` is the one of the dispatcher.
+   * @internal
+   */
+  unstable_hasJoinableRequests = (): boolean => {
+    return this.runningRequests.size > 0 && this.add === this.ownAdd;
+  };
+
+  /**
+   * The id of the request in flight which `add` would deduplicate a request with this queue key into, when it
+   * would do nothing else for it: nobody is told about the joining call. `undefined` otherwise.
+   * @internal
+   */
+  unstable_getJoinedRequestId = (queryKey: string, request: RequestInstance): string | undefined => {
+    if (!this.unstable_hasJoinableRequests()) {
+      return undefined;
+    }
+    const stored = this.readQueue(queryKey);
+    const latestRequest: ResolvedQueueItemType | undefined = stored?.requests[stored.requests.length - 1];
+
+    if (
+      latestRequest &&
+      getRequestType(request, latestRequest) === DispatcherMode.DEDUPLICATED &&
+      !this.getIsDeduplicationObserved(latestRequest.request)
+    ) {
+      return latestRequest.requestId;
+    }
+    return undefined;
+  };
+
   // *********************************************************************
   // *********************************************************************
   // Dispatching
@@ -655,14 +783,34 @@ export class Dispatcher<Adapter extends AdapterInstance> {
   add = (request: RequestInstance) => {
     const queryKey = scopeKey(request.queryKey, request.scope);
 
+    const stored = this.readQueue(queryKey);
+    const latestRequest: ResolvedQueueItemType | undefined = stored?.requests[stored.requests.length - 1];
+    const requestType = getRequestType(request, latestRequest);
+
+    // A call which joins a request in flight gets the id of that request. Nothing is stored for it - its own id
+    // exists for the deduplication events and the logs, so it is created only when one of them is going to use it.
+    if (requestType === DispatcherMode.DEDUPLICATED && latestRequest) {
+      if (this.getIsDeduplicationObserved(latestRequest.request)) {
+        const requestId = this.client.unstable_requestIdMapper(request);
+        this.logger.debug({
+          title: "Adding request to queue",
+          type: "system",
+          extra: { requestType, request, requestId },
+        });
+        this.client.requestManager.events.emitDeduplicated({
+          request: latestRequest.request,
+          requestId,
+          deduplicatedRequest: request,
+        });
+      }
+      // Return the running requestId to fulfill the events
+      return latestRequest.requestId;
+    }
+
     // Create dump of the request to allow storing it in localStorage, AsyncStorage or any other
     // This way we don't save the Class but the instruction of the request to be done
     const storageItem = this.createStorageItem(request);
     const { requestId } = storageItem;
-
-    const queue = this.getQueue(queryKey);
-    const [latestRequest] = queue.requests.slice(-1);
-    const requestType = getRequestType(request, latestRequest);
 
     this.logger.debug({ title: "Adding request to queue", type: "system", extra: { requestType, request, requestId } });
 
@@ -682,15 +830,6 @@ export class Dispatcher<Adapter extends AdapterInstance> {
         this.flushQueue(queryKey);
         return requestId;
       }
-      case DispatcherMode.DEDUPLICATED: {
-        this.client.requestManager.events.emitDeduplicated({
-          request: latestRequest.request,
-          requestId,
-          deduplicatedRequest: request,
-        });
-        // Return the running requestId to fulfill the events
-        return latestRequest.requestId;
-      }
       default: {
         this.addQueueItem(queryKey, storageItem);
         this.flushQueue(queryKey);
@@ -704,14 +843,18 @@ export class Dispatcher<Adapter extends AdapterInstance> {
    */
   delete = (queryKey: string, requestId: string, abortKey: string) => {
     this.logger.debug({ title: "Deleting request", type: "system", extra: { queryKey, requestId, abortKey } });
-    const queue = this.getQueue(queryKey);
-    const queueItem = queue.requests.find((req) => req.requestId === requestId);
+    const stored = this.readQueue(queryKey);
+    const queueItem = stored?.requests.find((req) => req.requestId === requestId);
 
-    if (!queueItem) {
+    if (!stored || !queueItem) {
       return;
     }
 
-    queue.requests = queue.requests.filter((req) => req.requestId !== requestId);
+    // A new queue for every change - the stored one is read without copying, so it has to stay as it is
+    const queue: ResolvedQueueDataType<RequestInstance> = {
+      ...stored,
+      requests: stored.requests.length === 1 ? [] : stored.requests.filter((req) => req.requestId !== requestId),
+    };
     this.storage.set(queryKey, queue);
     this.cancelRetry(requestId);
 
@@ -723,7 +866,6 @@ export class Dispatcher<Adapter extends AdapterInstance> {
 
     // Emit Queue Changes
     this.client.triggerPlugins("onDispatcherItemDeleted", { queue, dispatcher: this, queueItem });
-
     this.events.emitQueueChanged(queue);
     this.client.requestManager.events.emitRemove({
       requestId,
@@ -743,10 +885,10 @@ export class Dispatcher<Adapter extends AdapterInstance> {
    * Save the number of used attempts on the queued request
    */
   private setQueueItemRetries = (queryKey: string, requestId: string, retries: number) => {
-    const queue = this.getQueue(queryKey);
-    const queueItem = queue.requests.find((item) => item.requestId === requestId);
+    const queue = this.readQueue(queryKey);
+    const queueItem = queue?.requests.find((item) => item.requestId === requestId);
 
-    if (queueItem) {
+    if (queue && queueItem) {
       queueItem.retries = retries;
       this.storage.set(queryKey, queue);
     }
@@ -845,7 +987,7 @@ export class Dispatcher<Adapter extends AdapterInstance> {
     // Or when the request was aborted/canceled
     const isOfflineResponseStatus = !appManager.isOnline;
     // If there is no running request with this id, it means it was cancelled and removed during send
-    const isCancelMessage = getErrorMessage("abort").message === response.error?.message;
+    const isCancelMessage = this.abortMessage === response.error?.message;
     const isCanceled = !this.hasRunningRequest(queryKey, requestId) || isAbortedByUser || isCancelMessage;
     // The browser cancels the requests of an unloading page - the failure says nothing about the request itself
     const isUnloadFailure = !response.success && appManager.isUnloading;
@@ -944,12 +1086,12 @@ export class Dispatcher<Adapter extends AdapterInstance> {
 
       // On cancelled
       if (isCanceled) {
-        const queue = this.getQueue(queryKey);
-        const queueItem = queue.requests.find((req) => req.requestId === requestId);
+        const queue = this.readQueue(queryKey);
+        const queueItem = queue?.requests.find((req) => req.requestId === requestId);
 
         // do not remove cancelled request as it may be result of manual queue pause
         // if abort was done without stop action we can remove request
-        if (!queue.stopped && !queueItem?.stopped) {
+        if (!queue?.stopped && !queueItem?.stopped) {
           this.logger.debug({ title: "Request paused", type: "system", extra: { response, requestDetails, request } });
           return this.delete(queryKey, requestId, abortKey);
         }

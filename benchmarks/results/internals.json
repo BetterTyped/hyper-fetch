@@ -1,0 +1,245 @@
+{
+  "suite": "internals",
+  "metrics": [
+    {
+      "kind": "bar",
+      "id": "internals",
+      "eyebrow": "Inside HyperFetch",
+      "title": "Cost of the hot paths",
+      "subtitle": "Time per call of the operations every request goes through",
+      "unit": "µs",
+      "better": "lower",
+      "entries": [
+        {
+          "lib": "createRequest",
+          "value": 0.339,
+          "label": "0.339 µs"
+        },
+        {
+          "lib": "setParams",
+          "value": 0.65,
+          "label": "0.65 µs"
+        },
+        {
+          "lib": "setQueryParams",
+          "value": 0.734,
+          "label": "0.734 µs"
+        },
+        {
+          "lib": "setPayload",
+          "value": 0.524,
+          "label": "0.524 µs"
+        },
+        {
+          "lib": "3 setters chained",
+          "value": 2.024,
+          "label": "2.02 µs"
+        },
+        {
+          "lib": "cache key with query",
+          "value": 0.735,
+          "label": "0.735 µs"
+        },
+        {
+          "lib": "toJSON",
+          "value": 0.03,
+          "label": "0.03 µs"
+        },
+        {
+          "lib": "cache.get",
+          "value": 0.049,
+          "label": "0.049 µs"
+        },
+        {
+          "lib": "cache.set",
+          "value": 2.992,
+          "label": "2.99 µs"
+        },
+        {
+          "lib": "cache.update",
+          "value": 1.924,
+          "label": "1.92 µs"
+        },
+        {
+          "lib": "send (network-only)",
+          "value": 23.004,
+          "label": "23 µs"
+        },
+        {
+          "lib": "send (cache-first hit)",
+          "value": 0.501,
+          "label": "0.501 µs"
+        },
+        {
+          "lib": "invalidate 1 of 1000",
+          "value": 1.905,
+          "label": "1.91 µs"
+        }
+      ]
+    }
+  ],
+  "raw": [
+    {
+      "name": "createRequest",
+      "hz": 2887411.783442189,
+      "mean": 0.00033930995331086323,
+      "p99": 0.0009170000002995948,
+      "rme": 0.9537833399840018
+    },
+    {
+      "name": "setParams",
+      "hz": 1533213.710222381,
+      "mean": 0.0006502602568788885,
+      "p99": 0.001291999999921245,
+      "rme": 0.4934389047967902
+    },
+    {
+      "name": "setQueryParams",
+      "hz": 1348487.877285413,
+      "mean": 0.0007341938571955707,
+      "p99": 0.0009579999996276456,
+      "rme": 0.1270294104015767
+    },
+    {
+      "name": "setPayload",
+      "hz": 1909684.9178832462,
+      "mean": 0.0005236465925009404,
+      "p99": 0.0010830000010173535,
+      "rme": 0.542631247339071
+    },
+    {
+      "name": "3 setters chained",
+      "hz": 493601.9679161135,
+      "mean": 0.0020236193295759203,
+      "p99": 0.0028750000001309672,
+      "rme": 0.5434027450826533
+    },
+    {
+      "name": "cache key with query",
+      "hz": 1356412.4425152943,
+      "mean": 0.000735253432896211,
+      "p99": 0.0013330000001587905,
+      "rme": 1.8372810337526615
+    },
+    {
+      "name": "toJSON",
+      "hz": 33258347.301444586,
+      "mean": 0.0000304162350119401,
+      "p99": 0.00004200000148557592,
+      "rme": 0.07112165764607772
+    },
+    {
+      "name": "cache.get",
+      "hz": 22841300.360412877,
+      "mean": 0.000049231838928643456,
+      "p99": 0.00008399999933317304,
+      "rme": 0.17910900673908217
+    },
+    {
+      "name": "cache.set",
+      "hz": 333041.7355646937,
+      "mean": 0.0029918654499805505,
+      "p99": 0.0062499999985448085,
+      "rme": 0.7527946700362449
+    },
+    {
+      "name": "cache.update",
+      "hz": 540036.874171515,
+      "mean": 0.0019240397448733377,
+      "p99": 0.002375000000029104,
+      "rme": 0.45416770324881234
+    },
+    {
+      "name": "send (network-only)",
+      "hz": 43469.75895612871,
+      "mean": 0.023004498391841488,
+      "p99": 0.04029199999786215,
+      "rme": 3.763706155204971
+    },
+    {
+      "name": "send (cache-first hit)",
+      "hz": 1996148.2195098484,
+      "mean": 0.0005009648032276625,
+      "p99": 0.0008339999985764734,
+      "rme": 1.0521975634045702
+    },
+    {
+      "name": "invalidate 1 of 1000",
+      "hz": 523971.14697501564,
+      "mean": 0.0019052986150440796,
+      "p99": 0.002542000001994893,
+      "rme": 0.8955479072342183
+    }
+  ],
+  "date": "2026-12-09T15:43:35.629Z",
+  "env": {
+    "node": "v24.15.0",
+    "cpu": "Apple M1 Pro",
+    "cores": 10,
+    "memoryGb": 16,
+    "platform": "darwin arm64",
+    "load": 3.3,
+    "versions": {
+      "@hyper-fetch/axios": "0.0.0",
+      "@hyper-fetch/core": "0.0.0",
+      "@hyper-fetch/db": "0.0.0",
+      "@hyper-fetch/elysia": "0.0.0",
+      "@hyper-fetch/graphql": "0.0.0",
+      "@hyper-fetch/hono": "0.0.0",
+      "@hyper-fetch/orpc": "0.0.0",
+      "@hyper-fetch/react": "0.0.0",
+      "@hyper-fetch/sockets": "0.0.0",
+      "@hyper-fetch/trpc": "0.0.0",
+      "@apollo/client": "4.3.9",
+      "@babel/core": "7.29.17",
+      "@elysiajs/eden": "1.4.9",
+      "@fontsource/figtree": "5.3.0",
+      "@fontsource/jetbrains-mono": "5.3.0",
+      "@hono/zod-validator": "0.9.1",
+      "@orpc/client": "1.17.3",
+      "@orpc/contract": "1.17.3",
+      "@orpc/server": "1.17.3",
+      "@reduxjs/toolkit": "2.16.0",
+      "@resvg/resvg-js": "2.6.2",
+      "@tanstack/db": "1.0.0-rc.1.7",
+      "@tanstack/query-core": "5.108.4",
+      "@tanstack/query-db-collection": "1.5.4",
+      "@tanstack/react-db": "1.0.0-rc.1.7",
+      "@tanstack/react-query": "5.108.4",
+      "@trpc/client": "11.36.3",
+      "@trpc/server": "11.36.3",
+      "@types/babel__core": "7.20.5",
+      "@types/node": "22.20.7",
+      "@types/react": "19.2.14",
+      "@types/react-dom": "19.2.3",
+      "@urql/core": "6.0.3",
+      "@urql/exchange-graphcache": "9.0.2",
+      "@urql/exchange-retry": "2.0.0",
+      "axios": "1.22.0",
+      "babel-plugin-react-compiler": "1.0.0",
+      "elysia": "1.4.32",
+      "esbuild": "0.28.2",
+      "got": "16.2.0",
+      "graphql": "16.15.0",
+      "graphql-tag": "2.12.7",
+      "hono": "4.13.23",
+      "ky": "2.2.0",
+      "ofetch": "1.5.1",
+      "openapi-fetch": "0.17.0",
+      "puppeteer-core": "26.0.0",
+      "react": "19.2.5",
+      "react-dom": "19.2.5",
+      "react-redux": "9.3.1",
+      "rxjs": "7.8.2",
+      "satori": "0.64.3",
+      "simple-icons": "16.39.0",
+      "swr": "2.5.1",
+      "tinybench": "2.9.0",
+      "tsx": "4.23.15",
+      "typescript": "5.9.3",
+      "urql": "5.0.4",
+      "wretch": "3.0.9",
+      "zod": "4.6.7"
+    }
+  }
+}

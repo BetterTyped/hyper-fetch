@@ -7,6 +7,8 @@ one line here in the same change.
 
 - **Client**: the central configuration object. Owns the adapter, cache, dispatchers and managers, and creates requests.
 - **Request**: an immutable description of one endpoint call. Setters return a clone, except the mock setters.
+- **Variant**: a request made from another one, its **origin**, by changing only its params, query params or payload. It
+  remembers its origin, so hooks tell two variants apart by those three values instead of serializing them whole.
 - **SDK**: a typed proxy created with `createSdk(client)` that builds requests from property paths.
 - **Adapter**: the pluggable transport that performs a request, for example the HTTP, Axios, GraphQL, oRPC or Firebase
   adapter.

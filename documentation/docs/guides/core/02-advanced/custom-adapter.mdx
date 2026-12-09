@@ -124,6 +124,12 @@ The fetcher gets the request after interceptors and mappers ran, plus callbacks 
 | `createAbortListener`, `getAbortController` | Connect `request.abort()` and `cancelable` to your transport       |
 | `onRequestStart`, `onRequestProgress`, `onRequestEnd` | Upload lifecycle and progress events                     |
 | `onResponseStart`, `onResponseProgress`, `onResponseEnd` | Download lifecycle and progress events                |
+| `hasListeners`                              | Tells if anything listens for an event of this request             |
+
+`hasListeners("uploadProgress")` is `true` when a callback, a hook, an event listener or the devtools would receive the
+event. The other names are `"downloadProgress"`, `"requestStart"` and `"responseStart"`. Ask before work your transport
+does only for reporting, such as attaching upload listeners to an `XMLHttpRequest`. Progress you report through
+`onRequestProgress` and `onResponseProgress` is already skipped when nothing listens.
 
 Interceptors, `onAuth`, request mappers, mocks and response interceptors run around the fetcher, so it only talks to the
 transport. A fetcher that throws resolves the request with the error and `systemErrorStatus`.

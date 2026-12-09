@@ -1,10 +1,10 @@
 import type { AdapterInstance } from "adapter";
 import type { CacheValueType } from "cache";
 import { getInvalidateByKey, getInvalidateKey, getCacheByKey, getCacheKey, getDeleteKey, getDeleteByKey } from "cache";
-import type EventEmitter from "events";
+import type { EventEmitterLike } from "utils";
 
 /** Create the cache event emitters and listeners for data changes, invalidation, and deletion. */
-export const getCacheEvents = (emitter: EventEmitter) => ({
+export const getCacheEvents = (emitter: EventEmitterLike) => ({
   /**
    * Set cache data
    * @param data

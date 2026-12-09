@@ -63,7 +63,10 @@ const { data, error, status, extra } = await getUser.setParams({ userId: 1 }).se
 | Per-client axios instances (`axios.create()`)                              | Not supported, see pitfalls      |
 
 The default `HttpAdapter` reports upload progress as a single event once the body is handed to `fetch`. With
-`AxiosAdapter` you get every axios `onUploadProgress` event.
+`AxiosAdapter` you get every axios `onUploadProgress` event. The adapter gives axios its progress callbacks only when
+something listens for progress at the moment the request starts, so register progress callbacks before sending: a
+listener added to a running request gets only a final event (`progress: 100`, `loaded` and `total` of 1) and the full
+progress of the next one.
 
 ## Golden rules
 

@@ -35,6 +35,7 @@ describe("SDK [ Request fields ]", () => {
     "unstable_responseMapper",
     "retryOnError",
     "optimistic",
+    "unstable_origin",
   ] as const;
 
   let client: TestClient;

@@ -1,3 +1,5 @@
+import type { EventEmitter } from "utils";
+
 // Events
 
 export const getLoadingKey = (): string => `loading-event-any`;
@@ -32,3 +34,86 @@ export const getRequestDeduplicatedKey = () => `request-deduplicated-any`;
 export const getRequestDeduplicatedByQueryKey = (queryKey: string) => `${queryKey}-query-request-deduplicated`;
 export const getRequestDeduplicatedByCacheKey = (cacheKey: string) => `${cacheKey}-cache-request-deduplicated`;
 export const getRequestDeduplicatedByIdKey = (id: string) => `${id}-request-deduplicated-by-id`;
+
+// Groups of events
+
+/**
+ * @internal How the name of every event of the request manager ends, one entry per key builder above. The emitter
+ * of the request manager counts the listeners of each as a group, so an event nothing listens for costs reading a
+ * number instead of building its name. No ending finishes with another one, so the key written by a user can't
+ * move a name to another group. The events of a single request come first: their listeners come and go with every
+ * `send()`.
+ */
+export const requestEventEndings = {
+  responseById: "-response-by-id",
+  removeById: "-remove-event-by-id",
+  loadingByQuery: "-loading-event",
+  responseByCache: "-response",
+  loadingById: "-loading-event-by-id",
+  requestStartById: "-request-start-by-id",
+  responseStartById: "-response-start-by-id",
+  uploadProgressById: "-request-progress-by-id",
+  downloadProgressById: "-response-progress-by-id",
+  abortById: "-request-abort-by-id",
+  retryById: "-request-retry-by-id",
+  deduplicatedById: "-request-deduplicated-by-id",
+  loadingByCache: "-loading-cache-event",
+  removeByQuery: "-remove-event",
+  requestStartByQuery: "-request-start",
+  responseStartByQuery: "-response-start",
+  uploadProgressByQuery: "-request-progress",
+  downloadProgressByQuery: "-response-progress",
+  abortByKey: "-request-abort",
+  retryByQuery: "-request-retry",
+  deduplicatedByQuery: "-query-request-deduplicated",
+  deduplicatedByCache: "-cache-request-deduplicated",
+  loading: "loading-event-any",
+  remove: "remove-event-any",
+  abort: "request-abort-any",
+  response: "response-any",
+  requestStart: "request-start-any",
+  responseStart: "response-start-any",
+  uploadProgress: "request-progress-any",
+  downloadProgress: "response-progress-any",
+  retry: "request-retry-any",
+  deduplicated: "request-deduplicated-any",
+} as const;
+
+type RequestEventGroupName = keyof typeof requestEventEndings;
+
+const requestEventGroupNames = Object.keys(requestEventEndings) as RequestEventGroupName[];
+const requestEventEndingsList: string[] = Object.values(requestEventEndings);
+
+/** @internal Index of the group of every event of the request manager, for `emitter.groupListenerCount()` */
+export const requestEventGroups = requestEventGroupNames.reduce(
+  (groups, name, index) => {
+    groups[name] = index;
+    return groups;
+  },
+  {} as Record<RequestEventGroupName, number>,
+);
+
+/**
+ * @internal Sorts the name of an event of the request manager into its group. Returns the index from
+ * `requestEventGroups`, or -1 for a name that no key builder gives.
+ */
+export const getRequestEventGroup = (event: string | symbol): number => {
+  if (typeof event !== "string") {
+    return -1;
+  }
+  for (let index = 0; index < requestEventEndingsList.length; index += 1) {
+    if (event.endsWith(requestEventEndingsList[index])) {
+      return index;
+    }
+  }
+  return -1;
+};
+
+/**
+ * @internal Whether any event of the group can have a listener. The emitter of the request manager counts the
+ * listeners of every group, so the name of an event is built and looked up only when this is true. An emitter which
+ * does not count these groups can always have one.
+ */
+export const canHaveRequestListeners = (emitter: EventEmitter, group: number): boolean => {
+  return emitter.getGroup !== getRequestEventGroup || emitter.groupListenerCount(group) > 0;
+};

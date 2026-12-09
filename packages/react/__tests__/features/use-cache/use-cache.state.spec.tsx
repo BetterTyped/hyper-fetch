@@ -303,6 +303,64 @@ describe("useCache [ State ]", () => {
     });
   });
 
+  describe("when the same request instance is passed again", () => {
+    it("should serialize the request once for all of its renders", () => {
+      // Changed by something else than its values, so it is not a variant of another request
+      const instance = userRequest(1).clone();
+      const toJSON = vi.spyOn(instance, "toJSON");
+      const { rerender } = renderHook(() => useCache(instance).data);
+
+      rerender();
+      rerender();
+
+      expect(toJSON).toHaveBeenCalledTimes(1);
+    });
+    it("should not serialize a variant of a request in any of its renders", () => {
+      const instance = userRequest(1);
+      const toJSON = vi.spyOn(instance, "toJSON");
+      const { rerender } = renderHook(() => useCache(instance).data);
+
+      rerender();
+      rerender();
+
+      expect(instance.unstable_origin).toBeDefined();
+      expect(toJSON).not.toHaveBeenCalled();
+    });
+    it("should keep its listeners between the renders", () => {
+      const instance = userRequest(1);
+      const on = vi.spyOn(client.cache.emitter, "on");
+      const { rerender } = renderHook(() => useCache(instance).data);
+      const added = on.mock.calls.length;
+
+      rerender();
+      rerender();
+
+      expect(on).toHaveBeenCalledTimes(added);
+    });
+    it("should listen again when the mock of the instance changes in place", () => {
+      const instance = userRequest(1);
+      const on = vi.spyOn(client.cache.emitter, "on");
+      const { rerender } = renderHook(() => useCache(instance).data);
+      const added = on.mock.calls.length;
+
+      instance.clearMock();
+      rerender();
+
+      expect(on).toHaveBeenCalledTimes(added * 2);
+    });
+    it("should show the data of a new instance of the same request", () => {
+      setCacheResponse(userRequest(1), user);
+      const { result, rerender } = renderHook(() => useCache(userRequest(1)).data);
+
+      rerender();
+      act(() => {
+        client.cache.update(userRequest(1), { data: { ...user, name: "Changed" } });
+      });
+
+      expect(result.current).toStrictEqual({ ...user, name: "Changed" });
+    });
+  });
+
   describe("when the hook unmounts", () => {
     it("should remove all the listeners", async () => {
       const baseline = countListeners(client);

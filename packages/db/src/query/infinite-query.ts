@@ -22,6 +22,8 @@ const toPages = <Item>(items: Item[], pageSize: number): Item[][] => {
   );
 };
 
+const hasError = (state: QueryState<unknown>) => state.error !== null && state.error !== undefined;
+
 /**
  * A window over an ordered live query: the first `pageSize` times the number of pages rows of its result. Widening it
  * shows rows the db holds at once and loads more from the query's loader only when the window runs past them.
@@ -39,6 +41,10 @@ export class InfiniteQuery<Item> {
   private unsubscribeLive: (() => void) | undefined;
   private listeners = new Set<() => void>();
   private filling: Promise<void> | undefined;
+  /** Set while the live query starts a page: it notifies before it returns, when `filling` does not hold the page yet */
+  private starting = false;
+  /** The last page failed to load. The next `fetchNextPage` asks for it again, a change of the query does not. */
+  private failed = false;
   private widening: Promise<void> | undefined;
   private readonly paging: "cursor" | "limit" | "none";
   private snapshot: { source: QueryState<unknown>; pageCount: number; fetching: boolean; value: unknown } | undefined;
@@ -112,6 +118,7 @@ export class InfiniteQuery<Item> {
     if (this.paging === "limit") {
       return this.widenLimit();
     }
+    this.failed = false;
     this.notify();
     return this.fill();
   };
@@ -155,18 +162,25 @@ export class InfiniteQuery<Item> {
     const held = (state.data as unknown[] | undefined)?.length ?? 0;
     // Only subscribers load pages, so an unsubscribed query never loops on a subset it does not attach to
     const blocked = !this.unsubscribeLive || this.paging !== "cursor" || state.status === "loading";
-    if (blocked || !state.hasNextPage || held > size) {
+    // A failed page is not asked for again by a change of the query, so a broken backend is not asked in a loop. The
+    // next `fetchNextPage` asks for it, and so does a change which comes after a reload has cleared the error.
+    const failed = this.failed && hasError(state);
+    if (blocked || this.starting || failed || !state.hasNextPage || held > size) {
       return Promise.resolve();
     }
-    this.filling = this.live.fetchNextPage().then(() => {
+    // The live query notifies as soon as it starts the page. That change comes back here before `filling` is set, and
+    // without the mark it would start a second fill which ends at once and takes `filling` away from the page.
+    this.starting = true;
+    const page = this.live.fetchNextPage();
+    this.starting = false;
+    this.filling = page.then(() => {
       this.filling = undefined;
       const next = this.live.getState();
-      // A failed page stops filling, so a broken backend is not asked again in a loop, and so does a page that
-      // brought no row, such as an empty page a server filtered
-      const failed = next.error !== null && next.error !== undefined;
+      this.failed = hasError(next);
       this.notify();
-      // A call that brought no row stops filling, so filling never spins; the next `fetchNextPage` goes on
-      return failed || (next.data as unknown[]).length <= held ? undefined : this.fill();
+      // A failed page stops filling, and so does a page that brought no row, such as an empty page a server filtered,
+      // so filling never spins; the next `fetchNextPage` goes on
+      return this.failed || (next.data as unknown[]).length <= held ? undefined : this.fill();
     });
     this.notify();
     return this.filling;

@@ -271,6 +271,35 @@ describe("db [ Infinite queries ]", () => {
     unsubscribe();
   });
 
+  it("waits for a page a subscriber asked for while the page before it landed", async () => {
+    const { api, db } = context;
+    serveFeed(api, () => [1, 2, 3, 4, 5, 6, 7].map((id) => createPost(id)));
+    const feed = db.feed.orderBy((post) => post.createdAt);
+    let chainAt: number | undefined;
+    let chained: Promise<void> | undefined;
+    // Asks for the next page in the notification that tells the previous page finished loading
+    const unsubscribe = feed.subscribe(() => {
+      const { data, isFetching } = feed.getSnapshot();
+      if (chainAt !== undefined && !isFetching && (data?.length ?? 0) > chainAt) {
+        chainAt = undefined;
+        chained = feed.fetchNextPage();
+      }
+    });
+    await vi.waitFor(() => expect(feed.getSnapshot().status).toBe("ready"));
+    expect(ids(feed.getSnapshot().data)).toStrictEqual([1, 2]);
+
+    chainAt = 2;
+    await feed.fetchNextPage();
+    expect(chained).toBeDefined();
+    expect(ids(feed.getSnapshot().data)).toStrictEqual([1, 2, 3, 4]);
+    // The page the subscriber started is still loading, so a call now waits for it instead of resolving at once
+    await feed.fetchNextPage();
+    expect(ids(feed.getSnapshot().data)).toStrictEqual([1, 2, 3, 4, 5, 6]);
+    expect(api.callsTo("/feed")).toHaveLength(3);
+    await chained;
+    unsubscribe();
+  });
+
   it("keeps the pages when a page fails, resolves, and continues on the next call", async () => {
     const { api, db } = context;
     let failing = false;
@@ -297,6 +326,114 @@ describe("db [ Infinite queries ]", () => {
     failing = false;
     await feed.fetchNextPage();
     expect(ids(feed.getSnapshot().data)).toStrictEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    unsubscribe();
+  });
+
+  it("asks for a failed page once, and again only on the next call", async () => {
+    const { api, db } = context;
+    let failing = false;
+    const rows = [1, 2, 3, 4, 5, 6, 7, 8].map((id) => createPost(id));
+    api.get("/feed", ({ url }) => {
+      const start = Number(url.searchParams.get("cursor") ?? 0);
+      if (failing && start > 0) {
+        return { status: 500, data: { message: "Down" } };
+      }
+      const end = start + BACKEND_PAGE;
+      return { data: { items: rows.slice(start, end), next: end < rows.length ? String(end) : null } };
+    });
+    const callsForLastPage = () => api.callsTo("/feed").filter((call) => call.url.searchParams.get("cursor") === "6");
+    const feed = db.feed.orderBy((post) => post.createdAt).infinite({ pageSize: 2 });
+    const unsubscribe = feed.subscribe(() => {});
+    await vi.waitFor(() => expect(feed.getSnapshot().isFetchingNextPage).toBeFalse());
+    await vi.waitFor(() => expect(feed.getSnapshot().data).toHaveLength(2));
+    await feed.fetchNextPage();
+
+    failing = true;
+    await feed.fetchNextPage();
+    // The query settles after the failure, and that change of it must not send the page again
+    await vi.waitFor(() => expect(feed.getSnapshot().isFetching).toBeFalse());
+    expect(callsForLastPage()).toHaveLength(1);
+    expect(feed.getSnapshot().error).toBeTruthy();
+
+    await feed.fetchNextPage();
+    await vi.waitFor(() => expect(feed.getSnapshot().isFetching).toBeFalse());
+    expect(callsForLastPage()).toHaveLength(2);
+    expect(ids(feed.getSnapshot().data)).toStrictEqual([1, 2, 3, 4, 5, 6]);
+
+    failing = false;
+    await feed.fetchNextPage();
+    expect(callsForLastPage()).toHaveLength(3);
+    expect(feed.getSnapshot().error).toBeNull();
+    expect(ids(feed.getSnapshot().data)).toStrictEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    unsubscribe();
+  });
+
+  it("fills the window again once a reload has cleared a failed page", async () => {
+    const { api, db } = context;
+    let failing = false;
+    const rows = [1, 2, 3, 4, 5, 6, 7, 8].map((id) => createPost(id));
+    api.get("/feed", ({ url }) => {
+      const start = Number(url.searchParams.get("cursor") ?? 0);
+      if (failing && start > 0) {
+        return { status: 500, data: { message: "Down" } };
+      }
+      const end = start + BACKEND_PAGE;
+      return { data: { items: rows.slice(start, end), next: end < rows.length ? String(end) : null } };
+    });
+    const callsForLastPage = () => api.callsTo("/feed").filter((call) => call.url.searchParams.get("cursor") === "6");
+    const feed = db.feed.orderBy((post) => post.createdAt).infinite({ pageSize: 2 });
+    const unsubscribe = feed.subscribe(() => {});
+    await vi.waitFor(() => expect(feed.getSnapshot().isFetchingNextPage).toBeFalse());
+    await vi.waitFor(() => expect(feed.getSnapshot().data).toHaveLength(2));
+    await feed.fetchNextPage();
+    failing = true;
+    await feed.fetchNextPage();
+    await vi.waitFor(() => expect(feed.getSnapshot().isFetching).toBeFalse());
+    expect(callsForLastPage()).toHaveLength(1);
+
+    failing = false;
+    await feed.refetch();
+
+    // The window holds its six rows and the db loads the row past it, which the failed page did not bring
+    await vi.waitFor(() => expect(callsForLastPage()).toHaveLength(2));
+    await vi.waitFor(() => expect(feed.getSnapshot()).toMatchObject({ isFetching: false, isFetchingNextPage: false }));
+    expect(feed.getSnapshot().error).toBeNull();
+    expect(ids(feed.getSnapshot().data)).toStrictEqual([1, 2, 3, 4, 5, 6]);
+    expect(feed.getSnapshot().hasNextPage).toBeTrue();
+    unsubscribe();
+  });
+
+  it("reports the next page as loading until its response has arrived", async () => {
+    const { api, db } = context;
+    const rows = [1, 2, 3, 4, 5, 6, 7, 8].map((id) => createPost(id));
+    const gate = deferred();
+    let holding = false;
+    api.get("/feed", async ({ url }) => {
+      const start = Number(url.searchParams.get("cursor") ?? 0);
+      if (holding) {
+        await gate.promise;
+      }
+      const end = start + BACKEND_PAGE;
+      return { data: { items: rows.slice(start, end), next: end < rows.length ? String(end) : null } };
+    });
+    const feed = db.feed.orderBy((post) => post.createdAt).infinite({ pageSize: 2 });
+    const unsubscribe = feed.subscribe(() => {});
+    await vi.waitFor(() => expect(feed.getSnapshot().isFetchingNextPage).toBeFalse());
+    await vi.waitFor(() => expect(feed.getSnapshot().data).toHaveLength(2));
+    await feed.fetchNextPage();
+    const calls = api.callsTo("/feed").length;
+
+    holding = true;
+    const next = feed.fetchNextPage();
+    // The request is with the server, which holds its answer
+    await vi.waitFor(() => expect(api.callsTo("/feed")).toHaveLength(calls + 1));
+    expect(feed.getSnapshot().isFetchingNextPage).toBeTrue();
+
+    gate.resolve();
+    await next;
+    expect(feed.getSnapshot().isFetchingNextPage).toBeFalse();
+    expect(ids(feed.getSnapshot().data)).toStrictEqual([1, 2, 3, 4, 5, 6]);
+    expect(api.callsTo("/feed")).toHaveLength(calls + 1);
     unsubscribe();
   });
 

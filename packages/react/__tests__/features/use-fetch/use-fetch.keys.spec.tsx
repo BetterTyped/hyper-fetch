@@ -288,6 +288,159 @@ describe("useFetch [ Request Keys ]", () => {
     });
   });
 
+  describe("when the same request instance is passed again", () => {
+    it("should not refetch when rerendered with the same request instance", async () => {
+      const request = userRequest.setParams({ id: 1 });
+      const { rerender } = renderHook(() => useFetch(request));
+      await advance();
+      callFor(1).succeed({ id: 1 });
+      await settle();
+
+      rerender();
+      rerender();
+      await advance();
+
+      expect(calls).toHaveLength(1);
+    });
+    it("should serialize the request once for all of its renders", async () => {
+      // Changed by something else than its values, so it is not a variant of another request
+      const request = userRequest.setParams({ id: 1 }).clone();
+      const toJSON = vi.spyOn(request, "toJSON");
+      const { rerender } = renderHook(() => useFetch(request));
+      await advance();
+      callFor(1).succeed({ id: 1 });
+      await settle();
+
+      rerender();
+      rerender();
+
+      expect(toJSON).toHaveBeenCalledTimes(1);
+    });
+    it("should not serialize a variant of a request in any of its renders", async () => {
+      const request = userRequest.setParams({ id: 1 });
+      const toJSON = vi.spyOn(request, "toJSON");
+      const { rerender } = renderHook(() => useFetch(request));
+      await advance();
+      callFor(1).succeed({ id: 1 });
+      await settle();
+
+      rerender();
+      rerender();
+
+      expect(toJSON).not.toHaveBeenCalled();
+    });
+    it("should serialize the origin once for the variants made in every render", async () => {
+      const origin = userRequest.clone();
+      const toJSON = vi.spyOn(origin, "toJSON");
+      const { rerender } = renderHook(() => useFetch(origin.setParams({ id: 1 })));
+      await advance();
+      callFor(1).succeed({ id: 1 });
+      await settle();
+      const renders = toJSON.mock.calls.length;
+
+      rerender();
+      rerender();
+
+      // Every `setParams()` reads the origin once to copy it. The key of the hook reads it once, in the first render
+      expect(toJSON).toHaveBeenCalledTimes(renders + 2);
+      expect(calls).toHaveLength(1);
+    });
+    it("should fetch again when the mock of the instance is turned off in place", async () => {
+      const request = userRequest.setParams({ id: 1 });
+      const { rerender } = renderHook(() => useFetch(request));
+      await advance();
+      callFor(1).succeed({ id: 1 });
+      await settle();
+      const add = vi.spyOn(client.fetchDispatcher, "add").mockReturnValue("request-id");
+
+      request.setMockingEnabled(false);
+      rerender();
+      await advance();
+
+      expect(add).toHaveBeenCalledTimes(1);
+      add.mockRestore();
+    });
+    it("should fetch again when the mock of the instance is removed and set in place", async () => {
+      const request = userRequest.setParams({ id: 1 });
+      const { rerender } = renderHook(() => useFetch(request));
+      await advance();
+      callFor(1).succeed({ id: 1 });
+      await settle();
+      const add = vi.spyOn(client.fetchDispatcher, "add").mockReturnValue("request-id");
+
+      request.clearMock();
+      rerender();
+      await advance();
+      expect(add).toHaveBeenCalledTimes(1);
+
+      request.setMock(() => ({ data: { id: 1 }, status: 200 }));
+      rerender();
+      await advance();
+
+      expect(add).toHaveBeenCalledTimes(2);
+      add.mockRestore();
+    });
+    it("should not fetch again when the mock of the instance did not change", async () => {
+      const request = userRequest.setParams({ id: 1 });
+      const { rerender } = renderHook(() => useFetch(request));
+      await advance();
+      callFor(1).succeed({ id: 1 });
+      await settle();
+
+      request.setMockingEnabled(true);
+      rerender();
+      await advance();
+
+      expect(calls).toHaveLength(1);
+    });
+  });
+
+  describe("when the request changes in something else than its values", () => {
+    type UserRequest = typeof userRequest;
+    const changes: [string, (request: UserRequest) => UserRequest][] = [
+      ["headers", (request) => request.setHeaders({ "x-test": "1" }) as UserRequest],
+      ["retry", (request) => request.setRetry(3) as UserRequest],
+      ["retry time", (request) => request.setRetryTime(100) as UserRequest],
+      ["cache time", (request) => request.setCacheTime(1000) as UserRequest],
+      ["stale time", (request) => request.setStaleTime(1000) as UserRequest],
+      ["adapter options", (request) => request.setOptions({ timeout: 1000 }) as unknown as UserRequest],
+      ["deduplication", (request) => request.setDeduplicate(false) as UserRequest],
+    ];
+
+    it.each(changes)("should fetch again when the %s change and the params stay", async (_, change) => {
+      const { rerender } = renderHook(
+        ({ isChanged }: { isChanged: boolean }) => {
+          return useFetch((isChanged ? change(userRequest) : userRequest).setParams({ id: 1 }));
+        },
+        { initialProps: { isChanged: false } },
+      );
+      await advance();
+      callFor(1).succeed({ id: 1 });
+      await settle();
+      rerender({ isChanged: false });
+      await advance();
+      expect(calls).toHaveLength(1);
+
+      rerender({ isChanged: true });
+      await advance();
+
+      expect(calls).toHaveLength(2);
+    });
+
+    it.each(changes)("should not fetch again while the changed %s stay the same", async (_, change) => {
+      const { rerender } = renderHook(() => useFetch(change(userRequest).setParams({ id: 1 })));
+      await advance();
+      callFor(1).succeed({ id: 1 });
+      await settle();
+
+      rerender();
+      rerender();
+      await advance();
+
+      expect(calls).toHaveLength(1);
+    });
+  });
+
   describe("when query params change", () => {
     const listRequest = () => createRequest<{ page: number }, any, "/users">({ endpoint: "/users" });
 

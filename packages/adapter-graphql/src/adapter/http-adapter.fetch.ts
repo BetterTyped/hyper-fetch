@@ -2,6 +2,7 @@ import type { DefaultMapperType, QueryParamsType } from "@hyper-fetch/core";
 import { parseResponse, getErrorMessage, Adapter, stringifyQueryParams } from "@hyper-fetch/core";
 
 import { gqlExtra, defaultTimeout, gqlAcceptHeader } from "./adapter.constants";
+import { getDocumentInfo } from "./adapter.documents";
 import type {
   GraphqlAdapterType,
   GraphQlExtraType,
@@ -52,6 +53,13 @@ export const getGqlAdapter = (): GraphqlAdapterType => {
       client.setAbortKeyMapper((request) => {
         return `${request.method}_${gqlRequestNameMapper(request)}-${request.cancelable}`;
       });
+    })
+    .setRequestDefaults((options) => {
+      // Queries are safe reads, the same as GET in the HttpAdapter: identical ones in flight share one network call.
+      // Mutations, subscriptions and documents which do not parse are sent every time. Explicit `deduplicate` wins.
+      const { document } = options as typeof options & GraphqlRequestOptionsType;
+      const { operationType } = getDocumentInfo(document ?? options.endpoint);
+      return operationType === "query" ? { deduplicate: true } : {};
     })
     .setInternalErrorMapping((error) => [error])
     .setDevtoolsEndpointGetter((endpoint, requestOptions) =>

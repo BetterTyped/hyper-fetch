@@ -37,15 +37,34 @@ import type {
   ExtractUrlParams,
   RetryOnErrorCallbackType,
   OptimisticCallback,
+  RequestCachePolicyType,
 } from "./request.types";
 import {
+  getRequestDispatcher,
+  getRequestKey,
+  getRequestKeyOfValues,
+  joinRequestInFlight,
   linkAbortSignal,
   mapResponseForSend,
   resolveQueryParams,
   scopeKey,
   sendRequest,
+  sendRequestCall,
   subscribeRequestCallbacks,
 } from "./request.utils";
+
+/** Tells whether the configuration of a clone changes nothing but the params, the query params or the payload */
+const changesOnlyValues = (configuration: object | undefined): boolean => {
+  let hasValues = false;
+  // eslint-disable-next-line no-restricted-syntax, guard-for-in
+  for (const name in configuration) {
+    if (name !== "params" && name !== "queryParams" && name !== "payload") {
+      return false;
+    }
+    hasValues = true;
+  }
+  return hasValues;
+};
 
 type ClientAdapterOptions<C extends ClientInstance> = ExtractAdapterOptionsType<ExtractClientAdapterType<C>>;
 type ClientAdapterMethod<C extends ClientInstance> = ExtractAdapterMethodType<ExtractClientAdapterType<C>>;
@@ -118,6 +137,9 @@ export class Request<
    *
    * Each method registers a callback and returns an unsubscribe function.
    * Multiple listeners per hook are supported.
+   *
+   * A call reads the hooks when it starts and listens only for the events which have one. Add them before
+   * `send()` / `exec()`, or to the request given to `onBeforeSent` at the latest.
    */
   $hooks: RequestHooks<RequestInstance> = createRequestHooks();
 
@@ -130,6 +152,7 @@ export class Request<
     "unstable_responseMapper",
     "retryOnError",
     "optimistic",
+    "unstable_origin",
   ] as const;
 
   // The `= undefined` initializers below are load-bearing. Metro (React Native) compiles
@@ -154,6 +177,13 @@ export class Request<
   retryOnError?: RetryOnErrorCallbackType<RequestInstance> = undefined;
   /** @internal */
   optimistic?: OptimisticCallback<RequestInstance, any> = undefined;
+  /**
+   * The request this one was made from by changing only its params, query params or payload. Everything else about
+   * the two is the same, so the variants of one request can be told apart by these three values, without
+   * serializing them whole - the hooks do it on every render. A request changed in any other way has no origin.
+   * @internal
+   */
+  unstable_origin?: RequestInstance = undefined;
 
   unstable_hasParams: HasParams = false as HasParams;
   unstable_hasPayload: HasPayload = false as HasPayload;
@@ -622,7 +652,13 @@ export class Request<
     cloned.unstable_mock = this.unstable_mock;
     cloned.isMockerEnabled = this.isMockerEnabled;
     cloned.optimistic = this.optimistic;
-    cloned.$hooks = createRequestHooks(this.$hooks.__snapshot());
+    if (changesOnlyValues(configuration)) {
+      cloned.unstable_origin = this.unstable_origin || this;
+    }
+    // A new request starts with its own empty hooks - they are replaced only when there is something to inherit
+    if (this.$hooks.__hasAny()) {
+      cloned.$hooks = createRequestHooks(this.$hooks.__snapshot());
+    }
 
     return cloned;
   }
@@ -698,9 +734,16 @@ export class Request<
   public read():
     | ResponseType<Response, LocalError | ExtractClientGlobalError<Client>, ExtractClientAdapterType<Client>>
     | undefined {
-    const cacheData = this.client.cache.get<Response, LocalError | ExtractClientGlobalError<Client>>(
-      scopeKey(this.cacheKey, this.scope),
-    );
+    return this.readCacheKey(scopeKey(this.cacheKey, this.scope));
+  }
+
+  /** The response kept in the cache under a scoped key */
+  private readCacheKey(
+    storageKey: string,
+  ):
+    | ResponseType<Response, LocalError | ExtractClientGlobalError<Client>, ExtractClientAdapterType<Client>>
+    | undefined {
+    const cacheData = this.client.cache.get<Response, LocalError | ExtractClientGlobalError<Client>>(storageKey);
 
     if (cacheData) {
       return {
@@ -740,11 +783,13 @@ export class Request<
 
     // Listen for aborting
     requestManager.addAbortController(abortKey, requestId);
-    const unmountCallbacks = subscribeRequestCallbacks({ request, requestId, options });
 
     const beforeSentData = { requestId, request };
     runUserCode(() => options?.onBeforeSent?.(beforeSentData));
     runUserCode(() => $hooks.__emit("onBeforeSent", beforeSentData));
+
+    // After `onBeforeSent`, so the hooks added there are listened for
+    const unmountCallbacks = subscribeRequestCallbacks({ request, requestId, options });
 
     // The signal of the caller only triggers the controller of this call
     const unlinkSignal = linkAbortSignal(signal, () => requestManager.abortByRequestId(abortKey, requestId));
@@ -795,51 +840,145 @@ export class Request<
    * Promise<{ data: Data | null, error: Error | null, status: HttpStatus, ... }>
    * ```
    */
-  public send: RequestSendType<this> = async (options?: RequestSendOptionsType<this>) => {
-    const {
-      dispatcherType: _dispatcherType,
-      cachePolicy = "network-only",
-      optimistic: _optimistic,
-      signal: _signal,
-      ...configuration
-    } = options || {};
+  public send: RequestSendType<this> = (options?: RequestSendOptionsType<this>) => {
+    // Not an `async` method on purpose: the promise of the response is returned as it is, so the caller continues in
+    // the turn the response is delivered. What throws on the way ends as a rejection, as it would in an `async` one.
+    // `throwOnError` is decided where that promise is settled, so it adds no promise of its own either.
+    try {
+      const cachePolicy = options?.cachePolicy === undefined ? "network-only" : options.cachePolicy;
+      // The cache or a request in flight can answer the call before a request is built for it
+      const answer = this.answerWithoutRequest(options, cachePolicy);
 
-    const request = this.clone(configuration) as unknown as this;
-
-    const sendRequestOptions = options === undefined ? undefined : { ...options, cachePolicy: undefined };
-
-    const getResponse = async (): Promise<RequestResponseType<this>> => {
-      if (cachePolicy === "network-only") {
-        return sendRequest(request, sendRequestOptions);
+      if (answer) {
+        return answer;
       }
 
-      const cached = request.read();
+      const {
+        dispatcherType: _dispatcherType,
+        cachePolicy: _cachePolicy,
+        optimistic: _optimistic,
+        signal: _signal,
+        ...configuration
+      } = options || {};
 
+      const request = this.clone(configuration) as unknown as this;
+      const { throwOnError } = request;
+      const sendRequestOptions = options === undefined ? undefined : { ...options, cachePolicy: undefined };
+      const cached = cachePolicy === "network-only" ? undefined : request.read();
+
+      if (!cached) {
+        return sendRequestCall(request, sendRequestOptions, throwOnError);
+      }
       if (cachePolicy === "cache-first") {
-        if (cached) {
-          return mapResponseForSend(request, cached);
-        }
-        return sendRequest(request, sendRequestOptions);
+        return mapResponseForSend(request, cached, throwOnError);
       }
-
       // revalidate
-      if (cached) {
-        const resolved = await mapResponseForSend(request, cached);
+      return mapResponseForSend(request, cached).then((resolved) => {
         // Background revalidation; promise from send() already resolved with cache snapshot
         // eslint-disable-next-line @typescript-eslint/no-floating-promises
         sendRequest(request, sendRequestOptions);
+
+        if (throwOnError && !resolved.success) {
+          throw resolved.error;
+        }
         return resolved;
+      });
+    } catch (error) {
+      return Promise.reject(error);
+    }
+  };
+
+  /**
+   * Answers a call of `send()` without building its request, when the cache or a request in flight has the answer
+   * and nobody can tell the difference: the call changes nothing but params, query params and payload, and the
+   * request has no response mapper, hooks or optimistic update. The keys are computed the way the built request
+   * would get them, so a client with its own key mapper always builds it. Returns `undefined` for every other call.
+   */
+  private answerWithoutRequest(
+    options: RequestSendOptionsType<this> | undefined,
+    cachePolicy: RequestCachePolicyType,
+  ): Promise<RequestResponseType<this>> | undefined {
+    if (cachePolicy === "revalidate" || this.unstable_responseMapper || this.optimistic || this.$hooks.__hasAny()) {
+      return undefined;
+    }
+
+    const { client, requestOptions } = this;
+    const isCacheRead = cachePolicy === "cache-first";
+    const [dispatcher] = getRequestDispatcher(this);
+    // Only a request which deduplicates can join, and only when something is in flight
+    const canJoin = this.deduplicate && dispatcher.unstable_hasJoinableRequests();
+
+    if (!isCacheRead && !canJoin) {
+      return undefined;
+    }
+
+    let { params } = this;
+    let queryParams: unknown = this.queryParams;
+
+    if (options) {
+      const call: { params?: typeof params; queryParams?: unknown } = options;
+      // eslint-disable-next-line no-restricted-syntax, guard-for-in
+      for (const name in call) {
+        if (name === "params") {
+          params = call.params || params;
+        } else if (name === "queryParams") {
+          queryParams = call.queryParams || queryParams;
+        } else if (name !== "payload" && name !== "cachePolicy") {
+          return undefined;
+        }
       }
-      return sendRequest(request, sendRequestOptions);
+    }
+
+    // What the constructor of the built request would read from the options of the request and the adapter
+    const defaults = client.adapter.unstable_getRequestDefaults?.(requestOptions) as
+      | Partial<ClientRequestOptions<Endpoint, Client>>
+      | undefined;
+    const method =
+      ("method" in requestOptions ? requestOptions.method : defaults?.method) ?? client.adapter.defaultMethod;
+
+    if (method !== this.method) {
+      return undefined;
+    }
+
+    let mappedKey: string | undefined;
+    /** The key the built request would have, `undefined` when only building it can tell */
+    const getKey = (name: "cacheKey" | "queryKey"): string | undefined => {
+      const isCacheKey = name === "cacheKey";
+      // A key given by hand is kept by the built request
+      if (isCacheKey ? this.updatedCacheKey : this.updatedQueryKey) {
+        return this[name];
+      }
+      const given = name in requestOptions ? requestOptions[name] : defaults?.[name];
+      if (given !== undefined && given !== null) {
+        return given;
+      }
+      if ((isCacheKey ? client.unstable_cacheKeyMapper : client.unstable_queryKeyMapper) !== getRequestKey) {
+        return undefined;
+      }
+      mappedKey ??= getRequestKeyOfValues(method, this.paramsMapper(params), resolveQueryParams(client, queryParams));
+      return mappedKey;
     };
 
-    const response = await getResponse();
-
-    if (request.throwOnError && !response.success) {
-      throw response.error;
+    if (isCacheRead) {
+      const cacheKey = getKey("cacheKey");
+      if (cacheKey === undefined) {
+        return undefined;
+      }
+      const cached = this.readCacheKey(scopeKey(cacheKey, this.scope));
+      if (cached) {
+        return mapResponseForSend(this, cached, this.throwOnError);
+      }
     }
-    return response;
-  };
+
+    if (!canJoin) {
+      return undefined;
+    }
+    const queryKey = getKey("queryKey");
+    if (queryKey === undefined) {
+      return undefined;
+    }
+    return joinRequestInFlight(this, dispatcher, scopeKey(queryKey, this.scope));
+  }
 
   /** Reconstruct a Request instance from a previously serialized JSON representation. */
   static fromJSON = <

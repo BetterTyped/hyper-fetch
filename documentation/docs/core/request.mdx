@@ -165,7 +165,8 @@ The dispatcher reads these options from the request. Each has a setter, such as 
 | `offline`     | `true`                     | Requests wait for the connection instead of failing                  |
 | `retry`       | `0`                        | Failed attempts to retry, delayed by `retryTime` (default 500 ms)    |
 
-1. The fetch adapter turns deduplication on for GET and QUERY. Other methods and adapters default to `false`.
+1. The fetch adapter turns deduplication on for GET and QUERY, the GraphQL, oRPC and tRPC adapters for queries. Other
+   methods and adapters default to `false`.
 
 Abort in-flight requests with `request.abort()`, which aborts every request with the same `abortKey`. To abort one call,
 pass `signal` to `send()` or `exec()`: it triggers the controller of that call only, and a queued call is never sent.
@@ -305,6 +306,10 @@ The callbacks are `onBeforeSent`, `onRequestStart`, `onResponseStart`, `onUpload
 `onRetry`, `onResponse` and `onRemove`. A callback that throws does not break the request: `send()` still resolves and
 the error is thrown from a timer, where `window.onerror` or `uncaughtException` handlers see it. `$hooks` are not part
 of `toJSON()`.
+
+A call reads the hooks when it starts and listens only for the events that have a callback, so a request sent without
+progress callbacks does no progress work. Add hooks before `send()`, or inside `onBeforeSent` on the request it
+receives at the latest.
 
 ---
 
