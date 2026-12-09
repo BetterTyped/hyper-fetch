@@ -56,9 +56,10 @@ const getSnapshot = (group: ListenersGroup) => {
  * removing and counting listeners independent of how many of them an event has: thousands of components can listen
  * to the same event. Every listener runs even when another one throws - its error is thrown outside of the emit.
  *
- * It differs from the Node.js one in a few places: a function added twice to an event is called twice in a row,
- * `error` is an event like any other, there are no `newListener` and `removeListener` events and no warning about
- * the number of the listeners.
+ * It differs from the Node.js one in a few places: a function added twice to an event is called twice in a row, and
+ * `prependListener` with a function the event already has keeps it where it is. `error` is an event like any other,
+ * `listenerCount` counts every listener of the event, there are no `newListener` and `removeListener` events and no
+ * warning about the number of the listeners.
  */
 export class EventEmitter {
   emitCallbacks: ((event: string, data: any, isTriggeredExternally?: true) => void)[] = [];
