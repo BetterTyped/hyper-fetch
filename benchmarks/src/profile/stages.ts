@@ -3,9 +3,10 @@
  * `fetch`. A CPU profile says which function is hot; this says how long each part of the way takes, also the parts
  * spent between functions: promise hops, closures and garbage collection.
  *
- * Three things are printed. The time of each stage in microseconds. Then what a `send()` creates and waits for:
+ * Four things are printed. The time of each stage in microseconds. Then what a `send()` creates and waits for:
  * the promises it makes and the turns of the microtask queue that pass, by stage, and the bytes it allocates. Then
- * the functions that allocate the most, from the sampling heap profiler with collected objects kept in the count.
+ * the place every promise is created in, and the functions that allocate the most, from the sampling heap profiler
+ * with collected objects kept in the count.
  *
  *   pnpm exec tsx src/profile/stages.ts
  */
@@ -175,6 +176,36 @@ for (let i = 0; i < COUNTED; i += 1) {
 promiseHook.disable();
 
 /*
+ * Where the promises come from: the stack of every promise created during a send(), reduced to its first frame outside
+ * of Node and of this file. A promise created by the engine while it runs the microtask queue has no such frame: an
+ * `async` function that returns a promise, and a promise resolved with another one, each make one of those.
+ */
+const TRACED = 50;
+const origins = new Map<string, number>();
+let tracing = false;
+const originHook = createHook({
+  init: (_id, type) => {
+    if (type !== "PROMISE" || !tracing) return;
+    const frames = (new Error().stack ?? "").split("\n").slice(1);
+    /* `new Promise` is a frame of its own, with no file: the one below it is the code that called it */
+    const frame = frames.find(
+      (line) => !line.includes("node:") && !line.includes("stages.ts") && !line.includes("(<anonymous>)"),
+    );
+    const found = frame?.match(/at (?:async )?(?:(.+?) \()?(?:.*[/\\])?([^/\\]+?):(\d+):\d+\)?$/);
+    const place = found ? `${found[1] ?? "(anonymous)"}  ${found[2]}:${found[3]}` : "(the microtask queue)";
+    origins.set(place, (origins.get(place) ?? 0) + 1);
+  },
+});
+originHook.enable();
+for (let i = 0; i < TRACED; i += 1) {
+  tracing = true;
+  await send(i);
+  tracing = false;
+  await new Promise((resolve) => setImmediate(resolve));
+}
+originHook.disable();
+
+/*
  * Bytes allocated, from the sampling heap profiler. Objects that were collected in the meantime stay in the count, so
  * the total is what was allocated and not what is alive. It is an estimate from samples, good to a few percent.
  */
@@ -237,6 +268,13 @@ stages.forEach((stage, index) => {
   const created = whole(median(stagePromises[index])).padStart(8);
   console.log(`  ${created}${whole(median(stageTurns[index])).padStart(7)}  ${stage}`);
 });
+
+console.log(`\nPromises of one send(), by the place that creates them:\n`);
+[...origins]
+  .sort((a, b) => b[1] - a[1])
+  .forEach(([place, count]) => {
+    console.log(`  ${(count / TRACED).toFixed(count % TRACED ? 1 : 0).padStart(6)}  ${place}`);
+  });
 
 console.log(`\nBytes allocated per send(), by the function that allocates:\n`);
 sendAllocations.top.slice(0, 25).forEach(([name, size]) => {
