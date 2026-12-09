@@ -24,10 +24,40 @@ const getBodySize = (body: unknown): number | undefined => {
   return undefined;
 };
 
+let decoder: TextDecoder | undefined;
+
+/**
+ * Text of a body. Decoding keeps nothing between two bodies, so one decoder serves every response. It is created
+ * with the first body, because not every runtime has it (React Native) and those never get here.
+ */
+const decodeBody = (bytes: Uint8Array): string => {
+  decoder ??= new TextDecoder();
+  return decoder.decode(bytes);
+};
+
+/** Bytes of a body read in pieces. The usual body arrives in one piece, which is the body - nothing is copied */
+const joinChunks = (chunks: Uint8Array[], length: number): Uint8Array => {
+  if (chunks.length === 1) {
+    return chunks[0];
+  }
+  const bytes = new Uint8Array(length);
+  let position = 0;
+  // eslint-disable-next-line no-restricted-syntax
+  for (const chunk of chunks) {
+    bytes.set(chunk, position);
+    position += chunk.length;
+  }
+  return bytes;
+};
+
 /**
  * Body of a successful response in the shape picked with the `responseType` option
  */
-const readResponseBody = (bytes: Uint8Array, responseType: FetchResponseType | undefined, contentType: string | null) => {
+const readResponseBody = (
+  bytes: Uint8Array,
+  responseType: FetchResponseType | undefined,
+  contentType: string | null,
+) => {
   switch (responseType) {
     case "arrayBuffer": {
       return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
@@ -36,10 +66,10 @@ const readResponseBody = (bytes: Uint8Array, responseType: FetchResponseType | u
       return new Blob([bytes as BlobPart], { type: contentType ?? "" });
     }
     case "text": {
-      return new TextDecoder().decode(bytes);
+      return decodeBody(bytes);
     }
     default: {
-      return parseResponse(new TextDecoder().decode(bytes));
+      return parseResponse(decodeBody(bytes));
     }
   }
 };
@@ -196,14 +226,7 @@ export const getAdapter = () =>
                 onResponseProgress({ total: contentLength || receivedLength, loaded: receivedLength } as ProgressEvent);
               }
 
-              const allChunks = new Uint8Array(receivedLength);
-              let position = 0;
-              // eslint-disable-next-line no-restricted-syntax
-              for (const chunk of chunks) {
-                allChunks.set(chunk, position);
-                position += chunk.length;
-              }
-              body = { bytes: allChunks };
+              body = { bytes: joinChunks(chunks, receivedLength) };
             } else if (response.ok && responseType === "blob") {
               body = { data: await response.blob() };
             } else if (response.ok && responseType === "arrayBuffer") {
@@ -220,8 +243,7 @@ export const getAdapter = () =>
             unmountListener();
 
             // Blob and ArrayBuffer bodies are read only from successful responses, an error body is text or bytes
-            const getText = () =>
-              "text" in body ? body.text : new TextDecoder().decode((body as { bytes: Uint8Array }).bytes);
+            const getText = () => ("text" in body ? body.text : decodeBody((body as { bytes: Uint8Array }).bytes));
 
             if (response.ok) {
               let data: unknown;
