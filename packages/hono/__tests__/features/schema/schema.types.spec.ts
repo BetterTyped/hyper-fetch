@@ -90,8 +90,9 @@ describe("HonoSchema [ Request types ]", () => {
     expect(true).toBe(true);
   });
 
-  it("should union the outputs of every status a handler returns", () => {
-    expectTypeOf<ExtractResponseType<Schema["users"]["$userId"]["$get"]>>().toEqualTypeOf<User | { message: string }>();
+  it("should split the outputs of a handler into the response and the error by status", () => {
+    expectTypeOf<ExtractResponseType<Schema["users"]["$userId"]["$get"]>>().toEqualTypeOf<User>();
+    expectTypeOf<ExtractLocalErrorType<Schema["users"]["$userId"]["$get"]>>().toEqualTypeOf<{ message: string }>();
     expect(true).toBe(true);
   });
 
