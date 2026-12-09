@@ -23,6 +23,7 @@ const isSameState = (left: QueryState<unknown>, right: QueryState<unknown>) => {
 type JoinDefinition = NonNullable<QueryDefinition["joins"]>[number];
 
 const EMPTY_ROWS: Row[] = [];
+const NO_JOINS: readonly unknown[] = [];
 
 /** Joined values are the same row, or arrays of the same rows */
 const sameJoined = (left: unknown, right: unknown) => {
@@ -54,8 +55,16 @@ export class LiveQuery implements SubsetObserver {
   /** The subsets a query that nothing subscribes to reads, see `getSources` */
   private peeked: ListSubset[] = [];
   private sorted: RowKey[] = [];
+  /**
+   * The selected values of the first rows of `sorted`, in the same order: the first `limit` of them, or all. A change
+   * patches the rows it moves, so it costs those rows rather than the whole result. `null` until the result is built
+   * from `sorted` again, and always for a query with inner joins, which leave rows out before the limit.
+   */
+  private items: unknown[] | null = null;
+  /** Whether `items` changed since the result was last read from it */
+  private itemsChanged = false;
   private members = new Set<RowKey>();
-  private selections = new Map<RowKey, { row: Row; joined: unknown[]; value: unknown }>();
+  private selections = new Map<RowKey, { row: Row; joined: readonly unknown[]; value: unknown }>();
   /**
    * The subsets that load the joined rows: key subsets by `collection:key`, and for collections without a key loader
    * the subsets of their snapshot sync, by subset id
@@ -218,14 +227,32 @@ export class LiveQuery implements SubsetObserver {
     }
     const compare = this.getComparator();
     touched.forEach((key) => {
+      let removed: { index: number; value: unknown } | undefined;
       if (this.members.has(key)) {
-        this.sorted.splice(this.sorted.indexOf(key), 1);
+        const index = this.sorted.indexOf(key);
+        this.sorted.splice(index, 1);
         this.members.delete(key);
+        if (this.items && index < this.items.length) {
+          removed = { index, value: this.items.splice(index, 1)[0] };
+        }
       }
       if (this.isMember(key)) {
-        this.insertSorted(key, compare);
+        const index = this.insertSorted(key, compare);
+        // A row placed past the rows `items` holds is taken in by `fillItems`, when it falls inside the window
+        if (this.items && index <= this.items.length && index < this.getWindowSize()) {
+          const value = this.select(key);
+          this.items.splice(index, 0, value);
+          // A row back in its place with the same selected value, such as after a change to a field the query does
+          // not select, leaves the result as it was
+          this.itemsChanged ||= removed?.index !== index || !Object.is(removed.value, value);
+          return;
+        }
+      } else {
+        this.selections.delete(key);
       }
+      this.itemsChanged ||= removed !== undefined;
     });
+    this.fillItems();
     this.syncJoins();
     this.emit();
   };
@@ -238,6 +265,7 @@ export class LiveQuery implements SubsetObserver {
   /** Recomputes the whole result */
   rebuild = () => {
     this.childIndex.clear();
+    this.items = null;
     this.peeked = this.peekSources();
     // A list query without its subsets to read shows nothing yet
     const lists = this.plan.kind === "list" || this.plan.kind === "union";
@@ -299,11 +327,13 @@ export class LiveQuery implements SubsetObserver {
     this.keySubset = undefined;
     this.members.clear();
     this.sorted = [];
+    this.items = null;
     this.selections.clear();
   };
 
   private getComparator = () => this.collection.createComparator(this.definition.orderBy, this.getSources());
 
+  /** Places a member in `sorted` and returns where it went */
   private insertSorted = (key: RowKey, compare: (left: RowKey, right: RowKey) => number) => {
     let low = 0;
     let high = this.sorted.length;
@@ -317,6 +347,32 @@ export class LiveQuery implements SubsetObserver {
     }
     this.sorted.splice(low, 0, key);
     this.members.add(key);
+    return low;
+  };
+
+  /** How many rows of `sorted` the result shows before inner joins: the first `limit`, or all, also when paginated */
+  private getWindowSize = () => {
+    const { plan, definition } = this;
+    const paginated = plan.kind === "list" && plan.paginated;
+    const { length } = this.sorted;
+    return definition.limit !== undefined && !paginated ? Math.min(definition.limit, length) : length;
+  };
+
+  /** Takes in the rows that moved into the window, and lets go of the ones pushed out of it */
+  private fillItems = () => {
+    const { items } = this;
+    if (!items) {
+      return;
+    }
+    const size = this.getWindowSize();
+    if (items.length > size) {
+      items.length = size;
+      this.itemsChanged = true;
+    }
+    while (items.length < size) {
+      items.push(this.select(this.sorted[items.length]));
+      this.itemsChanged = true;
+    }
   };
 
   private isMember = (key: RowKey): boolean => {
@@ -396,7 +452,8 @@ export class LiveQuery implements SubsetObserver {
   private select = (key: RowKey) => {
     const row = this.collection.store.get(key)!;
     const joins = this.definition.joins ?? [];
-    const joined = joins.map((join) => this.resolveJoin(join, row));
+    // Every selection of a query without joins shares one empty list, so a large result keeps no list per row
+    const joined = joins.length > 0 ? joins.map((join) => this.resolveJoin(join, row)) : NO_JOINS;
     const cached = this.selections.get(key);
     const sameJoins = Boolean(cached?.joined.every((item, index) => sameJoined(item, joined[index])));
     if (cached && cached.row === row && sameJoins) {
@@ -429,10 +486,13 @@ export class LiveQuery implements SubsetObserver {
     return (this.definition.joins ?? []).some((join) => join.collection === collection.name);
   };
 
-  /** Rows of a joined collection changed: results that point at them select again */
+  /**
+   * Rows of a joined collection changed: results that point at them select again. The joined rows to load follow the
+   * query's own rows, which did not change, so the joins stay as they are.
+   */
   onJoinedRowsChanged = () => {
     this.childIndex.clear();
-    this.syncJoins();
+    this.items = null;
     this.emit();
   };
 
@@ -525,9 +585,18 @@ export class LiveQuery implements SubsetObserver {
   };
 
   private buildList = () => {
+    if (this.items) {
+      // Changes patched `items`, so only a result whose rows changed is a new array
+      if (!this.itemsChanged && Array.isArray(this.state.data)) {
+        return this.state.data;
+      }
+      this.itemsChanged = false;
+      return [...this.items];
+    }
     const { plan, definition } = this;
     const paginated = plan.kind === "list" && plan.paginated;
-    const included = this.hasInnerJoins() ? this.sorted.filter(this.passesInnerJoins) : this.sorted;
+    const innerJoins = this.hasInnerJoins();
+    const included = innerJoins ? this.sorted.filter(this.passesInnerJoins) : this.sorted;
     const keys = definition.limit !== undefined && !paginated ? included.slice(0, definition.limit) : included;
     const items = keys.map((key) => this.select(key));
     [...this.selections.keys()].forEach((key) => {
@@ -535,6 +604,9 @@ export class LiveQuery implements SubsetObserver {
         this.selections.delete(key);
       }
     });
+    // An inner join can drop a row the window shows when a joined row changes, which only a full build sees
+    this.items = innerJoins ? null : [...items];
+    this.itemsChanged = false;
     return sameItems(this.state.data, items) ? this.state.data : items;
   };
 
