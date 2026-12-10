@@ -162,7 +162,8 @@ export const createFetchStore = <R extends RequestInstance, TSelected>(request: 
     clearRefreshTimer();
 
     const { refresh, disabled, refreshTime } = store.options;
-    if (!refresh || disabled) {
+    // `refetch()` can be called after the unmount - nothing would clear the timer of an unmounted hook
+    if (!refresh || disabled || !store.isMounted) {
       return;
     }
 

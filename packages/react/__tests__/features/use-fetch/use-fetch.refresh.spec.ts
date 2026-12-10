@@ -211,4 +211,23 @@ describe("useFetch [ Refreshing ]", () => {
     await waitForRender();
     expect(spy).toHaveBeenCalledTimes(1);
   });
+  it("should not start refreshing when refetch is called after unmount", async () => {
+    useFakeClock();
+    mockRequest(request);
+    const { result, unmount } = renderUseFetch(request, hookOptions);
+
+    await advanceUntil(() => expect(result.current.data).not.toBeNull());
+    unmount();
+
+    const addSpy = vi.spyOn(client.fetchDispatcher, "add");
+    act(() => {
+      result.current.refetch();
+    });
+    // The call itself still asks for the data, as it did before - only the timer of an unmounted hook must not start
+    expect(addSpy).toHaveBeenCalledTimes(1);
+
+    await advance(hookOptions.refreshTime * 5);
+
+    expect(addSpy).toHaveBeenCalledTimes(1);
+  });
 });
