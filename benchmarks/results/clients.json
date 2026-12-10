@@ -4,7 +4,7 @@
     {
       "kind": "grouped",
       "id": "clients-check-trpc",
-      "eyebrow": "tRPC backend \u00b7 type checking",
+      "eyebrow": "tRPC backend · type checking",
       "title": "Check time as the API grows",
       "subtitle": "tsc semantic check time for the backend and code that calls every endpoint through the client",
       "unit": "ms",
@@ -18,26 +18,26 @@
         {
           "lib": "trpc-client",
           "values": [
-            410,
-            1380,
-            2590
+            430,
+            1470,
+            2820
           ],
           "labels": [
-            "410 ms",
-            "1.38 s",
-            "2.59 s"
+            "430 ms",
+            "1.47 s",
+            "2.82 s"
           ]
         },
         {
           "lib": "hyper-fetch-trpc",
           "values": [
-            520,
-            1600,
+            540,
+            1790,
             2920
           ],
           "labels": [
-            "520 ms",
-            "1.6 s",
+            "540 ms",
+            "1.79 s",
             "2.92 s"
           ]
         }
@@ -46,7 +46,7 @@
     {
       "kind": "grouped",
       "id": "clients-instantiations-trpc",
-      "eyebrow": "tRPC backend \u00b7 type checking",
+      "eyebrow": "tRPC backend · type checking",
       "title": "Type instantiations as the API grows",
       "subtitle": "How much work the type checker does, from tsc --extendedDiagnostics",
       "unit": "",
@@ -88,7 +88,7 @@
     {
       "kind": "grouped",
       "id": "clients-completion-trpc",
-      "eyebrow": "tRPC backend \u00b7 editor",
+      "eyebrow": "tRPC backend · editor",
       "title": "Autocomplete as the API grows",
       "subtitle": "Time for tsserver to offer the last step of an endpoint call after a keystroke",
       "unit": "ms",
@@ -102,27 +102,27 @@
         {
           "lib": "trpc-client",
           "values": [
-            218.01,
-            978.57,
-            2020.22
+            235.41,
+            1077.99,
+            2262.38
           ],
           "labels": [
-            "218 ms",
-            "979 ms",
-            "2.02 s"
+            "235 ms",
+            "1.08 s",
+            "2.26 s"
           ]
         },
         {
           "lib": "hyper-fetch-trpc",
           "values": [
-            271.01,
-            1060.22,
-            2126.9
+            294.3,
+            1178.74,
+            2047.44
           ],
           "labels": [
-            "271 ms",
-            "1.06 s",
-            "2.13 s"
+            "294 ms",
+            "1.18 s",
+            "2.05 s"
           ]
         }
       ]
@@ -130,7 +130,7 @@
     {
       "kind": "grouped",
       "id": "clients-diagnostics-trpc",
-      "eyebrow": "tRPC backend \u00b7 editor",
+      "eyebrow": "tRPC backend · editor",
       "title": "Red squiggles as the API grows",
       "subtitle": "Time for tsserver to re-check the file that calls every endpoint after one edit",
       "unit": "ms",
@@ -144,27 +144,27 @@
         {
           "lib": "trpc-client",
           "values": [
-            266.52,
-            1165.08,
-            2372.6
+            280.55,
+            1281.97,
+            2629.81
           ],
           "labels": [
-            "267 ms",
-            "1.17 s",
-            "2.37 s"
+            "281 ms",
+            "1.28 s",
+            "2.63 s"
           ]
         },
         {
           "lib": "hyper-fetch-trpc",
           "values": [
-            337.4,
-            1369.36,
-            2774.85
+            370.55,
+            1532.84,
+            2676.46
           ],
           "labels": [
-            "337 ms",
-            "1.37 s",
-            "2.77 s"
+            "371 ms",
+            "1.53 s",
+            "2.68 s"
           ]
         }
       ]
@@ -172,7 +172,7 @@
     {
       "kind": "bar",
       "id": "clients-memory-trpc",
-      "eyebrow": "tRPC backend \u00b7 type checking",
+      "eyebrow": "tRPC backend · type checking",
       "title": "Compiler memory for 1000 endpoints",
       "subtitle": "Memory used by tsc to check the project",
       "unit": "MB",
@@ -180,12 +180,12 @@
       "entries": [
         {
           "lib": "trpc-client",
-          "value": 551.3,
+          "value": 551.06,
           "label": "551 MB"
         },
         {
           "lib": "hyper-fetch-trpc",
-          "value": 689.82,
+          "value": 690.01,
           "label": "690 MB"
         }
       ]
@@ -193,7 +193,7 @@
     {
       "kind": "bar",
       "id": "clients-editor-load-trpc",
-      "eyebrow": "tRPC backend \u00b7 editor",
+      "eyebrow": "tRPC backend · editor",
       "title": "Opening a file of a 1000 endpoint API",
       "subtitle": "From opening the file in tsserver until its errors are known, as when VS Code opens it",
       "unit": "ms",
@@ -201,20 +201,20 @@
       "entries": [
         {
           "lib": "trpc-client",
-          "value": 3040.85,
-          "label": "3.04 s"
+          "value": 3380.54,
+          "label": "3.38 s"
         },
         {
           "lib": "hyper-fetch-trpc",
-          "value": 3541.24,
-          "label": "3.54 s"
+          "value": 3482,
+          "label": "3.48 s"
         }
       ]
     },
     {
       "kind": "bar",
       "id": "clients-hover-trpc",
-      "eyebrow": "tRPC backend \u00b7 editor",
+      "eyebrow": "tRPC backend · editor",
       "title": "Hover with 1000 endpoints",
       "subtitle": "Time for tsserver to show the type of a response after a keystroke",
       "unit": "ms",
@@ -222,51 +222,51 @@
       "entries": [
         {
           "lib": "trpc-client",
-          "value": 1985.44,
-          "label": "1.99 s"
+          "value": 2278.59,
+          "label": "2.28 s"
         },
         {
           "lib": "hyper-fetch-trpc",
-          "value": 2129.13,
-          "label": "2.13 s"
+          "value": 2051.06,
+          "label": "2.05 s"
         }
       ]
     },
     {
       "kind": "bar",
       "id": "clients-call-trpc",
-      "eyebrow": "tRPC backend \u00b7 one call",
+      "eyebrow": "tRPC backend · one call",
       "title": "Cost of one query",
       "subtitle": "One read through the client, answered by the backend's own fetch handler in the same process",
-      "unit": "\u00b5s",
+      "unit": "µs",
       "better": "lower",
       "entries": [
         {
           "lib": "trpc-client",
-          "value": 49.8,
-          "label": "49.8 \u00b5s",
-          "spread": 0.2,
+          "value": 51.3,
+          "label": "51.3 µs",
+          "spread": 0.9,
           "detail": "no cache",
           "compare": false
         },
         {
           "lib": "hyper-fetch-trpc",
-          "value": 53.9,
-          "label": "53.9 \u00b5s",
-          "spread": 0.6
+          "value": 55.1,
+          "label": "55.1 µs",
+          "spread": 2
         },
         {
           "lib": "trpc-tanstack-query",
-          "value": 60.4,
-          "label": "60.4 \u00b5s",
-          "spread": 1.3
+          "value": 62.4,
+          "label": "62.4 µs",
+          "spread": 1.1
         }
       ]
     },
     {
       "kind": "grouped",
       "id": "clients-check-orpc",
-      "eyebrow": "oRPC backend \u00b7 type checking",
+      "eyebrow": "oRPC backend · type checking",
       "title": "Check time as the API grows",
       "subtitle": "tsc semantic check time for the backend and code that calls every endpoint through the client",
       "unit": "ms",
@@ -280,27 +280,27 @@
         {
           "lib": "orpc-client",
           "values": [
-            360,
-            1230,
-            2230
+            370,
+            1320,
+            2220
           ],
           "labels": [
-            "360 ms",
-            "1.23 s",
-            "2.23 s"
+            "370 ms",
+            "1.32 s",
+            "2.22 s"
           ]
         },
         {
           "lib": "hyper-fetch-orpc",
           "values": [
-            490,
-            1690,
-            2860
+            540,
+            1740,
+            2810
           ],
           "labels": [
-            "490 ms",
-            "1.69 s",
-            "2.86 s"
+            "540 ms",
+            "1.74 s",
+            "2.81 s"
           ]
         }
       ]
@@ -308,7 +308,7 @@
     {
       "kind": "grouped",
       "id": "clients-instantiations-orpc",
-      "eyebrow": "oRPC backend \u00b7 type checking",
+      "eyebrow": "oRPC backend · type checking",
       "title": "Type instantiations as the API grows",
       "subtitle": "How much work the type checker does, from tsc --extendedDiagnostics",
       "unit": "",
@@ -350,7 +350,7 @@
     {
       "kind": "grouped",
       "id": "clients-completion-orpc",
-      "eyebrow": "oRPC backend \u00b7 editor",
+      "eyebrow": "oRPC backend · editor",
       "title": "Autocomplete as the API grows",
       "subtitle": "Time for tsserver to offer the last step of an endpoint call after a keystroke",
       "unit": "ms",
@@ -364,27 +364,27 @@
         {
           "lib": "orpc-client",
           "values": [
-            176.46,
-            854.18,
-            1631.65
+            185.65,
+            886.79,
+            1637.19
           ],
           "labels": [
-            "176 ms",
-            "854 ms",
-            "1.63 s"
+            "186 ms",
+            "887 ms",
+            "1.64 s"
           ]
         },
         {
           "lib": "hyper-fetch-orpc",
           "values": [
-            240.31,
-            914.61,
-            1778.77
+            256.75,
+            1005.54,
+            1719.42
           ],
           "labels": [
-            "240 ms",
-            "915 ms",
-            "1.78 s"
+            "257 ms",
+            "1.01 s",
+            "1.72 s"
           ]
         }
       ]
@@ -392,7 +392,7 @@
     {
       "kind": "grouped",
       "id": "clients-diagnostics-orpc",
-      "eyebrow": "oRPC backend \u00b7 editor",
+      "eyebrow": "oRPC backend · editor",
       "title": "Red squiggles as the API grows",
       "subtitle": "Time for tsserver to re-check the file that calls every endpoint after one edit",
       "unit": "ms",
@@ -406,27 +406,27 @@
         {
           "lib": "orpc-client",
           "values": [
-            222.93,
-            1071.05,
-            2065.76
+            234.64,
+            1140.61,
+            2077.37
           ],
           "labels": [
-            "223 ms",
-            "1.07 s",
-            "2.07 s"
+            "235 ms",
+            "1.14 s",
+            "2.08 s"
           ]
         },
         {
           "lib": "hyper-fetch-orpc",
           "values": [
-            330.76,
-            1375.2,
-            2736.9
+            358.46,
+            1513.99,
+            2644.46
           ],
           "labels": [
-            "331 ms",
-            "1.38 s",
-            "2.74 s"
+            "358 ms",
+            "1.51 s",
+            "2.64 s"
           ]
         }
       ]
@@ -434,7 +434,7 @@
     {
       "kind": "bar",
       "id": "clients-memory-orpc",
-      "eyebrow": "oRPC backend \u00b7 type checking",
+      "eyebrow": "oRPC backend · type checking",
       "title": "Compiler memory for 1000 endpoints",
       "subtitle": "Memory used by tsc to check the project",
       "unit": "MB",
@@ -442,20 +442,20 @@
       "entries": [
         {
           "lib": "orpc-client",
-          "value": 583.02,
+          "value": 582.84,
           "label": "583 MB"
         },
         {
           "lib": "hyper-fetch-orpc",
-          "value": 704.3,
-          "label": "704 MB"
+          "value": 703.33,
+          "label": "703 MB"
         }
       ]
     },
     {
       "kind": "bar",
       "id": "clients-editor-load-orpc",
-      "eyebrow": "oRPC backend \u00b7 editor",
+      "eyebrow": "oRPC backend · editor",
       "title": "Opening a file of a 1000 endpoint API",
       "subtitle": "From opening the file in tsserver until its errors are known, as when VS Code opens it",
       "unit": "ms",
@@ -463,20 +463,20 @@
       "entries": [
         {
           "lib": "orpc-client",
-          "value": 2912.71,
-          "label": "2.91 s"
+          "value": 2868.71,
+          "label": "2.87 s"
         },
         {
           "lib": "hyper-fetch-orpc",
-          "value": 3698.9,
-          "label": "3.7 s"
+          "value": 3534.22,
+          "label": "3.53 s"
         }
       ]
     },
     {
       "kind": "bar",
       "id": "clients-hover-orpc",
-      "eyebrow": "oRPC backend \u00b7 editor",
+      "eyebrow": "oRPC backend · editor",
       "title": "Hover with 1000 endpoints",
       "subtitle": "Time for tsserver to show the type of a response after a keystroke",
       "unit": "ms",
@@ -484,51 +484,51 @@
       "entries": [
         {
           "lib": "orpc-client",
-          "value": 1629.25,
-          "label": "1.63 s"
+          "value": 1624.47,
+          "label": "1.62 s"
         },
         {
           "lib": "hyper-fetch-orpc",
-          "value": 1815.7,
-          "label": "1.82 s"
+          "value": 1752.1,
+          "label": "1.75 s"
         }
       ]
     },
     {
       "kind": "bar",
       "id": "clients-call-orpc",
-      "eyebrow": "oRPC backend \u00b7 one call",
+      "eyebrow": "oRPC backend · one call",
       "title": "Cost of one query",
       "subtitle": "One read through the client, answered by the backend's own fetch handler in the same process",
-      "unit": "\u00b5s",
+      "unit": "µs",
       "better": "lower",
       "entries": [
         {
           "lib": "orpc-client",
-          "value": 37.6,
-          "label": "37.6 \u00b5s",
-          "spread": 0.9,
+          "value": 38.7,
+          "label": "38.7 µs",
+          "spread": 1.5,
           "detail": "no cache",
           "compare": false
         },
         {
           "lib": "hyper-fetch-orpc",
-          "value": 49.5,
-          "label": "49.5 \u00b5s",
-          "spread": 0.2
+          "value": 50.1,
+          "label": "50.1 µs",
+          "spread": 2
         },
         {
           "lib": "orpc-tanstack-query",
-          "value": 48,
-          "label": "48 \u00b5s",
-          "spread": 0.2
+          "value": 48.9,
+          "label": "48.9 µs",
+          "spread": 0.9
         }
       ]
     },
     {
       "kind": "grouped",
       "id": "clients-check-hono",
-      "eyebrow": "Hono backend \u00b7 type checking",
+      "eyebrow": "Hono backend · type checking",
       "title": "Check time as the API grows",
       "subtitle": "tsc semantic check time for the backend and code that calls every endpoint through the client",
       "unit": "ms",
@@ -542,27 +542,27 @@
         {
           "lib": "hono-client",
           "values": [
-            620,
-            2360,
-            6460
+            650,
+            2770,
+            5220
           ],
           "labels": [
-            "620 ms",
-            "2.36 s",
-            "6.46 s"
+            "650 ms",
+            "2.77 s",
+            "5.22 s"
           ]
         },
         {
           "lib": "hyper-fetch-hono",
           "values": [
-            780,
-            2920,
-            7500
+            850,
+            3400,
+            6980
           ],
           "labels": [
-            "780 ms",
-            "2.92 s",
-            "7.5 s"
+            "850 ms",
+            "3.4 s",
+            "6.98 s"
           ]
         }
       ]
@@ -570,7 +570,7 @@
     {
       "kind": "grouped",
       "id": "clients-instantiations-hono",
-      "eyebrow": "Hono backend \u00b7 type checking",
+      "eyebrow": "Hono backend · type checking",
       "title": "Type instantiations as the API grows",
       "subtitle": "How much work the type checker does, from tsc --extendedDiagnostics",
       "unit": "",
@@ -597,14 +597,14 @@
         {
           "lib": "hyper-fetch-hono",
           "values": [
-            639265,
-            2701065,
-            5953315
+            630592,
+            2661032,
+            5874082
           ],
           "labels": [
-            "639k",
-            "2.7M",
-            "5.95M"
+            "631k",
+            "2.66M",
+            "5.87M"
           ]
         }
       ]
@@ -612,7 +612,7 @@
     {
       "kind": "grouped",
       "id": "clients-completion-hono",
-      "eyebrow": "Hono backend \u00b7 editor",
+      "eyebrow": "Hono backend · editor",
       "title": "Autocomplete as the API grows",
       "subtitle": "Time for tsserver to offer the last step of an endpoint call after a keystroke",
       "unit": "ms",
@@ -626,27 +626,27 @@
         {
           "lib": "hono-client",
           "values": [
-            379.16,
-            1900.86,
-            5511
+            411.7,
+            2227.88,
+            4930.93
           ],
           "labels": [
-            "379 ms",
-            "1.9 s",
-            "5.51 s"
+            "412 ms",
+            "2.23 s",
+            "4.93 s"
           ]
         },
         {
           "lib": "hyper-fetch-hono",
           "values": [
-            502.91,
-            2148.8,
-            5953.39
+            523.98,
+            2511.69,
+            5752.97
           ],
           "labels": [
-            "503 ms",
-            "2.15 s",
-            "5.95 s"
+            "524 ms",
+            "2.51 s",
+            "5.75 s"
           ]
         }
       ]
@@ -654,7 +654,7 @@
     {
       "kind": "grouped",
       "id": "clients-diagnostics-hono",
-      "eyebrow": "Hono backend \u00b7 editor",
+      "eyebrow": "Hono backend · editor",
       "title": "Red squiggles as the API grows",
       "subtitle": "Time for tsserver to re-check the file that calls every endpoint after one edit",
       "unit": "ms",
@@ -668,27 +668,27 @@
         {
           "lib": "hono-client",
           "values": [
-            471.53,
-            2317.87,
-            6424.14
+            517.41,
+            2672.77,
+            5793.27
           ],
           "labels": [
-            "472 ms",
-            "2.32 s",
-            "6.42 s"
+            "517 ms",
+            "2.67 s",
+            "5.79 s"
           ]
         },
         {
           "lib": "hyper-fetch-hono",
           "values": [
-            661.7,
-            2969.97,
-            7703.13
+            683.72,
+            3362.29,
+            7154.69
           ],
           "labels": [
-            "662 ms",
-            "2.97 s",
-            "7.7 s"
+            "684 ms",
+            "3.36 s",
+            "7.15 s"
           ]
         }
       ]
@@ -696,7 +696,7 @@
     {
       "kind": "bar",
       "id": "clients-memory-hono",
-      "eyebrow": "Hono backend \u00b7 type checking",
+      "eyebrow": "Hono backend · type checking",
       "title": "Compiler memory for 1000 endpoints",
       "subtitle": "Memory used by tsc to check the project",
       "unit": "MB",
@@ -704,20 +704,20 @@
       "entries": [
         {
           "lib": "hono-client",
-          "value": 1059.72,
+          "value": 1059.5,
           "label": "1060 MB"
         },
         {
           "lib": "hyper-fetch-hono",
-          "value": 1305.94,
-          "label": "1306 MB"
+          "value": 1258.93,
+          "label": "1259 MB"
         }
       ]
     },
     {
       "kind": "bar",
       "id": "clients-editor-load-hono",
-      "eyebrow": "Hono backend \u00b7 editor",
+      "eyebrow": "Hono backend · editor",
       "title": "Opening a file of a 1000 endpoint API",
       "subtitle": "From opening the file in tsserver until its errors are known, as when VS Code opens it",
       "unit": "ms",
@@ -725,20 +725,20 @@
       "entries": [
         {
           "lib": "hono-client",
-          "value": 7183.26,
-          "label": "7.18 s"
+          "value": 6292.22,
+          "label": "6.29 s"
         },
         {
           "lib": "hyper-fetch-hono",
-          "value": 8165.06,
-          "label": "8.17 s"
+          "value": 7838.7,
+          "label": "7.84 s"
         }
       ]
     },
     {
       "kind": "bar",
       "id": "clients-hover-hono",
-      "eyebrow": "Hono backend \u00b7 editor",
+      "eyebrow": "Hono backend · editor",
       "title": "Hover with 1000 endpoints",
       "subtitle": "Time for tsserver to show the type of a response after a keystroke",
       "unit": "ms",
@@ -746,51 +746,51 @@
       "entries": [
         {
           "lib": "hono-client",
-          "value": 5606.09,
-          "label": "5.61 s"
+          "value": 4781.07,
+          "label": "4.78 s"
         },
         {
           "lib": "hyper-fetch-hono",
-          "value": 5825.83,
-          "label": "5.83 s"
+          "value": 5577.41,
+          "label": "5.58 s"
         }
       ]
     },
     {
       "kind": "bar",
       "id": "clients-call-hono",
-      "eyebrow": "Hono backend \u00b7 one call",
+      "eyebrow": "Hono backend · one call",
       "title": "Cost of one query",
       "subtitle": "One read through the client, answered by the backend's own fetch handler in the same process",
-      "unit": "\u00b5s",
+      "unit": "µs",
       "better": "lower",
       "entries": [
         {
           "lib": "hono-client",
-          "value": 10.4,
-          "label": "10.4 \u00b5s",
-          "spread": 1,
+          "value": 10.7,
+          "label": "10.7 µs",
+          "spread": 2.9,
           "detail": "no cache",
           "compare": false
         },
         {
           "lib": "hyper-fetch-hono",
-          "value": 27.5,
-          "label": "27.5 \u00b5s",
-          "spread": 0.3
+          "value": 28.9,
+          "label": "28.9 µs",
+          "spread": 1.6
         },
         {
           "lib": "hono-tanstack-query",
-          "value": 18.8,
-          "label": "18.8 \u00b5s",
-          "spread": 1
+          "value": 18.7,
+          "label": "18.7 µs",
+          "spread": 2
         }
       ]
     },
     {
       "kind": "grouped",
       "id": "clients-check-elysia",
-      "eyebrow": "Elysia backend \u00b7 type checking",
+      "eyebrow": "Elysia backend · type checking",
       "title": "Check time as the API grows",
       "subtitle": "tsc semantic check time for the backend and code that calls every endpoint through the client",
       "unit": "ms",
@@ -804,27 +804,27 @@
         {
           "lib": "eden",
           "values": [
-            460,
-            1510,
-            2970
+            490,
+            1730,
+            2940
           ],
           "labels": [
-            "460 ms",
-            "1.51 s",
-            "2.97 s"
+            "490 ms",
+            "1.73 s",
+            "2.94 s"
           ]
         },
         {
           "lib": "hyper-fetch-elysia",
           "values": [
             690,
-            2080,
-            4330
+            2330,
+            3800
           ],
           "labels": [
             "690 ms",
-            "2.08 s",
-            "4.33 s"
+            "2.33 s",
+            "3.8 s"
           ]
         }
       ]
@@ -832,7 +832,7 @@
     {
       "kind": "grouped",
       "id": "clients-instantiations-elysia",
-      "eyebrow": "Elysia backend \u00b7 type checking",
+      "eyebrow": "Elysia backend · type checking",
       "title": "Type instantiations as the API grows",
       "subtitle": "How much work the type checker does, from tsc --extendedDiagnostics",
       "unit": "",
@@ -859,14 +859,14 @@
         {
           "lib": "hyper-fetch-elysia",
           "values": [
-            359863,
-            1539899,
-            3039514
+            348273,
+            1485269,
+            2931084
           ],
           "labels": [
-            "360k",
-            "1.54M",
-            "3.04M"
+            "348k",
+            "1.49M",
+            "2.93M"
           ]
         }
       ]
@@ -874,7 +874,7 @@
     {
       "kind": "grouped",
       "id": "clients-completion-elysia",
-      "eyebrow": "Elysia backend \u00b7 editor",
+      "eyebrow": "Elysia backend · editor",
       "title": "Autocomplete as the API grows",
       "subtitle": "Time for tsserver to offer the last step of an endpoint call after a keystroke",
       "unit": "ms",
@@ -888,27 +888,27 @@
         {
           "lib": "eden",
           "values": [
-            202.84,
-            766.41,
-            1850.03
+            218.12,
+            914.57,
+            1646.95
           ],
           "labels": [
-            "203 ms",
-            "766 ms",
-            "1.85 s"
+            "218 ms",
+            "915 ms",
+            "1.65 s"
           ]
         },
         {
           "lib": "hyper-fetch-elysia",
           "values": [
-            317.29,
-            1046.24,
-            2391.07
+            331.3,
+            1193.15,
+            2096.87
           ],
           "labels": [
-            "317 ms",
-            "1.05 s",
-            "2.39 s"
+            "331 ms",
+            "1.19 s",
+            "2.1 s"
           ]
         }
       ]
@@ -916,7 +916,7 @@
     {
       "kind": "grouped",
       "id": "clients-diagnostics-elysia",
-      "eyebrow": "Elysia backend \u00b7 editor",
+      "eyebrow": "Elysia backend · editor",
       "title": "Red squiggles as the API grows",
       "subtitle": "Time for tsserver to re-check the file that calls every endpoint after one edit",
       "unit": "ms",
@@ -930,27 +930,27 @@
         {
           "lib": "eden",
           "values": [
-            332.6,
-            1366.89,
-            3265.86
+            358.99,
+            1614.58,
+            2834.04
           ],
           "labels": [
-            "333 ms",
-            "1.37 s",
-            "3.27 s"
+            "359 ms",
+            "1.61 s",
+            "2.83 s"
           ]
         },
         {
           "lib": "hyper-fetch-elysia",
           "values": [
-            506.54,
-            1930.9,
-            4474.84
+            524.2,
+            2167.22,
+            3768.88
           ],
           "labels": [
-            "507 ms",
-            "1.93 s",
-            "4.47 s"
+            "524 ms",
+            "2.17 s",
+            "3.77 s"
           ]
         }
       ]
@@ -958,7 +958,7 @@
     {
       "kind": "bar",
       "id": "clients-memory-elysia",
-      "eyebrow": "Elysia backend \u00b7 type checking",
+      "eyebrow": "Elysia backend · type checking",
       "title": "Compiler memory for 1000 endpoints",
       "subtitle": "Memory used by tsc to check the project",
       "unit": "MB",
@@ -966,20 +966,20 @@
       "entries": [
         {
           "lib": "eden",
-          "value": 589.84,
-          "label": "590 MB"
+          "value": 569.67,
+          "label": "570 MB"
         },
         {
           "lib": "hyper-fetch-elysia",
-          "value": 754.74,
-          "label": "755 MB"
+          "value": 766.25,
+          "label": "766 MB"
         }
       ]
     },
     {
       "kind": "bar",
       "id": "clients-editor-load-elysia",
-      "eyebrow": "Elysia backend \u00b7 editor",
+      "eyebrow": "Elysia backend · editor",
       "title": "Opening a file of a 1000 endpoint API",
       "subtitle": "From opening the file in tsserver until its errors are known, as when VS Code opens it",
       "unit": "ms",
@@ -987,20 +987,20 @@
       "entries": [
         {
           "lib": "eden",
-          "value": 4195.05,
-          "label": "4.2 s"
+          "value": 3868.12,
+          "label": "3.87 s"
         },
         {
           "lib": "hyper-fetch-elysia",
-          "value": 5510.84,
-          "label": "5.51 s"
+          "value": 4846.08,
+          "label": "4.85 s"
         }
       ]
     },
     {
       "kind": "bar",
       "id": "clients-hover-elysia",
-      "eyebrow": "Elysia backend \u00b7 editor",
+      "eyebrow": "Elysia backend · editor",
       "title": "Hover with 1000 endpoints",
       "subtitle": "Time for tsserver to show the type of a response after a keystroke",
       "unit": "ms",
@@ -1008,44 +1008,44 @@
       "entries": [
         {
           "lib": "eden",
-          "value": 1870.95,
-          "label": "1.87 s"
+          "value": 1624.13,
+          "label": "1.62 s"
         },
         {
           "lib": "hyper-fetch-elysia",
-          "value": 2370.72,
-          "label": "2.37 s"
+          "value": 2095.31,
+          "label": "2.1 s"
         }
       ]
     },
     {
       "kind": "bar",
       "id": "clients-call-elysia",
-      "eyebrow": "Elysia backend \u00b7 one call",
+      "eyebrow": "Elysia backend · one call",
       "title": "Cost of one query",
       "subtitle": "One read through the client, answered by the backend's own fetch handler in the same process",
-      "unit": "\u00b5s",
+      "unit": "µs",
       "better": "lower",
       "entries": [
         {
           "lib": "eden",
-          "value": 14.6,
-          "label": "14.6 \u00b5s",
-          "spread": 0.7,
+          "value": 15.3,
+          "label": "15.3 µs",
+          "spread": 1.8,
           "detail": "no cache",
           "compare": false
         },
         {
           "lib": "hyper-fetch-elysia",
-          "value": 27.6,
-          "label": "27.6 \u00b5s",
-          "spread": 0.3
+          "value": 27.8,
+          "label": "27.8 µs",
+          "spread": 1
         },
         {
           "lib": "eden-tanstack-query",
-          "value": 23.2,
-          "label": "23.2 \u00b5s",
-          "spread": 0.2
+          "value": 23.3,
+          "label": "23.3 µs",
+          "spread": 0.9
         }
       ]
     }
@@ -1053,22 +1053,98 @@
   "raw": {
     "types": [
       {
+        "lib": "trpc-client",
+        "resources": 20,
+        "endpoints": 100,
+        "tsc": {
+          "checkMs": 430,
+          "totalMs": 640,
+          "instantiations": 161406,
+          "types": 31137,
+          "memoryMb": 128.8916015625,
+          "errors": []
+        },
+        "editor": {
+          "loadMs": 915.4406459997408,
+          "completionMs": 235.40631249989383,
+          "hoverMs": 230.83765624975786,
+          "diagnosticsMs": 280.55000000004657
+        }
+      },
+      {
+        "lib": "hyper-fetch-trpc",
+        "resources": 20,
+        "endpoints": 100,
+        "tsc": {
+          "checkMs": 540,
+          "totalMs": 800,
+          "instantiations": 215347,
+          "types": 37298,
+          "memoryMb": 182.423828125,
+          "errors": []
+        },
+        "editor": {
+          "loadMs": 1171.5208749999292,
+          "completionMs": 294.2988854998257,
+          "hoverMs": 310.3264584999997,
+          "diagnosticsMs": 370.54738550051115
+        }
+      },
+      {
+        "lib": "orpc-client",
+        "resources": 20,
+        "endpoints": 100,
+        "tsc": {
+          "checkMs": 370,
+          "totalMs": 670,
+          "instantiations": 155640,
+          "types": 30235,
+          "memoryMb": 155.0625,
+          "errors": []
+        },
+        "editor": {
+          "loadMs": 995.9984790002927,
+          "completionMs": 185.6455412497744,
+          "hoverMs": 186.9103542501107,
+          "diagnosticsMs": 234.6406145002693
+        }
+      },
+      {
+        "lib": "hyper-fetch-orpc",
+        "resources": 20,
+        "endpoints": 100,
+        "tsc": {
+          "checkMs": 540,
+          "totalMs": 870,
+          "instantiations": 244285,
+          "types": 37670,
+          "memoryMb": 205.0966796875,
+          "errors": []
+        },
+        "editor": {
+          "loadMs": 1269.9804165000096,
+          "completionMs": 256.7522189998999,
+          "hoverMs": 265.4749897501897,
+          "diagnosticsMs": 358.45974999992177
+        }
+      },
+      {
         "lib": "hono-client",
         "resources": 20,
         "endpoints": 100,
         "tsc": {
-          "checkMs": 620,
-          "totalMs": 830,
+          "checkMs": 650,
+          "totalMs": 870,
           "instantiations": 488680,
           "types": 124795,
-          "memoryMb": 199.8701171875,
+          "memoryMb": 200.201171875,
           "errors": []
         },
         "editor": {
-          "loadMs": 1148.3611249999958,
-          "completionMs": 379.1552190000075,
-          "hoverMs": 383.35957249999046,
-          "diagnosticsMs": 471.53106224999647
+          "loadMs": 1207.1292079994455,
+          "completionMs": 411.6954792498145,
+          "hoverMs": 414.72299975017086,
+          "diagnosticsMs": 517.4148752500769
         }
       },
       {
@@ -1076,18 +1152,18 @@
         "resources": 20,
         "endpoints": 100,
         "tsc": {
-          "checkMs": 780,
-          "totalMs": 1030,
-          "instantiations": 639265,
-          "types": 131869,
-          "memoryMb": 254.533203125,
+          "checkMs": 850,
+          "totalMs": 1110,
+          "instantiations": 630592,
+          "types": 131175,
+          "memoryMb": 241.173828125,
           "errors": []
         },
         "editor": {
-          "loadMs": 1417.3389785000181,
-          "completionMs": 502.9143335000117,
-          "hoverMs": 517.1479162499963,
-          "diagnosticsMs": 661.7030209999793
+          "loadMs": 1457.509083500132,
+          "completionMs": 523.9750832498539,
+          "hoverMs": 529.8697087499313,
+          "diagnosticsMs": 683.7198230002541
         }
       },
       {
@@ -1095,18 +1171,18 @@
         "resources": 20,
         "endpoints": 100,
         "tsc": {
-          "checkMs": 460,
-          "totalMs": 950,
+          "checkMs": 490,
+          "totalMs": 930,
           "instantiations": 226726,
           "types": 25228,
-          "memoryMb": 213.15625,
+          "memoryMb": 196.126953125,
           "errors": []
         },
         "editor": {
-          "loadMs": 1320.7228124999965,
-          "completionMs": 202.8368334999832,
-          "hoverMs": 209.39063574999454,
-          "diagnosticsMs": 332.5961977499974
+          "loadMs": 1361.2468750001863,
+          "completionMs": 218.12445850018412,
+          "hoverMs": 224.53169799991883,
+          "diagnosticsMs": 358.9861252501141
         }
       },
       {
@@ -1115,245 +1191,17 @@
         "endpoints": 100,
         "tsc": {
           "checkMs": 690,
-          "totalMs": 1140,
-          "instantiations": 359863,
-          "types": 35876,
-          "memoryMb": 237.70703125,
+          "totalMs": 1150,
+          "instantiations": 348273,
+          "types": 35430,
+          "memoryMb": 229.615234375,
           "errors": []
         },
         "editor": {
-          "loadMs": 1685.3315835000249,
-          "completionMs": 317.29033324998454,
-          "hoverMs": 327.5999892499967,
-          "diagnosticsMs": 506.5387289999926
-        }
-      },
-      {
-        "lib": "hono-client",
-        "resources": 100,
-        "endpoints": 500,
-        "tsc": {
-          "checkMs": 2360,
-          "totalMs": 2600,
-          "instantiations": 2136640,
-          "types": 380155,
-          "memoryMb": 511.26953125,
-          "errors": []
-        },
-        "editor": {
-          "loadMs": 3133.1328125,
-          "completionMs": 1900.8598332499969,
-          "hoverMs": 1905.997844000056,
-          "diagnosticsMs": 2317.868583500007
-        }
-      },
-      {
-        "lib": "hyper-fetch-hono",
-        "resources": 100,
-        "endpoints": 500,
-        "tsc": {
-          "checkMs": 2920,
-          "totalMs": 3180,
-          "instantiations": 2701065,
-          "types": 401069,
-          "memoryMb": 659.1025390625,
-          "errors": []
-        },
-        "editor": {
-          "loadMs": 3664.5470204999438,
-          "completionMs": 2148.796000000031,
-          "hoverMs": 2190.279749749985,
-          "diagnosticsMs": 2969.974427249923
-        }
-      },
-      {
-        "lib": "eden",
-        "resources": 100,
-        "endpoints": 500,
-        "tsc": {
-          "checkMs": 1510,
-          "totalMs": 1960,
-          "instantiations": 1064762,
-          "types": 96473,
-          "memoryMb": 309.9970703125,
-          "errors": []
-        },
-        "editor": {
-          "loadMs": 2417.1777504998026,
-          "completionMs": 766.4130415000254,
-          "hoverMs": 765.6544794999063,
-          "diagnosticsMs": 1366.8949065000052
-        }
-      },
-      {
-        "lib": "hyper-fetch-elysia",
-        "resources": 100,
-        "endpoints": 500,
-        "tsc": {
-          "checkMs": 2080,
-          "totalMs": 2510,
-          "instantiations": 1539899,
-          "types": 120961,
-          "memoryMb": 403.751953125,
-          "errors": []
-        },
-        "editor": {
-          "loadMs": 3008.612083499902,
-          "completionMs": 1046.238843500032,
-          "hoverMs": 1042.1756977500045,
-          "diagnosticsMs": 1930.8961457499536
-        }
-      },
-      {
-        "lib": "hono-client",
-        "resources": 200,
-        "endpoints": 1000,
-        "tsc": {
-          "checkMs": 6460,
-          "totalMs": 6730,
-          "instantiations": 4871590,
-          "types": 699347,
-          "memoryMb": 1059.72265625,
-          "errors": []
-        },
-        "editor": {
-          "loadMs": 7183.26397950016,
-          "completionMs": 5511.002979249926,
-          "hoverMs": 5606.086770749884,
-          "diagnosticsMs": 6424.136239499901
-        }
-      },
-      {
-        "lib": "hyper-fetch-hono",
-        "resources": 200,
-        "endpoints": 1000,
-        "tsc": {
-          "checkMs": 7500,
-          "totalMs": 7810,
-          "instantiations": 5953315,
-          "types": 737561,
-          "memoryMb": 1305.939453125,
-          "errors": []
-        },
-        "editor": {
-          "loadMs": 8165.063771000132,
-          "completionMs": 5953.387843750184,
-          "hoverMs": 5825.830728749745,
-          "diagnosticsMs": 7703.126448000083
-        }
-      },
-      {
-        "lib": "eden",
-        "resources": 200,
-        "endpoints": 1000,
-        "tsc": {
-          "checkMs": 2970,
-          "totalMs": 3540,
-          "instantiations": 2136877,
-          "types": 185533,
-          "memoryMb": 589.84375,
-          "errors": []
-        },
-        "editor": {
-          "loadMs": 4195.05160399992,
-          "completionMs": 1850.0275732497685,
-          "hoverMs": 1870.945833500009,
-          "diagnosticsMs": 3265.8576872497797
-        }
-      },
-      {
-        "lib": "hyper-fetch-elysia",
-        "resources": 200,
-        "endpoints": 1000,
-        "tsc": {
-          "checkMs": 4330,
-          "totalMs": 4830,
-          "instantiations": 3039514,
-          "types": 227321,
-          "memoryMb": 754.7373046875,
-          "errors": []
-        },
-        "editor": {
-          "loadMs": 5510.835978999734,
-          "completionMs": 2391.0731147499755,
-          "hoverMs": 2370.720448249951,
-          "diagnosticsMs": 4474.843656250276
-        }
-      },
-      {
-        "lib": "trpc-client",
-        "resources": 20,
-        "endpoints": 100,
-        "tsc": {
-          "checkMs": 410,
-          "totalMs": 620,
-          "instantiations": 161406,
-          "types": 31137,
-          "memoryMb": 128.8486328125,
-          "errors": []
-        },
-        "editor": {
-          "loadMs": 897.1818125000009,
-          "completionMs": 218.00910400000066,
-          "hoverMs": 218.10793724999985,
-          "diagnosticsMs": 266.5236562500004
-        }
-      },
-      {
-        "lib": "hyper-fetch-trpc",
-        "resources": 20,
-        "endpoints": 100,
-        "tsc": {
-          "checkMs": 520,
-          "totalMs": 780,
-          "instantiations": 215347,
-          "types": 37298,
-          "memoryMb": 182.4306640625,
-          "errors": []
-        },
-        "editor": {
-          "loadMs": 1135.015812499998,
-          "completionMs": 271.01228150000316,
-          "hoverMs": 278.9002395000025,
-          "diagnosticsMs": 337.4023434999981
-        }
-      },
-      {
-        "lib": "orpc-client",
-        "resources": 20,
-        "endpoints": 100,
-        "tsc": {
-          "checkMs": 360,
-          "totalMs": 640,
-          "instantiations": 155640,
-          "types": 30235,
-          "memoryMb": 155.2880859375,
-          "errors": []
-        },
-        "editor": {
-          "loadMs": 941.7753960000045,
-          "completionMs": 176.4643329999999,
-          "hoverMs": 174.36477074999493,
-          "diagnosticsMs": 222.92607325000063
-        }
-      },
-      {
-        "lib": "hyper-fetch-orpc",
-        "resources": 20,
-        "endpoints": 100,
-        "tsc": {
-          "checkMs": 490,
-          "totalMs": 810,
-          "instantiations": 244285,
-          "types": 37670,
-          "memoryMb": 205.43359375,
-          "errors": []
-        },
-        "editor": {
-          "loadMs": 1228.1997084999966,
-          "completionMs": 240.3124790000038,
-          "hoverMs": 243.44781250000233,
-          "diagnosticsMs": 330.7601874999964
+          "loadMs": 1660.607604500372,
+          "completionMs": 331.30165624967776,
+          "hoverMs": 342.60794800007716,
+          "diagnosticsMs": 524.2035520002246
         }
       },
       {
@@ -1361,18 +1209,18 @@
         "resources": 100,
         "endpoints": 500,
         "tsc": {
-          "checkMs": 1380,
-          "totalMs": 1610,
+          "checkMs": 1470,
+          "totalMs": 1720,
           "instantiations": 781166,
           "types": 139857,
-          "memoryMb": 281.0947265625,
+          "memoryMb": 280.7294921875,
           "errors": []
         },
         "editor": {
-          "loadMs": 1899.2359794999793,
-          "completionMs": 978.5746767500241,
-          "hoverMs": 994.6768957500099,
-          "diagnosticsMs": 1165.0765004999994
+          "loadMs": 2022.9904584996402,
+          "completionMs": 1077.9902917502914,
+          "hoverMs": 1071.6661875003483,
+          "diagnosticsMs": 1281.969208250055
         }
       },
       {
@@ -1380,18 +1228,18 @@
         "resources": 100,
         "endpoints": 500,
         "tsc": {
-          "checkMs": 1600,
-          "totalMs": 1870,
+          "checkMs": 1790,
+          "totalMs": 2070,
           "instantiations": 912147,
           "types": 150018,
-          "memoryMb": 393.0810546875,
+          "memoryMb": 393.3388671875,
           "errors": []
         },
         "editor": {
-          "loadMs": 2174.7782920000027,
-          "completionMs": 1060.2227292500174,
-          "hoverMs": 1062.1217289999768,
-          "diagnosticsMs": 1369.3625524999952
+          "loadMs": 2432.724541499745,
+          "completionMs": 1178.7440732500982,
+          "hoverMs": 1186.9441877501085,
+          "diagnosticsMs": 1532.8431559999008
         }
       },
       {
@@ -1399,18 +1247,18 @@
         "resources": 100,
         "endpoints": 500,
         "tsc": {
-          "checkMs": 1230,
-          "totalMs": 1560,
+          "checkMs": 1320,
+          "totalMs": 1640,
           "instantiations": 764840,
           "types": 141995,
-          "memoryMb": 354.1923828125,
+          "memoryMb": 354.515625,
           "errors": []
         },
         "editor": {
-          "loadMs": 1930.7419579999987,
-          "completionMs": 854.1789375000371,
-          "hoverMs": 843.2969165000104,
-          "diagnosticsMs": 1071.0544790000276
+          "loadMs": 2031.4896250003949,
+          "completionMs": 886.7863434997853,
+          "hoverMs": 883.4296145003755,
+          "diagnosticsMs": 1140.6127397499513
         }
       },
       {
@@ -1418,18 +1266,94 @@
         "resources": 100,
         "endpoints": 500,
         "tsc": {
-          "checkMs": 1690,
-          "totalMs": 2020,
+          "checkMs": 1740,
+          "totalMs": 2090,
           "instantiations": 1060925,
           "types": 155190,
-          "memoryMb": 410.6728515625,
+          "memoryMb": 407.73828125,
           "errors": []
         },
         "editor": {
-          "loadMs": 2389.5271460000076,
-          "completionMs": 914.611083500029,
-          "hoverMs": 917.0222085000132,
-          "diagnosticsMs": 1375.2030520000262
+          "loadMs": 2611.247082999442,
+          "completionMs": 1005.5407605001237,
+          "hoverMs": 997.220021000132,
+          "diagnosticsMs": 1513.9914377499372
+        }
+      },
+      {
+        "lib": "hono-client",
+        "resources": 100,
+        "endpoints": 500,
+        "tsc": {
+          "checkMs": 2770,
+          "totalMs": 3040,
+          "instantiations": 2136640,
+          "types": 380155,
+          "memoryMb": 512.6474609375,
+          "errors": []
+        },
+        "editor": {
+          "loadMs": 3457.934166500345,
+          "completionMs": 2227.878364500124,
+          "hoverMs": 2217.590541749727,
+          "diagnosticsMs": 2672.7704580000136
+        }
+      },
+      {
+        "lib": "hyper-fetch-hono",
+        "resources": 100,
+        "endpoints": 500,
+        "tsc": {
+          "checkMs": 3400,
+          "totalMs": 3700,
+          "instantiations": 2661032,
+          "types": 398295,
+          "memoryMb": 663.728515625,
+          "errors": []
+        },
+        "editor": {
+          "loadMs": 4213.459458500147,
+          "completionMs": 2511.688281000126,
+          "hoverMs": 2527.894145749742,
+          "diagnosticsMs": 3362.2851770001
+        }
+      },
+      {
+        "lib": "eden",
+        "resources": 100,
+        "endpoints": 500,
+        "tsc": {
+          "checkMs": 1730,
+          "totalMs": 2200,
+          "instantiations": 1064762,
+          "types": 96473,
+          "memoryMb": 308.376953125,
+          "errors": []
+        },
+        "editor": {
+          "loadMs": 2726.031542000361,
+          "completionMs": 914.5666979996022,
+          "hoverMs": 918.74380200007,
+          "diagnosticsMs": 1614.5847707497887
+        }
+      },
+      {
+        "lib": "hyper-fetch-elysia",
+        "resources": 100,
+        "endpoints": 500,
+        "tsc": {
+          "checkMs": 2330,
+          "totalMs": 2810,
+          "instantiations": 1485269,
+          "types": 119395,
+          "memoryMb": 409.203125,
+          "errors": []
+        },
+        "editor": {
+          "loadMs": 3419.0483745001256,
+          "completionMs": 1193.1454684999771,
+          "hoverMs": 1208.7534477501176,
+          "diagnosticsMs": 2167.2204374999274
         }
       },
       {
@@ -1437,18 +1361,18 @@
         "resources": 200,
         "endpoints": 1000,
         "tsc": {
-          "checkMs": 2590,
-          "totalMs": 2850,
+          "checkMs": 2820,
+          "totalMs": 3090,
           "instantiations": 1555866,
           "types": 275757,
-          "memoryMb": 551.296875,
+          "memoryMb": 551.056640625,
           "errors": []
         },
         "editor": {
-          "loadMs": 3040.846082999953,
-          "completionMs": 2020.2218749999884,
-          "hoverMs": 1985.4400414999982,
-          "diagnosticsMs": 2372.598145750002
+          "loadMs": 3380.541583499871,
+          "completionMs": 2262.382270749891,
+          "hoverMs": 2278.5861352502834,
+          "diagnosticsMs": 2629.8079167499673
         }
       },
       {
@@ -1460,14 +1384,14 @@
           "totalMs": 3200,
           "instantiations": 1783147,
           "types": 290918,
-          "memoryMb": 689.8154296875,
+          "memoryMb": 690.0146484375,
           "errors": []
         },
         "editor": {
-          "loadMs": 3541.2418539999635,
-          "completionMs": 2126.9001040000585,
-          "hoverMs": 2129.1255622499157,
-          "diagnosticsMs": 2774.84758349997
+          "loadMs": 3482.0021454999223,
+          "completionMs": 2047.4398539999966,
+          "hoverMs": 2051.0599060000386,
+          "diagnosticsMs": 2676.4556769998744
         }
       },
       {
@@ -1475,18 +1399,18 @@
         "resources": 200,
         "endpoints": 1000,
         "tsc": {
-          "checkMs": 2230,
-          "totalMs": 2540,
+          "checkMs": 2220,
+          "totalMs": 2520,
           "instantiations": 1526340,
           "types": 281695,
-          "memoryMb": 583.0205078125,
+          "memoryMb": 582.8427734375,
           "errors": []
         },
         "editor": {
-          "loadMs": 2912.712708499981,
-          "completionMs": 1631.6514687500312,
-          "hoverMs": 1629.2501457499457,
-          "diagnosticsMs": 2065.7584275000845
+          "loadMs": 2868.7137919990346,
+          "completionMs": 1637.1918122493662,
+          "hoverMs": 1624.4717604992911,
+          "diagnosticsMs": 2077.3650520006195
         }
       },
       {
@@ -1494,18 +1418,94 @@
         "resources": 200,
         "endpoints": 1000,
         "tsc": {
-          "checkMs": 2860,
-          "totalMs": 3240,
+          "checkMs": 2810,
+          "totalMs": 3160,
           "instantiations": 2081725,
           "types": 302090,
-          "memoryMb": 704.296875,
+          "memoryMb": 703.33203125,
           "errors": []
         },
         "editor": {
-          "loadMs": 3698.901916499948,
-          "completionMs": 1778.770583250036,
-          "hoverMs": 1815.6976877501002,
-          "diagnosticsMs": 2736.8974377500126
+          "loadMs": 3534.218854499981,
+          "completionMs": 1719.4210940003395,
+          "hoverMs": 1752.0962602496147,
+          "diagnosticsMs": 2644.4619582490996
+        }
+      },
+      {
+        "lib": "hono-client",
+        "resources": 200,
+        "endpoints": 1000,
+        "tsc": {
+          "checkMs": 5220,
+          "totalMs": 5520,
+          "instantiations": 4871590,
+          "types": 699347,
+          "memoryMb": 1059.501953125,
+          "errors": []
+        },
+        "editor": {
+          "loadMs": 6292.218791499734,
+          "completionMs": 4930.932166750077,
+          "hoverMs": 4781.067510499619,
+          "diagnosticsMs": 5793.268426749855
+        }
+      },
+      {
+        "lib": "hyper-fetch-hono",
+        "resources": 200,
+        "endpoints": 1000,
+        "tsc": {
+          "checkMs": 6980,
+          "totalMs": 7290,
+          "instantiations": 5874082,
+          "types": 732187,
+          "memoryMb": 1258.93359375,
+          "errors": []
+        },
+        "editor": {
+          "loadMs": 7838.697395999916,
+          "completionMs": 5752.967062250245,
+          "hoverMs": 5577.406989749987,
+          "diagnosticsMs": 7154.689021000173
+        }
+      },
+      {
+        "lib": "eden",
+        "resources": 200,
+        "endpoints": 1000,
+        "tsc": {
+          "checkMs": 2940,
+          "totalMs": 3390,
+          "instantiations": 2136877,
+          "types": 185533,
+          "memoryMb": 569.671875,
+          "errors": []
+        },
+        "editor": {
+          "loadMs": 3868.1195625001565,
+          "completionMs": 1646.9487605001777,
+          "hoverMs": 1624.1256769998,
+          "diagnosticsMs": 2834.041552249342
+        }
+      },
+      {
+        "lib": "hyper-fetch-elysia",
+        "resources": 200,
+        "endpoints": 1000,
+        "tsc": {
+          "checkMs": 3800,
+          "totalMs": 4260,
+          "instantiations": 2931084,
+          "types": 224355,
+          "memoryMb": 766.24609375,
+          "errors": []
+        },
+        "editor": {
+          "loadMs": 4846.082124999724,
+          "completionMs": 2096.869270749856,
+          "hoverMs": 2095.30849999981,
+          "diagnosticsMs": 3768.878500250168
         }
       }
     ],
@@ -1514,56 +1514,56 @@
         {
           "lib": "trpc-client",
           "call": {
-            "hz": 20122.58486101334,
-            "mean": 0.04969540478556798,
-            "p75": 0.04770799999960218,
-            "p99": 0.08120900000005804,
-            "rme": 2.3525952580649303,
-            "samples": 40246
+            "hz": 19440.795317586744,
+            "mean": 0.05143822480839398,
+            "p75": 0.04779199999984485,
+            "p99": 0.13112499999988358,
+            "rme": 2.541734486536028,
+            "samples": 38882
           }
         },
         {
           "lib": "trpc-client",
           "call": {
-            "hz": 20097.250603168843,
-            "mean": 0.04975804998134046,
-            "p75": 0.04795799999999417,
-            "p99": 0.07529100000010658,
-            "rme": 2.6771284214804703,
-            "samples": 40195
+            "hz": 19782.053802767685,
+            "mean": 0.05055086847757391,
+            "p75": 0.04804200000012315,
+            "p99": 0.08825000000001637,
+            "rme": 1.8479226327846265,
+            "samples": 39575
           }
         },
         {
           "lib": "trpc-client",
           "call": {
-            "hz": 20026.848546958,
-            "mean": 0.049932968617366215,
-            "p75": 0.04795800000010786,
-            "p99": 0.08124999999995453,
-            "rme": 2.2512166772195625,
-            "samples": 40054
+            "hz": 20060.89057787229,
+            "mean": 0.04984823560640061,
+            "p75": 0.04770800000005693,
+            "p99": 0.076041000000032,
+            "rme": 2.203246979799633,
+            "samples": 40122
           }
         },
         {
           "lib": "trpc-client",
           "call": {
-            "hz": 20062.974068606163,
-            "mean": 0.04984305898918371,
-            "p75": 0.047708999999940715,
-            "p99": 0.08433300000001509,
-            "rme": 2.4026590864117705,
-            "samples": 40126
+            "hz": 19325.430041943524,
+            "mean": 0.051745290936844365,
+            "p75": 0.049250000000029104,
+            "p99": 0.08866699999998673,
+            "rme": 1.8976256673496623,
+            "samples": 38651
           }
         },
         {
           "lib": "trpc-client",
           "call": {
-            "hz": 20172.7457931435,
-            "mean": 0.049571833713380226,
-            "p75": 0.04733299999998053,
-            "p99": 0.07708400000001348,
-            "rme": 2.5240149039970237,
-            "samples": 40346
+            "hz": 19506.649055876853,
+            "mean": 0.05126457123084017,
+            "p75": 0.04850000000010368,
+            "p99": 0.08645899999964968,
+            "rme": 2.5881318002140805,
+            "samples": 39014
           }
         }
       ],
@@ -1571,56 +1571,56 @@
         {
           "lib": "hyper-fetch-trpc",
           "call": {
-            "hz": 18653.192362224647,
-            "mean": 0.05361012638378949,
-            "p75": 0.04912500000000364,
-            "p99": 0.09133399999973335,
-            "rme": 2.908515368422178,
-            "samples": 37307
+            "hz": 18521.81823613715,
+            "mean": 0.053990379737608125,
+            "p75": 0.049291000000039276,
+            "p99": 0.09466699999995853,
+            "rme": 2.8744195280963654,
+            "samples": 37044
           }
         },
         {
           "lib": "hyper-fetch-trpc",
           "call": {
-            "hz": 18471.483070885806,
-            "mean": 0.05413750461521792,
-            "p75": 0.04945899999995618,
-            "p99": 0.09141700000009223,
-            "rme": 2.900924259124905,
-            "samples": 36943
+            "hz": 17037.846642342345,
+            "mean": 0.05869286307078305,
+            "p75": 0.05266699999992852,
+            "p99": 0.13708300000007512,
+            "rme": 3.0046913027657194,
+            "samples": 34076
           }
         },
         {
           "lib": "hyper-fetch-trpc",
           "call": {
-            "hz": 18540.86810953463,
-            "mean": 0.05393490715171803,
-            "p75": 0.049250000000029104,
-            "p99": 0.0849169999996775,
-            "rme": 3.107745451820811,
-            "samples": 37082
+            "hz": 18332.992400974686,
+            "mean": 0.0545464689085255,
+            "p75": 0.05008300000008603,
+            "p99": 0.09675000000015643,
+            "rme": 2.7536444436501566,
+            "samples": 36666
           }
         },
         {
           "lib": "hyper-fetch-trpc",
           "call": {
-            "hz": 18803.933232258478,
-            "mean": 0.053180363259559035,
-            "p75": 0.04800000000000182,
-            "p99": 0.0851669999999558,
-            "rme": 3.11449877813883,
-            "samples": 37637
+            "hz": 18146.199108799556,
+            "mean": 0.055107959193232615,
+            "p75": 0.0500409999999647,
+            "p99": 0.10262499999998909,
+            "rme": 2.8489788588240033,
+            "samples": 36293
           }
         },
         {
           "lib": "hyper-fetch-trpc",
           "call": {
-            "hz": 18413.050905406206,
-            "mean": 0.05430930513022113,
-            "p75": 0.04937499999994088,
-            "p99": 0.09379199999989396,
-            "rme": 3.023469535250024,
-            "samples": 36899
+            "hz": 17615.261841659358,
+            "mean": 0.05676895461383616,
+            "p75": 0.05074999999987995,
+            "p99": 0.11162500000000364,
+            "rme": 2.891395421879343,
+            "samples": 35231
           }
         }
       ],
@@ -1628,56 +1628,56 @@
         {
           "lib": "trpc-tanstack-query",
           "call": {
-            "hz": 16563.286176257105,
-            "mean": 0.060374492679687274,
-            "p75": 0.057959000000209926,
-            "p99": 0.10395900000003166,
-            "rme": 2.07964588983794,
-            "samples": 33127
+            "hz": 16285.422693098368,
+            "mean": 0.06140460820975755,
+            "p75": 0.05862499999989268,
+            "p99": 0.11016699999981938,
+            "rme": 2.143965889307434,
+            "samples": 32571
           }
         },
         {
           "lib": "trpc-tanstack-query",
           "call": {
-            "hz": 16559.977420470364,
-            "mean": 0.06038655576690975,
-            "p75": 0.05791700000008859,
-            "p99": 0.10191699999995762,
-            "rme": 2.1331079650748537,
-            "samples": 33120
+            "hz": 15778.27778662516,
+            "mean": 0.06337827318819765,
+            "p75": 0.059791000000132044,
+            "p99": 0.1329169999999067,
+            "rme": 2.203225000333779,
+            "samples": 31557
           }
         },
         {
           "lib": "trpc-tanstack-query",
           "call": {
-            "hz": 16354.200570941446,
-            "mean": 0.06114637005105741,
-            "p75": 0.05854199999998855,
-            "p99": 0.10558399999990797,
-            "rme": 2.2205067925574618,
-            "samples": 32709
+            "hz": 15857.591603585859,
+            "mean": 0.0630612784714339,
+            "p75": 0.058749999999918145,
+            "p99": 0.13645800000017516,
+            "rme": 2.54297472498149,
+            "samples": 31716
           }
         },
         {
           "lib": "trpc-tanstack-query",
           "call": {
-            "hz": 16341.428947466778,
-            "mean": 0.06119415892054032,
-            "p75": 0.058457999999973254,
-            "p99": 0.1092079999998532,
-            "rme": 2.302060005698913,
-            "samples": 32683
+            "hz": 16187.254657874671,
+            "mean": 0.06177699808494249,
+            "p75": 0.05841699999996308,
+            "p99": 0.11483300000008967,
+            "rme": 2.171755533827263,
+            "samples": 32375
           }
         },
         {
           "lib": "trpc-tanstack-query",
           "call": {
-            "hz": 16810.638125798847,
-            "mean": 0.05948614160371023,
-            "p75": 0.05679099999997561,
-            "p99": 0.09249999999974534,
-            "rme": 2.4210090033736784,
-            "samples": 33622
+            "hz": 16025.872690467373,
+            "mean": 0.062399097965805464,
+            "p75": 0.0595419999999649,
+            "p99": 0.10120800000004238,
+            "rme": 2.080167841322875,
+            "samples": 32052
           }
         }
       ],
@@ -1685,56 +1685,56 @@
         {
           "lib": "orpc-client",
           "call": {
-            "hz": 26380.305643098298,
-            "mean": 0.03790706648850459,
-            "p75": 0.035917000000154076,
-            "p99": 0.061958000000004176,
-            "rme": 1.6423684300873664,
-            "samples": 52761
+            "hz": 26435.06487883219,
+            "mean": 0.03782854343590991,
+            "p75": 0.03600000000005821,
+            "p99": 0.056416999999783,
+            "rme": 1.595186167750166,
+            "samples": 52871
           }
         },
         {
           "lib": "orpc-client",
           "call": {
-            "hz": 26306.894101597565,
-            "mean": 0.03801284926065339,
+            "hz": 25861.779205060175,
+            "mean": 0.038667099895599515,
+            "p75": 0.03587500000003274,
+            "p99": 0.07608299999992596,
+            "rme": 1.7246712158804116,
+            "samples": 51724
+          }
+        },
+        {
+          "lib": "orpc-client",
+          "call": {
+            "hz": 25680.483538810236,
+            "mean": 0.038940076750841796,
+            "p75": 0.03616699999975026,
+            "p99": 0.0744579999995949,
+            "rme": 1.6694392417193546,
+            "samples": 51361
+          }
+        },
+        {
+          "lib": "orpc-client",
+          "call": {
+            "hz": 26590.047171496484,
+            "mean": 0.037608056636769034,
             "p75": 0.03554200000007768,
-            "p99": 0.058208000000149696,
-            "rme": 2.1238746619940776,
-            "samples": 52614
+            "p99": 0.056125000000065484,
+            "rme": 1.6512987377107762,
+            "samples": 53181
           }
         },
         {
           "lib": "orpc-client",
           "call": {
-            "hz": 26802.87824792516,
-            "mean": 0.03730942590381729,
-            "p75": 0.0352500000000191,
-            "p99": 0.05812500000001819,
-            "rme": 1.709912058384892,
-            "samples": 53606
-          }
-        },
-        {
-          "lib": "orpc-client",
-          "call": {
-            "hz": 26630.42630029492,
-            "mean": 0.037551032368900734,
-            "p75": 0.03541699999982484,
-            "p99": 0.05899999999996908,
-            "rme": 1.6847017979797085,
-            "samples": 53261
-          }
-        },
-        {
-          "lib": "orpc-client",
-          "call": {
-            "hz": 26971.43944911896,
-            "mean": 0.03707625623343087,
-            "p75": 0.035290999999915584,
-            "p99": 0.05649999999991451,
-            "rme": 1.642472395531904,
-            "samples": 53943
+            "hz": 25469.967131007288,
+            "mean": 0.03926192738515921,
+            "p75": 0.03666700000030687,
+            "p99": 0.05970800000000054,
+            "rme": 1.7524126480876807,
+            "samples": 50940
           }
         }
       ],
@@ -1742,56 +1742,56 @@
         {
           "lib": "hyper-fetch-orpc",
           "call": {
-            "hz": 20496.718262358816,
-            "mean": 0.04878829806801069,
-            "p75": 0.04366700000014134,
-            "p99": 0.07937500000002728,
-            "rme": 3.059136963094584,
-            "samples": 40994
+            "hz": 19971.320198204685,
+            "mean": 0.050071802468516564,
+            "p75": 0.044499999999970896,
+            "p99": 0.08666700000003402,
+            "rme": 2.967464424593214,
+            "samples": 39943
           }
         },
         {
           "lib": "hyper-fetch-orpc",
           "call": {
-            "hz": 20230.168144321982,
-            "mean": 0.04943112646746195,
-            "p75": 0.04445799999984956,
-            "p99": 0.07995800000003328,
-            "rme": 3.0081887566068786,
-            "samples": 40461
+            "hz": 20442.77877846966,
+            "mean": 0.048917028885192476,
+            "p75": 0.043791000000055647,
+            "p99": 0.07199999999988904,
+            "rme": 2.968025144397317,
+            "samples": 40886
           }
         },
         {
           "lib": "hyper-fetch-orpc",
           "call": {
-            "hz": 20191.36897820646,
-            "mean": 0.04952611192828724,
-            "p75": 0.04433300000005147,
-            "p99": 0.08958299999994779,
-            "rme": 3.0219227020840633,
-            "samples": 40383
+            "hz": 19565.88413083399,
+            "mean": 0.05110936941633494,
+            "p75": 0.04529100000036124,
+            "p99": 0.08516700000006949,
+            "rme": 3.0754939763017655,
+            "samples": 39132
           }
         },
         {
           "lib": "hyper-fetch-orpc",
           "call": {
-            "hz": 20071.94957926272,
-            "mean": 0.04982077082502974,
-            "p75": 0.044667000000117696,
-            "p99": 0.09037499999999454,
-            "rme": 3.0702651283984634,
-            "samples": 40144
+            "hz": 19955.252519729707,
+            "mean": 0.05011211955405238,
+            "p75": 0.04470800000001418,
+            "p99": 0.08970900000008442,
+            "rme": 2.981305968540396,
+            "samples": 39915
           }
         },
         {
           "lib": "hyper-fetch-orpc",
           "call": {
-            "hz": 20141.087711934506,
-            "mean": 0.04964975150808041,
-            "p75": 0.04408300000000054,
-            "p99": 0.08933400000000802,
-            "rme": 3.055289811748978,
-            "samples": 40283
+            "hz": 18851.17136234401,
+            "mean": 0.05304710146540502,
+            "p75": 0.046333000000004176,
+            "p99": 0.1176660000000993,
+            "rme": 3.282919448865091,
+            "samples": 37737
           }
         }
       ],
@@ -1799,56 +1799,56 @@
         {
           "lib": "orpc-tanstack-query",
           "call": {
-            "hz": 21134.898763834433,
-            "mean": 0.04731510716820549,
-            "p75": 0.04483300000003965,
-            "p99": 0.07912499999997635,
-            "rme": 1.841078369677621,
-            "samples": 42270
+            "hz": 21319.828769795404,
+            "mean": 0.04690469190900526,
+            "p75": 0.04433300000005147,
+            "p99": 0.07541599999990467,
+            "rme": 1.7841311200029262,
+            "samples": 42640
           }
         },
         {
           "lib": "orpc-tanstack-query",
           "call": {
-            "hz": 20840.032168065936,
-            "mean": 0.04798457084592903,
-            "p75": 0.04508299999997689,
-            "p99": 0.0863329999999678,
-            "rme": 1.9729391452224316,
-            "samples": 41682
+            "hz": 20435.39019780662,
+            "mean": 0.0489347152327599,
+            "p75": 0.04595900000003894,
+            "p99": 0.08845799999994597,
+            "rme": 1.939481341401134,
+            "samples": 40879
           }
         },
         {
           "lib": "orpc-tanstack-query",
           "call": {
-            "hz": 20813.840024825808,
-            "mean": 0.04804495464591085,
-            "p75": 0.04508299999997689,
-            "p99": 0.08691700000008495,
-            "rme": 1.9944305844278754,
-            "samples": 41628
+            "hz": 20253.942934516093,
+            "mean": 0.0493731024735847,
+            "p75": 0.04574999999999818,
+            "p99": 0.09758299999998599,
+            "rme": 2.08333736081307,
+            "samples": 40508
           }
         },
         {
           "lib": "orpc-tanstack-query",
           "call": {
-            "hz": 20808.188782324403,
-            "mean": 0.048058003051637724,
-            "p75": 0.045125000000098225,
-            "p99": 0.08179199999995035,
-            "rme": 2.0231905527829044,
-            "samples": 41617
+            "hz": 20772.49219992887,
+            "mean": 0.048140588542544945,
+            "p75": 0.045166999999992186,
+            "p99": 0.07987500000001546,
+            "rme": 1.9369255598992319,
+            "samples": 41545
           }
         },
         {
           "lib": "orpc-tanstack-query",
           "call": {
-            "hz": 21329.19897035075,
-            "mean": 0.0468840860545245,
-            "p75": 0.04395899999963149,
-            "p99": 0.07899999999995089,
-            "rme": 1.9891201312798874,
-            "samples": 42659
+            "hz": 20327.34965892206,
+            "mean": 0.04919480487024933,
+            "p75": 0.04616699999996854,
+            "p99": 0.08075000000008004,
+            "rme": 2.0068135789849904,
+            "samples": 40655
           }
         }
       ],
@@ -1856,56 +1856,56 @@
         {
           "lib": "hono-client",
           "call": {
-            "hz": 95975.87096043772,
-            "mean": 0.010419285493248722,
-            "p75": 0.010290999999824635,
-            "p99": 0.014709000000038941,
-            "rme": 0.17319334937846106,
-            "samples": 191952
+            "hz": 100074.92369287169,
+            "mean": 0.009992513240069847,
+            "p75": 0.009915999999975611,
+            "p99": 0.01375000000007276,
+            "rme": 0.16674062221012348,
+            "samples": 200150
           }
         },
         {
           "lib": "hono-client",
           "call": {
-            "hz": 97099.40717296858,
-            "mean": 0.010298724051102024,
-            "p75": 0.010166000000026543,
-            "p99": 0.014333999999962543,
-            "rme": 0.17680474943541888,
-            "samples": 194199
+            "hz": 89556.4580427974,
+            "mean": 0.011166140576061172,
+            "p75": 0.011041999999974905,
+            "p99": 0.01570800000035888,
+            "rme": 0.2659273104031046,
+            "samples": 179113
           }
         },
         {
           "lib": "hono-client",
           "call": {
-            "hz": 95701.31285608395,
-            "mean": 0.01044917744758428,
-            "p75": 0.010374999999839929,
-            "p99": 0.01416699999992943,
-            "rme": 0.16643529277052757,
-            "samples": 191403
+            "hz": 93894.41342935167,
+            "mean": 0.010650260899200603,
+            "p75": 0.010457999999971435,
+            "p99": 0.014542000000119515,
+            "rme": 0.3864734009535468,
+            "samples": 187789
           }
         },
         {
           "lib": "hono-client",
           "call": {
-            "hz": 99248.96605685378,
-            "mean": 0.010075671714576451,
-            "p75": 0.009957999999642198,
-            "p99": 0.013791000000082931,
-            "rme": 0.16453724691410274,
-            "samples": 198498
+            "hz": 94959.41895214039,
+            "mean": 0.0105308142260643,
+            "p75": 0.010333000000173342,
+            "p99": 0.014749999999821739,
+            "rme": 0.1950758840034916,
+            "samples": 189919
           }
         },
         {
           "lib": "hono-client",
           "call": {
-            "hz": 95027.59584763495,
-            "mean": 0.010523258965778498,
-            "p75": 0.010375000000067303,
-            "p99": 0.015040999999882843,
-            "rme": 0.18636635005488097,
-            "samples": 190056
+            "hz": 91238.20780964033,
+            "mean": 0.01096032050614588,
+            "p75": 0.010874999999941792,
+            "p99": 0.015458000000080574,
+            "rme": 0.4355324597570197,
+            "samples": 182477
           }
         }
       ],
@@ -1913,56 +1913,56 @@
         {
           "lib": "hyper-fetch-hono",
           "call": {
-            "hz": 34371.218723130725,
-            "mean": 0.029094109465691777,
-            "p75": 0.02512499999988904,
-            "p99": 0.04820799999993142,
-            "rme": 4.134661502834307,
-            "samples": 68743
+            "hz": 34066.61795991289,
+            "mean": 0.029354249405583115,
+            "p75": 0.02425000000005184,
+            "p99": 0.05008399999996982,
+            "rme": 5.729637067176014,
+            "samples": 68134
           }
         },
         {
           "lib": "hyper-fetch-hono",
           "call": {
-            "hz": 36377.8438117277,
-            "mean": 0.027489259813623542,
-            "p75": 0.023999999999887223,
-            "p99": 0.03995900000018082,
-            "rme": 3.8942008621217052,
-            "samples": 72756
+            "hz": 34378.450856004325,
+            "mean": 0.029087988990212057,
+            "p75": 0.024957999999969616,
+            "p99": 0.052541999999903055,
+            "rme": 4.162755166405512,
+            "samples": 68757
           }
         },
         {
           "lib": "hyper-fetch-hono",
           "call": {
-            "hz": 36402.15687326833,
-            "mean": 0.027470899690956035,
-            "p75": 0.023584000000028027,
-            "p99": 0.03899999999975989,
-            "rme": 4.160550147820224,
-            "samples": 72805
+            "hz": 34614.93829887263,
+            "mean": 0.028889261375126266,
+            "p75": 0.024624999999787178,
+            "p99": 0.04854199999999764,
+            "rme": 4.111546549905051,
+            "samples": 69230
           }
         },
         {
           "lib": "hyper-fetch-hono",
           "call": {
-            "hz": 36507.43010652395,
-            "mean": 0.027391684297747874,
-            "p75": 0.023709000000053493,
-            "p99": 0.04358400000000984,
-            "rme": 4.037729375635127,
-            "samples": 73015
+            "hz": 36158.1696951192,
+            "mean": 0.02765626712944446,
+            "p75": 0.023667000000045846,
+            "p99": 0.04404199999999037,
+            "rme": 3.938398620072503,
+            "samples": 72317
           }
         },
         {
           "lib": "hyper-fetch-hono",
           "call": {
-            "hz": 36721.14751370517,
-            "mean": 0.027232264449981506,
-            "p75": 0.023583000000030552,
-            "p99": 0.039833000000044194,
-            "rme": 3.9590351758205222,
-            "samples": 73443
+            "hz": 35264.700126622774,
+            "mean": 0.02835696876506427,
+            "p75": 0.02433300000006966,
+            "p99": 0.046291999999994005,
+            "rme": 4.044048885249907,
+            "samples": 70530
           }
         }
       ],
@@ -1970,56 +1970,56 @@
         {
           "lib": "hono-tanstack-query",
           "call": {
-            "hz": 51639.35192415936,
-            "mean": 0.019365076491832427,
-            "p75": 0.01908299999990959,
-            "p99": 0.02641700000003766,
-            "rme": 1.405175822470055,
-            "samples": 103279
+            "hz": 54670.6014786499,
+            "mean": 0.01829136634596059,
+            "p75": 0.017958000000135144,
+            "p99": 0.02412499999991269,
+            "rme": 1.3039562473325665,
+            "samples": 109342
           }
         },
         {
           "lib": "hono-tanstack-query",
           "call": {
-            "hz": 53687.707482525424,
-            "mean": 0.018626237678811032,
-            "p75": 0.018333999999867956,
-            "p99": 0.02341599999999744,
-            "rme": 1.370006490115276,
-            "samples": 107376
+            "hz": 52291.60357735398,
+            "mean": 0.019123529048420154,
+            "p75": 0.018875000000207365,
+            "p99": 0.030584000000089873,
+            "rme": 1.4194200411330435,
+            "samples": 104584
           }
         },
         {
           "lib": "hono-tanstack-query",
           "call": {
-            "hz": 53180.826550731734,
-            "mean": 0.018803769419530405,
-            "p75": 0.01841699999999946,
-            "p99": 0.025042000000212283,
-            "rme": 1.391086808838653,
-            "samples": 106362
+            "hz": 54120.37084173529,
+            "mean": 0.018477330891251826,
+            "p75": 0.017832999999882304,
+            "p99": 0.023541000000022905,
+            "rme": 1.3736201822996186,
+            "samples": 108241
           }
         },
         {
           "lib": "hono-tanstack-query",
           "call": {
-            "hz": 52572.570587242655,
-            "mean": 0.01902132592775788,
-            "p75": 0.01883399999996982,
-            "p99": 0.027000000000043656,
-            "rme": 1.1469594142719186,
-            "samples": 105146
+            "hz": 53568.438262376134,
+            "mean": 0.018667708681407488,
+            "p75": 0.018042000000150438,
+            "p99": 0.023999999999887223,
+            "rme": 1.3333708875909585,
+            "samples": 107137
           }
         },
         {
           "lib": "hono-tanstack-query",
           "call": {
-            "hz": 53693.45207859446,
-            "mean": 0.018624244880665105,
-            "p75": 0.018332999999984168,
-            "p99": 0.023042000000032203,
-            "rme": 1.351572964421918,
-            "samples": 107387
+            "hz": 50475.660096905136,
+            "mean": 0.01981152892463736,
+            "p75": 0.01891699999987395,
+            "p99": 0.026375000000371074,
+            "rme": 1.598487214724809,
+            "samples": 100952
           }
         }
       ],
@@ -2027,56 +2027,56 @@
         {
           "lib": "eden",
           "call": {
-            "hz": 68088.67382120437,
-            "mean": 0.01468673046307119,
-            "p75": 0.014374999999972715,
-            "p99": 0.019249999999829015,
-            "rme": 0.1655494084004269,
-            "samples": 136178
+            "hz": 65314.582280589064,
+            "mean": 0.01531051665773558,
+            "p75": 0.016582999999968706,
+            "p99": 0.02154200000018136,
+            "rme": 0.18536428113979403,
+            "samples": 130630
           }
         },
         {
           "lib": "eden",
           "call": {
-            "hz": 68540.78423361217,
-            "mean": 0.01458985348915228,
-            "p75": 0.014375000000200089,
-            "p99": 0.0185830000000351,
-            "rme": 0.15502229247524216,
-            "samples": 137082
+            "hz": 66229.38489333043,
+            "mean": 0.015099038011761818,
+            "p75": 0.014749999999821739,
+            "p99": 0.01883300000008603,
+            "rme": 0.1547772853051372,
+            "samples": 132459
           }
         },
         {
           "lib": "eden",
           "call": {
-            "hz": 69154.22739403418,
-            "mean": 0.014460431960321029,
-            "p75": 0.014291999999954896,
-            "p99": 0.018041000000039276,
-            "rme": 0.1567511582477545,
-            "samples": 138309
+            "hz": 66855.99237841889,
+            "mean": 0.014957522346535386,
+            "p75": 0.014666999999917607,
+            "p99": 0.019874999999956344,
+            "rme": 0.18879722522656198,
+            "samples": 133712
           }
         },
         {
           "lib": "eden",
           "call": {
-            "hz": 68119.39707159066,
-            "mean": 0.014680106445291075,
-            "p75": 0.014541000000008353,
-            "p99": 0.018291999999746622,
-            "rme": 0.14103039824710648,
-            "samples": 136239
+            "hz": 64155.35071049645,
+            "mean": 0.01558716442082188,
+            "p75": 0.015083000000004176,
+            "p99": 0.029708000000027823,
+            "rme": 0.9239078887156762,
+            "samples": 128311
           }
         },
         {
           "lib": "eden",
           "call": {
-            "hz": 69322.24908811982,
-            "mean": 0.014425383093512127,
-            "p75": 0.014165999999931955,
-            "p99": 0.01933299999996052,
-            "rme": 0.1611493154435478,
-            "samples": 138645
+            "hz": 63192.49153220641,
+            "mean": 0.01582466485738016,
+            "p75": 0.015208000000257016,
+            "p99": 0.03754099999991922,
+            "rme": 0.5069231523014831,
+            "samples": 126385
           }
         }
       ],
@@ -2084,56 +2084,56 @@
         {
           "lib": "hyper-fetch-elysia",
           "call": {
-            "hz": 35575.36773078375,
-            "mean": 0.028109336987532787,
-            "p75": 0.024249999999938154,
-            "p99": 0.0420409999999265,
-            "rme": 4.091845641758347,
-            "samples": 71151
+            "hz": 35910.231840343455,
+            "mean": 0.027847216482644568,
+            "p75": 0.02408300000001873,
+            "p99": 0.041166999999973086,
+            "rme": 3.978714521047978,
+            "samples": 71821
           }
         },
         {
           "lib": "hyper-fetch-elysia",
           "call": {
-            "hz": 36580.24695177917,
-            "mean": 0.0273371582569746,
-            "p75": 0.02366699999993216,
-            "p99": 0.03791700000010678,
-            "rme": 4.028169640205228,
-            "samples": 73229
+            "hz": 36275.32420977914,
+            "mean": 0.027566948656806742,
+            "p75": 0.023958000000220636,
+            "p99": 0.040374999999812644,
+            "rme": 3.933481132949353,
+            "samples": 72551
           }
         },
         {
           "lib": "hyper-fetch-elysia",
           "call": {
-            "hz": 36174.624308439685,
-            "mean": 0.027643687228748798,
-            "p75": 0.023959000000104425,
-            "p99": 0.041916000000128406,
-            "rme": 3.8029013683505477,
-            "samples": 72350
+            "hz": 35634.62200001337,
+            "mean": 0.028062595977575537,
+            "p75": 0.02395799999976589,
+            "p99": 0.049250000000029104,
+            "rme": 3.8393751557530926,
+            "samples": 71350
           }
         },
         {
           "lib": "hyper-fetch-elysia",
           "call": {
-            "hz": 36311.9482373173,
-            "mean": 0.027539144786847693,
-            "p75": 0.023874999999861757,
-            "p99": 0.039874999999938154,
-            "rme": 3.893992939789278,
-            "samples": 72624
+            "hz": 36589.20724975371,
+            "mean": 0.027330463684936253,
+            "p75": 0.023374999999987267,
+            "p99": 0.040541999999959444,
+            "rme": 3.9510168396725844,
+            "samples": 73179
           }
         },
         {
           "lib": "hyper-fetch-elysia",
           "call": {
-            "hz": 36200.47738649001,
-            "mean": 0.02762394510225987,
-            "p75": 0.02387500000008913,
-            "p99": 0.0399169999999458,
-            "rme": 3.976436605192249,
-            "samples": 72462
+            "hz": 35049.48152892411,
+            "mean": 0.028531092512018002,
+            "p75": 0.024125000000140062,
+            "p99": 0.05291699999997945,
+            "rme": 4.038648328916077,
+            "samples": 70099
           }
         }
       ],
@@ -2141,62 +2141,62 @@
         {
           "lib": "eden-tanstack-query",
           "call": {
-            "hz": 43145.655956540104,
-            "mean": 0.02317730436193352,
-            "p75": 0.022833999999875232,
-            "p99": 0.03054100000008475,
-            "rme": 1.2838058112678463,
-            "samples": 86292
+            "hz": 43342.96651755769,
+            "mean": 0.023071794119004584,
+            "p75": 0.022874999999885404,
+            "p99": 0.03079200000001947,
+            "rme": 1.414431509144363,
+            "samples": 86686
           }
         },
         {
           "lib": "eden-tanstack-query",
           "call": {
-            "hz": 42065.70863186968,
-            "mean": 0.023772332204155082,
-            "p75": 0.023416999999994914,
-            "p99": 0.035250000000132786,
-            "rme": 1.3089911174912814,
-            "samples": 84132
+            "hz": 42938.90403154962,
+            "mean": 0.023288903677309604,
+            "p75": 0.02304099999992104,
+            "p99": 0.03291699999999764,
+            "rme": 1.2661366626930879,
+            "samples": 85878
           }
         },
         {
           "lib": "eden-tanstack-query",
           "call": {
-            "hz": 43248.14187135248,
-            "mean": 0.023122380678796257,
+            "hz": 43682.31273392473,
+            "mean": 0.022892560796658003,
+            "p75": 0.022165999999970154,
+            "p99": 0.0284999999998945,
+            "rme": 1.2774635973597017,
+            "samples": 87365
+          }
+        },
+        {
+          "lib": "eden-tanstack-query",
+          "call": {
+            "hz": 42809.18169233018,
+            "mean": 0.023359474777794292,
+            "p75": 0.022708999999849766,
+            "p99": 0.02941600000008293,
+            "rme": 1.2890499129088397,
+            "samples": 85619
+          }
+        },
+        {
+          "lib": "eden-tanstack-query",
+          "call": {
+            "hz": 42275.19437148127,
+            "mean": 0.023654533465009855,
             "p75": 0.022832999999991443,
-            "p99": 0.028875000000084583,
-            "rme": 1.2738871967934597,
-            "samples": 86506
-          }
-        },
-        {
-          "lib": "eden-tanstack-query",
-          "call": {
-            "hz": 43704.404571433224,
-            "mean": 0.022880988994268006,
-            "p75": 0.022832999999991443,
-            "p99": 0.027917000000115877,
-            "rme": 1.2468242459857994,
-            "samples": 87409
-          }
-        },
-        {
-          "lib": "eden-tanstack-query",
-          "call": {
-            "hz": 43145.604031218434,
-            "mean": 0.02317733225559758,
-            "p75": 0.022999999999683496,
-            "p99": 0.029750000000149157,
-            "rme": 1.257374801577107,
-            "samples": 86292
+            "p99": 0.0335419999998976,
+            "rme": 1.3210404153884223,
+            "samples": 84551
           }
         }
       ]
     }
   },
-  "date": "2026-12-10T11:55:14.313Z",
+  "date": "2026-12-10T19:08:07.132Z",
   "env": {
     "node": "v24.15.0",
     "cpu": "Apple M1 Pro",

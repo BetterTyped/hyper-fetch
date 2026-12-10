@@ -60,29 +60,29 @@
       "entries": [
         {
           "lib": "hyper-fetch",
-          "value": 16.63,
-          "label": "16.63 µs",
-          "spread": 4
+          "value": 15.98,
+          "label": "15.98 µs",
+          "spread": 1.1
         },
         {
           "lib": "tanstack-query",
-          "value": 14.79,
-          "label": "14.79 µs",
-          "spread": 2.7
+          "value": 14.04,
+          "label": "14.04 µs",
+          "spread": 0.9
         },
         {
           "lib": "swr",
-          "value": 7.54,
-          "label": "7.54 µs",
-          "spread": 0.9,
+          "value": 7.33,
+          "label": "7.33 µs",
+          "spread": 1.2,
           "detail": "cache and fetch, no request pipeline",
           "compare": false
         },
         {
           "lib": "rtk-query",
-          "value": 591.82,
-          "label": "591.82 µs",
-          "spread": 3.5
+          "value": 566.31,
+          "label": "566.31 µs",
+          "spread": 0.5
         }
       ]
     },
@@ -97,29 +97,29 @@
       "entries": [
         {
           "lib": "hyper-fetch",
-          "value": 3.97,
-          "label": "4 ms",
-          "spread": 0.6
+          "value": 4.16,
+          "label": "4.2 ms",
+          "spread": 3
         },
         {
           "lib": "tanstack-query",
-          "value": 3.36,
-          "label": "3.4 ms",
-          "spread": 1.6
+          "value": 3.24,
+          "label": "3.2 ms",
+          "spread": 3.2
         },
         {
           "lib": "swr",
-          "value": 1.81,
+          "value": 1.82,
           "label": "1.8 ms",
-          "spread": 2.2,
+          "spread": 3,
           "detail": "cache and fetch, no request pipeline",
           "compare": false
         },
         {
           "lib": "rtk-query",
-          "value": 94.33,
-          "label": "94.3 ms",
-          "spread": 0.7
+          "value": 94.73,
+          "label": "94.7 ms",
+          "spread": 0.9
         }
       ]
     },
@@ -134,29 +134,29 @@
       "entries": [
         {
           "lib": "hyper-fetch",
-          "value": 1.2,
-          "label": "1.2 ms",
-          "spread": 17.3
+          "value": 1.1,
+          "label": "1.1 ms",
+          "spread": 16.4
         },
         {
           "lib": "tanstack-query",
           "value": 1,
           "label": "1 ms",
-          "spread": 9.2
+          "spread": 7.3
         },
         {
           "lib": "swr",
-          "value": 0.5,
-          "label": "0.5 ms",
-          "spread": 12.7,
+          "value": 0.4,
+          "label": "0.4 ms",
+          "spread": 13.2,
           "detail": "cache and fetch, no request pipeline",
           "compare": false
         },
         {
           "lib": "rtk-query",
-          "value": 14.9,
-          "label": "14.9 ms",
-          "spread": 8.9
+          "value": 13.8,
+          "label": "13.8 ms",
+          "spread": 6.6
         }
       ]
     },
@@ -173,19 +173,19 @@
           "lib": "hyper-fetch",
           "value": 0.46,
           "label": "0.46 µs",
-          "spread": 0.8
+          "spread": 1.8
         },
         {
           "lib": "tanstack-query",
-          "value": 0.84,
-          "label": "0.84 µs",
-          "spread": 2
+          "value": 0.83,
+          "label": "0.83 µs",
+          "spread": 1
         },
         {
           "lib": "swr",
           "value": 0.19,
           "label": "0.19 µs",
-          "spread": 1,
+          "spread": 0.4,
           "detail": "cache and fetch, no request pipeline",
           "compare": false
         },
@@ -193,7 +193,7 @@
           "lib": "rtk-query",
           "value": 9.69,
           "label": "9.69 µs",
-          "spread": 0.9
+          "spread": 0.6
         }
       ]
     },
@@ -208,29 +208,29 @@
       "entries": [
         {
           "lib": "hyper-fetch",
-          "value": 0.77,
-          "label": "0.77 µs",
-          "spread": 1
+          "value": 0.79,
+          "label": "0.79 µs",
+          "spread": 2.4
         },
         {
           "lib": "tanstack-query",
-          "value": 0.87,
-          "label": "0.87 µs",
-          "spread": 0.5
+          "value": 0.88,
+          "label": "0.88 µs",
+          "spread": 0
         },
         {
           "lib": "swr",
-          "value": 0.46,
-          "label": "0.46 µs",
-          "spread": 1.3,
+          "value": 0.47,
+          "label": "0.47 µs",
+          "spread": 0.3,
           "detail": "cache and fetch, no request pipeline",
           "compare": false
         },
         {
           "lib": "rtk-query",
-          "value": 252.85,
-          "label": "252.85 µs",
-          "spread": 1.7
+          "value": 255.49,
+          "label": "255.49 µs",
+          "spread": 0.3
         }
       ]
     },
@@ -247,12 +247,12 @@
           "lib": "hyper-fetch",
           "value": 2.15,
           "label": "2.15 KB",
-          "spread": 0
+          "spread": 0.2
         },
         {
           "lib": "tanstack-query",
-          "value": 2.32,
-          "label": "2.32 KB",
+          "value": 2.43,
+          "label": "2.43 KB",
           "spread": 0
         },
         {
@@ -267,7 +267,7 @@
           "lib": "rtk-query",
           "value": 2.49,
           "label": "2.49 KB",
-          "spread": 0.4
+          "spread": 0.1
         }
       ]
     },
@@ -284,29 +284,29 @@
           "lib": "hyper-fetch",
           "value": 1.07,
           "label": "1.07 MB",
-          "spread": 0.2
+          "spread": 0
         },
         {
           "lib": "tanstack-query",
           "tag": "with fetch",
-          "value": 1.2,
-          "label": "1.2 MB",
-          "spread": 13.7
+          "value": 1.36,
+          "label": "1.36 MB",
+          "spread": 6.3
         },
         {
           "lib": "swr",
           "tag": "with fetch",
           "value": 0.33,
           "label": "0.33 MB",
-          "spread": 0.6,
+          "spread": 0.2,
           "detail": "cache and fetch, no request pipeline",
           "compare": false
         },
         {
           "lib": "rtk-query",
-          "value": 2.01,
-          "label": "2.01 MB",
-          "spread": 0.2
+          "value": 2.02,
+          "label": "2.02 MB",
+          "spread": 7.3
         }
       ]
     },
@@ -321,21 +321,21 @@
       "entries": [
         {
           "lib": "hyper-fetch-graphql",
-          "value": 24.9,
-          "label": "24.9 µs",
+          "value": 23.38,
+          "label": "23.38 µs",
           "spread": 1.6
         },
         {
           "lib": "apollo",
-          "value": 89.25,
-          "label": "89.25 µs",
-          "spread": 0.7
+          "value": 89.11,
+          "label": "89.11 µs",
+          "spread": 0.3
         },
         {
           "lib": "urql",
-          "value": 29.46,
-          "label": "29.46 µs",
-          "spread": 0.6
+          "value": 29.56,
+          "label": "29.56 µs",
+          "spread": 1.5
         }
       ]
     },
@@ -350,21 +350,21 @@
       "entries": [
         {
           "lib": "hyper-fetch-graphql",
-          "value": 5.31,
-          "label": "5.3 ms",
-          "spread": 1.1
+          "value": 5.12,
+          "label": "5.1 ms",
+          "spread": 0.5
         },
         {
           "lib": "apollo",
-          "value": 19.78,
-          "label": "19.8 ms",
+          "value": 18.98,
+          "label": "19 ms",
           "spread": 1
         },
         {
           "lib": "urql",
-          "value": 10.98,
-          "label": "11 ms",
-          "spread": 2.6
+          "value": 10.66,
+          "label": "10.7 ms",
+          "spread": 0.9
         }
       ]
     },
@@ -379,21 +379,21 @@
       "entries": [
         {
           "lib": "hyper-fetch-graphql",
-          "value": 2.4,
-          "label": "2.4 ms",
-          "spread": 13.7
+          "value": 2.2,
+          "label": "2.2 ms",
+          "spread": 12.6
         },
         {
           "lib": "apollo",
           "value": 55.4,
           "label": "55.4 ms",
-          "spread": 1.4
+          "spread": 1.6
         },
         {
           "lib": "urql",
-          "value": 1.9,
-          "label": "1.9 ms",
-          "spread": 10.6
+          "value": 1.8,
+          "label": "1.8 ms",
+          "spread": 6.3
         }
       ]
     },
@@ -408,21 +408,21 @@
       "entries": [
         {
           "lib": "hyper-fetch-graphql",
-          "value": 1.15,
-          "label": "1.15 µs",
-          "spread": 0.7
+          "value": 1.14,
+          "label": "1.14 µs",
+          "spread": 0.3
         },
         {
           "lib": "apollo",
-          "value": 4.58,
-          "label": "4.58 µs",
-          "spread": 1.1
+          "value": 4.57,
+          "label": "4.57 µs",
+          "spread": 0.4
         },
         {
           "lib": "urql",
-          "value": 3.1,
-          "label": "3.1 µs",
-          "spread": 2.3
+          "value": 3.08,
+          "label": "3.08 µs",
+          "spread": 0.9
         }
       ]
     },
@@ -437,15 +437,15 @@
       "entries": [
         {
           "lib": "hyper-fetch-graphql",
-          "value": 1.2,
-          "label": "1.2 µs",
-          "spread": 0.8
+          "value": 1.14,
+          "label": "1.14 µs",
+          "spread": 0.6
         },
         {
           "lib": "apollo",
-          "value": 27.51,
-          "label": "27.51 µs",
-          "spread": 2.6
+          "value": 26.64,
+          "label": "26.64 µs",
+          "spread": 0.1
         }
       ]
     },
@@ -462,19 +462,19 @@
           "lib": "hyper-fetch-graphql",
           "value": 2.77,
           "label": "2.77 KB",
-          "spread": 0.4
+          "spread": 0.1
         },
         {
           "lib": "apollo",
-          "value": 21.04,
-          "label": "21.04 KB",
+          "value": 21.05,
+          "label": "21.05 KB",
           "spread": 0
         },
         {
           "lib": "urql",
-          "value": 1.94,
-          "label": "1.94 KB",
-          "spread": 0.2
+          "value": 1.95,
+          "label": "1.95 KB",
+          "spread": 0.1
         }
       ]
     },
@@ -489,14 +489,14 @@
       "entries": [
         {
           "lib": "hyper-fetch-graphql",
-          "value": 4.49,
-          "label": "4.49 MB",
-          "spread": 3.5
+          "value": 4.5,
+          "label": "4.5 MB",
+          "spread": 2.4
         },
         {
           "lib": "apollo",
-          "value": 9.99,
-          "label": "9.99 MB",
+          "value": 9.74,
+          "label": "9.74 MB",
           "spread": 0
         },
         {
@@ -504,14 +504,14 @@
           "tag": "document cache",
           "value": 0.35,
           "label": "0.35 MB",
-          "spread": 58.3
+          "spread": 0.4
         },
         {
           "lib": "urql",
           "tag": "with Graphcache and retry",
           "value": 0.6,
           "label": "0.6 MB",
-          "spread": 0.4
+          "spread": 0
         }
       ]
     }
@@ -520,85 +520,85 @@
     "request-rest": [
       {
         "lib": "hyper-fetch",
-        "value": 16.63,
-        "label": "16.63 µs",
-        "spread": 4
+        "value": 15.98,
+        "label": "15.98 µs",
+        "spread": 1.1
       },
       {
         "lib": "tanstack-query",
-        "value": 14.79,
-        "label": "14.79 µs",
-        "spread": 2.7
+        "value": 14.04,
+        "label": "14.04 µs",
+        "spread": 0.9
       },
       {
         "lib": "swr",
-        "value": 7.54,
-        "label": "7.54 µs",
-        "spread": 0.9,
+        "value": 7.33,
+        "label": "7.33 µs",
+        "spread": 1.2,
         "detail": "cache and fetch, no request pipeline",
         "compare": false
       },
       {
         "lib": "rtk-query",
-        "value": 591.82,
-        "label": "591.82 µs",
-        "spread": 3.5
+        "value": 566.31,
+        "label": "566.31 µs",
+        "spread": 0.5
       }
     ],
     "burst-rest": [
       {
         "lib": "hyper-fetch",
-        "value": 3.97,
-        "label": "4 ms",
-        "spread": 0.6
+        "value": 4.16,
+        "label": "4.2 ms",
+        "spread": 3
       },
       {
         "lib": "tanstack-query",
-        "value": 3.36,
-        "label": "3.4 ms",
-        "spread": 1.6
+        "value": 3.24,
+        "label": "3.2 ms",
+        "spread": 3.2
       },
       {
         "lib": "swr",
-        "value": 1.81,
+        "value": 1.82,
         "label": "1.8 ms",
-        "spread": 2.2,
+        "spread": 3,
         "detail": "cache and fetch, no request pipeline",
         "compare": false
       },
       {
         "lib": "rtk-query",
-        "value": 94.33,
-        "label": "94.3 ms",
-        "spread": 0.7
+        "value": 94.73,
+        "label": "94.7 ms",
+        "spread": 0.9
       }
     ],
     "dedup-rest": [
       {
         "lib": "hyper-fetch",
-        "value": 1.2,
-        "label": "1.2 ms",
-        "spread": 17.3
+        "value": 1.1,
+        "label": "1.1 ms",
+        "spread": 16.4
       },
       {
         "lib": "tanstack-query",
         "value": 1,
         "label": "1 ms",
-        "spread": 9.2
+        "spread": 7.3
       },
       {
         "lib": "swr",
-        "value": 0.5,
-        "label": "0.5 ms",
-        "spread": 12.7,
+        "value": 0.4,
+        "label": "0.4 ms",
+        "spread": 13.2,
         "detail": "cache and fetch, no request pipeline",
         "compare": false
       },
       {
         "lib": "rtk-query",
-        "value": 14.9,
-        "label": "14.9 ms",
-        "spread": 8.9
+        "value": 13.8,
+        "label": "13.8 ms",
+        "spread": 6.6
       }
     ],
     "cache-read-rest": [
@@ -606,19 +606,19 @@
         "lib": "hyper-fetch",
         "value": 0.46,
         "label": "0.46 µs",
-        "spread": 0.8
+        "spread": 1.8
       },
       {
         "lib": "tanstack-query",
-        "value": 0.84,
-        "label": "0.84 µs",
-        "spread": 2
+        "value": 0.83,
+        "label": "0.83 µs",
+        "spread": 1
       },
       {
         "lib": "swr",
         "value": 0.19,
         "label": "0.19 µs",
-        "spread": 1,
+        "spread": 0.4,
         "detail": "cache and fetch, no request pipeline",
         "compare": false
       },
@@ -626,35 +626,35 @@
         "lib": "rtk-query",
         "value": 9.69,
         "label": "9.69 µs",
-        "spread": 0.9
+        "spread": 0.6
       }
     ],
     "cache-write-rest": [
       {
         "lib": "hyper-fetch",
-        "value": 0.77,
-        "label": "0.77 µs",
-        "spread": 1
+        "value": 0.79,
+        "label": "0.79 µs",
+        "spread": 2.4
       },
       {
         "lib": "tanstack-query",
-        "value": 0.87,
-        "label": "0.87 µs",
-        "spread": 0.5
+        "value": 0.88,
+        "label": "0.88 µs",
+        "spread": 0
       },
       {
         "lib": "swr",
-        "value": 0.46,
-        "label": "0.46 µs",
-        "spread": 1.3,
+        "value": 0.47,
+        "label": "0.47 µs",
+        "spread": 0.3,
         "detail": "cache and fetch, no request pipeline",
         "compare": false
       },
       {
         "lib": "rtk-query",
-        "value": 252.85,
-        "label": "252.85 µs",
-        "spread": 1.7
+        "value": 255.49,
+        "label": "255.49 µs",
+        "spread": 0.3
       }
     ],
     "retained-rest": [
@@ -662,12 +662,12 @@
         "lib": "hyper-fetch",
         "value": 2.15,
         "label": "2.15 KB",
-        "spread": 0
+        "spread": 0.2
       },
       {
         "lib": "tanstack-query",
-        "value": 2.32,
-        "label": "2.32 KB",
+        "value": 2.43,
+        "label": "2.43 KB",
         "spread": 0
       },
       {
@@ -682,7 +682,7 @@
         "lib": "rtk-query",
         "value": 2.49,
         "label": "2.49 KB",
-        "spread": 0.4
+        "spread": 0.1
       }
     ],
     "footprint-rest": [
@@ -690,145 +690,145 @@
         "lib": "hyper-fetch",
         "value": 1.07,
         "label": "1.07 MB",
-        "spread": 0.2
+        "spread": 0
       },
       {
         "lib": "tanstack-query",
         "tag": "with fetch",
-        "value": 1.2,
-        "label": "1.2 MB",
-        "spread": 13.7
+        "value": 1.36,
+        "label": "1.36 MB",
+        "spread": 6.3
       },
       {
         "lib": "swr",
         "tag": "with fetch",
         "value": 0.33,
         "label": "0.33 MB",
-        "spread": 0.6,
+        "spread": 0.2,
         "detail": "cache and fetch, no request pipeline",
         "compare": false
       },
       {
         "lib": "rtk-query",
-        "value": 2.01,
-        "label": "2.01 MB",
-        "spread": 0.2
+        "value": 2.02,
+        "label": "2.02 MB",
+        "spread": 7.3
       }
     ],
     "leak-rest": [
       {
         "lib": "hyper-fetch",
-        "kb": 192,
+        "kb": 200,
         "passed": true
       },
       {
         "lib": "tanstack-query",
-        "kb": 37,
+        "kb": 19,
         "passed": true
       },
       {
         "lib": "swr",
-        "kb": 254,
+        "kb": 245,
         "passed": true
       },
       {
         "lib": "rtk-query",
-        "kb": -1381,
+        "kb": -1447,
         "passed": true
       }
     ],
     "request-graphql": [
       {
         "lib": "hyper-fetch-graphql",
-        "value": 24.9,
-        "label": "24.9 µs",
+        "value": 23.38,
+        "label": "23.38 µs",
         "spread": 1.6
       },
       {
         "lib": "apollo",
-        "value": 89.25,
-        "label": "89.25 µs",
-        "spread": 0.7
+        "value": 89.11,
+        "label": "89.11 µs",
+        "spread": 0.3
       },
       {
         "lib": "urql",
-        "value": 29.46,
-        "label": "29.46 µs",
-        "spread": 0.6
+        "value": 29.56,
+        "label": "29.56 µs",
+        "spread": 1.5
       }
     ],
     "burst-graphql": [
       {
         "lib": "hyper-fetch-graphql",
-        "value": 5.31,
-        "label": "5.3 ms",
-        "spread": 1.1
+        "value": 5.12,
+        "label": "5.1 ms",
+        "spread": 0.5
       },
       {
         "lib": "apollo",
-        "value": 19.78,
-        "label": "19.8 ms",
+        "value": 18.98,
+        "label": "19 ms",
         "spread": 1
       },
       {
         "lib": "urql",
-        "value": 10.98,
-        "label": "11 ms",
-        "spread": 2.6
+        "value": 10.66,
+        "label": "10.7 ms",
+        "spread": 0.9
       }
     ],
     "dedup-graphql": [
       {
         "lib": "hyper-fetch-graphql",
-        "value": 2.4,
-        "label": "2.4 ms",
-        "spread": 13.7
+        "value": 2.2,
+        "label": "2.2 ms",
+        "spread": 12.6
       },
       {
         "lib": "apollo",
         "value": 55.4,
         "label": "55.4 ms",
-        "spread": 1.4
+        "spread": 1.6
       },
       {
         "lib": "urql",
-        "value": 1.9,
-        "label": "1.9 ms",
-        "spread": 10.6
+        "value": 1.8,
+        "label": "1.8 ms",
+        "spread": 6.3
       }
     ],
     "cache-read-graphql": [
       {
         "lib": "hyper-fetch-graphql",
-        "value": 1.15,
-        "label": "1.15 µs",
-        "spread": 0.7
+        "value": 1.14,
+        "label": "1.14 µs",
+        "spread": 0.3
       },
       {
         "lib": "apollo",
-        "value": 4.58,
-        "label": "4.58 µs",
-        "spread": 1.1
+        "value": 4.57,
+        "label": "4.57 µs",
+        "spread": 0.4
       },
       {
         "lib": "urql",
-        "value": 3.1,
-        "label": "3.1 µs",
-        "spread": 2.3
+        "value": 3.08,
+        "label": "3.08 µs",
+        "spread": 0.9
       }
     ],
     "cache-write-graphql": [
       {
         "lib": "hyper-fetch-graphql",
-        "value": 1.2,
-        "label": "1.2 µs",
-        "spread": 0.8
+        "value": 1.14,
+        "label": "1.14 µs",
+        "spread": 0.6
       },
       {
         "lib": "apollo",
-        "value": 27.51,
-        "label": "27.51 µs",
-        "spread": 2.6
+        "value": 26.64,
+        "label": "26.64 µs",
+        "spread": 0.1
       }
     ],
     "retained-graphql": [
@@ -836,32 +836,32 @@
         "lib": "hyper-fetch-graphql",
         "value": 2.77,
         "label": "2.77 KB",
-        "spread": 0.4
+        "spread": 0.1
       },
       {
         "lib": "apollo",
-        "value": 21.04,
-        "label": "21.04 KB",
+        "value": 21.05,
+        "label": "21.05 KB",
         "spread": 0
       },
       {
         "lib": "urql",
-        "value": 1.94,
-        "label": "1.94 KB",
-        "spread": 0.2
+        "value": 1.95,
+        "label": "1.95 KB",
+        "spread": 0.1
       }
     ],
     "footprint-graphql": [
       {
         "lib": "hyper-fetch-graphql",
-        "value": 4.49,
-        "label": "4.49 MB",
-        "spread": 3.5
+        "value": 4.5,
+        "label": "4.5 MB",
+        "spread": 2.4
       },
       {
         "lib": "apollo",
-        "value": 9.99,
-        "label": "9.99 MB",
+        "value": 9.74,
+        "label": "9.74 MB",
         "spread": 0
       },
       {
@@ -869,30 +869,30 @@
         "tag": "document cache",
         "value": 0.35,
         "label": "0.35 MB",
-        "spread": 58.3
+        "spread": 0.4
       },
       {
         "lib": "urql",
         "tag": "with Graphcache and retry",
         "value": 0.6,
         "label": "0.6 MB",
-        "spread": 0.4
+        "spread": 0
       }
     ],
     "leak-graphql": [
       {
         "lib": "hyper-fetch-graphql",
-        "kb": 63,
+        "kb": 55,
         "passed": true
       },
       {
         "lib": "apollo",
-        "kb": 150,
+        "kb": 136,
         "passed": true
       },
       {
         "lib": "urql",
-        "kb": 11,
+        "kb": 44,
         "passed": true
       }
     ],
@@ -938,32 +938,32 @@
     "leakHttp": [
       {
         "lib": "fetch",
-        "kb": 90,
+        "kb": 81,
         "passed": true
       },
       {
         "lib": "hyper-fetch",
-        "kb": 60,
+        "kb": 49,
         "passed": true
       },
       {
         "lib": "axios",
-        "kb": 284,
+        "kb": 291,
         "passed": true
       },
       {
         "lib": "ky",
-        "kb": 216,
+        "kb": 159,
         "passed": true
       },
       {
         "lib": "ofetch",
-        "kb": 224,
+        "kb": 257,
         "passed": true
       },
       {
         "lib": "wretch",
-        "kb": 320,
+        "kb": 338,
         "passed": true
       },
       {
@@ -974,14 +974,14 @@
     ],
     "failures": []
   },
-  "date": "2026-12-10T13:21:47.373Z",
+  "date": "2026-12-10T15:03:06.754Z",
   "env": {
     "node": "v24.15.0",
     "cpu": "Apple M1 Pro",
     "cores": 10,
     "memoryGb": 16,
     "platform": "darwin arm64",
-    "load": 5.8,
+    "load": 2.2,
     "versions": {
       "@hyper-fetch/axios": "0.0.0",
       "@hyper-fetch/core": "0.0.0",
