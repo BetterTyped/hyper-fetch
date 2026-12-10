@@ -7,7 +7,7 @@ import type {
   CacheSetState,
   RequestCacheType,
 } from "cache";
-import { getCacheDataValue, getCacheEventGroup, getCacheEvents, replaceEqualDeep } from "cache";
+import { getCacheEvents, replaceEqualDeep } from "cache";
 import type { ClientInstance } from "client";
 import type { ResponseDetailsType, LoggerMethods } from "managers";
 import type { RequestInstance } from "request";
@@ -16,6 +16,7 @@ import type { ExtractAdapterType, ExtractErrorType, ExtractResponseType } from "
 import { EventEmitter } from "utils";
 
 import { CollectionSchedule } from "./cache.collector";
+import { getCacheDataValue, getCacheEventGroup } from "./cache.internals";
 
 /** Timers can't wait longer than 2^31-1 ms (~24.8 days) - a longer delay overflows and fires immediately */
 const MAX_TIMER_DELAY = 2_147_483_647;

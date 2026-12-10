@@ -2,19 +2,7 @@ import type { ResponseDetailsType } from "managers";
 import type { RequestInstance } from "request";
 import type { ExtractAdapterResolvedType } from "types";
 
-/**
- * @internal The data a response leaves in the cache: its own, or - for a failed response without data - the data
- * cached before it. Only missing data falls back to the previous one - falsy responses like `0`, `false` or `""` are
- * valid data.
- */
-export const getCacheDataValue = <Data>(
-  previousResponse: { data: Data | null } | null | undefined,
-  response: { data: Data | null; success: boolean },
-): Data | null => {
-  const { data, success } = response;
-  const previousData = !success && previousResponse ? previousResponse.data : null;
-  return data ?? previousData;
-};
+import { getCacheDataValue } from "./cache.internals";
 
 export const getCacheData = <T extends RequestInstance>(
   previousResponse: ExtractAdapterResolvedType<T> | undefined,

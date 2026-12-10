@@ -377,6 +377,7 @@ export class Client<
    * Whether a call of `triggerPlugins` reaches anything: the client has a plugin, or `triggerPlugins` was replaced.
    * The modules build the data of a hook only when it does. Ask at the moment of the call - plugins come and go.
    * @internal
+   * @returns `true` when a call of `triggerPlugins` would reach a plugin or a replaced `triggerPlugins`
    */
   unstable_hasPluginObservers = (): boolean => {
     return this.plugins.length > 0 || this.triggerPlugins !== this.ownTriggerPlugins;
