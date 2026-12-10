@@ -7,6 +7,7 @@
  */
 import { spawnSync } from "node:child_process";
 import { dirname, relative } from "node:path";
+import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
 export type TypeSnapshotOptions = {
@@ -194,7 +195,9 @@ const printInThisProcess = (options: TypeSnapshotOptions): string => {
   return `${lines.join("\n")}\n`;
 };
 
-const thisFile = import.meta.filename;
+// `import.meta.filename` is missing from the Node.js types the packages check their tests with
+// oxlint-disable-next-line unicorn/prefer-import-meta-properties
+const thisFile = fileURLToPath(import.meta.url);
 
 /**
  * Prints the snapshot in a child process. The compiler is the heaviest code a spec runs, and with coverage on, vitest
