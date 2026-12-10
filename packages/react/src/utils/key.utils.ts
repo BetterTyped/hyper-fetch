@@ -44,6 +44,13 @@ const getSerializedKey = (request: RequestInstance): string => {
   return key;
 };
 
+/**
+ * A key of a variant in its key. The key mappers give strings - a string with its length in front ends where it ends,
+ * like a JSON text does, without serializing it with every render.
+ */
+const serializeKey = (value: unknown): string =>
+  typeof value === "string" ? `${value.length}:${value}` : serialize(value);
+
 /** A value of a variant in its key. A value which is not set leaves nothing, so it differs from every value */
 const serializeValue = (value: unknown): string => (value === undefined ? "" : serialize(value));
 
@@ -71,7 +78,7 @@ export const getUpdateKey = (request: RequestInstance): string => {
   // The parts are JSON texts, which end where they end, so no two sets of values give the same text
   const values = `${serializeValue(request.params)}|${serializeValue(request.queryParams)}|${serializeValue(request.payload)}`;
   // The keys come from the key mappers of the client when the variant is made, and a mapper can be replaced since
-  const keys = `${serialize(request.cacheKey)}|${serialize(request.queryKey)}|${serialize(request.abortKey)}`;
+  const keys = `${serializeKey(request.cacheKey)}|${serializeKey(request.queryKey)}|${serializeKey(request.abortKey)}`;
   // The mock is set in place, on the variant as well
   const mock = `${request.isMockerEnabled ? 1 : 0}${request.unstable_mock ? 1 : 0}`;
 

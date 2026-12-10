@@ -594,6 +594,19 @@ export class FetchStore<R extends RequestInstance, TSelected> implements FetchKe
     if (!listened) {
       return;
     }
+    // One response reaches every hook of its key, and most of them have nothing to do with it: no callback to call,
+    // no mapper to run and no debug log to write
+    if (
+      !this.onSuccessCallback &&
+      !this.onErrorCallback &&
+      !this.onAbortCallback &&
+      !this.onOfflineErrorCallback &&
+      !this.onFinishedCallback &&
+      !listened.unstable_responseMapper &&
+      !listened.client.debug
+    ) {
+      return;
+    }
     // The mapper of the listened request - it can differ from the request of the current render
     const data = runResponseMapper(listened, values.response);
 
