@@ -2,6 +2,9 @@ import { runUserCode } from "utils";
 
 type Timer = ReturnType<typeof setTimeout>;
 
+/** Checks of elements scheduled again or removed which the heap keeps above twice the number of the elements */
+const STALE_CHECKS_ALLOWED = 32;
+
 /**
  * In Node.js a pending timer keeps the process alive. The garbage collection is housekeeping, so its timer is
  * detached - a script which got its responses can exit without waiting for their cache time.
@@ -54,6 +57,11 @@ export class CollectionSchedule implements Map<string, Timer> {
   schedule = (key: string, time: number) => {
     this.times.set(key, time);
     this.push(time, key);
+    // Dropped checks leave the heap only from its top - an element observed again and again behind an earlier one
+    // would grow it without end
+    if (this.heapTimes.length > 2 * this.times.size + STALE_CHECKS_ALLOWED) {
+      this.compact();
+    }
     this.arm();
   };
 
@@ -185,6 +193,33 @@ export class CollectionSchedule implements Map<string, Timer> {
     }
     this.timer = undefined;
     this.timerTime = Infinity;
+  }
+
+  /**
+   * Builds the heap again from the checks which still count, in the order they were scheduled in. An element
+   * scheduled again for the same time has more of them - the first one is kept, as it is the one which would run.
+   */
+  private compact() {
+    const { heapTimes, heapKeys, heapOrders, times } = this;
+    const current: number[] = [];
+    for (let index = 0; index < heapTimes.length; index += 1) {
+      if (times.get(heapKeys[index]) === heapTimes[index]) {
+        current.push(index);
+      }
+    }
+    current.sort((a, b) => heapOrders[a] - heapOrders[b]);
+
+    this.heapTimes = [];
+    this.heapKeys = [];
+    this.heapOrders = [];
+    const kept = new Set<string>();
+    current.forEach((index) => {
+      const key = heapKeys[index];
+      if (!kept.has(key)) {
+        kept.add(key);
+        this.push(heapTimes[index], key);
+      }
+    });
   }
 
   /** Whether the check at index `a` of the heap comes before the one at `b` */

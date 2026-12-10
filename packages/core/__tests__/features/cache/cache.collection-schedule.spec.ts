@@ -138,6 +138,47 @@ describe("Cache [ Collection schedule ]", () => {
       ]);
     });
 
+    it("should not keep the checks it dropped", () => {
+      const deleted = listenForDeletes();
+      client.cache.set(createRequest("early", 1000), createCacheResponse(1));
+      client.cache.set(createRequest("observed", 5000), createCacheResponse(2));
+
+      for (let cycle = 0; cycle < 1000; cycle += 1) {
+        const unobserve = client.cache.observe("observed");
+        unobserve();
+      }
+
+      const { heapTimes } = client.cache.garbageCollectors as unknown as { heapTimes: number[] };
+      expect(heapTimes.length).toBeLessThan(100);
+      vi.advanceTimersByTime(5000);
+      expect(deleted).toStrictEqual([
+        ["early", 1000],
+        ["observed", 5000],
+      ]);
+    });
+
+    it("should keep the order of the elements of the same time when it drops the checks", () => {
+      const deleted = listenForDeletes();
+      ["a", "b", "c"].forEach((key) => client.cache.set(createRequest(key, 1000), createCacheResponse(1)));
+      client.cache.garbageCollectors.set(
+        "a",
+        setTimeout(() => {}, 0),
+      );
+      client.cache.set(createRequest("observed", 5000), createCacheResponse(2));
+
+      for (let cycle = 0; cycle < 100; cycle += 1) {
+        client.cache.observe("observed")();
+      }
+      vi.advanceTimersByTime(5000);
+
+      expect(deleted).toStrictEqual([
+        ["a", 1000],
+        ["b", 1000],
+        ["c", 1000],
+        ["observed", 5000],
+      ]);
+    });
+
     it("should stop the timer when no element is left", () => {
       client.cache.set(createRequest("a", 1000), createCacheResponse(1));
       client.cache.set(createRequest("b", 2000), createCacheResponse(1));
