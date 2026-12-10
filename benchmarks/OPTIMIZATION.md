@@ -27,7 +27,7 @@ see.
 
 The fourth round started from a page with the least a hook on core can do, which was faster than every other library:
 the gap of the hooks was all in `@hyper-fetch/react`. `useFetch` became one store per hook, and the hooks that show one
-key share its listeners, which took a sixth to a fifth off a mount, a refetch, a cache push and a remount, and a quarter
+key share its listeners, which took a sixth to a fifth off a mount, a refetch, a cache push and a remount, and a seventh
 off an unmount. In core a clone no longer parses its endpoint, a cache write does no throwaway work and the cache has
 one timer instead of one per entry: HyperFetch now leads TanStack Query on the cache write, the cache read and the heap,
 per entry and once loaded. The types of the tRPC and oRPC SDKs cost a fifth less, and a Hono app of 500 mounted routers
@@ -474,13 +474,13 @@ round against the end of it:
 
 | What                    | Before   | After    | Faster |
 | ----------------------- | -------- | -------- | ------ |
-| Mount, one user         | 50.3 ms  | 39.7 ms  | 1.26×  |
-| Refetch, one user       | 12.5 ms  | 10.3 ms  | 1.21×  |
-| Push into the cache     | 9.1 ms   | 7.3 ms   | 1.21×  |
-| Unmount                 | 4.5 ms   | 3.4 ms   | 1.32×  |
-| Mount, 1000 users       | 188.0 ms | 186.0 ms | 1.01×  |
-| Refetch, 1000 users     | 140.8 ms | 137.8 ms | 1.03×  |
-| Back to a cached screen | 12.0 ms  | 9.6 ms   | 1.24×  |
+| Mount, one user         | 55.5 ms  | 43.8 ms  | 1.28×  |
+| Refetch, one user       | 13.8 ms  | 11.4 ms  | 1.22×  |
+| Push into the cache     | 10.1 ms  | 8.3 ms   | 1.21×  |
+| Unmount                 | 5.0 ms   | 4.2 ms   | 1.16×  |
+| Mount, 1000 users       | 205.9 ms | 197.6 ms | 1.04×  |
+| Refetch, 1000 users     | 153.7 ms | 146.2 ms | 1.05×  |
+| Back to a cached screen | 13.1 ms  | 10.2 ms  | 1.26×  |
 
 The rows with 1000 different resources barely move: there every component has its own key, so nothing is shared, and
 most of the time is the 1000 requests. Renders per component are unchanged (two on a mount, one on a refetch and a
@@ -489,11 +489,13 @@ push).
 What was kept:
 
 - **One store per `useFetch` and one set of listeners per key.** A hook is one class with one subscription and two
-  effects. The hooks that show one key share its emitter listeners through a hub, which the first hook starts and the
-  last one stops; a callback that throws in one hook still lets the others run. Each hook keeps its own selector,
-  callbacks and local changes (`setData` and the others), and the result and its types are the same. `useTrackedState`
-  and `useRequestEvents` are unchanged for `useSubmit` and `useCache`. Mount 1.24× faster, refetch 1.18×, cache push
-  1.16×, unmount 1.31×, back to a cached screen 1.19×.
+  effects. The hooks that show one key share the listeners of its response, invalidation and deletion and its
+  observation of the cache through a hub, which the first hook starts and the last one stops; a callback that throws in
+  one hook still lets the others run. Each hook keeps its own listeners of the data and the loading of the key, as the
+  devtools count those as its observers. A hook also keeps its own selector, callbacks and local changes (`setData` and
+  the others), and the result and its types are the same. `useTrackedState` and `useRequestEvents` are unchanged for
+  `useSubmit` and `useCache`. Mount 1.24× faster, refetch 1.18×, cache push 1.16×, unmount 1.31×, back to a cached
+  screen 1.19×.
 - **A hook with nothing to do with a response returns at once.** Without response callbacks, a response mapper or the
   debug mode, a hook still ran the mapper check and built the log arguments. The update key of a variant also stopped
   serializing its keys, which are strings, with every render. Refetch and cache push 1.03×.
@@ -509,6 +511,9 @@ Fixed on the way, each with a spec seen failing first:
 - **`refetch()` after unmount started polling.** A `useFetch` with `refresh` started a refresh timer nobody cleared, and
   sent a request every refresh time for as long as the page lived. The timer now starts only while the hook is mounted.
 - **A hook mounted during an event of its key got that event** (never released: the hub came with the rewrite).
+- **The devtools showed one observer per key** however many components showed it (never released). They count the
+  listeners of the data and the loading of a key, and the hub had one of each for all its hooks. Each hook listens for
+  these two again, which gave back part of the gain on an unmount: 3.4 to 3.8 ms, and up to 4% on the other rows.
 
 ## What the fourth round changed in core
 
@@ -631,34 +636,34 @@ was removed. A stack of a library on top of axios is not a row either, HyperFetc
 | `react-requests-shared` | Requests for 1000 components (GraphQL adapter) | 1 request | 1 of 6 | level with TanStack Query with fetch (1 request) |
 | `react-renders` | Renders per component | 2 | 1 of 6 | level with TanStack Query with fetch (2) |
 | `react-renders` | Renders per component (GraphQL adapter) | 2 | 1 of 6 | level with TanStack Query with fetch (2) |
-| `react-mount-shared-rest` | 1000 components, one resource | 40.3 ms | 3 of 4 | 1.1× behind SWR with fetch (36.3 ms) |
-| `react-mount-distinct-rest` | 1000 components, 1000 resources | 189 ms | 3 of 4 | 1.2× behind SWR with fetch (160 ms) |
-| `react-remount-rest` | Coming back to a cached screen | 9.6 ms | 2 of 4 | 1.1× behind TanStack Query with fetch (8.8 ms) |
-| `react-refetch-shared-rest` | Refetching 1000 subscribers | 10.2 ms | 3 of 4 | 1.2× behind TanStack Query with fetch (8.8 ms) |
-| `react-refetch-distinct-rest` | Refetching 1000 queries | 141 ms | 3 of 4 | 1.1× behind SWR with fetch (123 ms) |
-| `react-cache-write-rest` | Pushing new data to the screen | 7.3 ms | 2 of 4 | 1.2× behind TanStack Query with fetch (6.2 ms) |
-| `react-unmount-rest` | Unmounting 1000 components | 3.4 ms | 3 of 4 | 1.1× behind TanStack Query with fetch (3.1 ms) |
-| `react-mount-shared-graphql` | 1000 components, one resource (GraphQL adapter) | 42.2 ms | 1 of 3 | **leads** urql (57.3 ms) by 1.4× |
-| `react-mount-distinct-graphql` | 1000 components, 1000 resources (GraphQL adapter) | 207 ms | 2 of 3 | 1.2× behind urql (175 ms) |
-| `react-remount-graphql` | Coming back to a cached screen (GraphQL adapter) | 9.5 ms | 1 of 3 | level with urql (9.6 ms) |
-| `react-refetch-shared-graphql` | Refetching 1000 subscribers (GraphQL adapter) | 10.7 ms | 1 of 3 | **leads** urql (15.6 ms) by 1.5× |
-| `react-refetch-distinct-graphql` | Refetching 1000 queries (GraphQL adapter) | 157 ms | 2 of 3 | 1.1× behind urql (149 ms) |
-| `react-cache-write-graphql` | Pushing new data to the screen (GraphQL adapter) | 8.1 ms | 1 of 2 | **leads** Apollo Client (38.7 ms) by 4.8× |
-| `react-unmount-graphql` | Unmounting 1000 components (GraphQL adapter) | 3.4 ms | 3 of 3 | 1.2× behind Apollo Client (2.9 ms) |
-| `react-mount-shared-compiled-rest` | 1000 components, one resource | 38.9 ms | 3 of 4 | 1.1× behind SWR with fetch (36.8 ms) |
-| `react-mount-distinct-compiled-rest` | 1000 components, 1000 resources | 193 ms | 3 of 4 | 1.2× behind SWR with fetch (161 ms) |
-| `react-remount-compiled-rest` | Coming back to a cached screen | 10.2 ms | 2 of 4 | 1.2× behind TanStack Query with fetch (8.7 ms) |
-| `react-refetch-shared-compiled-rest` | Refetching 1000 subscribers | 8.1 ms | 1 of 4 | **leads** TanStack Query with fetch (9.1 ms) by 1.1× |
-| `react-refetch-distinct-compiled-rest` | Refetching 1000 queries | 144 ms | 3 of 4 | 1.1× behind SWR with fetch (125 ms) |
-| `react-cache-write-compiled-rest` | Pushing new data to the screen | 5.2 ms | 1 of 4 | **leads** TanStack Query with fetch (6.8 ms) by 1.3× |
-| `react-unmount-compiled-rest` | Unmounting 1000 components | 3.3 ms | 2 of 4 | level with SWR with fetch (3.2 ms) |
-| `react-mount-shared-compiled-graphql` | 1000 components, one resource (GraphQL adapter) | 40 ms | 1 of 3 | **leads** urql (56.3 ms) by 1.4× |
+| `react-mount-shared-rest` | 1000 components, one resource | 42.3 ms | 3 of 4 | 1.1× behind SWR with fetch (37.6 ms) |
+| `react-mount-distinct-rest` | 1000 components, 1000 resources | 192 ms | 3 of 4 | 1.2× behind SWR with fetch (162 ms) |
+| `react-remount-rest` | Coming back to a cached screen | 10 ms | 2 of 4 | 1.1× behind TanStack Query with fetch (8.7 ms) |
+| `react-refetch-shared-rest` | Refetching 1000 subscribers | 10.9 ms | 3 of 4 | 1.2× behind TanStack Query with fetch (9.2 ms) |
+| `react-refetch-distinct-rest` | Refetching 1000 queries | 143 ms | 3 of 4 | 1.1× behind SWR with fetch (126 ms) |
+| `react-cache-write-rest` | Pushing new data to the screen | 8 ms | 2 of 4 | 1.3× behind TanStack Query with fetch (6.2 ms) |
+| `react-unmount-rest` | Unmounting 1000 components | 3.9 ms | 3 of 4 | 1.2× behind SWR with fetch (3.2 ms) |
+| `react-mount-shared-graphql` | 1000 components, one resource (GraphQL adapter) | 44.2 ms | 1 of 3 | **leads** urql (56.9 ms) by 1.3× |
+| `react-mount-distinct-graphql` | 1000 components, 1000 resources (GraphQL adapter) | 217 ms | 2 of 3 | 1.3× behind urql (173 ms) |
+| `react-remount-graphql` | Coming back to a cached screen (GraphQL adapter) | 9.5 ms | 1 of 3 | level with urql (9.8 ms) |
+| `react-refetch-shared-graphql` | Refetching 1000 subscribers (GraphQL adapter) | 11.5 ms | 1 of 3 | **leads** urql (15.9 ms) by 1.4× |
+| `react-refetch-distinct-graphql` | Refetching 1000 queries (GraphQL adapter) | 166 ms | 2 of 3 | 1.1× behind urql (149 ms) |
+| `react-cache-write-graphql` | Pushing new data to the screen (GraphQL adapter) | 8.6 ms | 1 of 2 | **leads** Apollo Client (39.3 ms) by 4.6× |
+| `react-unmount-graphql` | Unmounting 1000 components (GraphQL adapter) | 4.2 ms | 3 of 3 | 1.5× behind Apollo Client (2.8 ms) |
+| `react-mount-shared-compiled-rest` | 1000 components, one resource | 42 ms | 3 of 4 | 1.1× behind SWR with fetch (38.6 ms) |
+| `react-mount-distinct-compiled-rest` | 1000 components, 1000 resources | 199 ms | 3 of 4 | 1.2× behind SWR with fetch (165 ms) |
+| `react-remount-compiled-rest` | Coming back to a cached screen | 10.4 ms | 2 of 4 | 1.1× behind TanStack Query with fetch (9.2 ms) |
+| `react-refetch-shared-compiled-rest` | Refetching 1000 subscribers | 9.1 ms | 1 of 4 | level with TanStack Query with fetch (9.5 ms) |
+| `react-refetch-distinct-compiled-rest` | Refetching 1000 queries | 146 ms | 3 of 4 | 1.1× behind SWR with fetch (127 ms) |
+| `react-cache-write-compiled-rest` | Pushing new data to the screen | 5.7 ms | 1 of 4 | **leads** TanStack Query with fetch (7.1 ms) by 1.2× |
+| `react-unmount-compiled-rest` | Unmounting 1000 components | 4 ms | 3 of 4 | 1.2× behind SWR with fetch (3.4 ms) |
+| `react-mount-shared-compiled-graphql` | 1000 components, one resource (GraphQL adapter) | 42.4 ms | 1 of 3 | **leads** urql (56.1 ms) by 1.3× |
 | `react-mount-distinct-compiled-graphql` | 1000 components, 1000 resources (GraphQL adapter) | 209 ms | 2 of 3 | 1.2× behind urql (173 ms) |
-| `react-remount-compiled-graphql` | Coming back to a cached screen (GraphQL adapter) | 10.2 ms | 2 of 3 | level with urql (10 ms) |
-| `react-refetch-shared-compiled-graphql` | Refetching 1000 subscribers (GraphQL adapter) | 8.5 ms | 1 of 3 | **leads** urql (13.4 ms) by 1.6× |
-| `react-refetch-distinct-compiled-graphql` | Refetching 1000 queries (GraphQL adapter) | 159 ms | 2 of 3 | 1.1× behind urql (147 ms) |
-| `react-cache-write-compiled-graphql` | Pushing new data to the screen (GraphQL adapter) | 5.9 ms | 1 of 2 | **leads** Apollo Client (37.4 ms) by 6.3× |
-| `react-unmount-compiled-graphql` | Unmounting 1000 components (GraphQL adapter) | 3.3 ms | 3 of 3 | 1.2× behind Apollo Client (2.8 ms) |
+| `react-remount-compiled-graphql` | Coming back to a cached screen (GraphQL adapter) | 10.6 ms | 2 of 3 | level with urql (10.2 ms) |
+| `react-refetch-shared-compiled-graphql` | Refetching 1000 subscribers (GraphQL adapter) | 9.4 ms | 1 of 3 | **leads** urql (13.5 ms) by 1.4× |
+| `react-refetch-distinct-compiled-graphql` | Refetching 1000 queries (GraphQL adapter) | 158 ms | 2 of 3 | 1.1× behind urql (146 ms) |
+| `react-cache-write-compiled-graphql` | Pushing new data to the screen (GraphQL adapter) | 6.5 ms | 1 of 2 | **leads** Apollo Client (37.9 ms) by 5.8× |
+| `react-unmount-compiled-graphql` | Unmounting 1000 components (GraphQL adapter) | 4 ms | 3 of 3 | 1.3× behind Apollo Client (3.1 ms) |
 | `types-check-declared` | Check time as the API grows, at 1000 endpoints (createRequest) | 860 ms | 1 of 4 | level with tRPC typed validators (890 ms) |
 | `types-check-declared` | Check time as the API grows, at 1000 endpoints (createSdk) | 970 ms | 2 of 4 | 1.1× behind tRPC typed validators (890 ms) |
 | `types-instantiations-declared` | Type instantiations as the API grows, at 1000 endpoints (createRequest) | 421k | 2 of 4 | 1.2× behind tRPC typed validators (348k) |
@@ -825,9 +830,9 @@ new request with no origin on every property access, so it is still serialized. 
 
 **After the fourth round:** the rest was the shape of the hook, not the key: three stores per hook, about twelve React
 hooks, four effects and every event handled by every hook. `useFetch` is one store with one subscription and two
-effects, the hooks of a key share its listeners, and the hooks are 1.1× to 1.2× behind the fastest library on the plain
-REST pages, and ahead of TanStack Query on a refetch and a cache push with React Compiler. What is left is mostly the
-clone behind `setParams` and React itself.
+effects, the hooks of a key share its listeners, and the hooks are 1.1× to 1.3× behind the fastest library on the plain
+REST pages, and level with or ahead of TanStack Query on a refetch and a cache push with React Compiler. What is left is
+mostly the clone behind `setParams` and React itself.
 
 **Verify:** `pnpm bench react`, `pnpm exec tsx src/profile/react.ts hyper-fetch refetch`,
 `pnpm exec tsx src/profile/compare-react.ts <core dist> <react dist>`.
