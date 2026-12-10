@@ -201,7 +201,8 @@ your own next to the suite's and pass it as `CURRENT_PAGE` (or `OTHER_PAGE`); `r
 
 `results/*.json` holds the raw numbers and the environment of the last run. `pnpm render` draws every metric to
 `images/<metric>.png` at 3200×1800, ready for posts: one bar per library, or one bar per library and size where a metric
-is measured at several API sizes.
+is measured at several API sizes. The images are committed with the results they were drawn from, so render again
+whenever `results/` changes.
 
 Timings move with whatever else the machine is doing. The runner warns when the load is high, and each result stores the
 load it ran under. Run the numbers you publish on an idle machine, with `ROUNDS=5` or more. Request counts, renders and
