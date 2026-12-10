@@ -27,6 +27,9 @@ one line here in the same change.
 - **SDK schema**: the nested type `createSdk` reads, with `$method` keys holding a `Request`. `HonoSchema` in
   `@hyper-fetch/hono` derives one from a Hono app type, and `ElysiaSchema` in `@hyper-fetch/elysia` from an
   Elysia app type.
+- **SDK schema builder**: a `SdkSchemaBuilder` a schema hands to `createSdk` with `SdkSchemaWithBuilder`. `createSdk` sets
+  its `client` and reads its `schema`, so the requests are built once with the SDK's client instead of being rebuilt.
+  `TrpcSchema` and `OrpcSchema` use one.
 
 ## Execution
 
