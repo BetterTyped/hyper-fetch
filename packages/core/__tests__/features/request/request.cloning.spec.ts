@@ -1,5 +1,6 @@
 import { createHttpMockingServer } from "@hyper-fetch/testing";
 import { Client } from "client";
+import { getRequestKey } from "request";
 
 const { resetMocks, startServer, stopServer } = createHttpMockingServer();
 
@@ -69,6 +70,46 @@ describe("Request [ Cloning ]", () => {
     it("should keep the payload when the clone does not change it", () => {
       expect(createPayloadRequest().setPayload("previous").clone({}).payload).toBe("previous");
       expect(createPayloadRequest().setPayload("previous").clone({ payload: undefined }).payload).toBe("previous");
+    });
+  });
+
+  describe("When cloning request with its keys mapped", () => {
+    it("should give the query key of a custom mapper", () => {
+      client.setQueryKeyMapper((req) => `query-${req.endpoint}`);
+      const clone = request.setParams({ userId: 1 });
+
+      expect(clone.cacheKey).toBe(getRequestKey(clone));
+      expect(clone.queryKey).toBe("query-/users/1");
+    });
+    it("should give the cache key of a custom mapper", () => {
+      client.setCacheKeyMapper((req) => `cache-${req.endpoint}`);
+      const clone = request.setParams({ userId: 1 });
+
+      expect(clone.cacheKey).toBe("cache-/users/1");
+      expect(clone.queryKey).toBe(getRequestKey(clone));
+    });
+    it("should map the query key when the cache key is given by hand", () => {
+      const clone = request.setCacheKey("custom").setParams({ userId: 1 });
+
+      expect(clone.cacheKey).toBe("custom");
+      expect(clone.queryKey).toBe(getRequestKey(clone));
+    });
+    it("should map the query key when the cache key is given in the options", () => {
+      const withKey = client.createRequest()({ endpoint: "/users/:userId", cacheKey: "custom" });
+      const clone = withKey.setParams({ userId: 1 });
+
+      expect(clone.cacheKey).toBe("custom");
+      expect(clone.queryKey).toBe(getRequestKey(clone));
+    });
+  });
+
+  describe("When the endpoint of the options is changed in place", () => {
+    it("should map the params into the new endpoint", () => {
+      expect(request.setParams({ userId: 1 }).endpoint).toBe("/users/1");
+
+      (request.requestOptions as { endpoint: string }).endpoint = "/accounts/:userId/:userIdx";
+
+      expect(request.setParams({ userId: 2, userIdx: 3 } as never).endpoint).toBe("/accounts/2/3");
     });
   });
 });
