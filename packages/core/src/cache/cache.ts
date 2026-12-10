@@ -44,7 +44,7 @@ export class Cache<Adapter extends AdapterInstance> {
    * The elements scheduled for the garbage collection, with the timer which checks them. One timer, set to the
    * earliest check, serves all the elements of the cache.
    */
-  public garbageCollectors: Map<string, NodeJS.Timeout> = this.collectionTimes;
+  public garbageCollectors: Map<string, ReturnType<typeof setTimeout>> = this.collectionTimes;
   /** Number of consumers using each storage key - observed elements are never garbage collected */
   private observers = new Map<string, number>();
   /** Moments the last observer of an element stopped - the cache time of the element counts from there */
