@@ -109,6 +109,15 @@ are much closer.
 
 - **Idiomatic code only.** Each library is used the way its docs show, with its defaults. The code is in
   `src/suites/*/clients.ts`, `stores.ts`, `page/libs/*.tsx` and `types/generate.ts`.
+- **The React suite runs every library on its defaults.** No hook is given a cache time, so each keeps data the way it
+  ships: HyperFetch treats data as fresh for 5 minutes, TanStack Query treats it as stale at once, and SWR deduplicates
+  the reads of a key within 2 seconds. Where that changes how many requests a page sends, the chart shows the library as
+  it is installed.
+- **SWR outside React is drawn, not ranked.** Its retries, deduplication and revalidation live in `useSWR`, so in the
+  `data` suite, which runs without React, it is its cache around `fetch` (`src/suites/data/stores.ts`). Its rows there
+  say "cache and fetch, no request pipeline" under the name and carry `compare: false` (`src/shared/harness.ts`), which
+  keeps them out of "the best other library" in the standings and in a chart's "faster than" callout. In the `react`
+  suite SWR runs with `useSWR` and is a full competitor.
 - **Same bytes for everyone.** One set of fixtures feeds the local server and the in-memory `fetch`
   (`src/shared/fixtures.ts`).
 - **Results are checked before they are timed.** Every client has to return the right user. A cached read that reaches
@@ -137,10 +146,17 @@ are much closer.
   requests or renders more once compiled fails the suite.
 - **Real types.** Every generated typed API compiles with zero errors, and each usage function carries a
   `@ts-expect-error` on a field that does not exist, so a library whose types silently became `any` fails the run.
-- **Typed clients are compared on one backend.** In the `clients` suite both rows of a pair import the same generated
-  tRPC router, oRPC router, Hono app or Elysia app and make the same calls, and both are answered by that backend's own
-  fetch handler in the same process. The client a backend ships is the first row, HyperFetch typed from the same backend
-  the second. Run `pnpm exec tsx src/suites/clients/check.ts` to compile every pair and make one call through each.
+- **Typed clients are compared on one backend.** In the `clients` suite the clients of a backend import the same
+  generated tRPC router, oRPC router, Hono app or Elysia app and make the same calls, and all are answered by that
+  backend's own fetch handler in the same process. The client a backend ships is the first row, HyperFetch typed from
+  the same backend the second. Run `pnpm exec tsx src/suites/clients/check.ts` to compile every client and make one call
+  through each.
+- **Typed clients are also timed the way apps use them.** An app calls tRPC, oRPC, Hono's `hc` or Eden through TanStack
+  Query, so the one call chart has a third row per backend: "tRPC + TanStack Query" and the others, a `QueryClient` from
+  `@tanstack/query-core` calling the shipped client with `fetchQuery({ queryKey, queryFn, staleTime: 0 })`. In that
+  chart HyperFetch runs in client mode (`createClient({ url, mode: "client" })`), the mode a browser gets, so it keeps a
+  cache as that row does; Node alone would pick server mode, which caches nothing. The bare shipped client stays as the
+  floor. The type charts keep two rows, since the TanStack row has the shipped client's types.
 - **Client databases load and write through a server.** `@hyper-fetch/db` sends every write, so TanStack DB is set up
   as query collections with write handlers, not as a local-only collection, and both talk to one server in the same
   process. The cases follow TanStack DB's own benchmark (issues and their authors, at 100, 1,000 and 10,000 rows) where

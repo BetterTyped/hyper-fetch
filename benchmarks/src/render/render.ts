@@ -147,6 +147,11 @@ const packageOf: Record<string, string> = {
   "orpc-client": "@orpc/client",
   "hono-client": "hono",
   eden: "@elysiajs/eden",
+  /* Both packages are in these rows: the version shown is TanStack Query's, the client's is on its own row */
+  "trpc-tanstack-query": "@tanstack/query-core",
+  "orpc-tanstack-query": "@tanstack/query-core",
+  "hono-tanstack-query": "@tanstack/query-core",
+  "eden-tanstack-query": "@tanstack/query-core",
   "tanstack-db": "@tanstack/db",
   "tanstack-db-indexed": "@tanstack/db",
 };
@@ -202,7 +207,8 @@ const LEAD = 1.3;
 /** "2.4× faster than the next best", only when HyperFetch leads */
 const callout = (metric: BarMetric, sorted: BarMetric["entries"]) => {
   if (sorted.length < 2 || !library(sorted[0].lib).ours) return undefined;
-  const next = sorted.find((e) => !library(e.lib).ours);
+  /* A row marked `compare: false` does a smaller job, so the lead is measured against the next one that does not */
+  const next = sorted.find((e) => !library(e.lib).ours && e.compare !== false);
   if (!next) return undefined;
   const ratio = metric.better === "lower" ? next.value / sorted[0].value : sorted[0].value / next.value;
   if (!Number.isFinite(ratio) || ratio < LEAD) return undefined;
@@ -507,7 +513,7 @@ const groupedChart = (metric: GroupedMetric, result: SuiteResult) => {
   const trackWidth = WIDTH - PAD_X * 2 - 400 - 24 - groupWidth;
   const labelRoom = 150;
   const best = sorted[0];
-  const next = sorted.find((e) => !library(e.lib).ours);
+  const next = sorted.find((e) => !library(e.lib).ours && e.compare !== false);
   const ratio = next
     ? metric.better === "lower"
       ? next.values[last] / best.values[last]

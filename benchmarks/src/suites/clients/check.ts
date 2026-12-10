@@ -9,7 +9,7 @@ import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 
 import { root, runChild } from "../../shared/harness";
-import { backends, clientsOf, generateBackend, generateClient } from "./generate";
+import { backends, callClientsOf, generateBackend, generateClient } from "./generate";
 
 const resources = Number(process.argv[2] ?? 2);
 const tsc = join(root, "node_modules/typescript/lib/tsc.js");
@@ -22,7 +22,7 @@ const copies = (files: string[]) => {
     const match = file.match(/^(.*\/node_modules\/((?:@[^/]+\/)?[^/]+))\//);
     if (!match) continue;
     const name = match[2];
-    if (!/^(@trpc\/|@orpc\/|hono$|elysia$)/.test(name)) continue;
+    if (!/^(@trpc\/|@orpc\/|@tanstack\/|hono$|elysia$)/.test(name)) continue;
     (found[name] ??= new Set()).add(match[1]);
   }
   return found;
@@ -37,7 +37,7 @@ const fail = (message: string) => {
 for (const backend of backends) {
   const dir = join(root, ".generated/clients-check", `${backend}-${resources}`);
   generateBackend(dir, backend, resources);
-  for (const lib of clientsOf[backend]) {
+  for (const lib of callClientsOf(backend)) {
     const project = generateClient(dir, lib, resources, true);
     const out = spawnSync(process.execPath, [tsc, "-p", project.dir, "--listFiles"], { encoding: "utf8" });
     const lines = `${out.stdout}${out.stderr}`.trim().split("\n");
