@@ -1,3 +1,5 @@
+import { runUserCode } from "utils";
+
 type Timer = ReturnType<typeof setTimeout>;
 
 /**
@@ -149,8 +151,9 @@ export class CollectionSchedule implements Map<string, Timer> {
       }
     }
     this.arm();
-    // Elements scheduled again while they are checked wait for the timer, even when their time already came
-    due.forEach(this.collect);
+    // Elements scheduled again while they are checked wait for the timer, even when their time already came.
+    // A check runs the code of the user (a storage, a logger) - one which throws leaves the others to run.
+    due.forEach((key) => runUserCode(() => this.collect(key)));
   };
 
   /** Sets the timer for the earliest check, unless it fires early enough already */

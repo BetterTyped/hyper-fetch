@@ -1,8 +1,10 @@
 /**
  * @vitest-environment node
  */
+import type { CacheValueType } from "cache";
 import { Client } from "client";
 
+import { createCache } from "../../utils/cache.utils";
 import { createCacheResponse } from "../../utils/fixtures.utils";
 
 /**
@@ -146,6 +148,27 @@ describe("Cache [ Collection schedule ]", () => {
 
       expect(vi.getTimerCount()).toBe(0);
       expect(client.cache.garbageCollectors.size).toBe(0);
+    });
+  });
+
+  describe("When the collection of an element fails", () => {
+    it("should collect the other elements of the same time and throw the error outside of it", () => {
+      const error = new Error("Storage failed");
+      const storage = new Map<string, CacheValueType>();
+      const { delete: deleteEntry } = storage;
+      storage.delete = (key) => {
+        if (key === "a") throw error;
+        return deleteEntry.call(storage, key);
+      };
+      const cache = createCache(client, { storage });
+      cache.set(createRequest("a", 1000), createCacheResponse(1));
+      cache.set(createRequest("b", 1000), createCacheResponse(2));
+
+      vi.advanceTimersByTime(1000);
+
+      expect(storage.has("b")).toBeFalse();
+      expect(cache.garbageCollectors.size).toBe(0);
+      expect(() => vi.runOnlyPendingTimers()).toThrow(error);
     });
   });
 
