@@ -14,6 +14,8 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 import type { User } from "../shared/fixtures";
+import { user } from "../shared/fixtures";
+import { cacheEntry } from "../shared/hf-cache";
 import { installStubFetch } from "../shared/stub-fetch";
 
 type Core = typeof import("@hyper-fetch/core");
@@ -25,6 +27,10 @@ if (!otherPath) throw new Error("Usage: tsx src/profile/compare.ts <path to the 
 installStubFetch();
 
 const ROUNDS = Number(process.env.ROUNDS ?? 30);
+
+/* Two sets of the same users: equal data in different objects, like the bodies of two responses */
+const sameUsers = Array.from({ length: 1000 }, (_, i) => user(i + 1));
+const equalUsers = Array.from({ length: 1000 }, (_, i) => user(i + 1));
 
 const scenarios = (core: Core): Scenario[] => {
   const client = core.createClient({ url: "http://stub.local", mode: "client" });
@@ -98,6 +104,38 @@ const scenarios = (core: Core): Scenario[] => {
         const ms = performance.now() - start;
         responses.forEach((response) => check(response.data, userId));
         return ms;
+      },
+    },
+    {
+      /* The way the data suite writes: the same object written again, so nothing differs */
+      name: "cache.set, the same data",
+      unit: "µs",
+      run: async () => {
+        const COUNT = 20_000;
+        const start = performance.now();
+        for (let i = 0; i < COUNT; i += 1) {
+          const userId = nextId();
+          client.cache.set(
+            getUser.setParams({ userId }),
+            cacheEntry(sameUsers[userId - 1], client.adapter.defaultExtra),
+          );
+        }
+        return ((performance.now() - start) / COUNT) * 1000;
+      },
+    },
+    {
+      /* A refetch: a new object equal to the cached one, so the cache keeps the old references */
+      name: "cache.set, equal new data",
+      unit: "µs",
+      run: async () => {
+        const COUNT = 20_000;
+        const start = performance.now();
+        for (let i = 0; i < COUNT; i += 1) {
+          const userId = nextId();
+          const data = (i & 1 ? sameUsers : equalUsers)[userId - 1];
+          client.cache.set(getUser.setParams({ userId }), cacheEntry(data, client.adapter.defaultExtra));
+        }
+        return ((performance.now() - start) / COUNT) * 1000;
       },
     },
     {

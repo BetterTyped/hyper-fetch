@@ -2,17 +2,25 @@ import type { ResponseDetailsType } from "managers";
 import type { RequestInstance } from "request";
 import type { ExtractAdapterResolvedType } from "types";
 
+/**
+ * @internal The data a response leaves in the cache: its own, or - for a failed response without data - the data
+ * cached before it. Only missing data falls back to the previous one - falsy responses like `0`, `false` or `""` are
+ * valid data.
+ */
+export const getCacheDataValue = <Data>(
+  previousResponse: { data: Data | null } | null | undefined,
+  response: { data: Data | null; success: boolean },
+): Data | null => {
+  const { data, success } = response;
+  const previousData = !success && previousResponse ? previousResponse.data : null;
+  return data ?? previousData;
+};
+
 export const getCacheData = <T extends RequestInstance>(
   previousResponse: ExtractAdapterResolvedType<T> | undefined,
   response: ExtractAdapterResolvedType<T> & ResponseDetailsType,
 ): ExtractAdapterResolvedType<T> & ResponseDetailsType => {
-  const { data, success } = response;
-
-  const previousData = !success && previousResponse ? previousResponse.data : null;
-  // Only missing data falls back to the previous one - falsy responses like `0`, `false` or `""` are valid data
-  const computedData = data ?? previousData;
-
-  return { ...response, data: computedData };
+  return { ...response, data: getCacheDataValue(previousResponse, response) };
 };
 
 export const getInvalidateKey = (): string => {
@@ -39,15 +47,11 @@ export const getCacheKey = (): string => {
  * Class instances, Dates, Maps, Blobs etc. are not plain objects.
  */
 export const isPlainObject = (value: unknown): value is Record<string, unknown> => {
-  if (Object.prototype.toString.call(value) !== "[object Object]") {
+  if (typeof value !== "object" || value === null || Object.prototype.toString.call(value) !== "[object Object]") {
     return false;
   }
   const prototype = Object.getPrototypeOf(value);
   return prototype === null || prototype === Object.prototype;
-};
-
-const isPlainArray = (value: unknown): value is unknown[] => {
-  return Array.isArray(value) && Object.keys(value).length === value.length;
 };
 
 /**
@@ -55,48 +59,74 @@ const isPlainArray = (value: unknown): value is unknown[] => {
  */
 const STRUCTURAL_SHARING_MAX_DEPTH = 500;
 
+// eslint-disable-next-line prefer-object-has-own -- Object.hasOwn is not available in older runtimes
+const hasOwnKey = (value: object, key: string) => Object.prototype.hasOwnProperty.call(value, key);
+
+/** New container of the kind of `source`, with its first `count` keys of `keys` */
+const copyKeys = (keys: string[], count: number, source: Record<string, unknown>) => {
+  const copy: Record<string, unknown> = Array.isArray(source) ? ([] as unknown as Record<string, unknown>) : {};
+  for (let index = 0; index < count; index += 1) {
+    copy[keys[index]] = source[keys[index]];
+  }
+  return copy;
+};
+
 /**
  * @param ancestors containers of `next` that are being compared right now - their number is the current depth
  * and meeting one of them again means a cycle
  */
-const shareEqualParts = <T>(prev: unknown, next: T, ancestors: Set<unknown>): T => {
+const shareEqualParts = <T>(prev: unknown, next: T, ancestors: unknown[]): T => {
   if (Object.is(prev, next)) {
     return prev as T;
   }
 
-  const isArray = isPlainArray(prev) && isPlainArray(next);
-  if (!isArray && !(isPlainObject(prev) && isPlainObject(next))) {
+  const isArray = Array.isArray(next);
+  if (isArray ? !Array.isArray(prev) : !(isPlainObject(prev) && isPlainObject(next))) {
     return next;
   }
-
-  // Circular and extremely deep structures are not traversed further
-  if (ancestors.size > STRUCTURAL_SHARING_MAX_DEPTH || ancestors.has(next)) {
-    return next;
-  }
-  ancestors.add(next);
 
   const prevItems = prev as Record<string, unknown>;
   const nextItems = next as Record<string, unknown>;
   const prevKeys = Object.keys(prevItems);
   const nextKeys = Object.keys(nextItems);
-  const copy: Record<string, unknown> = isArray ? ([] as unknown as Record<string, unknown>) : {};
 
+  // Arrays with holes or extra properties are not plain - they are taken as they are
+  if (isArray && (prevKeys.length !== (prev as unknown[]).length || nextKeys.length !== (next as unknown[]).length)) {
+    return next;
+  }
+
+  // Circular and extremely deep structures are not traversed further
+  if (ancestors.length > STRUCTURAL_SHARING_MAX_DEPTH || ancestors.includes(next)) {
+    return next;
+  }
+  ancestors.push(next);
+
+  // The copy is made only once a part turns out to differ - deeply equal data is walked without allocating
+  let copy: Record<string, unknown> | null = null;
   let equalItems = 0;
-  nextKeys.forEach((key) => {
+  for (let index = 0; index < nextKeys.length; index += 1) {
+    const key = nextKeys[index];
     const prevValue = prevItems[key];
-    const nextValue = nextItems[key];
-    const value = shareEqualParts(prevValue, nextValue, ancestors);
-    copy[key] = value;
+    const value = shareEqualParts(prevValue, nextItems[key], ancestors);
     // undefined values are equal only when the key existed before
-    // eslint-disable-next-line prefer-object-has-own -- Object.hasOwn is not available in older runtimes
-    if (Object.is(value, prevValue) && (value !== undefined || Object.prototype.hasOwnProperty.call(prevItems, key))) {
+    if (Object.is(value, prevValue) && (value !== undefined || hasOwnKey(prevItems, key))) {
       equalItems += 1;
+    } else if (!copy) {
+      // The parts before this one are equal - they are the ones of `prev`
+      copy = copyKeys(nextKeys, index, prevItems);
     }
-  });
+    if (copy) {
+      copy[key] = value;
+    }
+  }
 
-  ancestors.delete(next);
+  ancestors.pop();
 
-  return (prevKeys.length === nextKeys.length && equalItems === prevKeys.length ? prev : copy) as T;
+  if (prevKeys.length === nextKeys.length && equalItems === prevKeys.length) {
+    return prev as T;
+  }
+  // Every part of `next` is equal, but `prev` has more of them
+  return (copy ?? copyKeys(nextKeys, nextKeys.length, prevItems)) as T;
 };
 
 /**
@@ -109,5 +139,5 @@ const shareEqualParts = <T>(prev: unknown, next: T, ancestors: Set<unknown>): T 
  * @returns `next` sharing unchanged references with `prev`
  */
 export const replaceEqualDeep = <T>(prev: unknown, next: T): T => {
-  return shareEqualParts(prev, next, new Set());
+  return shareEqualParts(prev, next, []);
 };

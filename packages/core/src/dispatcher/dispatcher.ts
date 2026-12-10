@@ -61,8 +61,13 @@ export class Dispatcher<Adapter extends AdapterInstance> {
   private answeredRequests = new Set<string>();
   /** Order in which the requests were sent - responses can come back in another one */
   private sentCount = 0;
-  /** Cache element (by its storage key) to the order number of the request whose data it holds */
+  /**
+   * Cache element (by its storage key) to the order number of the request whose data it holds. Only the responses
+   * still on their way are compared with it, so it is emptied whenever none is.
+   */
   private cachedOrder = new Map<string, number>();
+  /** Number of the requests sent and waiting for their response */
+  private pendingResponses = 0;
 
   /** Sends the queue restored from the storage once the client is configured */
   private startTimer: ReturnType<typeof setTimeout> | undefined;
@@ -284,7 +289,9 @@ export class Dispatcher<Adapter extends AdapterInstance> {
   };
 
   /**
-   * Return all queue keys currently tracked by the dispatcher storage
+   * Return the keys of the queues kept in the dispatcher storage. The storage the dispatcher creates itself keeps the
+   * queues with requests and the stopped ones - a queue is dropped from it once its last request is done. A storage
+   * given in the options keeps the drained queues as well.
    */
   getQueuesKeys = () => {
     return [...this.storage.keys()];
@@ -855,7 +862,18 @@ export class Dispatcher<Adapter extends AdapterInstance> {
       ...stored,
       requests: stored.requests.length === 1 ? [] : stored.requests.filter((req) => req.requestId !== requestId),
     };
-    this.storage.set(queryKey, queue);
+    // A drained queue is not kept in memory for every key ever used - reading it gives the same empty queue. A stopped
+    // one stays, and a storage given to the dispatcher (a persistent one) gets every change written, the empty queue too.
+    if (
+      queue.requests.length === 0 &&
+      !queue.stopped &&
+      this.storage === this.ownStorage &&
+      !this.options?.lazyStorage
+    ) {
+      this.storage.delete(queryKey);
+    } else {
+      this.storage.set(queryKey, queue);
+    }
     this.cancelRetry(requestId);
 
     // Clean controllers
@@ -974,7 +992,13 @@ export class Dispatcher<Adapter extends AdapterInstance> {
     // Listen for aborting
     requestManager.addAbortController(abortKey, requestId);
 
-    const response: RequestResponseType<any> = await adapter.fetch(request, requestId);
+    this.pendingResponses += 1;
+    let response: RequestResponseType<any>;
+    try {
+      response = await adapter.fetch(request, requestId);
+    } finally {
+      this.pendingResponses -= 1;
+    }
 
     // TODO: improve this
     // eslint-disable-next-line no-param-reassign
@@ -1205,6 +1229,10 @@ export class Dispatcher<Adapter extends AdapterInstance> {
       }
     } finally {
       this.answeredRequests.delete(requestId);
+      // No response is on its way - none can be older than the cached data
+      if (this.pendingResponses === 0 && this.cachedOrder.size) {
+        this.cachedOrder.clear();
+      }
       // A request which stays in the queue was skipped by the flushes made from its listeners - for example
       // the one of the network coming back - so it gets its chance now
       if (this.getRequest(queryKey, requestId)) {
