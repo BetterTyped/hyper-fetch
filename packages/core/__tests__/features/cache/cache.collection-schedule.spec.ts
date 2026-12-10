@@ -198,7 +198,9 @@ describe("Cache [ Collection schedule ]", () => {
       const storage = new Map<string, CacheValueType>();
       const { delete: deleteEntry } = storage;
       storage.delete = (key) => {
-        if (key === "a") throw error;
+        if (key === "a") {
+          throw error;
+        }
         return deleteEntry.call(storage, key);
       };
       const cache = createCache(client, { storage });

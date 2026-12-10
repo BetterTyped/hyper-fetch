@@ -100,7 +100,7 @@ export class CollectionSchedule implements Map<string, Timer> {
 
   delete(key: string): boolean {
     const isDeleted = this.times.delete(key);
-    if (!this.times.size) {
+    if (this.times.size === 0) {
       this.clear();
     }
     return isDeleted;
@@ -149,7 +149,7 @@ export class CollectionSchedule implements Map<string, Timer> {
 
     const now = Date.now();
     const due: string[] = [];
-    while (this.heapTimes.length && this.heapTimes[0] <= now) {
+    while (this.heapTimes.length > 0 && this.heapTimes[0] <= now) {
       const time = this.heapTimes[0];
       const key = this.heapKeys[0];
       this.pop();
@@ -167,10 +167,10 @@ export class CollectionSchedule implements Map<string, Timer> {
   /** Sets the timer for the earliest check, unless it fires early enough already */
   private arm() {
     // Checks of elements scheduled again or removed are skipped, so the timer is not set for them
-    while (this.heapTimes.length && this.times.get(this.heapKeys[0]) !== this.heapTimes[0]) {
+    while (this.heapTimes.length > 0 && this.times.get(this.heapKeys[0]) !== this.heapTimes[0]) {
       this.pop();
     }
-    if (!this.heapTimes.length) {
+    if (this.heapTimes.length === 0) {
       this.stopTimer();
       return;
     }
