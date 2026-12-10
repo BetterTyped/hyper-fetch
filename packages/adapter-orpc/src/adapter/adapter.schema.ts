@@ -1,13 +1,4 @@
-import type {
-  ExtractClientType,
-  ExtractEndpointType,
-  ExtractLocalErrorType,
-  ExtractQueryParamsType,
-  ExtractResponseType,
-  Request,
-  RequestInstance,
-  RequestModel,
-} from "@hyper-fetch/core";
+import type { ClientInstance, Request } from "@hyper-fetch/core";
 import type { ListenerModel } from "@hyper-fetch/sockets";
 import type { Client, NestedClient, ORPCError } from "@orpc/client";
 import type { AnyRouter, RouterClient } from "@orpc/server";
@@ -39,26 +30,24 @@ type OrpcProcedureError<Error> =
   | (Error extends ORPCError<infer Code, infer Data> ? OrpcErrorType<Code, Data> & { defined: true } : never)
   | (OrpcErrorType & { defined: false });
 
+/** `void` and `undefined` are left out, and `unknown` is used when nothing else is left, like `RequestModel` does */
+type OrpcResponse<Output> = [Exclude<Output, void>] extends [never] ? unknown : Exclude<Output, void>;
+
 /**
- * `RequestModel` drops `undefined` from the payload, so the payload is set on the built request instead - an optional
- * input keeps `undefined` and stays optional in `send()`.
+ * The request is built directly, not through `RequestModel`: `RequestModel` drops `undefined` from the payload, while
+ * an optional input keeps `undefined` and stays optional in `send()`.
  */
-type OrpcRequestWithPayload<Model extends RequestInstance, Payload> = Request<
-  ExtractResponseType<Model>,
-  Payload,
-  ExtractQueryParamsType<Model>,
-  ExtractLocalErrorType<Model>,
-  ExtractEndpointType<Model>,
-  ExtractClientType<Model>,
+type OrpcProcedureModel<Input, Output, Error, Endpoint extends string> = Request<
+  OrpcResponse<Output>,
+  OrpcRequestPayload<Input>,
+  undefined,
+  OrpcProcedureError<Error>,
+  Endpoint,
+  ClientInstance,
   false,
   false,
   false,
   undefined
->;
-
-type OrpcProcedureModel<Input, Output, Error, Endpoint extends string> = OrpcRequestWithPayload<
-  RequestModel<{ response: Output; error: OrpcProcedureError<Error>; endpoint: Endpoint }>,
-  OrpcRequestPayload<Input>
 >;
 
 /** Every procedure can be read with `$query` and changed with `$mutation`, the same as in the oRPC query utils */
@@ -69,19 +58,24 @@ type OrpcProcedureSchema<Input, Output, Error, Endpoint extends string> = {
 
 type OrpcAnyClient = Client<any, any, any, any>;
 
-/** Event iterators are not supported by the adapter, so they are not a part of the schema. Procedures that only throw stay. */
-type OrpcSupportedKeys<Record> = {
-  [Key in keyof Record]: Record[Key] extends Client<any, any, infer Output, any>
+/** `true` for an event iterator procedure. Procedures that only throw are not one. */
+type OrpcIsIterator<Value> =
+  Value extends Client<any, any, infer Output, any>
     ? [Output] extends [never]
-      ? Key
+      ? false
       : [Output] extends [{ [Symbol.asyncIterator]: unknown }]
-        ? never
-        : Key
-    : Key;
-}[keyof Record];
+        ? true
+        : false
+    : false;
 
+/** Event iterators are not supported by the adapter, so they are not a part of the schema */
 type OrpcClientSchema<Record, Path extends string> = {
-  [Key in OrpcSupportedKeys<Record> & string]: Record[Key] extends Client<any, infer Input, infer Output, infer Error>
+  [Key in keyof Record & string as OrpcIsIterator<Record[Key]> extends true ? never : Key]: Record[Key] extends Client<
+    any,
+    infer Input,
+    infer Output,
+    infer Error
+  >
     ? OrpcProcedureSchema<Input, Output, Error, `${Path}/${Key}`>
     : Record[Key] extends NestedClient<any>
       ? OrpcClientSchema<Record[Key], `${Path}/${Key}`>
