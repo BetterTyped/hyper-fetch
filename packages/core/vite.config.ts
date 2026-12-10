@@ -4,6 +4,7 @@ import { defineConfig } from "vite";
 import dts from "vite-plugin-dts";
 import tsconfigPaths from "vite-tsconfig-paths";
 
+import { rejectNodeTypes } from "../../scripts/vite-declarations-without-node-types";
 import { getRollupExternalsFromPackageJson } from "../../scripts/vite-lib-externals-from-package";
 
 export default defineConfig({
@@ -19,7 +20,7 @@ export default defineConfig({
     },
     sourcemap: true,
   },
-  plugins: [tsconfigPaths(), dts({ entryRoot: "src" })],
+  plugins: [tsconfigPaths(), dts({ entryRoot: "src", afterBuild: rejectNodeTypes })],
   test: {
     alias: {
       "@hyper-fetch/core": path.resolve(__dirname, "./src/index.ts"),
