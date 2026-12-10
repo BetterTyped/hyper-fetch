@@ -1230,7 +1230,7 @@ export class Dispatcher<Adapter extends AdapterInstance> {
     } finally {
       this.answeredRequests.delete(requestId);
       // No response is on its way - none can be older than the cached data
-      if (this.pendingResponses === 0 && this.cachedOrder.size) {
+      if (this.pendingResponses === 0 && this.cachedOrder.size > 0) {
         this.cachedOrder.clear();
       }
       // A request which stays in the queue was skipped by the flushes made from its listeners - for example

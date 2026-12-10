@@ -288,7 +288,7 @@ export const abortFetch = <R extends RequestInstance, TSelected>(store: FetchSto
     dispatcher.delete(queryKey, item.requestId, scopeKey(item.request.abortKey, item.request.scope));
   });
   // They were not running, so no loading event is going to end the loading state they kept
-  if (waitingForRetry.length && !dispatcher.hasRunningRequests(queryKey)) {
+  if (waitingForRetry.length > 0 && !dispatcher.hasRunningRequests(queryKey)) {
     store.actions.setLoading(false);
   }
 };
