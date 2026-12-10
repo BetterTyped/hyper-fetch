@@ -156,7 +156,9 @@ are much closer.
   `@tanstack/query-core` calling the shipped client with `fetchQuery({ queryKey, queryFn, staleTime: 0 })`. In that
   chart HyperFetch runs in client mode (`createClient({ url, mode: "client" })`), the mode a browser gets, so it keeps a
   cache as that row does; Node alone would pick server mode, which caches nothing. The bare shipped client stays as the
-  floor. The type charts keep two rows, since the TanStack row has the shipped client's types.
+  floor: it keeps no cache, says so under its name and carries `compare: false`, so like `fetch` in the other suites it
+  is drawn but never the best other library. The type charts keep two rows, since the TanStack row has the shipped
+  client's types.
 - **Client databases load and write through a server.** `@hyper-fetch/db` sends every write, so TanStack DB is set up
   as query collections with write handlers, not as a local-only collection, and both talk to one server in the same
   process. The cases follow TanStack DB's own benchmark (issues and their authors, at 100, 1,000 and 10,000 rows) where

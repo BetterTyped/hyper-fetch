@@ -30,6 +30,12 @@ const child = join(root, "src/suites/clients/clients.child.ts");
 /** The one call goes to a backend of this many resources: a router of 100 endpoints, the smallest of the type sizes */
 const CALL_RESOURCES = 20;
 
+/**
+ * The client a backend ships, called on its own, keeps no cache, while HyperFetch and the TanStack Query row do. In the
+ * one call chart it is the floor: drawn with that said under its name, and never the best other library.
+ */
+const bareClient = { detail: "no cache", compare: false } as const;
+
 const backendNames: Record<Backend, string> = { trpc: "tRPC", orpc: "oRPC", hono: "Hono", elysia: "Elysia" };
 
 export const runClients = async (only: string[] = []) => {
@@ -212,7 +218,9 @@ export const runClients = async (only: string[] = []) => {
         .filter((lib) => libs.includes(lib))
         .map((lib) => {
           const { value, spread } = summarize(calls[lib].map((r) => r.call.mean));
-          return { lib, value: round(value * 1000, 1), label: `${round(value * 1000, 1)} µs`, spread };
+          const entry = { lib, value: round(value * 1000, 1), label: `${round(value * 1000, 1)} µs`, spread };
+          // The bare client keeps no cache, as `fetch` in the other suites: the floor, drawn but not the best other row
+          return lib === clientsOf[backend][0] ? { ...entry, ...bareClient } : entry;
         }),
     });
   }
