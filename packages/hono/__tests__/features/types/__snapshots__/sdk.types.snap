@@ -1,0 +1,824 @@
+# appSdk (types.fixture.ts)
+appSdk.$get: Request<{ ok: true; }, undefined, undefined, undefined, "/", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { ok: true; } | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+appSdk.users.$get: Request<Array<{ id: string; name: string; }>, undefined, undefined, undefined, "/users", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: Array<{ id: string; name: string; }> | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+appSdk.users.$post: Request<{ id: string; name: string; }, { name: string; }, undefined, undefined, "/users", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload: { name: string; }
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { id: string; name: string; } | null
+    -> error: Error | null | undefined
+  setPayload<P extends { name: string; }>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+appSdk.users.$userId.$get: Request<{ id: string; name: string; }, undefined, undefined, { message: string; }, "/users/:userId", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options)
+    queryParams?: undefined
+    params: { userId: ParamType; }
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { id: string; name: string; } | null
+    -> error: Error | { message: string; } | null
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends { userId: ParamType; }>(params: P)
+  setQueryParams(queryParams: undefined)
+appSdk.users.$userId.posts.$get: Request<{ userId: string; page: string; }, undefined, { page: string | Array<string>; }, undefined, "/users/:userId/posts", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options)
+    queryParams: { page: string | Array<string>; }
+    params: { userId: ParamType; }
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { userId: string; page: string; } | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends { userId: ParamType; }>(params: P)
+  setQueryParams(queryParams: { page: string | Array<string>; })
+appSdk.auth.googleLogin.$get: Request<{ authUrl: string; }, undefined, undefined, undefined, "/auth/google-login", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { authUrl: string; } | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+appSdk.auth.session.$delete: Request<{ loggedOut: true; }, undefined, undefined, undefined, "/auth/session", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { loggedOut: true; } | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+
+# apiSdk (types.fixture.ts)
+apiSdk.api.users.$get: Request<Array<{ id: string; name: string; }>, undefined, undefined, undefined, "/api/users", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: Array<{ id: string; name: string; }> | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+apiSdk.api.users.$post: Request<{ id: string; name: string; }, { name: string; }, undefined, undefined, "/api/users", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload: { name: string; }
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { id: string; name: string; } | null
+    -> error: Error | null | undefined
+  setPayload<P extends { name: string; }>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+apiSdk.api.users.$userId.$get: Request<{ id: string; name: string; }, undefined, undefined, { message: string; }, "/api/users/:userId", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options)
+    queryParams?: undefined
+    params: { userId: ParamType; }
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { id: string; name: string; } | null
+    -> error: Error | { message: string; } | null
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends { userId: ParamType; }>(params: P)
+  setQueryParams(queryParams: undefined)
+apiSdk.api.users.$userId.posts.$get: Request<{ userId: string; page: string; }, undefined, { page: string | Array<string>; }, undefined, "/api/users/:userId/posts", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options)
+    queryParams: { page: string | Array<string>; }
+    params: { userId: ParamType; }
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { userId: string; page: string; } | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends { userId: ParamType; }>(params: P)
+  setQueryParams(queryParams: { page: string | Array<string>; })
+
+# inputsSdk (types.fixture.ts)
+inputsSdk.posts.$post: Request<{ title: string; draft?: boolean | undefined; }, { title: string; draft?: boolean; }, undefined, undefined, "/posts", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload: { title: string; draft?: boolean; }
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { title: string; draft?: boolean | undefined; } | null
+    -> error: Error | null | undefined
+  setPayload<P extends { title: string; draft?: boolean; }>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+inputsSdk.posts.$postId.$put: Request<{ notify: boolean; title: string; draft?: boolean | undefined; postId: number; }, { title: string; draft?: boolean; }, { notify: string | Array<string>; }, undefined, "/posts/:postId", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options)
+    queryParams: { notify: string | Array<string>; }
+    params: { postId: ParamType; }
+    payload: { title: string; draft?: boolean; }
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { notify: boolean; title: string; draft?: boolean | undefined; postId: number; } | null
+    -> error: Error | null | undefined
+  setPayload<P extends { title: string; draft?: boolean; }>(payload: P)
+  setParams<P extends { postId: ParamType; }>(params: P)
+  setQueryParams(queryParams: { notify: string | Array<string>; })
+inputsSdk.search.$get: Request<{ query: { [x: string]: string | Array<string>; }; tags: Array<string>; }, undefined, { [x: string]: string | Array<string>; }, undefined, "/search", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options)
+    queryParams: { [x: string]: string | Array<string>; }
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { query: { [x: string]: string | Array<string>; }; tags: Array<string>; } | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: { [x: string]: string | Array<string>; })
+inputsSdk.upload.$post: Request<{ title: string | null; contentType: string | null; }, undefined, undefined, undefined, "/upload", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { title: string | null; contentType: string | null; } | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+inputsSdk.whoami.$get: Request<{ raw: string | null; session: string; requestId: string; }, undefined, undefined, undefined, "/whoami", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { raw: string | null; session: string; requestId: string; } | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+inputsSdk.strict.$post: Request<{ name: string; }, { name: string; }, undefined, { error: "Name is required"; }, "/strict", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload: { name: string; }
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { name: string; } | null
+    -> error: Error | { error: "Name is required"; } | null
+  setPayload<P extends { name: string; }>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+
+# pathsSdk (types.fixture.ts)
+pathsSdk.versions.$major.$get: Request<{ major: string; minor: string | undefined; patch: string | undefined; }, undefined, undefined, undefined, "/versions/:major", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options)
+    queryParams?: undefined
+    params: { major: ParamType; }
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { major: string; minor: string | undefined; patch: string | undefined; } | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends { major: ParamType; }>(params: P)
+  setQueryParams(queryParams: undefined)
+pathsSdk.versions.$major.$minor.$get: Request<{ major: string; minor: string | undefined; patch: string | undefined; }, undefined, undefined, undefined, "/versions/:major/:minor", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options)
+    queryParams?: undefined
+    params: { major: ParamType; minor: ParamType; }
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { major: string; minor: string | undefined; patch: string | undefined; } | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends { major: ParamType; minor: ParamType; }>(params: P)
+  setQueryParams(queryParams: undefined)
+pathsSdk.versions.$major.$minor.$patch.$get: Request<{ major: string; minor: string | undefined; patch: string | undefined; }, undefined, undefined, undefined, "/versions/:major/:minor/:patch", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options)
+    queryParams?: undefined
+    params: { patch: ParamType; major: ParamType; minor: ParamType; }
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { major: string; minor: string | undefined; patch: string | undefined; } | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends { patch: ParamType; major: ParamType; minor: ParamType; }>(params: P)
+  setQueryParams(queryParams: undefined)
+pathsSdk.posts.$postId.$get: Request<{ postId: string; }, undefined, undefined, undefined, "/posts/:postId", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options)
+    queryParams?: undefined
+    params: { postId: ParamType; }
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { postId: string; } | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends { postId: ParamType; }>(params: P)
+  setQueryParams(queryParams: undefined)
+pathsSdk.archive.$year.$slug.$get: Request<{ year: string; slug: string; }, undefined, undefined, undefined, "/archive/:year/:slug", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options)
+    queryParams?: undefined
+    params: { year: ParamType; slug: ParamType; }
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { year: string; slug: string; } | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends { year: ParamType; slug: ParamType; }>(params: P)
+  setQueryParams(queryParams: undefined)
+pathsSdk.assets.*.$get: Request<{ path: string; }, undefined, undefined, undefined, "/assets/*", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { path: string; } | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+pathsSdk.echo.$get: Request<{ method: string; }, undefined, undefined, undefined, "/echo", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { method: string; } | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+pathsSdk.echo.$post: Request<{ method: string; }, undefined, undefined, undefined, "/echo", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { method: string; } | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+pathsSdk.echo.$delete: Request<{ method: string; }, undefined, undefined, undefined, "/echo", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { method: string; } | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+pathsSdk.echo.$put: Request<{ method: string; }, undefined, undefined, undefined, "/echo", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { method: string; } | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+pathsSdk.echo.$patch: Request<{ method: string; }, undefined, undefined, undefined, "/echo", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { method: string; } | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+pathsSdk.echo.$query: Request<{ method: string; }, undefined, undefined, undefined, "/echo", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { method: string; } | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+pathsSdk.echo.$options: Request<{ method: string; }, undefined, undefined, undefined, "/echo", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { method: string; } | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+pathsSdk.items.$itemId.$put: Request<{ method: string; itemId: string; }, undefined, undefined, undefined, "/items/:itemId", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options)
+    queryParams?: undefined
+    params: { itemId: ParamType; }
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { method: string; itemId: string; } | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends { itemId: ParamType; }>(params: P)
+  setQueryParams(queryParams: undefined)
+pathsSdk.items.$itemId.$patch: Request<{ method: string; itemId: string; }, undefined, undefined, undefined, "/items/:itemId", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options)
+    queryParams?: undefined
+    params: { itemId: ParamType; }
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { method: string; itemId: string; } | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends { itemId: ParamType; }>(params: P)
+  setQueryParams(queryParams: undefined)
+pathsSdk.health.$get: Request<{ up: true; }, undefined, undefined, undefined, "/health", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { up: true; } | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+pathsSdk.status.$get: Request<{ up: true; }, undefined, undefined, undefined, "/status", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { up: true; } | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+pathsSdk.plain.$get: Request<{ plain: true; }, undefined, undefined, undefined, "/plain", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { plain: true; } | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+pathsSdk.slash.$get: Request<{ slash: true; }, undefined, undefined, undefined, "/slash", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { slash: true; } | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+pathsSdk.shared.$get: Request<{ read: true; }, undefined, undefined, undefined, "/shared", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { read: true; } | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+pathsSdk.shared.$post: Request<{ written: true; }, undefined, undefined, undefined, "/shared", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { written: true; } | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+pathsSdk.l1.l2.l3.l4.l5.l6.l7.l8.l9.l10.l11.$leaf: { $get: Request<{ leaf: string; }, undefined, undefined, undefined, "/l1/l2/l3/l4/l5/l6/l7/l8/l9/l10/l11/:leaf", ClientInstance, false, false, false, undefined>; }
+pathsSdk.files.$get: Request<{ fileId: string | null; }, undefined, undefined, undefined, "/files", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { fileId: string | null; } | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+pathsSdk.files.$fileId.$get: Request<{ fileId: string | null; }, undefined, undefined, undefined, "/files/:fileId", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options)
+    queryParams?: undefined
+    params: { fileId: ParamType; }
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { fileId: string | null; } | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends { fileId: ParamType; }>(params: P)
+  setQueryParams(queryParams: undefined)
+
+# rootOptionalSdk (types.fixture.ts)
+rootOptionalSdk.$get: Request<{ lang: string | null; }, undefined, undefined, undefined, "/", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { lang: string | null; } | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+rootOptionalSdk.$lang.$get: Request<{ lang: string | null; }, undefined, undefined, undefined, "/:lang", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options)
+    queryParams?: undefined
+    params: { lang: ParamType; }
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { lang: string | null; } | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends { lang: ParamType; }>(params: P)
+  setQueryParams(queryParams: undefined)
+
+# responsesSdk (types.fixture.ts)
+responsesSdk.json.string.$get: Request<"a-string", undefined, undefined, undefined, "/json/string", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: "a-string" | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+responsesSdk.json.number.$get: Request<37, undefined, undefined, undefined, "/json/number", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: 37 | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+responsesSdk.json.boolean.$get: Request<true, undefined, undefined, undefined, "/json/boolean", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: true | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+responsesSdk.json.null.$get: Request<null, undefined, undefined, undefined, "/json/null", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+responsesSdk.json.empty.$get: Request<{}, undefined, undefined, undefined, "/json/empty", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: {} | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+responsesSdk.json.date.$get: Request<{ at: string; }, undefined, undefined, undefined, "/json/date", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { at: string; } | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+responsesSdk.json.interface.$get: Request<Array<{ ok: boolean; note?: string | undefined; }>, undefined, undefined, undefined, "/json/interface", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: Array<{ ok: boolean; note?: string | undefined; }> | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+responsesSdk.json.union.$get: Request<{ data: string; } | { message: string; }, undefined, { flag: string | Array<string>; }, undefined, "/json/union", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options)
+    queryParams: { flag: string | Array<string>; }
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { data: string; } | { message: string; } | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: { flag: string | Array<string>; })
+responsesSdk.statuses.$get: Request<{ data: string; }, undefined, { flag: string | Array<string>; }, { message: string; }, "/statuses", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options)
+    queryParams: { flag: string | Array<string>; }
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { data: string; } | null
+    -> error: Error | { message: string; } | null
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: { flag: string | Array<string>; })
+responsesSdk.guarded.$post: Request<{ created: true; }, undefined, undefined, { error: "Unauthorized"; }, "/guarded", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { created: true; } | null
+    -> error: Error | { error: "Unauthorized"; } | null
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+responsesSdk.text.$get: Request<"Hello, Hono!", undefined, undefined, undefined, "/text", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: "Hello, Hono!" | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+responsesSdk.text.numeric.$get: Request<"42", undefined, undefined, undefined, "/text/numeric", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: "42" | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+responsesSdk.body.$get: Request<"raw body", undefined, undefined, undefined, "/body", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: "raw body" | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+responsesSdk.body.empty.$delete: Request<null, undefined, undefined, undefined, "/body/empty", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+responsesSdk.body.null.$get: Request<null, undefined, undefined, undefined, "/body/null", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+responsesSdk.redirect.$get: Request<{ stayed: true; }, undefined, { flag: string | Array<string>; }, undefined, "/redirect", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options)
+    queryParams: { flag: string | Array<string>; }
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { stayed: true; } | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: { flag: string | Array<string>; })
+responsesSdk.newResponse.$get: Request<{}, undefined, undefined, undefined, "/new-response", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: {} | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+responsesSdk.notFound.$get: Request<{}, undefined, undefined, undefined, "/not-found", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: {} | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+
+# realtimeSdk (types.fixture.ts)
+realtimeSdk.health.$get: Request<{ ok: true; }, undefined, undefined, undefined, "/health", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { ok: true; } | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+realtimeSdk.events.$get: Request<{}, undefined, undefined, undefined, "/events", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: {} | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+
+# mergedSdk (types.fixture.ts)
+mergedSdk.any.$get: Request<"get", undefined, undefined, undefined, "/any", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: "get" | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+mergedSdk.any.$post: Request<{ all: true; }, undefined, undefined, undefined, "/any", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { all: true; } | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+mergedSdk.any.$delete: Request<{ all: true; }, undefined, undefined, undefined, "/any", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { all: true; } | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+mergedSdk.any.$put: Request<{ all: true; }, undefined, undefined, undefined, "/any", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { all: true; } | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+mergedSdk.any.$patch: Request<{ all: true; }, undefined, undefined, undefined, "/any", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { all: true; } | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+mergedSdk.any.$query: Request<{ all: true; }, undefined, undefined, undefined, "/any", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { all: true; } | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+mergedSdk.any.$options: Request<{ all: true; }, undefined, undefined, undefined, "/any", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { all: true; } | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+mergedSdk.mail.send.__sdkError: "\"send\" is a property of every request, so the SDK can't reach a path or procedure with this name. Rename it in the schema."
+mergedSdk.merged.items.$get: Request<{ first: number; }, undefined, undefined, undefined, "/merged/items", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { first: number; } | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+mergedSdk.merged.items.$put: Request<{ second: number; }, undefined, undefined, undefined, "/merged/items", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { second: number; } | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+mergedSdk.merged.items.$id.$get: Request<undefined, undefined, undefined, { missing: true; }, "/merged/items/:id", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options)
+    queryParams?: undefined
+    params: { id: ParamType; }
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: null | undefined
+    -> error: Error | { missing: true; } | null
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends { id: ParamType; }>(params: P)
+  setQueryParams(queryParams: undefined)
+mergedSdk.merged.items.$id.$post: Request<{ id: number; }, undefined, undefined, undefined, "/merged/items/:id", Client<Error, HttpAdapterType>, false, false, false, undefined>
+  send(options)
+    queryParams?: undefined
+    params: { id: ParamType; }
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { id: number; } | null
+    -> error: Error | null | undefined
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends { id: ParamType; }>(params: P)
+  setQueryParams(queryParams: undefined)
+
+# AppConfigurationKeys (types.fixture.ts)
+AppConfigurationKeys: "/" | "/users" | "*" | "$get" | "/auth/google-login" | "/auth/session" | "//*" | "/users/*" | "/auth/google-login/*" | "/auth/session/*" | "users.$get" | "users.$post" | "users.$userId.posts.$get" | "users.$userId.$get" | "auth.session.$delete" | "auth.googleLogin.$get"
+

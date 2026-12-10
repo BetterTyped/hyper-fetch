@@ -1,0 +1,629 @@
+# appSdk (types.fixture.ts)
+appSdk.user.byId.$query: Request<User, { id: number; }, undefined, (OrpcErrorType & { defined: false; }) | (OrpcErrorType<"NOT_FOUND", { id: number; }> & { defined: true; }), "/user/byId", Client<Error, OrpcAdapterType>, false, false, false, undefined>
+  send(options)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload: { id: number; }
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: User | null
+    -> error: Error | ((OrpcErrorType & { defined: false; }) | (OrpcErrorType<"NOT_FOUND", { id: number; }> & { defined: true; })) | null
+  setPayload<P extends { id: number; }>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+appSdk.user.byId.$mutation: Request<User, { id: number; }, undefined, (OrpcErrorType & { defined: false; }) | (OrpcErrorType<"NOT_FOUND", { id: number; }> & { defined: true; }), "/user/byId", Client<Error, OrpcAdapterType>, false, false, false, undefined>
+  send(options)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload: { id: number; }
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: User | null
+    -> error: Error | ((OrpcErrorType & { defined: false; }) | (OrpcErrorType<"NOT_FOUND", { id: number; }> & { defined: true; })) | null
+  setPayload<P extends { id: number; }>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+appSdk.user.list.$query: Request<Array<User>, { limit?: number | undefined; } | undefined, undefined, OrpcErrorType & { defined: false; }, "/user/list", Client<Error, OrpcAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes | { limit?: number | undefined; }
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: Array<User> | null
+    -> error: Error | (OrpcErrorType & { defined: false; }) | null
+  setPayload<P extends { limit?: number | undefined; } | undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+appSdk.user.list.$mutation: Request<Array<User>, { limit?: number | undefined; } | undefined, undefined, OrpcErrorType & { defined: false; }, "/user/list", Client<Error, OrpcAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes | { limit?: number | undefined; }
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: Array<User> | null
+    -> error: Error | (OrpcErrorType & { defined: false; }) | null
+  setPayload<P extends { limit?: number | undefined; } | undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+appSdk.user.create.$query: Request<User, { name: string; }, undefined, OrpcErrorType & { defined: false; }, "/user/create", Client<Error, OrpcAdapterType>, false, false, false, undefined>
+  send(options)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload: { name: string; }
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: User | null
+    -> error: Error | (OrpcErrorType & { defined: false; }) | null
+  setPayload<P extends { name: string; }>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+appSdk.user.create.$mutation: Request<User, { name: string; }, undefined, OrpcErrorType & { defined: false; }, "/user/create", Client<Error, OrpcAdapterType>, false, false, false, undefined>
+  send(options)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload: { name: string; }
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: User | null
+    -> error: Error | (OrpcErrorType & { defined: false; }) | null
+  setPayload<P extends { name: string; }>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+appSdk.health.$query: Request<"ok", undefined, undefined, OrpcErrorType & { defined: false; }, "/health", Client<Error, OrpcAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: "ok" | null
+    -> error: Error | (OrpcErrorType & { defined: false; }) | null
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+appSdk.health.$mutation: Request<"ok", undefined, undefined, OrpcErrorType & { defined: false; }, "/health", Client<Error, OrpcAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: "ok" | null
+    -> error: Error | (OrpcErrorType & { defined: false; }) | null
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+appSdk.double.$query: Request<number, number, undefined, OrpcErrorType & { defined: false; }, "/double", Client<Error, OrpcAdapterType>, false, false, false, undefined>
+  send(options)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload: number
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: number | null
+    -> error: Error | (OrpcErrorType & { defined: false; }) | null
+  setPayload<P extends number>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+appSdk.double.$mutation: Request<number, number, undefined, OrpcErrorType & { defined: false; }, "/double", Client<Error, OrpcAdapterType>, false, false, false, undefined>
+  send(options)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload: number
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: number | null
+    -> error: Error | (OrpcErrorType & { defined: false; }) | null
+  setPayload<P extends number>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+appSdk.negate.$query: Request<boolean, boolean, undefined, OrpcErrorType & { defined: false; }, "/negate", Client<Error, OrpcAdapterType>, false, false, false, undefined>
+  send(options)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload: boolean
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: boolean | null
+    -> error: Error | (OrpcErrorType & { defined: false; }) | null
+  setPayload<P extends boolean>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+appSdk.negate.$mutation: Request<boolean, boolean, undefined, OrpcErrorType & { defined: false; }, "/negate", Client<Error, OrpcAdapterType>, false, false, false, undefined>
+  send(options)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload: boolean
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: boolean | null
+    -> error: Error | (OrpcErrorType & { defined: false; }) | null
+  setPayload<P extends boolean>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+appSdk.shout.$query: Request<string, string, undefined, OrpcErrorType & { defined: false; }, "/shout", Client<Error, OrpcAdapterType>, false, false, false, undefined>
+  send(options)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload: string
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: string | null
+    -> error: Error | (OrpcErrorType & { defined: false; }) | null
+  setPayload<P extends string>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+appSdk.shout.$mutation: Request<string, string, undefined, OrpcErrorType & { defined: false; }, "/shout", Client<Error, OrpcAdapterType>, false, false, false, undefined>
+  send(options)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload: string
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: string | null
+    -> error: Error | (OrpcErrorType & { defined: false; }) | null
+  setPayload<P extends string>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+appSdk.noop.$query: Request<unknown, undefined, undefined, OrpcErrorType & { defined: false; }, "/noop", Client<Error, OrpcAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: unknown
+    -> error: Error | (OrpcErrorType & { defined: false; }) | null
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+appSdk.noop.$mutation: Request<unknown, undefined, undefined, OrpcErrorType & { defined: false; }, "/noop", Client<Error, OrpcAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: unknown
+    -> error: Error | (OrpcErrorType & { defined: false; }) | null
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+appSdk.held.$query: Request<string, undefined, undefined, OrpcErrorType & { defined: false; }, "/held", Client<Error, OrpcAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: string | null
+    -> error: Error | (OrpcErrorType & { defined: false; }) | null
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+appSdk.held.$mutation: Request<string, undefined, undefined, OrpcErrorType & { defined: false; }, "/held", Client<Error, OrpcAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: string | null
+    -> error: Error | (OrpcErrorType & { defined: false; }) | null
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+appSdk.fail.$query: Request<unknown, { code: string; status?: number | undefined; }, undefined, OrpcErrorType & { defined: false; }, "/fail", Client<Error, OrpcAdapterType>, false, false, false, undefined>
+  send(options)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload: { code: string; status?: number | undefined; }
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: unknown
+    -> error: Error | (OrpcErrorType & { defined: false; }) | null
+  setPayload<P extends { code: string; status?: number | undefined; }>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+appSdk.fail.$mutation: Request<unknown, { code: string; status?: number | undefined; }, undefined, OrpcErrorType & { defined: false; }, "/fail", Client<Error, OrpcAdapterType>, false, false, false, undefined>
+  send(options)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload: { code: string; status?: number | undefined; }
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: unknown
+    -> error: Error | (OrpcErrorType & { defined: false; }) | null
+  setPayload<P extends { code: string; status?: number | undefined; }>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+appSdk.crash.$query: Request<unknown, undefined, undefined, OrpcErrorType & { defined: false; }, "/crash", Client<Error, OrpcAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: unknown
+    -> error: Error | (OrpcErrorType & { defined: false; }) | null
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+appSdk.crash.$mutation: Request<unknown, undefined, undefined, OrpcErrorType & { defined: false; }, "/crash", Client<Error, OrpcAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: unknown
+    -> error: Error | (OrpcErrorType & { defined: false; }) | null
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+appSdk.badOutput.$query: Request<{ id: number; }, undefined, undefined, OrpcErrorType & { defined: false; }, "/badOutput", Client<Error, OrpcAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { id: number; } | null
+    -> error: Error | (OrpcErrorType & { defined: false; }) | null
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+appSdk.badOutput.$mutation: Request<{ id: number; }, undefined, undefined, OrpcErrorType & { defined: false; }, "/badOutput", Client<Error, OrpcAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { id: number; } | null
+    -> error: Error | (OrpcErrorType & { defined: false; }) | null
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+appSdk.me.$query: Request<string, undefined, undefined, OrpcErrorType & { defined: false; }, "/me", Client<Error, OrpcAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: string | null
+    -> error: Error | (OrpcErrorType & { defined: false; }) | null
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+appSdk.me.$mutation: Request<string, undefined, undefined, OrpcErrorType & { defined: false; }, "/me", Client<Error, OrpcAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: string | null
+    -> error: Error | (OrpcErrorType & { defined: false; }) | null
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+appSdk.types.nextDay.$query: Request<{ date: Date; total: bigint; tags: Set<string>; scores: Map<string, number>; sparse: Array<number | undefined>; site: URL; notANumber: number; pattern: RegExp; }, { date: Date; total: bigint; }, undefined, OrpcErrorType & { defined: false; }, "/types/nextDay", Client<Error, OrpcAdapterType>, false, false, false, undefined>
+  send(options)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload: { date: Date; total: bigint; }
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { date: Date; total: bigint; tags: Set<string>; scores: Map<string, number>; sparse: Array<number | undefined>; site: URL; notANumber: number; pattern: RegExp; } | null
+    -> error: Error | (OrpcErrorType & { defined: false; }) | null
+  setPayload<P extends { date: Date; total: bigint; }>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+appSdk.types.nextDay.$mutation: Request<{ date: Date; total: bigint; tags: Set<string>; scores: Map<string, number>; sparse: Array<number | undefined>; site: URL; notANumber: number; pattern: RegExp; }, { date: Date; total: bigint; }, undefined, OrpcErrorType & { defined: false; }, "/types/nextDay", Client<Error, OrpcAdapterType>, false, false, false, undefined>
+  send(options)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload: { date: Date; total: bigint; }
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { date: Date; total: bigint; tags: Set<string>; scores: Map<string, number>; sparse: Array<number | undefined>; site: URL; notANumber: number; pattern: RegExp; } | null
+    -> error: Error | (OrpcErrorType & { defined: false; }) | null
+  setPayload<P extends { date: Date; total: bigint; }>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+appSdk.types.upload.$query: Request<{ name: string; fileName: string; size: number; text: string; }, { name: string; file: Blob; }, undefined, OrpcErrorType & { defined: false; }, "/types/upload", Client<Error, OrpcAdapterType>, false, false, false, undefined>
+  send(options)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload: { name: string; file: Blob; }
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { name: string; fileName: string; size: number; text: string; } | null
+    -> error: Error | (OrpcErrorType & { defined: false; }) | null
+  setPayload<P extends { name: string; file: Blob; }>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+appSdk.types.upload.$mutation: Request<{ name: string; fileName: string; size: number; text: string; }, { name: string; file: Blob; }, undefined, OrpcErrorType & { defined: false; }, "/types/upload", Client<Error, OrpcAdapterType>, false, false, false, undefined>
+  send(options)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload: { name: string; file: Blob; }
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { name: string; fileName: string; size: number; text: string; } | null
+    -> error: Error | (OrpcErrorType & { defined: false; }) | null
+  setPayload<P extends { name: string; file: Blob; }>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+appSdk.types.epoch.$query: Request<{ at: Date; tags: Set<string>; }, undefined, undefined, OrpcErrorType & { defined: false; }, "/types/epoch", Client<Error, OrpcAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { at: Date; tags: Set<string>; } | null
+    -> error: Error | (OrpcErrorType & { defined: false; }) | null
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+appSdk.types.epoch.$mutation: Request<{ at: Date; tags: Set<string>; }, undefined, undefined, OrpcErrorType & { defined: false; }, "/types/epoch", Client<Error, OrpcAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { at: Date; tags: Set<string>; } | null
+    -> error: Error | (OrpcErrorType & { defined: false; }) | null
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+appSdk.types.download.$query: Request<{ file: File; createdAt: Date; }, undefined, undefined, OrpcErrorType & { defined: false; }, "/types/download", Client<Error, OrpcAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { file: File; createdAt: Date; } | null
+    -> error: Error | (OrpcErrorType & { defined: false; }) | null
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+appSdk.types.download.$mutation: Request<{ file: File; createdAt: Date; }, undefined, undefined, OrpcErrorType & { defined: false; }, "/types/download", Client<Error, OrpcAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { file: File; createdAt: Date; } | null
+    -> error: Error | (OrpcErrorType & { defined: false; }) | null
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+
+# edgeSdk (types.fixture.ts)
+edgeSdk.optional.$query: Request<Array<number>, { page: number; } | undefined, undefined, OrpcErrorType & { defined: false; }, "/optional", Client<Error, OrpcAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes | { page: number; }
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: Array<number> | null
+    -> error: Error | (OrpcErrorType & { defined: false; }) | null
+  setPayload<P extends { page: number; } | undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+edgeSdk.optional.$mutation: Request<Array<number>, { page: number; } | undefined, undefined, OrpcErrorType & { defined: false; }, "/optional", Client<Error, OrpcAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes | { page: number; }
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: Array<number> | null
+    -> error: Error | (OrpcErrorType & { defined: false; }) | null
+  setPayload<P extends { page: number; } | undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+edgeSdk.union.$query: Request<Date, string | number, undefined, OrpcErrorType & { defined: false; }, "/union", Client<Error, OrpcAdapterType>, false, false, false, undefined>
+  send(options)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload: string | number
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: Date | null
+    -> error: Error | (OrpcErrorType & { defined: false; }) | null
+  setPayload<P extends string | number>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+edgeSdk.union.$mutation: Request<Date, string | number, undefined, OrpcErrorType & { defined: false; }, "/union", Client<Error, OrpcAdapterType>, false, false, false, undefined>
+  send(options)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload: string | number
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: Date | null
+    -> error: Error | (OrpcErrorType & { defined: false; }) | null
+  setPayload<P extends string | number>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+edgeSdk.nothing.$query: Request<unknown, undefined, undefined, OrpcErrorType & { defined: false; }, "/nothing", Client<Error, OrpcAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: unknown
+    -> error: Error | (OrpcErrorType & { defined: false; }) | null
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+edgeSdk.nothing.$mutation: Request<unknown, undefined, undefined, OrpcErrorType & { defined: false; }, "/nothing", Client<Error, OrpcAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: unknown
+    -> error: Error | (OrpcErrorType & { defined: false; }) | null
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+edgeSdk.maybe.$query: Request<{ found: true; }, undefined, undefined, OrpcErrorType & { defined: false; }, "/maybe", Client<Error, OrpcAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { found: true; } | null
+    -> error: Error | (OrpcErrorType & { defined: false; }) | null
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+edgeSdk.maybe.$mutation: Request<{ found: true; }, undefined, undefined, OrpcErrorType & { defined: false; }, "/maybe", Client<Error, OrpcAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { found: true; } | null
+    -> error: Error | (OrpcErrorType & { defined: false; }) | null
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+edgeSdk.unknownOutput.$query: Request<unknown, undefined, undefined, OrpcErrorType & { defined: false; }, "/unknownOutput", Client<Error, OrpcAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: unknown
+    -> error: Error | (OrpcErrorType & { defined: false; }) | null
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+edgeSdk.unknownOutput.$mutation: Request<unknown, undefined, undefined, OrpcErrorType & { defined: false; }, "/unknownOutput", Client<Error, OrpcAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: unknown
+    -> error: Error | (OrpcErrorType & { defined: false; }) | null
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+edgeSdk.onlyThrows.$query: Request<unknown, undefined, undefined, OrpcErrorType & { defined: false; }, "/onlyThrows", Client<Error, OrpcAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: unknown
+    -> error: Error | (OrpcErrorType & { defined: false; }) | null
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+edgeSdk.onlyThrows.$mutation: Request<unknown, undefined, undefined, OrpcErrorType & { defined: false; }, "/onlyThrows", Client<Error, OrpcAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: unknown
+    -> error: Error | (OrpcErrorType & { defined: false; }) | null
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+edgeSdk.typedErrors.$query: Request<{ id: number; }, { id: number; }, undefined, (OrpcErrorType & { defined: false; }) | (OrpcErrorType<"FORBIDDEN", unknown> & { defined: true; }) | (OrpcErrorType<"NOT_FOUND", { id: number; }> & { defined: true; }), "/typedErrors", Client<Error, OrpcAdapterType>, false, false, false, undefined>
+  send(options)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload: { id: number; }
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { id: number; } | null
+    -> error: Error | ((OrpcErrorType & { defined: false; }) | (OrpcErrorType<"FORBIDDEN", unknown> & { defined: true; }) | (OrpcErrorType<"NOT_FOUND", { id: number; }> & { defined: true; })) | null
+  setPayload<P extends { id: number; }>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+edgeSdk.typedErrors.$mutation: Request<{ id: number; }, { id: number; }, undefined, (OrpcErrorType & { defined: false; }) | (OrpcErrorType<"FORBIDDEN", unknown> & { defined: true; }) | (OrpcErrorType<"NOT_FOUND", { id: number; }> & { defined: true; }), "/typedErrors", Client<Error, OrpcAdapterType>, false, false, false, undefined>
+  send(options)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload: { id: number; }
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { id: number; } | null
+    -> error: Error | ((OrpcErrorType & { defined: false; }) | (OrpcErrorType<"FORBIDDEN", unknown> & { defined: true; }) | (OrpcErrorType<"NOT_FOUND", { id: number; }> & { defined: true; })) | null
+  setPayload<P extends { id: number; }>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+edgeSdk.nested.deep.leaf.$query: Request<"deep", undefined, undefined, OrpcErrorType & { defined: false; }, "/nested/deep/leaf", Client<Error, OrpcAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: "deep" | null
+    -> error: Error | (OrpcErrorType & { defined: false; }) | null
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+edgeSdk.nested.deep.leaf.$mutation: Request<"deep", undefined, undefined, OrpcErrorType & { defined: false; }, "/nested/deep/leaf", Client<Error, OrpcAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: "deep" | null
+    -> error: Error | (OrpcErrorType & { defined: false; }) | null
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+
+# contractSdk (types.fixture.ts)
+contractSdk.sub.list.$query: Request<Array<string>, undefined, undefined, OrpcErrorType & { defined: false; }, "/sub/list", Client<Error, OrpcAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: Array<string> | null
+    -> error: Error | (OrpcErrorType & { defined: false; }) | null
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+contractSdk.sub.list.$mutation: Request<Array<string>, undefined, undefined, OrpcErrorType & { defined: false; }, "/sub/list", Client<Error, OrpcAdapterType>, false, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: Array<string> | null
+    -> error: Error | (OrpcErrorType & { defined: false; }) | null
+  setPayload<P extends undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+contractSdk.get.$query: Request<{ id: number; name: string; }, { id: number; }, undefined, OrpcErrorType & { defined: false; }, "/get", Client<Error, OrpcAdapterType>, false, false, false, undefined>
+  send(options)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload: { id: number; }
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { id: number; name: string; } | null
+    -> error: Error | (OrpcErrorType & { defined: false; }) | null
+  setPayload<P extends { id: number; }>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+contractSdk.get.$mutation: Request<{ id: number; name: string; }, { id: number; }, undefined, OrpcErrorType & { defined: false; }, "/get", Client<Error, OrpcAdapterType>, false, false, false, undefined>
+  send(options)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload: { id: number; }
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { id: number; name: string; } | null
+    -> error: Error | (OrpcErrorType & { defined: false; }) | null
+  setPayload<P extends { id: number; }>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+
+# withPayload (types.fixture.ts)
+withPayload: Request<{ id: number; }, { id: number; }, undefined, (OrpcErrorType & { defined: false; }) | (OrpcErrorType<"FORBIDDEN", unknown> & { defined: true; }) | (OrpcErrorType<"NOT_FOUND", { id: number; }> & { defined: true; }), "/typedErrors", Client<Error, OrpcAdapterType>, true, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: { id: number; } | null
+    -> error: Error | ((OrpcErrorType & { defined: false; }) | (OrpcErrorType<"FORBIDDEN", unknown> & { defined: true; }) | (OrpcErrorType<"NOT_FOUND", { id: number; }> & { defined: true; })) | null
+  setPayload<P extends { id: number; }>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+
+# withOptionalPayload (types.fixture.ts)
+withOptionalPayload: Request<Array<number>, { page: number; } | undefined, undefined, OrpcErrorType & { defined: false; }, "/optional", Client<Error, OrpcAdapterType>, true, false, false, undefined>
+  send(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: Array<number> | null
+    -> error: Error | (OrpcErrorType & { defined: false; }) | null
+  setPayload<P extends { page: number; } | undefined>(payload: P)
+  setParams<P extends EmptyTypes>(params: P)
+  setQueryParams(queryParams: undefined)
+
+# AppConfigurationKeys (types.fixture.ts)
+AppConfigurationKeys: "*" | "/user/byId" | "/user/list" | "/user/create" | "/health" | "/double" | "/negate" | "/shout" | "/noop" | "/held" | "/fail" | "/crash" | "/badOutput" | "/me" | "/types/nextDay" | "/types/upload" | "/types/epoch" | "/types/download" | "/user/byId/*" | "/user/list/*" | "/user/create/*" | "/health/*" | "/double/*" | "/negate/*" | "/shout/*" | "/noop/*" | "/held/*" | "/fail/*" | "/crash/*" | "/badOutput/*" | "/me/*" | "/types/nextDay/*" | "/types/upload/*" | "/types/epoch/*" | "/types/download/*" | "user.byId.$query" | "user.byId.$mutation" | "user.list.$query" | "user.list.$mutation" | "user.create.$query" | "user.create.$mutation" | "health.$query" | "health.$mutation" | "double.$query" | "double.$mutation" | "negate.$query" | "negate.$mutation" | "shout.$query" | "shout.$mutation" | "noop.$query" | "noop.$mutation" | "held.$query" | "held.$mutation" | "fail.$query" | "fail.$mutation" | "crash.$query" | "crash.$mutation" | "badOutput.$query" | "badOutput.$mutation" | "me.$query" | "me.$mutation" | "types.nextDay.$query" | "types.nextDay.$mutation" | "types.upload.$query" | "types.upload.$mutation" | "types.epoch.$query" | "types.epoch.$mutation" | "types.download.$query" | "types.download.$mutation"
+
