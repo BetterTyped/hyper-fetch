@@ -7,7 +7,7 @@ import type {
   CacheSetState,
   RequestCacheType,
 } from "cache";
-import { getCacheData, getCacheEvents, replaceEqualDeep } from "cache";
+import { getCacheDataValue, getCacheEventGroup, getCacheEvents, replaceEqualDeep } from "cache";
 import type { ClientInstance } from "client";
 import type { ResponseDetailsType, LoggerMethods } from "managers";
 import type { RequestInstance } from "request";
@@ -38,7 +38,8 @@ const detachTimer = (timer: ReturnType<typeof setTimeout>) => {
  *
  */
 export class Cache<Adapter extends AdapterInstance> {
-  public emitter = new EventEmitter();
+  /** Counts the listeners of the cache events, so `events` emits nothing when it has none */
+  public emitter = new EventEmitter({ getGroup: getCacheEventGroup });
   public events: ReturnType<typeof getCacheEvents>;
 
   public storage: CacheStorageType;
@@ -93,7 +94,9 @@ export class Cache<Adapter extends AdapterInstance> {
         ResponseDetailsType
     > & { hydrated?: boolean },
   ): void => {
-    this.logger.debug({ title: "Processing cache response", type: "system", extra: { request, response } });
+    if (this.client.debug) {
+      this.logger.debug({ title: "Processing cache response", type: "system", extra: { request, response } });
+    }
     const { cacheKey, cache, staleTime, cacheTime, scope } = request;
     const storageKey = scopeKey(cacheKey, scope);
     const previousCacheData = this.storage.get<
@@ -105,15 +108,17 @@ export class Cache<Adapter extends AdapterInstance> {
     // Once refresh error occurs we don't want to override already valid data in our cache with the thrown error
     // We need to check it against cache and return last valid data we have
     const processedResponse = typeof response === "function" ? response(previousCacheData || null) : response;
-    const data = getCacheData(previousCacheData, processedResponse);
+    let data = getCacheDataValue(previousCacheData, processedResponse);
 
     // Keep references of the unchanged data parts, so deeply equal responses don't produce new objects
     if (request.structuralSharing !== false && previousCacheData) {
-      data.data = replaceEqualDeep(previousCacheData.data, data.data);
+      data = replaceEqualDeep(previousCacheData.data, data);
     }
 
+    // The response is copied once, straight into the stored entry
     const newCacheData: CacheValueType<any, any, ExtractAdapterType<Request>> = {
-      ...data,
+      ...processedResponse,
+      data,
       scope,
       staleTime,
       version: this.version,
@@ -122,30 +127,53 @@ export class Cache<Adapter extends AdapterInstance> {
       cached: !!request.cache,
     };
 
+    // The response with the data it leaves in the cache, for the logs. Built only for them, once for all of them.
+    let logData: typeof processedResponse | undefined;
+    const getLogData = () => {
+      logData ??= { ...processedResponse, data };
+      return logData;
+    };
+
     const isServerMode = this.client.mode === "server";
     const isCachingAllowed = cache && (!isServerMode || !!(request as any).scope);
 
     // Only success data is valid for the cache store
     if (processedResponse.success && isCachingAllowed) {
-      this.logger.debug({ title: "Saving response to cache storage", type: "system", extra: { request, data } });
+      if (this.client.debug) {
+        this.logger.debug({
+          title: "Saving response to cache storage",
+          type: "system",
+          extra: { request, data: getLogData() },
+        });
+      }
       this.storage.set<Response, Error, ExtractAdapterType<Request>>(storageKey, newCacheData);
-      this.runLazyStorage("set", storageKey, (lazyStorage) =>
-        lazyStorage.set<Response, Error, ExtractAdapterType<Request>>(storageKey, newCacheData),
-      );
-      this.client.triggerPlugins("onCacheItemChange", {
-        cache: this,
-        cacheKey,
-        prevData: (previousCacheData || null) as CacheValueType<any, any, AdapterInstance>,
-        newData: newCacheData as CacheValueType<any, any, AdapterInstance>,
-      });
+      if (this.lazyStorage) {
+        this.runLazyStorage("set", storageKey, (lazyStorage) =>
+          lazyStorage.set<Response, Error, ExtractAdapterType<Request>>(storageKey, newCacheData),
+        );
+      }
+      if (this.client.unstable_hasPluginObservers()) {
+        this.client.triggerPlugins("onCacheItemChange", {
+          cache: this,
+          cacheKey,
+          prevData: (previousCacheData || null) as CacheValueType<any, any, AdapterInstance>,
+          newData: newCacheData as CacheValueType<any, any, AdapterInstance>,
+        });
+      }
 
       this.scheduleGarbageCollector(storageKey);
-    } else {
+    } else if (this.client.debug) {
       // If request should not use cache - just emit response data
-      this.logger.debug({ title: "Prevented saving response to cache", type: "system", extra: { request, data } });
+      this.logger.debug({
+        title: "Prevented saving response to cache",
+        type: "system",
+        extra: { request, data: getLogData() },
+      });
     }
 
-    this.logger.debug({ title: "Emitting cache response", type: "system", extra: { request, data } });
+    if (this.client.debug) {
+      this.logger.debug({ title: "Emitting cache response", type: "system", extra: { request, data: getLogData() } });
+    }
     this.events.emitCacheData<ExtractResponseType<Request>, ExtractErrorType<Request>, ExtractAdapterType<Request>>(
       newCacheData,
     );
@@ -231,7 +259,9 @@ export class Cache<Adapter extends AdapterInstance> {
     // Listeners are subscribed with the cache key of the request, scoped elements are stored under another key
     const listenersKey = this.storage.get(cacheKey)?.cacheKey ?? cacheKey;
     this.storage.delete(cacheKey);
-    this.runLazyStorage("delete", cacheKey, (lazyStorage) => lazyStorage.delete(cacheKey));
+    if (this.lazyStorage) {
+      this.runLazyStorage("delete", cacheKey, (lazyStorage) => lazyStorage.delete(cacheKey));
+    }
 
     this.client.triggerPlugins("onCacheItemDelete", {
       cache: this,

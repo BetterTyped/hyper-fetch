@@ -370,6 +370,18 @@ export class Client<
     return this;
   };
 
+  /** The `triggerPlugins` the client was created with. When it is replaced (a spy, a wrapper), every hook goes to it */
+  private ownTriggerPlugins = this.triggerPlugins;
+
+  /**
+   * Whether a call of `triggerPlugins` reaches anything: the client has a plugin, or `triggerPlugins` was replaced.
+   * The modules build the data of a hook only when it does. Ask at the moment of the call - plugins come and go.
+   * @internal
+   */
+  unstable_hasPluginObservers = (): boolean => {
+    return this.plugins.length > 0 || this.triggerPlugins !== this.ownTriggerPlugins;
+  };
+
   /**
    * Key setters
    */
