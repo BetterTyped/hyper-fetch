@@ -13,13 +13,23 @@ type UnionToIntersection<U> = (U extends any ? (arg: U) => void : never) extends
  * -----------------------------------------------------------------------------------------------*/
 
 /**
- * `app.route()` returns a union of schemas. Merge it into one record keyed by path so that two
- * routers registering methods on the same path end up on the same entry.
+ * Every path of every schema in the union, with its entry in a contravariant position, so the entries
+ * of one path that several schemas register intersect when they are read back.
  */
-type UnionKeys<U> = U extends any ? keyof U : never;
+type SchemaEntries<U> = U extends any
+  ? { [K in keyof U & string]: { path: K; entry: (arg: U[K]) => void } }[keyof U & string]
+  : never;
 
-type MergeUnionToRecord<U> = {
-  [K in UnionKeys<U> & string]: UnionToIntersection<U extends any ? (K extends keyof U ? U[K] : never) : never>;
+/** The entries grouped by path: a path registered by several schemas gets a union of its entries */
+type GroupEntries<U> = { [E in SchemaEntries<U> as E["path"]]: E["entry"] };
+
+/**
+ * `app.route()` returns a union of schemas. Merge it into one record keyed by path so that two
+ * routers registering methods on the same path end up on the same entry. Each schema of the union
+ * is read once, so the cost grows with the paths, not with the paths times the routers.
+ */
+type MergeUnionToRecord<U, Grouped = GroupEntries<U>> = {
+  [K in keyof Grouped]: Grouped[K] extends (arg: infer Entry) => void ? Entry : never;
 };
 
 type ExtractInput<T> = "input" extends keyof T ? T["input"] : undefined;
