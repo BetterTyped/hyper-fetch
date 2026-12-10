@@ -1,6 +1,6 @@
 # Making HyperFetch the fastest
 
-What the benchmarks found, what the three rounds of work changed, and what is still behind. Every open item names the
+What the benchmarks found, what the four rounds of work changed, and what is still behind. Every open item names the
 chart that shows the gap, the code that causes it, and the command that proves a change worked.
 
 Numbers come from the run stored in `results/` (`ROUNDS=5`). Timings were taken on a busy machine, so read them as
@@ -23,7 +23,17 @@ request path a call that is answered from the cache or joins a request in flight
 identical reads and a cached read are both more than twice as fast, and a request is a tenth cheaper. In the hooks a
 render no longer serializes its request, which took a quarter off a refetch and a third off a cache push to 1000
 components, and a tenth or more off a mount and a remount. It cost 1.5 KB of gzip and changed no emitted type a user can
-see. The charts below are still those of the second round until the suites run again.
+see.
+
+The fourth round started from a page with the least a hook on core can do, which was faster than every other library:
+the gap of the hooks was all in `@hyper-fetch/react`. `useFetch` became one store per hook, and the hooks that show one
+key share its listeners, which took a sixth to a fifth off a mount, a refetch, a cache push and a remount, and a quarter
+off an unmount. In core a clone no longer parses its endpoint, a cache write does no throwaway work and the cache has
+one timer instead of one per entry: HyperFetch now leads TanStack Query on the cache write, the cache read and the heap,
+per entry and once loaded. The types of the tRPC and oRPC SDKs cost a fifth less, and a Hono app of 500 mounted routers
+is typed again. The charts are fair in two more places: SWR outside React and a typed backend's bare client are drawn
+and no longer ranked, and each typed backend is also timed inside TanStack Query, as apps call it. The `data`, `react`
+and `clients` charts below are from the end of the fourth round, the others from the end of the third.
 
 ## What the first round changed
 
@@ -450,6 +460,139 @@ A model spec (`packages/db/__tests__/integration/live-results.model.spec.ts`) ru
 and server writes against four query shapes, and checks each result against a plain filter, sort and slice, and that
 rows and results that did not change keep their objects.
 
+## What the fourth round changed in the hooks
+
+Before changing anything, a page was written with the least a hook on core can do (`useSyncExternalStore` on the cached
+data, one cache listener and `cache.observe` per key, one effect that sends the request when the cache is empty or
+invalidated). It was faster than TanStack Query and SWR on every row: mount 32.8 ms, refetch 7.4 ms, cache push 5.8 ms,
+unmount 2.9 ms, against useFetch's 51.9, 13.4, 9.3 and 4.7 ms on the same machine. Core was not what kept the hooks
+behind: the whole gap was in `@hyper-fetch/react`, spread over three stores per hook built from closures, about twelve
+React hooks, four effects, five emitter listeners and the handling of every event by every hook.
+
+Judged by `src/profile/compare-react.ts`, 1000 components, 15 rounds, the builds of core and the hooks from before the
+round against the end of it:
+
+| What                    | Before   | After    | Faster |
+| ----------------------- | -------- | -------- | ------ |
+| Mount, one user         | 50.3 ms  | 39.7 ms  | 1.26×  |
+| Refetch, one user       | 12.5 ms  | 10.3 ms  | 1.21×  |
+| Push into the cache     | 9.1 ms   | 7.3 ms   | 1.21×  |
+| Unmount                 | 4.5 ms   | 3.4 ms   | 1.32×  |
+| Mount, 1000 users       | 188.0 ms | 186.0 ms | 1.01×  |
+| Refetch, 1000 users     | 140.8 ms | 137.8 ms | 1.03×  |
+| Back to a cached screen | 12.0 ms  | 9.6 ms   | 1.24×  |
+
+The rows with 1000 different resources barely move: there every component has its own key, so nothing is shared, and
+most of the time is the 1000 requests. Renders per component are unchanged (two on a mount, one on a refetch and a
+push).
+
+What was kept:
+
+- **One store per `useFetch` and one set of listeners per key.** A hook is one class with one subscription and two
+  effects. The hooks that show one key share its emitter listeners through a hub, which the first hook starts and the
+  last one stops; a callback that throws in one hook still lets the others run. Each hook keeps its own selector,
+  callbacks and local changes (`setData` and the others), and the result and its types are the same. `useTrackedState`
+  and `useRequestEvents` are unchanged for `useSubmit` and `useCache`. Mount 1.24× faster, refetch 1.18×, cache push
+  1.16×, unmount 1.31×, back to a cached screen 1.19×.
+- **A hook with nothing to do with a response returns at once.** Without response callbacks, a response mapper or the
+  debug mode, a hook still ran the mapper check and built the log arguments. The update key of a variant also stopped
+  serializing its keys, which are strings, with every render. Refetch and cache push 1.03×.
+- **A clone does not parse its endpoint again** (in core, below). Every render that calls `setParams` makes one.
+
+What was measured and dropped:
+
+- **Two effects instead of four** in the old three-store hook, and **a next state shared by the hooks of one event**
+  (copy on write): 0.96× to 1.03×, noise. The rewrite made both moot.
+
+Fixed on the way, each with a spec seen failing first:
+
+- **`refetch()` after unmount started polling.** A `useFetch` with `refresh` started a refresh timer nobody cleared, and
+  sent a request every refresh time for as long as the page lived. The timer now starts only while the hook is mounted.
+- **A hook mounted during an event of its key got that event** (never released: the hub came with the rewrite).
+
+## What the fourth round changed in core
+
+- **A clone does not parse its endpoint again.** The segments of the endpoint are kept with the request options, which
+  every clone shares, and are parsed again only when the endpoint changes. With the default mappers the query key reuses
+  the cache key. `setParams` 545 to 441 ns, 780 to 535 ns with query params.
+- **A cache write without throwaway work.** The response is copied once, straight into the stored entry; structural
+  sharing copies a part only once it differs; the logs and the plugin data are built only for a logger in the debug mode
+  or a plugin, read at each call; the lazy storage is called only when there is one; and the cache emits an event only
+  when something listens. Writing the same data 2.92 to 2.04 µs, equal new data 2.94 to 2.03 µs.
+- **Less heap for every key a client has used.** One detached garbage collection timer for the whole cache, set to the
+  earliest check, instead of one per entry (a timer with its closure is about 440 B), and the dispatcher drops a queue
+  once it drains. `garbageCollectors` keeps its type and its keys. Heap per cached response 2.12 to 1.69 KB in one
+  process.
+
+The `data` suite before and after (5 rounds each):
+
+| Chart                      | Before  | After   | TanStack Query |
+| -------------------------- | ------- | ------- | -------------- |
+| `data-request-rest`        | 18.2 µs | 16.6 µs | 14.8 µs        |
+| `data-burst-rest`          | 4.5 ms  | 4 ms    | 3.4 ms         |
+| `data-cache-read-rest`     | 0.55 µs | 0.46 µs | 0.84 µs        |
+| `data-cache-write-rest`    | 1.09 µs | 0.77 µs | 0.87 µs        |
+| `memory-per-entry-rest`    | 2.67 KB | 2.15 KB | 2.32 KB        |
+| `memory-footprint-rest`    | 1.24 MB | 1.07 MB | 1.2 MB         |
+| `memory-per-entry-graphql` | 3.21 KB | 2.77 KB | urql 1.94 KB   |
+
+Fixed on the way, each with a spec seen failing first: a check of the garbage collection that throws no longer stops the
+others; a timer cleared by hand with `clearTimeout` is set again by the next write; the checks of elements observed and
+released again and again no longer pile up in the schedule; and the declarations no longer name `NodeJS.Timeout`.
+
+What was measured and dropped:
+
+- **Fewer payloads built per request** (planned as its own step). The cache write and the hooks removed the ones that
+  showed in a profile; the rest were under the 3% bar.
+- **The rest of the request path** (`getAdapterBindings` closures, the running-request payloads). Under 3% each.
+- **A clone with `Object.assign` instead of a spread**: 566 to 596 ns, slower.
+
+## What the fourth round changed in the types of typed backends
+
+First, a spec in core, react, trpc, orpc, hono and elysia put the types a user meets in a snapshot: the hover text of
+every request, the options of `send()` and `submit()` and whether they may be left out, the response, the setters and
+the keys of `$configure`. Every step below left the snapshots as they were.
+
+- **tRPC and oRPC schemas build each procedure's request directly**, instead of building a `RequestModel` and taking it
+  apart with five `Extract` types. 7.4% and 6.5% fewer instantiations for a 100-resource router.
+- **A schema can build its requests with the client of the SDK** (`SdkSchemaBuilder`, a new export of core). `createSdk`
+  built every request of a generated schema a second time with its client; tRPC and oRPC now hand it a builder instead,
+  so each request is built once. 17.6% and 15.4% fewer instantiations for 100 procedures. A router nested more than 10
+  levels deep gets the client's types at every level, where it got the generic `ClientInstance` from the eleventh on.
+- **`send()` decides whether it needs its options from the payload, params and query params alone**, instead of
+  inferring them from the whole options type. The same answer for all 20,736 cases of a matrix of values and set flags.
+- **Hono merges the schemas of mounted routers in one pass.** The old merge looked up every path in every schema of the
+  union. 11% fewer instantiations with 100 mounted routers, and an app of 500 no longer stops with TS2589 and an untyped
+  SDK. Building the Hono schema with the client as well saved 2.8%, under the bar, so Hono and Elysia keep the old path.
+
+The `clients` suite before and after, at 1000 endpoints:
+
+| Chart                         | Before  | After   | The backend's own client |
+| ----------------------------- | ------- | ------- | ------------------------ |
+| `clients-instantiations-trpc` | 2.28M   | 1.78M   | 1.56M                    |
+| `clients-instantiations-orpc` | 2.59M   | 2.08M   | 1.53M                    |
+| `clients-instantiations-hono` | 7.27M   | 5.95M   | 4.87M                    |
+| `clients-memory-orpc`         | 822 MB  | 704 MB  | 583 MB                   |
+| `clients-memory-hono`         | 1428 MB | 1306 MB | 1060 MB                  |
+
+The tRPC and oRPC rows of `results/clients.json` come from a run of those two backends after the last of these commits,
+the others from the full run of the same day.
+
+## What the fourth round changed in the charts
+
+- **SWR outside React is not a best other library.** Its retries, deduplication and revalidation live in `useSWR`, so in
+  the `data` suite it is a cache around `fetch`. The rows stay, say so under the name and carry `compare: false`, which
+  the standings and the chart callouts skip. SWR stays a full competitor in the React charts.
+- **Typed clients as apps call them.** Apps call tRPC, oRPC, Hono and Eden clients through TanStack Query, so each
+  backend has a third row in the one-call chart: its client inside `QueryClient.fetchQuery`. HyperFetch runs in client
+  mode there, so both keep a cache. The bare client stays as the floor: it says "no cache" under its name and carries
+  `compare: false`, so like `fetch` it is drawn but never the best other library. HyperFetch leads tRPC + TanStack Query
+  (53.9 against 60.4 µs), is level with oRPC's (49.5 against 48 µs), and is 1.2× behind Eden's and 1.5× behind Hono's.
+- **The React suite runs every library on its defaults**, which the README now says: HyperFetch keeps a response fresh
+  for 5 minutes, TanStack Query treats it as stale at once.
+- **`compare-react.ts` takes a page of your own** (`OTHER_PAGE`, `CURRENT_PAGE`) and prints the renders per component,
+  so an idea for the hooks can be measured before it is written into the package.
+
 ## Where HyperFetch stands
 
 Every chart of the last run, from `pnpm standings`. The place is among the other libraries of the chart, and plain
@@ -468,54 +611,54 @@ was removed. A stack of a library on top of axios is not a row either, HyperFetc
 | `startup-first-request-rest` | Import to first response | 43.8 ms | 2 of 4 | 1.2× behind SWR with fetch (38 ms) |
 | `startup-load-graphql` | Import and set up the client (GraphQL adapter) | 85.8 ms | 3 of 4 | 7.5× behind urql document cache (11.4 ms) |
 | `startup-first-request-graphql` | Import to first response (GraphQL adapter) | 111.5 ms | 3 of 4 | 3.5× behind urql document cache (32.2 ms) |
-| `data-dedup-requests` | 1000 reads of one resource at once | 1 request | 1 of 6 | level with TanStack Query with fetch (1 request) |
-| `data-dedup-requests` | 1000 reads of one resource at once (GraphQL adapter) | 1 request | 1 of 6 | level with TanStack Query with fetch (1 request) |
-| `data-request-rest` | Cost of one request | 18.18 µs | 3 of 4 | 2.5× behind SWR with fetch (7.32 µs) |
-| `data-burst-rest` | 200 different requests at once | 4.5 ms | 3 of 4 | 2.5× behind SWR with fetch (1.8 ms) |
-| `data-dedup-time-rest` | Time to answer 1000 identical reads | 1.2 ms | 3 of 4 | 3.0× behind SWR with fetch (0.4 ms) |
-| `data-cache-read-rest` | Reading data that is already cached | 0.55 µs | 2 of 4 | 2.9× behind SWR with fetch (0.19 µs) |
-| `data-cache-write-rest` | Writing a response into the cache | 1.09 µs | 3 of 4 | 2.3× behind SWR with fetch (0.48 µs) |
-| `memory-per-entry-rest` | Heap kept per cached response | 2.67 KB | 4 of 4 | 1.6× behind SWR with fetch (1.63 KB) |
-| `memory-footprint-rest` | Heap used once the library is loaded | 1.24 MB | 2 of 4 | 2.1× behind SWR with fetch (0.58 MB) |
-| `data-request-graphql` | Cost of one request (GraphQL adapter) | 25.67 µs | 1 of 3 | **leads** urql (30.35 µs) by 1.2× |
-| `data-burst-graphql` | 200 different requests at once (GraphQL adapter) | 5.8 ms | 1 of 3 | **leads** urql (10.7 ms) by 1.8× |
-| `data-dedup-time-graphql` | Time to answer 1000 identical reads (GraphQL adapter) | 2.5 ms | 2 of 3 | 1.3× behind urql (2 ms) |
-| `data-cache-read-graphql` | Reading data that is already cached (GraphQL adapter) | 1.18 µs | 1 of 3 | **leads** urql (3.1 µs) by 2.6× |
-| `data-cache-write-graphql` | Writing a response into the cache (GraphQL adapter) | 1.42 µs | 1 of 2 | **leads** Apollo Client (26.95 µs) by 19× |
-| `memory-per-entry-graphql` | Heap kept per cached response (GraphQL adapter) | 3.21 KB | 2 of 3 | 1.6× behind urql (1.96 KB) |
-| `memory-footprint-graphql` | Heap used once the library is loaded (GraphQL adapter) | 4.72 MB | 3 of 4 | 8.0× behind urql document cache (0.59 MB) |
+| `data-dedup-requests` | 1000 reads of one resource at once | 1 request | 1 of 5 | level with TanStack Query with fetch (1 request) |
+| `data-dedup-requests` | 1000 reads of one resource at once (GraphQL adapter) | 1 request | 1 of 5 | level with TanStack Query with fetch (1 request) |
+| `data-request-rest` | Cost of one request | 16.63 µs | 2 of 3 | 1.1× behind TanStack Query with fetch (14.79 µs) |
+| `data-burst-rest` | 200 different requests at once | 4 ms | 2 of 3 | 1.2× behind TanStack Query with fetch (3.4 ms) |
+| `data-dedup-time-rest` | Time to answer 1000 identical reads | 1.2 ms | 2 of 3 | 1.2× behind TanStack Query with fetch (1 ms) |
+| `data-cache-read-rest` | Reading data that is already cached | 0.46 µs | 1 of 3 | **leads** TanStack Query with fetch (0.84 µs) by 1.8× |
+| `data-cache-write-rest` | Writing a response into the cache | 0.77 µs | 1 of 3 | **leads** TanStack Query with fetch (0.87 µs) by 1.1× |
+| `memory-per-entry-rest` | Heap kept per cached response | 2.15 KB | 1 of 3 | **leads** TanStack Query with fetch (2.32 KB) by 1.1× |
+| `memory-footprint-rest` | Heap used once the library is loaded | 1.07 MB | 1 of 3 | **leads** TanStack Query with fetch (1.2 MB) by 1.1× |
+| `data-request-graphql` | Cost of one request (GraphQL adapter) | 24.9 µs | 1 of 3 | **leads** urql (29.46 µs) by 1.2× |
+| `data-burst-graphql` | 200 different requests at once (GraphQL adapter) | 5.3 ms | 1 of 3 | **leads** urql (11 ms) by 2.1× |
+| `data-dedup-time-graphql` | Time to answer 1000 identical reads (GraphQL adapter) | 2.4 ms | 2 of 3 | 1.3× behind urql (1.9 ms) |
+| `data-cache-read-graphql` | Reading data that is already cached (GraphQL adapter) | 1.15 µs | 1 of 3 | **leads** urql (3.1 µs) by 2.7× |
+| `data-cache-write-graphql` | Writing a response into the cache (GraphQL adapter) | 1.2 µs | 1 of 2 | **leads** Apollo Client (27.51 µs) by 23× |
+| `memory-per-entry-graphql` | Heap kept per cached response (GraphQL adapter) | 2.77 KB | 2 of 3 | 1.4× behind urql (1.94 KB) |
+| `memory-footprint-graphql` | Heap used once the library is loaded (GraphQL adapter) | 4.49 MB | 3 of 4 | 13× behind urql document cache (0.35 MB) |
 | `react-requests-shared` | Requests for 1000 components | 1 request | 1 of 6 | level with TanStack Query with fetch (1 request) |
 | `react-requests-shared` | Requests for 1000 components (GraphQL adapter) | 1 request | 1 of 6 | level with TanStack Query with fetch (1 request) |
 | `react-renders` | Renders per component | 2 | 1 of 6 | level with TanStack Query with fetch (2) |
 | `react-renders` | Renders per component (GraphQL adapter) | 2 | 1 of 6 | level with TanStack Query with fetch (2) |
-| `react-mount-shared-rest` | 1000 components, one resource | 50 ms | 3 of 4 | 1.3× behind SWR with fetch (37.2 ms) |
-| `react-mount-distinct-rest` | 1000 components, 1000 resources | 196 ms | 3 of 4 | 1.2× behind SWR with fetch (161 ms) |
-| `react-remount-rest` | Coming back to a cached screen | 12 ms | 3 of 4 | 1.3× behind TanStack Query with fetch (8.9 ms) |
-| `react-refetch-shared-rest` | Refetching 1000 subscribers | 12.2 ms | 3 of 4 | 1.4× behind TanStack Query with fetch (8.8 ms) |
-| `react-refetch-distinct-rest` | Refetching 1000 queries | 147 ms | 3 of 4 | 1.2× behind SWR with fetch (124 ms) |
-| `react-cache-write-rest` | Pushing new data to the screen | 9.2 ms | 2 of 4 | 1.4× behind TanStack Query with fetch (6.4 ms) |
-| `react-unmount-rest` | Unmounting 1000 components | 4.6 ms | 3 of 4 | 1.4× behind SWR with fetch (3.2 ms) |
-| `react-mount-shared-graphql` | 1000 components, one resource (GraphQL adapter) | 51 ms | 1 of 3 | **leads** urql (56.6 ms) by 1.1× |
-| `react-mount-distinct-graphql` | 1000 components, 1000 resources (GraphQL adapter) | 208 ms | 2 of 3 | 1.2× behind urql (173 ms) |
-| `react-remount-graphql` | Coming back to a cached screen (GraphQL adapter) | 11.3 ms | 2 of 3 | 1.2× behind urql (9.6 ms) |
-| `react-refetch-shared-graphql` | Refetching 1000 subscribers (GraphQL adapter) | 13.2 ms | 1 of 3 | **leads** urql (15.7 ms) by 1.2× |
-| `react-refetch-distinct-graphql` | Refetching 1000 queries (GraphQL adapter) | 159 ms | 2 of 3 | 1.1× behind urql (149 ms) |
-| `react-cache-write-graphql` | Pushing new data to the screen (GraphQL adapter) | 9.5 ms | 1 of 2 | **leads** Apollo Client (38.1 ms) by 4.0× |
-| `react-unmount-graphql` | Unmounting 1000 components (GraphQL adapter) | 4.6 ms | 3 of 3 | 1.6× behind Apollo Client (2.8 ms) |
-| `react-mount-shared-compiled-rest` | 1000 components, one resource | 48.4 ms | 3 of 4 | 1.3× behind SWR with fetch (37.4 ms) |
-| `react-mount-distinct-compiled-rest` | 1000 components, 1000 resources | 192 ms | 3 of 4 | 1.2× behind SWR with fetch (162 ms) |
-| `react-remount-compiled-rest` | Coming back to a cached screen | 12.2 ms | 3 of 4 | 1.4× behind TanStack Query with fetch (8.8 ms) |
-| `react-refetch-shared-compiled-rest` | Refetching 1000 subscribers | 10.5 ms | 3 of 4 | 1.2× behind TanStack Query with fetch (9.1 ms) |
-| `react-refetch-distinct-compiled-rest` | Refetching 1000 queries | 140 ms | 3 of 4 | 1.1× behind SWR with fetch (125 ms) |
-| `react-cache-write-compiled-rest` | Pushing new data to the screen | 7.4 ms | 2 of 4 | 1.1× behind TanStack Query with fetch (6.8 ms) |
-| `react-unmount-compiled-rest` | Unmounting 1000 components | 5 ms | 3 of 4 | 1.6× behind SWR with fetch (3.1 ms) |
-| `react-mount-shared-compiled-graphql` | 1000 components, one resource (GraphQL adapter) | 49.2 ms | 1 of 3 | **leads** urql (56.2 ms) by 1.1× |
-| `react-mount-distinct-compiled-graphql` | 1000 components, 1000 resources (GraphQL adapter) | 208 ms | 2 of 3 | 1.2× behind urql (173 ms) |
-| `react-remount-compiled-graphql` | Coming back to a cached screen (GraphQL adapter) | 12.2 ms | 2 of 3 | 1.2× behind urql (10 ms) |
-| `react-refetch-shared-compiled-graphql` | Refetching 1000 subscribers (GraphQL adapter) | 10.3 ms | 1 of 3 | **leads** urql (13 ms) by 1.3× |
-| `react-refetch-distinct-compiled-graphql` | Refetching 1000 queries (GraphQL adapter) | 160 ms | 2 of 3 | 1.1× behind urql (145 ms) |
-| `react-cache-write-compiled-graphql` | Pushing new data to the screen (GraphQL adapter) | 7 ms | 1 of 2 | **leads** Apollo Client (37.2 ms) by 5.3× |
-| `react-unmount-compiled-graphql` | Unmounting 1000 components (GraphQL adapter) | 4.7 ms | 3 of 3 | 1.6× behind Apollo Client (3 ms) |
+| `react-mount-shared-rest` | 1000 components, one resource | 40.3 ms | 3 of 4 | 1.1× behind SWR with fetch (36.3 ms) |
+| `react-mount-distinct-rest` | 1000 components, 1000 resources | 189 ms | 3 of 4 | 1.2× behind SWR with fetch (160 ms) |
+| `react-remount-rest` | Coming back to a cached screen | 9.6 ms | 2 of 4 | 1.1× behind TanStack Query with fetch (8.8 ms) |
+| `react-refetch-shared-rest` | Refetching 1000 subscribers | 10.2 ms | 3 of 4 | 1.2× behind TanStack Query with fetch (8.8 ms) |
+| `react-refetch-distinct-rest` | Refetching 1000 queries | 141 ms | 3 of 4 | 1.1× behind SWR with fetch (123 ms) |
+| `react-cache-write-rest` | Pushing new data to the screen | 7.3 ms | 2 of 4 | 1.2× behind TanStack Query with fetch (6.2 ms) |
+| `react-unmount-rest` | Unmounting 1000 components | 3.4 ms | 3 of 4 | 1.1× behind TanStack Query with fetch (3.1 ms) |
+| `react-mount-shared-graphql` | 1000 components, one resource (GraphQL adapter) | 42.2 ms | 1 of 3 | **leads** urql (57.3 ms) by 1.4× |
+| `react-mount-distinct-graphql` | 1000 components, 1000 resources (GraphQL adapter) | 207 ms | 2 of 3 | 1.2× behind urql (175 ms) |
+| `react-remount-graphql` | Coming back to a cached screen (GraphQL adapter) | 9.5 ms | 1 of 3 | level with urql (9.6 ms) |
+| `react-refetch-shared-graphql` | Refetching 1000 subscribers (GraphQL adapter) | 10.7 ms | 1 of 3 | **leads** urql (15.6 ms) by 1.5× |
+| `react-refetch-distinct-graphql` | Refetching 1000 queries (GraphQL adapter) | 157 ms | 2 of 3 | 1.1× behind urql (149 ms) |
+| `react-cache-write-graphql` | Pushing new data to the screen (GraphQL adapter) | 8.1 ms | 1 of 2 | **leads** Apollo Client (38.7 ms) by 4.8× |
+| `react-unmount-graphql` | Unmounting 1000 components (GraphQL adapter) | 3.4 ms | 3 of 3 | 1.2× behind Apollo Client (2.9 ms) |
+| `react-mount-shared-compiled-rest` | 1000 components, one resource | 38.9 ms | 3 of 4 | 1.1× behind SWR with fetch (36.8 ms) |
+| `react-mount-distinct-compiled-rest` | 1000 components, 1000 resources | 193 ms | 3 of 4 | 1.2× behind SWR with fetch (161 ms) |
+| `react-remount-compiled-rest` | Coming back to a cached screen | 10.2 ms | 2 of 4 | 1.2× behind TanStack Query with fetch (8.7 ms) |
+| `react-refetch-shared-compiled-rest` | Refetching 1000 subscribers | 8.1 ms | 1 of 4 | **leads** TanStack Query with fetch (9.1 ms) by 1.1× |
+| `react-refetch-distinct-compiled-rest` | Refetching 1000 queries | 144 ms | 3 of 4 | 1.1× behind SWR with fetch (125 ms) |
+| `react-cache-write-compiled-rest` | Pushing new data to the screen | 5.2 ms | 1 of 4 | **leads** TanStack Query with fetch (6.8 ms) by 1.3× |
+| `react-unmount-compiled-rest` | Unmounting 1000 components | 3.3 ms | 2 of 4 | level with SWR with fetch (3.2 ms) |
+| `react-mount-shared-compiled-graphql` | 1000 components, one resource (GraphQL adapter) | 40 ms | 1 of 3 | **leads** urql (56.3 ms) by 1.4× |
+| `react-mount-distinct-compiled-graphql` | 1000 components, 1000 resources (GraphQL adapter) | 209 ms | 2 of 3 | 1.2× behind urql (173 ms) |
+| `react-remount-compiled-graphql` | Coming back to a cached screen (GraphQL adapter) | 10.2 ms | 2 of 3 | level with urql (10 ms) |
+| `react-refetch-shared-compiled-graphql` | Refetching 1000 subscribers (GraphQL adapter) | 8.5 ms | 1 of 3 | **leads** urql (13.4 ms) by 1.6× |
+| `react-refetch-distinct-compiled-graphql` | Refetching 1000 queries (GraphQL adapter) | 159 ms | 2 of 3 | 1.1× behind urql (147 ms) |
+| `react-cache-write-compiled-graphql` | Pushing new data to the screen (GraphQL adapter) | 5.9 ms | 1 of 2 | **leads** Apollo Client (37.4 ms) by 6.3× |
+| `react-unmount-compiled-graphql` | Unmounting 1000 components (GraphQL adapter) | 3.3 ms | 3 of 3 | 1.2× behind Apollo Client (2.8 ms) |
 | `types-check-declared` | Check time as the API grows, at 1000 endpoints (createRequest) | 860 ms | 1 of 4 | level with tRPC typed validators (890 ms) |
 | `types-check-declared` | Check time as the API grows, at 1000 endpoints (createSdk) | 970 ms | 2 of 4 | 1.1× behind tRPC typed validators (890 ms) |
 | `types-instantiations-declared` | Type instantiations as the API grows, at 1000 endpoints (createRequest) | 421k | 2 of 4 | 1.2× behind tRPC typed validators (348k) |
@@ -537,38 +680,38 @@ was removed. A stack of a library on top of axios is not a row either, HyperFetc
 | `types-memory-zod` | Compiler memory for 1000 endpoints (createRequest, z.infer) | 285 MB | 1 of 4 | **leads** tRPC zod inputs (546 MB) by 1.9× |
 | `types-editor-load-zod` | Opening a file of a 1000 endpoint API (createRequest, z.infer) | 1.99 s | 1 of 4 | **leads** oRPC zod inputs (3.09 s) by 1.5× |
 | `types-hover-zod` | Hover with 1000 endpoints (createRequest, z.infer) | 80.2 ms | 1 of 4 | **leads** oRPC zod inputs (1.77 s) by 22× |
-| `clients-check-trpc` | Check time as the API grows, at 1000 endpoints (tRPC adapter) | 3.84 s | 2 of 2 | 1.3× behind tRPC createTRPCClient (2.87 s) |
-| `clients-instantiations-trpc` | Type instantiations as the API grows, at 1000 endpoints (tRPC adapter) | 2.28M | 2 of 2 | 1.5× behind tRPC createTRPCClient (1.56M) |
-| `clients-completion-trpc` | Autocomplete as the API grows, at 1000 endpoints (tRPC adapter) | 2.45 s | 2 of 2 | 1.1× behind tRPC createTRPCClient (2.29 s) |
-| `clients-diagnostics-trpc` | Red squiggles as the API grows, at 1000 endpoints (tRPC adapter) | 3.69 s | 2 of 2 | 1.4× behind tRPC createTRPCClient (2.69 s) |
-| `clients-memory-trpc` | Compiler memory for 1000 endpoints (tRPC adapter) | 702 MB | 2 of 2 | 1.2× behind tRPC createTRPCClient (588 MB) |
-| `clients-editor-load-trpc` | Opening a file of a 1000 endpoint API (tRPC adapter) | 4.54 s | 2 of 2 | 1.3× behind tRPC createTRPCClient (3.42 s) |
-| `clients-hover-trpc` | Hover with 1000 endpoints (tRPC adapter) | 2.46 s | 2 of 2 | 1.1× behind tRPC createTRPCClient (2.29 s) |
-| `clients-call-trpc` | Cost of one query (tRPC adapter) | 54.7 µs | 2 of 2 | level with tRPC createTRPCClient (53.2 µs) |
-| `clients-check-orpc` | Check time as the API grows, at 1000 endpoints (oRPC adapter) | 3.53 s | 2 of 2 | 1.4× behind oRPC createORPCClient (2.52 s) |
-| `clients-instantiations-orpc` | Type instantiations as the API grows, at 1000 endpoints (oRPC adapter) | 2.59M | 2 of 2 | 1.7× behind oRPC createORPCClient (1.53M) |
-| `clients-completion-orpc` | Autocomplete as the API grows, at 1000 endpoints (oRPC adapter) | 1.94 s | 2 of 2 | 1.1× behind oRPC createORPCClient (1.84 s) |
-| `clients-diagnostics-orpc` | Red squiggles as the API grows, at 1000 endpoints (oRPC adapter) | 3.52 s | 2 of 2 | 1.5× behind oRPC createORPCClient (2.4 s) |
-| `clients-memory-orpc` | Compiler memory for 1000 endpoints (oRPC adapter) | 822 MB | 2 of 2 | 1.4× behind oRPC createORPCClient (587 MB) |
-| `clients-editor-load-orpc` | Opening a file of a 1000 endpoint API (oRPC adapter) | 4.49 s | 2 of 2 | 1.4× behind oRPC createORPCClient (3.25 s) |
-| `clients-hover-orpc` | Hover with 1000 endpoints (oRPC adapter) | 1.95 s | 2 of 2 | level with oRPC createORPCClient (1.85 s) |
-| `clients-call-orpc` | Cost of one query (oRPC adapter) | 50.5 µs | 2 of 2 | 1.3× behind oRPC createORPCClient (38.2 µs) |
-| `clients-check-hono` | Check time as the API grows, at 1000 endpoints (HonoSchema) | 6.82 s | 2 of 2 | 1.2× behind Hono RPC hc (5.51 s) |
-| `clients-instantiations-hono` | Type instantiations as the API grows, at 1000 endpoints (HonoSchema) | 7.27M | 2 of 2 | 1.5× behind Hono RPC hc (4.87M) |
-| `clients-completion-hono` | Autocomplete as the API grows, at 1000 endpoints (HonoSchema) | 5.98 s | 2 of 2 | 1.2× behind Hono RPC hc (4.99 s) |
-| `clients-diagnostics-hono` | Red squiggles as the API grows, at 1000 endpoints (HonoSchema) | 7.55 s | 2 of 2 | 1.3× behind Hono RPC hc (5.82 s) |
-| `clients-memory-hono` | Compiler memory for 1000 endpoints (HonoSchema) | 1428 MB | 2 of 2 | 1.4× behind Hono RPC hc (1055 MB) |
-| `clients-editor-load-hono` | Opening a file of a 1000 endpoint API (HonoSchema) | 8.07 s | 2 of 2 | 1.3× behind Hono RPC hc (6.37 s) |
-| `clients-hover-hono` | Hover with 1000 endpoints (HonoSchema) | 6.19 s | 2 of 2 | 1.3× behind Hono RPC hc (4.85 s) |
-| `clients-call-hono` | Cost of one query (HonoSchema) | 27.7 µs | 2 of 2 | 2.6× behind Hono RPC hc (10.8 µs) |
-| `clients-check-elysia` | Check time as the API grows, at 1000 endpoints (ElysiaSchema) | 4.37 s | 2 of 2 | 1.4× behind Eden treaty (3.2 s) |
+| `clients-check-trpc` | Check time as the API grows, at 1000 endpoints (tRPC adapter) | 2.92 s | 2 of 2 | 1.1× behind tRPC createTRPCClient (2.59 s) |
+| `clients-instantiations-trpc` | Type instantiations as the API grows, at 1000 endpoints (tRPC adapter) | 1.78M | 2 of 2 | 1.1× behind tRPC createTRPCClient (1.56M) |
+| `clients-completion-trpc` | Autocomplete as the API grows, at 1000 endpoints (tRPC adapter) | 2.13 s | 2 of 2 | 1.1× behind tRPC createTRPCClient (2.02 s) |
+| `clients-diagnostics-trpc` | Red squiggles as the API grows, at 1000 endpoints (tRPC adapter) | 2.77 s | 2 of 2 | 1.2× behind tRPC createTRPCClient (2.37 s) |
+| `clients-memory-trpc` | Compiler memory for 1000 endpoints (tRPC adapter) | 690 MB | 2 of 2 | 1.3× behind tRPC createTRPCClient (551 MB) |
+| `clients-editor-load-trpc` | Opening a file of a 1000 endpoint API (tRPC adapter) | 3.54 s | 2 of 2 | 1.2× behind tRPC createTRPCClient (3.04 s) |
+| `clients-hover-trpc` | Hover with 1000 endpoints (tRPC adapter) | 2.13 s | 2 of 2 | 1.1× behind tRPC createTRPCClient (1.99 s) |
+| `clients-call-trpc` | Cost of one query (tRPC adapter) | 53.9 µs | 1 of 2 | **leads** tRPC + TanStack Query fetchQuery (60.4 µs) by 1.1× |
+| `clients-check-orpc` | Check time as the API grows, at 1000 endpoints (oRPC adapter) | 2.86 s | 2 of 2 | 1.3× behind oRPC createORPCClient (2.23 s) |
+| `clients-instantiations-orpc` | Type instantiations as the API grows, at 1000 endpoints (oRPC adapter) | 2.08M | 2 of 2 | 1.4× behind oRPC createORPCClient (1.53M) |
+| `clients-completion-orpc` | Autocomplete as the API grows, at 1000 endpoints (oRPC adapter) | 1.78 s | 2 of 2 | 1.1× behind oRPC createORPCClient (1.63 s) |
+| `clients-diagnostics-orpc` | Red squiggles as the API grows, at 1000 endpoints (oRPC adapter) | 2.74 s | 2 of 2 | 1.3× behind oRPC createORPCClient (2.07 s) |
+| `clients-memory-orpc` | Compiler memory for 1000 endpoints (oRPC adapter) | 704 MB | 2 of 2 | 1.2× behind oRPC createORPCClient (583 MB) |
+| `clients-editor-load-orpc` | Opening a file of a 1000 endpoint API (oRPC adapter) | 3.7 s | 2 of 2 | 1.3× behind oRPC createORPCClient (2.91 s) |
+| `clients-hover-orpc` | Hover with 1000 endpoints (oRPC adapter) | 1.82 s | 2 of 2 | 1.1× behind oRPC createORPCClient (1.63 s) |
+| `clients-call-orpc` | Cost of one query (oRPC adapter) | 49.5 µs | 2 of 2 | level with oRPC + TanStack Query fetchQuery (48 µs) |
+| `clients-check-hono` | Check time as the API grows, at 1000 endpoints (HonoSchema) | 7.5 s | 2 of 2 | 1.2× behind Hono RPC hc (6.46 s) |
+| `clients-instantiations-hono` | Type instantiations as the API grows, at 1000 endpoints (HonoSchema) | 5.95M | 2 of 2 | 1.2× behind Hono RPC hc (4.87M) |
+| `clients-completion-hono` | Autocomplete as the API grows, at 1000 endpoints (HonoSchema) | 5.95 s | 2 of 2 | 1.1× behind Hono RPC hc (5.51 s) |
+| `clients-diagnostics-hono` | Red squiggles as the API grows, at 1000 endpoints (HonoSchema) | 7.7 s | 2 of 2 | 1.2× behind Hono RPC hc (6.42 s) |
+| `clients-memory-hono` | Compiler memory for 1000 endpoints (HonoSchema) | 1306 MB | 2 of 2 | 1.2× behind Hono RPC hc (1060 MB) |
+| `clients-editor-load-hono` | Opening a file of a 1000 endpoint API (HonoSchema) | 8.17 s | 2 of 2 | 1.1× behind Hono RPC hc (7.18 s) |
+| `clients-hover-hono` | Hover with 1000 endpoints (HonoSchema) | 5.83 s | 2 of 2 | level with Hono RPC hc (5.61 s) |
+| `clients-call-hono` | Cost of one query (HonoSchema) | 27.5 µs | 2 of 2 | 1.5× behind Hono + TanStack Query fetchQuery (18.8 µs) |
+| `clients-check-elysia` | Check time as the API grows, at 1000 endpoints (ElysiaSchema) | 4.33 s | 2 of 2 | 1.5× behind Eden treaty (2.97 s) |
 | `clients-instantiations-elysia` | Type instantiations as the API grows, at 1000 endpoints (ElysiaSchema) | 3.04M | 2 of 2 | 1.4× behind Eden treaty (2.14M) |
-| `clients-completion-elysia` | Autocomplete as the API grows, at 1000 endpoints (ElysiaSchema) | 2.49 s | 2 of 2 | 1.4× behind Eden treaty (1.83 s) |
-| `clients-diagnostics-elysia` | Red squiggles as the API grows, at 1000 endpoints (ElysiaSchema) | 4.61 s | 2 of 2 | 1.5× behind Eden treaty (3.16 s) |
-| `clients-memory-elysia` | Compiler memory for 1000 endpoints (ElysiaSchema) | 765 MB | 2 of 2 | 1.3× behind Eden treaty (606 MB) |
-| `clients-editor-load-elysia` | Opening a file of a 1000 endpoint API (ElysiaSchema) | 5.83 s | 2 of 2 | 1.4× behind Eden treaty (4.32 s) |
-| `clients-hover-elysia` | Hover with 1000 endpoints (ElysiaSchema) | 2.42 s | 2 of 2 | 1.3× behind Eden treaty (1.82 s) |
-| `clients-call-elysia` | Cost of one query (ElysiaSchema) | 27.2 µs | 2 of 2 | 1.7× behind Eden treaty (15.7 µs) |
+| `clients-completion-elysia` | Autocomplete as the API grows, at 1000 endpoints (ElysiaSchema) | 2.39 s | 2 of 2 | 1.3× behind Eden treaty (1.85 s) |
+| `clients-diagnostics-elysia` | Red squiggles as the API grows, at 1000 endpoints (ElysiaSchema) | 4.47 s | 2 of 2 | 1.4× behind Eden treaty (3.27 s) |
+| `clients-memory-elysia` | Compiler memory for 1000 endpoints (ElysiaSchema) | 755 MB | 2 of 2 | 1.3× behind Eden treaty (590 MB) |
+| `clients-editor-load-elysia` | Opening a file of a 1000 endpoint API (ElysiaSchema) | 5.51 s | 2 of 2 | 1.3× behind Eden treaty (4.2 s) |
+| `clients-hover-elysia` | Hover with 1000 endpoints (ElysiaSchema) | 2.37 s | 2 of 2 | 1.3× behind Eden treaty (1.87 s) |
+| `clients-call-elysia` | Cost of one query (ElysiaSchema) | 27.6 µs | 2 of 2 | 1.2× behind Eden + TanStack Query fetchQuery (23.2 µs) |
 | `db-load` | Rows arriving from the server, at 10,000 rows (hyper-fetch-db) | 35.1 ms | 3 of 3 | 1.2× behind TanStack DB no indexes, its default (30.5 ms) |
 | `db-memory-row` | Heap per row (hyper-fetch-db) | 892 B | 3 of 3 | level with TanStack DB no indexes, its default (886 B) |
 | `db-first-50` | First result: the newest 50 open issues, at 10,000 rows (hyper-fetch-db) | 10 ms | 1 of 3 | **leads** TanStack DB with indexes (17.5 ms) by 1.7× |
@@ -612,6 +755,10 @@ call the methods with the proxy as `this`. That is a breaking change and needs a
 is left only where a request is really made: every setter, and every render that calls one. The listener lists of
 `$hooks` are made on first use, which took a clone from 572 to 500 ns. Making `$hooks` itself a getter was measured and
 decided against, because it changes a documented property.
+
+**After the fourth round:** a clone keeps the parsed endpoint with the request options it shares with the request it
+came from, and the query key reuses the cache key with the default mappers: `setParams` 545 to 441 ns. Copying with
+`Object.assign` instead of the spread was slower (596 against 566 ns) and was dropped.
 
 **Verify:** `pnpm bench internals data`, `pnpm exec tsx src/profile/profile.ts dedup`.
 
@@ -676,6 +823,12 @@ compiler: the `-compiled` React charts show that case. An SDK leaf written inlin
 new request with no origin on every property access, so it is still serialized. Caching SDK leaves would change what
 `setMock` on a leaf does and needs a decision of its own.
 
+**After the fourth round:** the rest was the shape of the hook, not the key: three stores per hook, about twelve React
+hooks, four effects and every event handled by every hook. `useFetch` is one store with one subscription and two
+effects, the hooks of a key share its listeners, and the hooks are 1.1× to 1.2× behind the fastest library on the plain
+REST pages, and ahead of TanStack Query on a refetch and a cache push with React Compiler. What is left is mostly the
+clone behind `setParams` and React itself.
+
 **Verify:** `pnpm bench react`, `pnpm exec tsx src/profile/react.ts hyper-fetch refetch`,
 `pnpm exec tsx src/profile/compare-react.ts <core dist> <react dist>`.
 
@@ -698,6 +851,10 @@ The timers no longer keep the process alive and are not re-created on every writ
 public `garbageCollectors` map and its specs depend on that. One timer for the entry that expires next would need that
 map to change, so it waits for a major.
 
+**Done in the fourth round, without the major:** the cache keeps the time of each check and one timer for the earliest,
+and `garbageCollectors` keeps its type and its keys, each with that one timer as its value. Heap per cached response
+2.67 to 2.15 KB, ahead of TanStack Query (2.32 KB).
+
 ### 6. On a typed backend, HyperFetch costs more than the backend's own client
 
 **Shows in:** every `clients-` chart.
@@ -707,6 +864,10 @@ instantiations and compiler memory of `createTRPCClient`, `createORPCClient`, `h
 tRPC's client and costs 1.3× oRPC's, 1.7× Eden and 2.6× `hc`, which is a function around `fetch`. As expected for oRPC:
 its schema is built from oRPC's own `RouterClient` type, so it cannot be cheaper than that client. The Hono schema
 splits every path string. These are the integrations' types, not core, and they are the next round's list.
+
+**After the fourth round:** tRPC and oRPC build each request once, with the client of the SDK, and cost 1.1× and 1.4×
+the instantiations of their own clients at 1000 endpoints, against 1.5× and 1.7×. Hono is 1.2×, Elysia is unchanged at
+1.4×. Building Hono's schema the same way saved under 3%.
 
 ## Not a speed problem, found on the way
 
