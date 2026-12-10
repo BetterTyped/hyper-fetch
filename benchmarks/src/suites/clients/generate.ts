@@ -1,9 +1,10 @@
 /**
  * Generates a backend in tRPC, oRPC, Hono and Elysia, and for each of them the two clients that can call it: the one
  * the framework ships and HyperFetch's `createSdk` typed from the same backend. Like the `types` suite, an API has
- * `resources` resources with list, get, create, update and delete each.
+ * `resources` resources with list, get, create, update and delete each. For the one call, a third client is the one
+ * the framework ships inside TanStack Query, the way apps call it.
  *
- * Both clients of a backend import the same file:
+ * The clients of a backend import the same file:
  *
  *   <dir>/api.ts               the backend, written the way its docs show
  *   <dir>/handler.ts           the backend's own fetch handler, for the one call measurement
@@ -24,17 +25,34 @@ import { CREATED_AT } from "./row";
 export const backends = ["trpc", "orpc", "hono", "elysia"] as const;
 export type Backend = (typeof backends)[number];
 
-/** Per backend: the client it ships first, HyperFetch on the same backend second */
+/** Per backend: the client it ships first, HyperFetch on the same backend second. Both are measured for types. */
 export const clientsOf = {
   trpc: ["trpc-client", "hyper-fetch-trpc"],
   orpc: ["orpc-client", "hyper-fetch-orpc"],
   hono: ["hono-client", "hyper-fetch-hono"],
   elysia: ["eden", "hyper-fetch-elysia"],
 } as const satisfies Record<Backend, readonly [string, string]>;
-export type ClientLib = (typeof clientsOf)[Backend][number];
+type TypedLib = (typeof clientsOf)[Backend][number];
 
-export const clientLibs = backends.flatMap((backend): ClientLib[] => [...clientsOf[backend]]);
-export const backendOf = (lib: ClientLib) => backends.find((backend) => clientsOf[backend].some((id) => id === lib))!;
+/**
+ * Per backend: the client it ships, called through TanStack Query's `fetchQuery`. That is how apps use these clients,
+ * and it gives them the cache HyperFetch has. Its types are the shipped client's, so only the one call measures it.
+ */
+export const queryClientOf = {
+  trpc: "trpc-tanstack-query",
+  orpc: "orpc-tanstack-query",
+  hono: "hono-tanstack-query",
+  elysia: "eden-tanstack-query",
+} as const satisfies Record<Backend, string>;
+type QueryLib = (typeof queryClientOf)[Backend];
+
+export type ClientLib = TypedLib | QueryLib;
+
+/** Every client of a backend in the one call: the shipped one, HyperFetch, and the shipped one in TanStack Query */
+export const callClientsOf = (backend: Backend): ClientLib[] => [...clientsOf[backend], queryClientOf[backend]];
+
+export const clientLibs = backends.flatMap(callClientsOf);
+export const backendOf = (lib: ClientLib) => backends.find((backend) => callClientsOf(backend).includes(lib))!;
 
 /* ------------------------------------------------------------------------------------------------------------------ */
 /* Backends                                                                                                           */
@@ -188,7 +206,7 @@ type ClientFiles = { usage: string; probe: Probe; call: string };
 const callFile = (name: string, read: string) =>
   [`import { ${name} } from "./usage";`, `export const get = async (id: string) => ${read};`].join("\n");
 
-const clientFiles: Record<ClientLib, (resources: number) => ClientFiles> = {
+const typedFiles: Record<TypedLib, (resources: number) => ClientFiles> = {
   "trpc-client": (n) => {
     /*
      * `httpLink` sends one request per call, as HyperFetch's adapter does. The batch link the tRPC docs start with
@@ -220,7 +238,7 @@ const clientFiles: Record<ClientLib, (resources: number) => ClientFiles> = {
       `import { createClient, createSdk } from "@hyper-fetch/core";`,
       `import { TrpcAdapter, type TrpcSchema } from "@hyper-fetch/trpc";`,
       `import type { AppRouter } from "../api";`,
-      `const client = createClient({ url: "http://localhost/trpc" }).setAdapter(TrpcAdapter());`,
+      `const client = createClient({ url: "http://localhost/trpc", mode: "client" }).setAdapter(TrpcAdapter());`,
       `export const sdk = createSdk<typeof client, TrpcSchema<AppRouter>>(client, { camelCaseToKebabCase: false });`,
     ];
     for (let k = 0; k < n; k += 1) {
@@ -269,7 +287,7 @@ const clientFiles: Record<ClientLib, (resources: number) => ClientFiles> = {
       `import { createClient, createSdk } from "@hyper-fetch/core";`,
       `import { OrpcAdapter, type OrpcSchema } from "@hyper-fetch/orpc";`,
       `import type { router } from "../api";`,
-      `const client = createClient({ url: "http://localhost/rpc" }).setAdapter(OrpcAdapter());`,
+      `const client = createClient({ url: "http://localhost/rpc", mode: "client" }).setAdapter(OrpcAdapter());`,
       `export const sdk = createSdk<typeof client, OrpcSchema<typeof router>>(client, { camelCaseToKebabCase: false });`,
     ];
     for (let k = 0; k < n; k += 1) {
@@ -318,7 +336,7 @@ const clientFiles: Record<ClientLib, (resources: number) => ClientFiles> = {
       `import { createClient, createSdk } from "@hyper-fetch/core";`,
       `import type { HonoSchema } from "@hyper-fetch/hono";`,
       `import type { AppType } from "../api";`,
-      `const client = createClient({ url: "http://localhost" });`,
+      `const client = createClient({ url: "http://localhost", mode: "client" });`,
       `export const sdk = createSdk<typeof client, HonoSchema<AppType>>(client);`,
     ];
     for (let k = 0; k < n; k += 1) {
@@ -366,7 +384,7 @@ const clientFiles: Record<ClientLib, (resources: number) => ClientFiles> = {
       `import { createClient, createSdk } from "@hyper-fetch/core";`,
       `import type { ElysiaSchema } from "@hyper-fetch/elysia";`,
       `import type { App } from "../api";`,
-      `const client = createClient({ url: "http://localhost" });`,
+      `const client = createClient({ url: "http://localhost", mode: "client" });`,
       `export const sdk = createSdk<typeof client, ElysiaSchema<App>>(client);`,
     ];
     for (let k = 0; k < n; k += 1) {
@@ -384,6 +402,37 @@ const clientFiles: Record<ClientLib, (resources: number) => ClientFiles> = {
       call: callFile("sdk", `(await sdk.r0.$id.$get.send({ params: { id } })).data`),
     };
   },
+};
+
+/**
+ * The shipped client inside a `QueryClient`, the way TanStack Query's docs pair it with a typed client: the call goes
+ * through `fetchQuery` with `staleTime: 0`, so it reaches the backend every time and lands in the cache, as a
+ * HyperFetch `send` does.
+ */
+const withQuery =
+  (shipped: TypedLib, read: string) =>
+  (n: number): ClientFiles => {
+    const files = typedFiles[shipped](n);
+    return {
+      usage: [
+        `import { QueryClient } from "@tanstack/query-core";`,
+        files.usage,
+        `export const queryClient = new QueryClient();`,
+      ].join("\n"),
+      probe: files.probe,
+      call: callFile(
+        "client, queryClient",
+        `queryClient.fetchQuery({ queryKey: ["r0", "get", id], queryFn: async () => ${read}, staleTime: 0 })`,
+      ),
+    };
+  };
+
+const clientFiles: Record<ClientLib, (resources: number) => ClientFiles> = {
+  ...typedFiles,
+  "trpc-tanstack-query": withQuery("trpc-client", `client.r0.get.query({ id })`),
+  "orpc-tanstack-query": withQuery("orpc-client", `client.r0.get({ id })`),
+  "hono-tanstack-query": withQuery("hono-client", `(await client.r0[":id"].$get({ param: { id } })).json()`),
+  "eden-tanstack-query": withQuery("eden", `(await client.r0({ id }).get()).data`),
 };
 
 /* ------------------------------------------------------------------------------------------------------------------ */

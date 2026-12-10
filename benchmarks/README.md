@@ -142,10 +142,17 @@ are much closer.
   requests or renders more once compiled fails the suite.
 - **Real types.** Every generated typed API compiles with zero errors, and each usage function carries a
   `@ts-expect-error` on a field that does not exist, so a library whose types silently became `any` fails the run.
-- **Typed clients are compared on one backend.** In the `clients` suite both rows of a pair import the same generated
-  tRPC router, oRPC router, Hono app or Elysia app and make the same calls, and both are answered by that backend's own
-  fetch handler in the same process. The client a backend ships is the first row, HyperFetch typed from the same backend
-  the second. Run `pnpm exec tsx src/suites/clients/check.ts` to compile every pair and make one call through each.
+- **Typed clients are compared on one backend.** In the `clients` suite the clients of a backend import the same
+  generated tRPC router, oRPC router, Hono app or Elysia app and make the same calls, and all are answered by that
+  backend's own fetch handler in the same process. The client a backend ships is the first row, HyperFetch typed from
+  the same backend the second. Run `pnpm exec tsx src/suites/clients/check.ts` to compile every client and make one call
+  through each.
+- **Typed clients are also timed the way apps use them.** An app calls tRPC, oRPC, Hono's `hc` or Eden through TanStack
+  Query, so the one call chart has a third row per backend: "tRPC + TanStack Query" and the others, a `QueryClient` from
+  `@tanstack/query-core` calling the shipped client with `fetchQuery({ queryKey, queryFn, staleTime: 0 })`. In that
+  chart HyperFetch runs in client mode (`createClient({ url, mode: "client" })`), the mode a browser gets, so it keeps a
+  cache as that row does; Node alone would pick server mode, which caches nothing. The bare shipped client stays as the
+  floor. The type charts keep two rows, since the TanStack row has the shipped client's types.
 - **Client databases load and write through a server.** `@hyper-fetch/db` sends every write, so TanStack DB is set up
   as query collections with write handlers, not as a local-only collection, and both talk to one server in the same
   process. The cases follow TanStack DB's own benchmark (issues and their authors, at 100, 1,000 and 10,000 rows) where

@@ -147,6 +147,11 @@ const packageOf: Record<string, string> = {
   "orpc-client": "@orpc/client",
   "hono-client": "hono",
   eden: "@elysiajs/eden",
+  /* Both packages are in these rows: the version shown is TanStack Query's, the client's is on its own row */
+  "trpc-tanstack-query": "@tanstack/query-core",
+  "orpc-tanstack-query": "@tanstack/query-core",
+  "hono-tanstack-query": "@tanstack/query-core",
+  "eden-tanstack-query": "@tanstack/query-core",
   "tanstack-db": "@tanstack/db",
   "tanstack-db-indexed": "@tanstack/db",
 };
