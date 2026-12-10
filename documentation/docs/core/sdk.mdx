@@ -143,6 +143,28 @@ Prefer `$configure` over `defaults`: its keys are type-checked against the schem
 
 ---
 
+## Build a schema from an API type
+
+Integrations such as `TrpcSchema` and `OrpcSchema` turn the type of an API into a schema. By default `createSdk`
+rebuilds every request of a schema with its client. A schema built from an API can skip that step with a
+`SdkSchemaBuilder`: `createSdk` sets `client` to the type of its client and reads `schema`, so each request is built
+once, with the right client. Large APIs then type check faster.
+
+```ts title="api-schema.ts"
+import type { ClientInstance, SdkSchemaBuilder, SdkSchemaWithBuilder } from "@hyper-fetch/core";
+
+interface ApiSchemaBuilder<Api> extends SdkSchemaBuilder {
+  schema: ApiRequests<Api, Extract<this["client"], ClientInstance>>;
+}
+
+export type ApiSchema<Api> = ApiRequests<Api, ClientInstance> & SdkSchemaWithBuilder<ApiSchemaBuilder<Api>>;
+```
+
+`ApiRequests` stands for your own type that maps the API to `Request` leaves with the given client. Below the top level,
+type keys in `SdkReservedKey` as `SdkReservedKeyError<Key>`, as `createSdk` does for other schemas.
+
+---
+
 ## Keep a reference to a leaf
 
 Every property access creates a new request. When you attach a mock or `$hooks`, store the request first and use that

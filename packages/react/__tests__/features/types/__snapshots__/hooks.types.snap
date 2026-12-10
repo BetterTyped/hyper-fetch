@@ -1,0 +1,68 @@
+# hooks (types.fixture.ts)
+hooks.submitPost:
+  submitPost(options)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload: { name: string; }
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: User | null
+    -> error: Error | null
+hooks.submitPostWithPayload:
+  submitPostWithPayload(options?)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload?: EmptyTypes
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: User | null
+    -> error: Error | null
+hooks.submitPatch:
+  submitPatch(options)
+    queryParams?: undefined
+    params: { userId: ParamType; }
+    payload: Partial<User>
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: User | null
+    -> error: Error | null
+hooks.submitPatchWithParams:
+  submitPatchWithParams(options)
+    queryParams?: undefined
+    params?: EmptyTypes
+    payload: Partial<User>
+    other options: abortKey?, auth?, cache?, cacheKey?, cachePolicy?, cacheTime?, cancelable?, deduplicate?, deduplicateTime?, disableRequestInterceptors?, disableResponseInterceptors?, dispatcherType?, headers?, offline?, onBeforeSent?, onDownloadProgress?, onRemove?, onRequestStart?, onResponse?, onResponseStart?, onRetry?, onUploadProgress?, optimistic?, options?, queryKey?, queued?, retry?, retryTime?, signal?, staleTime?, structuralSharing?, throwOnError?
+    -> data: User | null
+    -> error: Error | null
+hooks.fetchUsers: (intersection)
+hooks.fetchUsers.data: Array<User> | null
+hooks.fetchUsers.error: Error | null
+hooks.fetchUsers.loading: boolean
+hooks.fetchUsers.status: number | null
+hooks.fetchUsers.extra: HttpAdapterExtraType | null
+hooks.fetchUsers.success: boolean
+hooks.fetchUsers.retries: number
+hooks.fetchUsers.responseTimestamp: Date | null
+hooks.fetchUsers.requestTimestamp: Date | null
+hooks.fetchUsers.setData: (data: CacheSetState<Array<User> | null>) => void
+hooks.fetchUsers.setError: (error: CacheSetState<Error | null>) => void
+hooks.fetchUsers.setLoading: (loading: CacheSetState<boolean>) => void
+hooks.fetchUsers.setStatus: (status: CacheSetState<number>) => void
+hooks.fetchUsers.setSuccess: (success: CacheSetState<boolean>) => void
+hooks.fetchUsers.setExtra: (extra: CacheSetState<HttpAdapterExtraType | null>) => void
+hooks.fetchUsers.setRetries: (retries: CacheSetState<number>) => void
+hooks.fetchUsers.setResponseTimestamp: (timestamp: CacheSetState<Date>) => void
+hooks.fetchUsers.setRequestTimestamp: (timestamp: CacheSetState<Date>) => void
+hooks.fetchUsers.clearState: () => void
+hooks.fetchUsers.abort: () => void
+hooks.fetchUsers.onSuccess: (callback: OnSuccessCallbackType<Request<Array<User>, undefined, { page?: number; }, Error, "/users", Client<Error, HttpAdapterType>, false, false, false, undefined>>) => void
+hooks.fetchUsers.onError: (callback: OnErrorCallbackType<Request<Array<User>, undefined, { page?: number; }, Error, "/users", Client<Error, HttpAdapterType>, false, false, false, undefined>>) => void
+hooks.fetchUsers.onAbort: (callback: OnErrorCallbackType<Request<Array<User>, undefined, { page?: number; }, Error, "/users", Client<Error, HttpAdapterType>, false, false, false, undefined>>) => void
+hooks.fetchUsers.onOfflineError: (callback: OnErrorCallbackType<Request<Array<User>, undefined, { page?: number; }, Error, "/users", Client<Error, HttpAdapterType>, false, false, false, undefined>>) => void
+hooks.fetchUsers.onFinished: (callback: OnFinishedCallbackType<Request<Array<User>, undefined, { page?: number; }, Error, "/users", Client<Error, HttpAdapterType>, false, false, false, undefined>>) => void
+hooks.fetchUsers.onRequestStart: (callback: OnStartCallbackType<Request<Array<User>, undefined, { page?: number; }, Error, "/users", Client<Error, HttpAdapterType>, false, false, false, undefined>>) => void
+hooks.fetchUsers.onResponseStart: (callback: OnStartCallbackType<Request<Array<User>, undefined, { page?: number; }, Error, "/users", Client<Error, HttpAdapterType>, false, false, false, undefined>>) => void
+hooks.fetchUsers.onRetry: (callback: OnRetryCallbackType<Request<Array<User>, undefined, { page?: number; }, Error, "/users", Client<Error, HttpAdapterType>, false, false, false, undefined>>) => void
+hooks.fetchUsers.onDownloadProgress: (callback: OnProgressCallbackType) => void
+hooks.fetchUsers.onUploadProgress: (callback: OnProgressCallbackType) => void
+hooks.fetchUsers.bounce.active: boolean
+hooks.fetchUsers.bounce.reset: () => void
+hooks.fetchUsers.refetch: () => void
+
