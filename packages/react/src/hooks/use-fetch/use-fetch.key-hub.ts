@@ -22,12 +22,15 @@ export type FetchKeyHubMember = {
 type Client = RequestInstance["client"];
 
 /**
- * The listeners of one key, shared by every `useFetch` showing it. A thousand hooks of one key add one listener per
- * event instead of a thousand, and their mounting and unmounting only joins and leaves a list. The hub listens while
- * it has members - the first hook starts the listeners and the last one stops them.
+ * The listeners of one key, shared by every `useFetch` showing it. A thousand hooks of one key add one listener for
+ * the response, the invalidation and the deletion instead of a thousand, and one observation of the cache. The hub
+ * listens while it has members - the first hook starts the listeners and the last one stops them.
+ *
+ * Each hook still listens for the data and the loading of the key on its own: the listeners of these two events are
+ * how the devtools count the observers of a cache key and of a queue, one per component.
  */
 export class FetchKeyHub {
-  private members = new Set<FetchKeyHubMember>();
+  private members = new Map<FetchKeyHubMember, VoidFunction>();
   private stopListening: VoidFunction | null = null;
 
   private readonly client: Client;
@@ -43,13 +46,14 @@ export class FetchKeyHub {
   }
 
   join(member: FetchKeyHubMember) {
-    this.members.add(member);
     if (!this.stopListening) {
       this.stopListening = this.listen();
     }
+    this.members.set(member, this.listenAsObserver(member));
   }
 
   leave(member: FetchKeyHubMember) {
+    this.members.get(member)?.();
     this.members.delete(member);
     if (this.members.size === 0) {
       this.stopListening?.();
@@ -68,11 +72,11 @@ export class FetchKeyHub {
     const { members } = this;
     // The members are taken before the first call - a callback may mount another hook of the key
     if (members.size === 1) {
-      const [member] = members;
+      const [member] = members.keys();
       this.callMember(member, call);
       return;
     }
-    const snapshot = [...members];
+    const snapshot = [...members.keys()];
     for (const member of snapshot) {
       if (members.has(member)) {
         this.callMember(member, call);
@@ -88,23 +92,35 @@ export class FetchKeyHub {
     }
   }
 
-  /** The order of the listeners is the one every hook added its own listeners in */
-  private listen() {
+  /**
+   * The listeners of a hook for the loading and the data of the key - its own, as they count it as an observer of
+   * the key. Core emits these events by the logical keys, so the events of other scopes are skipped.
+   */
+  private listenAsObserver(member: FetchKeyHubMember) {
     const { cache, requestManager } = this.client;
     const { cacheKey, queryKey, scope } = this.request;
-    const scopedCacheKey = scopeKey(cacheKey, scope);
-
-    // Core emits these events by the logical keys - the events of other scopes are skipped
     const offLoading = requestManager.events.onLoadingByQueue(queryKey, (event) => {
       if (isSameScope(event.request.scope, scope)) {
-        this.forEach((member) => member.onLoading(event));
+        member.onLoading(event);
       }
     });
     const offData = cache.events.onDataByKey(cacheKey, (cacheData) => {
       if (isSameScope(cacheData.scope, scope)) {
-        this.forEach((member) => member.onCacheData(cacheData));
+        member.onCacheData(cacheData);
       }
     });
+    return () => {
+      offLoading();
+      offData();
+    };
+  }
+
+  /** The listeners every hook of the key shares */
+  private listen() {
+    const { cache, requestManager } = this.client;
+    const { cacheKey, scope } = this.request;
+    const scopedCacheKey = scopeKey(cacheKey, scope);
+
     // The hooks show this data - the cache must not collect it while they are mounted
     const stopObserving = cache.observe(scopedCacheKey);
     const offResponse = requestManager.events.onResponseByCache(cacheKey, (event) => {
@@ -123,8 +139,6 @@ export class FetchKeyHub {
     const offDelete = cache.events.onDeleteByKey(cacheKey, onCacheChange);
 
     return () => {
-      offLoading();
-      offData();
       stopObserving();
       offResponse();
       offInvalidate();

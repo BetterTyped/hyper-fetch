@@ -1,3 +1,4 @@
+import { getCacheByKey, getLoadingByQueryKey } from "@hyper-fetch/core";
 import { act, render, renderHook, waitFor } from "@testing-library/react";
 import { useFetch } from "hooks/use-fetch";
 import { useEffect, useState } from "react";
@@ -28,7 +29,7 @@ describe("useFetch [ Shared key ]", () => {
     return { ...gated, request, user, countListeners };
   };
 
-  it("should listen for a key once for all the hooks showing it", async () => {
+  it("should share the listeners of a key the devtools do not count", async () => {
     const { user, countListeners, waitForCall } = setup();
     const baseline = countListeners();
 
@@ -39,7 +40,26 @@ describe("useFetch [ Shared key ]", () => {
     renderHook(() => useFetch(user, untracked));
 
     expect(oneHook).toBeGreaterThan(baseline);
-    expect(countListeners()).toBe(oneHook);
+    // Each more hook adds only the two listeners counted as its observers: of the data and of the queue
+    expect(countListeners()).toBe(oneHook + 2 * 2);
+  });
+
+  it("should count every hook showing a key as an observer of its data and of its queue", async () => {
+    const { client, user, waitForCall } = setup();
+    const countObservers = () => ({
+      cache: client.cache.emitter.listenerCount(getCacheByKey(user.cacheKey)),
+      queue: client.requestManager.emitter.listenerCount(getLoadingByQueryKey(user.queryKey)),
+    });
+
+    const first = renderHook(() => useFetch(user, untracked));
+    await waitForCall(0);
+    const second = renderHook(() => useFetch(user, untracked));
+    renderHook(() => useFetch(user, untracked));
+    expect(countObservers()).toStrictEqual({ cache: 3, queue: 3 });
+
+    first.unmount();
+    second.unmount();
+    expect(countObservers()).toStrictEqual({ cache: 1, queue: 1 });
   });
 
   it("should not give a hook mounted while an event is handled that event", async () => {
