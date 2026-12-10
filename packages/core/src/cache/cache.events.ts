@@ -4,14 +4,7 @@ import { getInvalidateByKey, getInvalidateKey, getCacheByKey, getCacheKey, getDe
 import type { EventEmitterLike } from "utils";
 import { EventEmitter as CountingEmitter } from "utils";
 
-/** The one group all the events of a cache are counted in */
-const cacheEventsGroup = 0;
-
-/**
- * @internal Sorts the events for the emitter of a cache: all of them are in one group, so the emitter counts every
- * listener of the cache in one number.
- */
-export const getCacheEventGroup = (): number => cacheEventsGroup;
+import { cacheEventsGroup, getCacheEventGroup } from "./cache.internals";
 
 /** Create the cache event emitters and listeners for data changes, invalidation, and deletion. */
 export const getCacheEvents = (emitter: EventEmitterLike) => {

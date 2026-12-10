@@ -1,8 +1,10 @@
 /**
  * @vitest-environment node
  */
+import type { CacheValueType } from "cache";
 import { Client } from "client";
 
+import { createCache } from "../../utils/cache.utils";
 import { createCacheResponse } from "../../utils/fixtures.utils";
 
 /**
@@ -136,6 +138,47 @@ describe("Cache [ Collection schedule ]", () => {
       ]);
     });
 
+    it("should not keep the checks it dropped", () => {
+      const deleted = listenForDeletes();
+      client.cache.set(createRequest("early", 1000), createCacheResponse(1));
+      client.cache.set(createRequest("observed", 5000), createCacheResponse(2));
+
+      for (let cycle = 0; cycle < 1000; cycle += 1) {
+        const unobserve = client.cache.observe("observed");
+        unobserve();
+      }
+
+      const { heapTimes } = client.cache.garbageCollectors as unknown as { heapTimes: number[] };
+      expect(heapTimes.length).toBeLessThan(100);
+      vi.advanceTimersByTime(5000);
+      expect(deleted).toStrictEqual([
+        ["early", 1000],
+        ["observed", 5000],
+      ]);
+    });
+
+    it("should keep the order of the elements of the same time when it drops the checks", () => {
+      const deleted = listenForDeletes();
+      ["a", "b", "c"].forEach((key) => client.cache.set(createRequest(key, 1000), createCacheResponse(1)));
+      client.cache.garbageCollectors.set(
+        "a",
+        setTimeout(() => {}, 0),
+      );
+      client.cache.set(createRequest("observed", 5000), createCacheResponse(2));
+
+      for (let cycle = 0; cycle < 100; cycle += 1) {
+        client.cache.observe("observed")();
+      }
+      vi.advanceTimersByTime(5000);
+
+      expect(deleted).toStrictEqual([
+        ["a", 1000],
+        ["b", 1000],
+        ["c", 1000],
+        ["observed", 5000],
+      ]);
+    });
+
     it("should stop the timer when no element is left", () => {
       client.cache.set(createRequest("a", 1000), createCacheResponse(1));
       client.cache.set(createRequest("b", 2000), createCacheResponse(1));
@@ -146,6 +189,29 @@ describe("Cache [ Collection schedule ]", () => {
 
       expect(vi.getTimerCount()).toBe(0);
       expect(client.cache.garbageCollectors.size).toBe(0);
+    });
+  });
+
+  describe("When the collection of an element fails", () => {
+    it("should collect the other elements of the same time and throw the error outside of it", () => {
+      const error = new Error("Storage failed");
+      const storage = new Map<string, CacheValueType>();
+      const { delete: deleteEntry } = storage;
+      storage.delete = (key) => {
+        if (key === "a") {
+          throw error;
+        }
+        return deleteEntry.call(storage, key);
+      };
+      const cache = createCache(client, { storage });
+      cache.set(createRequest("a", 1000), createCacheResponse(1));
+      cache.set(createRequest("b", 1000), createCacheResponse(2));
+
+      vi.advanceTimersByTime(1000);
+
+      expect(storage.has("b")).toBeFalse();
+      expect(cache.garbageCollectors.size).toBe(0);
+      expect(() => vi.runOnlyPendingTimers()).toThrow(error);
     });
   });
 
@@ -189,6 +255,26 @@ describe("Cache [ Collection schedule ]", () => {
       vi.advanceTimersByTime(0);
 
       expect(deleted).toStrictEqual([["a", 1000]]);
+    });
+
+    it("should collect again from the first write after the timer was cleared by hand", () => {
+      const deleted = listenForDeletes();
+      client.cache.set(createRequest("a", 1000), createCacheResponse(1));
+
+      clearTimeout(client.cache.garbageCollectors.get("a"));
+      vi.advanceTimersByTime(2000);
+      expect(deleted).toStrictEqual([]);
+
+      client.cache.set(createRequest("b", 1000), createCacheResponse(2));
+      vi.advanceTimersByTime(0);
+      expect(deleted).toStrictEqual([["a", 2000]]);
+      vi.advanceTimersByTime(1000);
+
+      expect(deleted).toStrictEqual([
+        ["a", 2000],
+        ["b", 3000],
+      ]);
+      expect(vi.getTimerCount()).toBe(0);
     });
 
     it("should give the timer of a scheduled element and schedule a missing one", () => {

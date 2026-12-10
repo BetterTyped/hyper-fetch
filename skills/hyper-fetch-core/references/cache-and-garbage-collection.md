@@ -51,8 +51,10 @@ Entry shape (`CacheValueType`): response fields (`data`, `error`, `status`, `suc
 - **Fresh** while `Date.now() <= entry.responseTimestamp + entry.staleTime`. Freshness is a signal for consumers (hooks
   refetch stale data on mount, focus, reconnect); core never refetches by itself.
 - **Garbage collection**: each stored entry is scheduled for `cacheTime` measured from `responseTimestamp`. One timer
-  per cache, set to the earliest of these times, serves every entry. When the time of an entry comes it is deleted
-  (sync and lazy storage) and a delete event is emitted.
+  per cache, set to the earliest of these times, serves every entry. When the time of an entry comes it is deleted (sync
+  and lazy storage) and a delete event is emitted. `cache.garbageCollectors` maps the scheduled keys to that one timer:
+  stop collecting an entry with `cache.garbageCollectors.delete(key)`, never `clearTimeout` on a value, which pauses the
+  collection of the whole cache until the next write.
 - **Observed entries are never collected.** `cache.observe(storageKey)` marks an entry as used and returns a function
   that stops observing. `useFetch`, `useCache`, `useSubmit` and the pages of `useInfiniteFetch` observe the entries they
   show while mounted. Once the last observer stops, `cacheTime` counts from that moment (or from the response, if it is

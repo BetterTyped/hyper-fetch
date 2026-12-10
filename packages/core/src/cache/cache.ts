@@ -7,7 +7,7 @@ import type {
   CacheSetState,
   RequestCacheType,
 } from "cache";
-import { getCacheDataValue, getCacheEventGroup, getCacheEvents, replaceEqualDeep } from "cache";
+import { getCacheEvents, replaceEqualDeep } from "cache";
 import type { ClientInstance } from "client";
 import type { ResponseDetailsType, LoggerMethods } from "managers";
 import type { RequestInstance } from "request";
@@ -16,6 +16,7 @@ import type { ExtractAdapterType, ExtractErrorType, ExtractResponseType } from "
 import { EventEmitter } from "utils";
 
 import { CollectionSchedule } from "./cache.collector";
+import { getCacheDataValue, getCacheEventGroup } from "./cache.internals";
 
 /** Timers can't wait longer than 2^31-1 ms (~24.8 days) - a longer delay overflows and fires immediately */
 const MAX_TIMER_DELAY = 2_147_483_647;
@@ -42,9 +43,13 @@ export class Cache<Adapter extends AdapterInstance> {
   private collectionTimes = new CollectionSchedule((cacheKey) => this.runGarbageCollector(cacheKey));
   /**
    * The elements scheduled for the garbage collection, with the timer which checks them. One timer, set to the
-   * earliest check, serves all the elements of the cache.
+   * earliest check, serves all the elements of the cache, so every value of this map is the same timer.
+   *
+   * `delete` and `clear` stop the collection of the elements they remove, until they are written again. Clearing the
+   * timer with `clearTimeout` pauses the collection of the whole cache until an element is written after the time the
+   * timer was set for - to stop the collection of one element, `delete` it from this map.
    */
-  public garbageCollectors: Map<string, NodeJS.Timeout> = this.collectionTimes;
+  public garbageCollectors: Map<string, ReturnType<typeof setTimeout>> = this.collectionTimes;
   /** Number of consumers using each storage key - observed elements are never garbage collected */
   private observers = new Map<string, number>();
   /** Moments the last observer of an element stopped - the cache time of the element counts from there */

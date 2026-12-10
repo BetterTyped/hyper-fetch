@@ -1,4 +1,9 @@
+import { runUserCode } from "utils";
+
 type Timer = ReturnType<typeof setTimeout>;
+
+/** Checks of elements scheduled again or removed which the heap keeps above twice the number of the elements */
+const STALE_CHECKS_ALLOWED = 32;
 
 /**
  * In Node.js a pending timer keeps the process alive. The garbage collection is housekeeping, so its timer is
@@ -52,6 +57,11 @@ export class CollectionSchedule implements Map<string, Timer> {
   schedule = (key: string, time: number) => {
     this.times.set(key, time);
     this.push(time, key);
+    // Dropped checks leave the heap only from its top - an element observed again and again behind an earlier one
+    // would grow it without end
+    if (this.heapTimes.length > 2 * this.times.size + STALE_CHECKS_ALLOWED) {
+      this.compact();
+    }
     this.arm();
   };
 
@@ -90,7 +100,7 @@ export class CollectionSchedule implements Map<string, Timer> {
 
   delete(key: string): boolean {
     const isDeleted = this.times.delete(key);
-    if (!this.times.size) {
+    if (this.times.size === 0) {
       this.clear();
     }
     return isDeleted;
@@ -139,7 +149,7 @@ export class CollectionSchedule implements Map<string, Timer> {
 
     const now = Date.now();
     const due: string[] = [];
-    while (this.heapTimes.length && this.heapTimes[0] <= now) {
+    while (this.heapTimes.length > 0 && this.heapTimes[0] <= now) {
       const time = this.heapTimes[0];
       const key = this.heapKeys[0];
       this.pop();
@@ -149,28 +159,32 @@ export class CollectionSchedule implements Map<string, Timer> {
       }
     }
     this.arm();
-    // Elements scheduled again while they are checked wait for the timer, even when their time already came
-    due.forEach(this.collect);
+    // Elements scheduled again while they are checked wait for the timer, even when their time already came.
+    // A check runs the code of the user (a storage, a logger) - one which throws leaves the others to run.
+    due.forEach((key) => runUserCode(() => this.collect(key)));
   };
 
   /** Sets the timer for the earliest check, unless it fires early enough already */
   private arm() {
     // Checks of elements scheduled again or removed are skipped, so the timer is not set for them
-    while (this.heapTimes.length && this.times.get(this.heapKeys[0]) !== this.heapTimes[0]) {
+    while (this.heapTimes.length > 0 && this.times.get(this.heapKeys[0]) !== this.heapTimes[0]) {
       this.pop();
     }
-    if (!this.heapTimes.length) {
+    if (this.heapTimes.length === 0) {
       this.stopTimer();
       return;
     }
 
     const earliest = this.heapTimes[0];
-    if (this.timer !== undefined && this.timerTime <= earliest) {
+    const now = Date.now();
+    // A timer whose time passed without firing may have been cleared by hand - every value of the map is this timer,
+    // so it is set again. A timer which is only late gets replaced once a millisecond at most.
+    if (this.timer !== undefined && this.timerTime <= earliest && this.timerTime >= now) {
       return;
     }
     this.stopTimer();
-    this.timerTime = earliest;
-    this.timer = detachTimer(setTimeout(this.fire, Math.max(0, earliest - Date.now())));
+    this.timerTime = Math.max(earliest, now);
+    this.timer = detachTimer(setTimeout(this.fire, this.timerTime - now));
   }
 
   private stopTimer() {
@@ -179,6 +193,33 @@ export class CollectionSchedule implements Map<string, Timer> {
     }
     this.timer = undefined;
     this.timerTime = Infinity;
+  }
+
+  /**
+   * Builds the heap again from the checks which still count, in the order they were scheduled in. An element
+   * scheduled again for the same time has more of them - the first one is kept, as it is the one which would run.
+   */
+  private compact() {
+    const { heapTimes, heapKeys, heapOrders, times } = this;
+    const current: number[] = [];
+    for (let index = 0; index < heapTimes.length; index += 1) {
+      if (times.get(heapKeys[index]) === heapTimes[index]) {
+        current.push(index);
+      }
+    }
+    current.sort((a, b) => heapOrders[a] - heapOrders[b]);
+
+    this.heapTimes = [];
+    this.heapKeys = [];
+    this.heapOrders = [];
+    const kept = new Set<string>();
+    current.forEach((index) => {
+      const key = heapKeys[index];
+      if (!kept.has(key)) {
+        kept.add(key);
+        this.push(heapTimes[index], key);
+      }
+    });
   }
 
   /** Whether the check at index `a` of the heap comes before the one at `b` */
