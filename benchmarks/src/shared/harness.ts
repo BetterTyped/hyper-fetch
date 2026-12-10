@@ -28,6 +28,11 @@ export type Entry = {
   spread?: number;
   /** `false` keeps the row in the results and the standings without drawing it */
   chart?: false;
+  /**
+   * `false` draws the row and keeps it in the results, but never as the best other library: not in the standings, not
+   * in a chart's "faster than" callout. For a row that does a smaller job than the others, like SWR outside React.
+   */
+  compare?: false;
 };
 
 /** One bar chart */
@@ -55,7 +60,7 @@ export type GroupedMetric = {
   /** Names of the bars inside every row, e.g. "100 endpoints" */
   groups: string[];
   /** `values` and `labels` follow the order of `groups` */
-  entries: { lib: string; values: number[]; labels: string[]; tag?: string }[];
+  entries: { lib: string; values: number[]; labels: string[]; tag?: string; compare?: false }[];
   note?: string;
 };
 

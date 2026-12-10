@@ -27,6 +27,16 @@ type LeakCheck = { lib: string; kb: number; passed: boolean };
 /** 50 bytes a request: far above what a collection leaves behind by chance, far below one leaked response */
 const LEAK_LIMIT_KB = 1024;
 
+/**
+ * Rows that do a smaller job than the others in these charts. SWR keeps its retries, deduplication and revalidation in
+ * `useSWR`, so outside React it is its cache around `fetch`: drawn with that said under its name, and never the best
+ * other library HyperFetch is measured against. In the React suite it is a full competitor.
+ */
+const smallerJob: Record<string, Pick<Entry, "detail" | "compare">> = {
+  swr: { detail: "cache and fetch, no request pipeline", compare: false },
+};
+const marked = (entry: Entry): Entry => ({ ...entry, ...smallerJob[entry.lib] });
+
 /** Growth once the client is warm: heap at request 25 000 minus heap at request 5000 */
 const growth = (points: [number, number][]) => (points.at(-1)![1] - points[5][1]) * 1024;
 
@@ -72,7 +82,7 @@ export const runData = async (filter: string[] = []) => {
   /* tinybench reports a mean in milliseconds */
   const us = (lib: string, means: number[]): Entry => {
     const { value, spread } = summarize(means.map((ms) => ms * 1000));
-    return { lib, value: round(value, 2), label: `${round(value, 2)} µs`, spread };
+    return marked({ lib, value: round(value, 2), label: `${round(value, 2)} µs`, spread });
   };
   /*
    * A check, not a chart: run for 100 000 requests, every library here levels off, and what is left between request
@@ -148,7 +158,7 @@ export const runData = async (filter: string[] = []) => {
       for (const [lib, runs] of bursts) {
         if (!runs.length) continue;
         const { value, spread } = summarize(runs.map((r) => median(r.samples)));
-        burst.push({ lib, value: round(value, 2), label: formatMs(value), spread });
+        burst.push(marked({ lib, value: round(value, 2), label: formatMs(value), spread }));
       }
       raw[`burst-${category.id}`] = burst;
       bar(
@@ -170,12 +180,14 @@ export const runData = async (filter: string[] = []) => {
         const samples = runs.flatMap((r) => r.samples);
         const requests = summarize(samples.map((s) => s.requests)).value;
         const time = summarize(samples.map((s) => s.ms));
-        dedupRequests.push({
-          lib,
-          value: requests,
-          label: `${requests.toLocaleString("en-US")} ${requests === 1 ? "request" : "requests"}`,
-        });
-        dedupTime.push({ lib, value: round(time.value, 1), label: formatMs(time.value), spread: time.spread });
+        dedupRequests.push(
+          marked({
+            lib,
+            value: requests,
+            label: `${requests.toLocaleString("en-US")} ${requests === 1 ? "request" : "requests"}`,
+          }),
+        );
+        dedupTime.push(marked({ lib, value: round(time.value, 1), label: formatMs(time.value), spread: time.spread }));
       }
       raw[`dedup-${category.id}`] = dedupTime;
       bar(
@@ -213,7 +225,7 @@ export const runData = async (filter: string[] = []) => {
       for (const [lib, runs] of kept) {
         if (!runs.length) continue;
         const { value, spread } = summarize(runs.map((r) => r.bytesPerEntry / 1024));
-        retained.push({ lib, value: round(value, 2), label: `${round(value, 2)} KB`, spread });
+        retained.push(marked({ lib, value: round(value, 2), label: `${round(value, 2)} KB`, spread }));
       }
       raw[`retained-${category.id}`] = retained;
       bar(
@@ -237,7 +249,9 @@ export const runData = async (filter: string[] = []) => {
         const runs = loaded.get(row.store) ?? [];
         if (!runs.length) continue;
         const { value, spread } = summarize(runs.map((r) => r.bytes / 1024 / 1024));
-        footprint.push({ lib: row.lib, tag: row.tag, value: round(value, 2), label: `${round(value, 2)} MB`, spread });
+        footprint.push(
+          marked({ lib: row.lib, tag: row.tag, value: round(value, 2), label: `${round(value, 2)} MB`, spread }),
+        );
       }
       raw[`footprint-${category.id}`] = footprint;
       bar(

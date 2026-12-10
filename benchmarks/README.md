@@ -109,6 +109,11 @@ are much closer.
 
 - **Idiomatic code only.** Each library is used the way its docs show, with its defaults. The code is in
   `src/suites/*/clients.ts`, `stores.ts`, `page/libs/*.tsx` and `types/generate.ts`.
+- **SWR outside React is drawn, not ranked.** Its retries, deduplication and revalidation live in `useSWR`, so in the
+  `data` suite, which runs without React, it is its cache around `fetch` (`src/suites/data/stores.ts`). Its rows there
+  say "cache and fetch, no request pipeline" under the name and carry `compare: false` (`src/shared/harness.ts`), which
+  keeps them out of "the best other library" in the standings and in a chart's "faster than" callout. In the `react`
+  suite SWR runs with `useSWR` and is a full competitor.
 - **Same bytes for everyone.** One set of fixtures feeds the local server and the in-memory `fetch`
   (`src/shared/fixtures.ts`).
 - **Results are checked before they are timed.** Every client has to return the right user. A cached read that reaches
