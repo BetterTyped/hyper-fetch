@@ -109,6 +109,10 @@ are much closer.
 
 - **Idiomatic code only.** Each library is used the way its docs show, with its defaults. The code is in
   `src/suites/*/clients.ts`, `stores.ts`, `page/libs/*.tsx` and `types/generate.ts`.
+- **The React suite runs every library on its defaults.** No hook is given a cache time, so each keeps data the way it
+  ships: HyperFetch treats data as fresh for 5 minutes, TanStack Query treats it as stale at once, and SWR deduplicates
+  the reads of a key within 2 seconds. Where that changes how many requests a page sends, the chart shows the library as
+  it is installed.
 - **SWR outside React is drawn, not ranked.** Its retries, deduplication and revalidation live in `useSWR`, so in the
   `data` suite, which runs without React, it is its cache around `fetch` (`src/suites/data/stores.ts`). Its rows there
   say "cache and fetch, no request pipeline" under the name and carry `compare: false` (`src/shared/harness.ts`), which
