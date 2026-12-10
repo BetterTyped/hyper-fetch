@@ -5,6 +5,7 @@
  *
  * It loads the TypeScript compiler, so it is not exported from the package index: import it from this file.
  */
+import { spawnSync } from "node:child_process";
 import { dirname, relative } from "node:path";
 import ts from "typescript";
 
@@ -46,11 +47,16 @@ const loadProgram = ({ tsconfig, fixture }: TypeSnapshotOptions) => {
   if (!parsed) {
     throw new Error(`${tsconfig} can't be read`);
   }
-  // With declarations, an export whose type can't be named in a `.d.ts` file is an error, like in a published library
-  return ts.createProgram({ rootNames: [fixture], options: { ...parsed.options, noEmit: true, declaration: true } });
+  // With declarations, an export whose type can't be named in a `.d.ts` file is an error, like in a published library.
+  // The global types of the tests (vitest, the matchers, Node.js) are not loaded: a fixture uses none of them, and
+  // they are half of the files of the program.
+  return ts.createProgram({
+    rootNames: [fixture],
+    options: { ...parsed.options, noEmit: true, declaration: true, types: [] },
+  });
 };
 
-export const printTypeSnapshot = (options: TypeSnapshotOptions): string => {
+const printInThisProcess = (options: TypeSnapshotOptions): string => {
   const program = loadProgram(options);
   const checker = program.getTypeChecker();
   const source = program.getSourceFile(options.fixture);
@@ -187,3 +193,28 @@ export const printTypeSnapshot = (options: TypeSnapshotOptions): string => {
 
   return `${lines.join("\n")}\n`;
 };
+
+const thisFile = import.meta.filename;
+
+/**
+ * Prints the snapshot in a child process. The compiler is the heaviest code a spec runs, and with coverage on, vitest
+ * instruments every function that runs in its workers, which made the compiler three times slower there. In a process
+ * of its own it runs at its normal speed. Node.js runs this file as it is, without a build.
+ */
+export const printTypeSnapshot = (options: TypeSnapshotOptions): string => {
+  const child = spawnSync(process.execPath, [thisFile, JSON.stringify(options)], {
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  if (child.status !== 0) {
+    throw new Error(
+      child.stderr || `The type snapshot of ${options.fixture} ended with ${child.status ?? child.signal}`,
+    );
+  }
+  return child.stdout;
+};
+
+if (process.argv[1] === thisFile) {
+  const options = JSON.parse(process.argv[2] ?? "{}") as TypeSnapshotOptions;
+  process.stdout.write(printInThisProcess(options));
+}
