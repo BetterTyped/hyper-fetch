@@ -1,5 +1,7 @@
-import { act, renderHook, waitFor } from "@testing-library/react";
+import { act, render, renderHook, waitFor } from "@testing-library/react";
 import { useFetch } from "hooks/use-fetch";
+import { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 
 import { createGatedClient } from "../../utils/gated-client.utils";
 
@@ -38,6 +40,41 @@ describe("useFetch [ Shared key ]", () => {
 
     expect(oneHook).toBeGreaterThan(baseline);
     expect(countListeners()).toBe(oneHook);
+  });
+
+  it("should not give a hook mounted while an event is handled that event", async () => {
+    const { user, waitForCall } = setup();
+    const secondMounted = vi.fn();
+    const secondSuccess = vi.fn();
+
+    const Second = () => {
+      const { onSuccess } = useFetch(user, untracked);
+      onSuccess(secondSuccess);
+      useEffect(secondMounted, []);
+      return null;
+    };
+    const First = () => {
+      const [showSecond, setShowSecond] = useState(false);
+      const { onSuccess } = useFetch(user, untracked);
+      onSuccess(() => {
+        // The second hook joins the key in the middle of the response of the first one
+        flushSync(() => {
+          setShowSecond(true);
+        });
+      });
+      return showSecond ? <Second /> : null;
+    };
+
+    render(<First />);
+    const call = await waitForCall(0);
+    act(() => {
+      call.succeed({ id: 1 });
+    });
+
+    await waitFor(() => {
+      expect(secondMounted).toHaveBeenCalledTimes(1);
+    });
+    expect(secondSuccess).not.toHaveBeenCalled();
   });
 
   it("should remove the listeners of a key with its last hook", async () => {

@@ -66,14 +66,25 @@ export class FetchKeyHub {
    */
   private forEach(call: (member: FetchKeyHubMember) => void) {
     const { members } = this;
-    for (const member of members.size === 1 ? members : [...members]) {
+    // The members are taken before the first call - a callback may mount another hook of the key
+    if (members.size === 1) {
+      const [member] = members;
+      this.callMember(member, call);
+      return;
+    }
+    const snapshot = [...members];
+    for (const member of snapshot) {
       if (members.has(member)) {
-        try {
-          call(member);
-        } catch (error) {
-          throwOutsideLifecycle(error);
-        }
+        this.callMember(member, call);
       }
+    }
+  }
+
+  private callMember(member: FetchKeyHubMember, call: (member: FetchKeyHubMember) => void) {
+    try {
+      call(member);
+    } catch (error) {
+      throwOutsideLifecycle(error);
     }
   }
 
@@ -133,8 +144,9 @@ export const getFetchKeyHub = (request: RequestInstance): FetchKeyHub => {
     hubs = new Map();
     clientHubs.set(client, hubs);
   }
-  // The keys are joined with a character no key mapper puts in a key. A request without a scope has its own mark.
-  const id = `${scope ?? "\u0001"}\u0000${cacheKey}\u0000${queryKey}`;
+  // Every part starts with its length, so no scope or key can be read as the end of another one
+  const scopeId = scope === null ? "-" : `${scope.length}:${scope}`;
+  const id = `${scopeId}|${cacheKey.length}:${cacheKey}|${queryKey}`;
   let hub = hubs.get(id);
   if (!hub) {
     hub = new FetchKeyHub(hubs, id, request);
