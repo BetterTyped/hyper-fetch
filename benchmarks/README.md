@@ -190,8 +190,10 @@ the quickest check of whether a change helped.
 
 On a busy machine two runs differ by more than most changes gain. `compare.ts` runs the build from before a change and
 the current one in the same process, round by round, so both see the same load: copy `packages/core/dist` aside before
-the change, build, and pass the copy. `compare-react.ts` does the same for the hooks with the page and the phases of
-the `react` suite, and takes the copies of both `packages/core/dist` and `packages/react/dist`.
+the change, build, and pass the copy. `compare-react.ts` does the same for the hooks with the page and the phases of the
+`react` suite, and takes the copies of both `packages/core/dist` and `packages/react/dist`. It also prints how often a
+component renders on mount, on a refetch and on a cache push. To try an idea before changing the hooks, write a page of
+your own next to the suite's and pass it as `CURRENT_PAGE` (or `OTHER_PAGE`); `react.ts` profiles one with `PAGE`.
 
 ## Results
 

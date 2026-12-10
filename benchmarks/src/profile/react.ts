@@ -11,7 +11,7 @@ import { build } from "esbuild";
  * reaches it, and only the scenario itself runs under the profiler.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import puppeteer from "puppeteer-core";
 
 import { singleCopies } from "../shared/esbuild";
@@ -24,7 +24,8 @@ const outDir = join(root, ".generated/profiles/react");
 mkdirSync(outDir, { recursive: true });
 
 await build({
-  entryPoints: [join(root, "src/suites/react/page/libs", `${lib}.tsx`)],
+  // PAGE profiles a page of your own, named `lib` in the output
+  entryPoints: [process.env.PAGE ? resolve(process.env.PAGE) : join(root, "src/suites/react/page/libs", `${lib}.tsx`)],
   outfile: join(outDir, `${lib}.js`),
   bundle: true,
   format: "esm",
