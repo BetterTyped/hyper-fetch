@@ -1,0 +1,144 @@
+import type {
+  CacheValueType,
+  RequestInstance,
+  RequestLoadingEventType,
+  RequestResponseEventType,
+} from "@hyper-fetch/core";
+import { scopeKey, throwOutsideLifecycle } from "@hyper-fetch/core";
+import { isSameScope } from "utils/scope.utils";
+
+/**
+ * A hook listening for the events of one key - called by the hub of the key, in the order the hooks joined it.
+ * Methods, so a hook can take the events with the types of its own request.
+ */
+export type FetchKeyHubMember = {
+  onLoading(event: RequestLoadingEventType<RequestInstance>): void;
+  onCacheData(cacheData: CacheValueType<any, any, any>): void;
+  onResponse(event: RequestResponseEventType<any>): void;
+  /** The cache entry of the key was invalidated or deleted */
+  onCacheChange(): void;
+};
+
+type Client = RequestInstance["client"];
+
+/**
+ * The listeners of one key, shared by every `useFetch` showing it. A thousand hooks of one key add one listener per
+ * event instead of a thousand, and their mounting and unmounting only joins and leaves a list. The hub listens while
+ * it has members - the first hook starts the listeners and the last one stops them.
+ */
+export class FetchKeyHub {
+  private members = new Set<FetchKeyHubMember>();
+  private stopListening: VoidFunction | null = null;
+
+  private readonly client: Client;
+  private readonly request: Pick<RequestInstance, "cacheKey" | "queryKey" | "scope">;
+
+  constructor(
+    private readonly hubs: Map<string, FetchKeyHub>,
+    private readonly id: string,
+    { client, cacheKey, queryKey, scope }: Pick<RequestInstance, "client" | "cacheKey" | "queryKey" | "scope">,
+  ) {
+    this.client = client;
+    this.request = { cacheKey, queryKey, scope };
+  }
+
+  join(member: FetchKeyHubMember) {
+    this.members.add(member);
+    if (!this.stopListening) {
+      this.stopListening = this.listen();
+    }
+  }
+
+  leave(member: FetchKeyHubMember) {
+    this.members.delete(member);
+    if (this.members.size === 0) {
+      this.stopListening?.();
+      this.stopListening = null;
+      this.hubs.delete(this.id);
+    }
+  }
+
+  /**
+   * The members are called from a copy taken when the event came: a hook which joins while the event is handled
+   * gets the next one, as it would with a listener of its own. A hook which left is skipped. Like the listeners of
+   * the emitter, a member which throws (a callback of the user) does not stop the others - the error is thrown
+   * outside of the lifecycle.
+   */
+  private forEach(call: (member: FetchKeyHubMember) => void) {
+    const { members } = this;
+    for (const member of members.size === 1 ? members : [...members]) {
+      if (members.has(member)) {
+        try {
+          call(member);
+        } catch (error) {
+          throwOutsideLifecycle(error);
+        }
+      }
+    }
+  }
+
+  /** The order of the listeners is the one every hook added its own listeners in */
+  private listen() {
+    const { cache, requestManager } = this.client;
+    const { cacheKey, queryKey, scope } = this.request;
+    const scopedCacheKey = scopeKey(cacheKey, scope);
+
+    // Core emits these events by the logical keys - the events of other scopes are skipped
+    const offLoading = requestManager.events.onLoadingByQueue(queryKey, (event) => {
+      if (isSameScope(event.request.scope, scope)) {
+        this.forEach((member) => member.onLoading(event));
+      }
+    });
+    const offData = cache.events.onDataByKey(cacheKey, (cacheData) => {
+      if (isSameScope(cacheData.scope, scope)) {
+        this.forEach((member) => member.onCacheData(cacheData));
+      }
+    });
+    // The hooks show this data - the cache must not collect it while they are mounted
+    const stopObserving = cache.observe(scopedCacheKey);
+    const offResponse = requestManager.events.onResponseByCache(cacheKey, (event) => {
+      if (isSameScope(event.request?.scope, scope)) {
+        this.forEach((member) => member.onResponse(event));
+      }
+    });
+    // Invalidation and deletion are emitted by the cache key, which is shared between the scopes. The event carries
+    // the key of the changed element - only our own one has to be fetched again.
+    const onCacheChange = (changedKey: string) => {
+      if (changedKey === scopedCacheKey) {
+        this.forEach((member) => member.onCacheChange());
+      }
+    };
+    const offInvalidate = cache.events.onInvalidateByKey(cacheKey, onCacheChange);
+    const offDelete = cache.events.onDeleteByKey(cacheKey, onCacheChange);
+
+    return () => {
+      offLoading();
+      offData();
+      stopObserving();
+      offResponse();
+      offInvalidate();
+      offDelete();
+    };
+  }
+}
+
+/** Hubs of every client, by the scope and the keys they listen for */
+const clientHubs = new WeakMap<Client, Map<string, FetchKeyHub>>();
+
+/** The hub of the keys of the request - created by its first member */
+export const getFetchKeyHub = (request: RequestInstance): FetchKeyHub => {
+  const { client, cacheKey, queryKey, scope } = request;
+  let hubs = clientHubs.get(client);
+  if (!hubs) {
+    hubs = new Map();
+    clientHubs.set(client, hubs);
+  }
+  // The keys are joined with a character no key mapper puts in a key. A request without a scope has its own mark.
+  const id = `${scope ?? "\u0001"}\u0000${cacheKey}\u0000${queryKey}`;
+  let hub = hubs.get(id);
+  if (!hub) {
+    hub = new FetchKeyHub(hubs, id, request);
+    hubs.set(id, hub);
+  }
+  return hub;
+};

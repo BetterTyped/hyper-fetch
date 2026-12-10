@@ -7,11 +7,10 @@ import type {
   ExtractErrorType,
   ExtractResponseType,
 } from "@hyper-fetch/core";
-import { scopeKey } from "@hyper-fetch/core";
-import { useRequestEvents, useTrackedState } from "helpers";
 import type { UseFetchOptionsType, UseFetchReturnType } from "hooks/use-fetch";
+import { useHydration } from "hydrate/hydrate";
 import { useProvider } from "provider";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { createTrackedProxy, getBounceData } from "utils";
 import { createBounceController } from "utils/bounce-controller.utils";
 import { getUpdateKey } from "utils/key.utils";
@@ -19,8 +18,9 @@ import { isSameScope } from "utils/scope.utils";
 
 // Imported from its file - the defaults are read when this module loads, before the index of the hook is ready
 import { useFetchDefaultOptions } from "./use-fetch.constants";
-import type { FetchOptions, FetchStore } from "./use-fetch.store";
-import { createFetchStore, idleBounce, suspenseFreshTime } from "./use-fetch.store";
+import { suspenseFreshTime } from "./use-fetch.fetching";
+import type { FetchOptions } from "./use-fetch.store";
+import { FetchStore, idleBounce } from "./use-fetch.store";
 
 type SuspenseEntry = { promise: Promise<void>; resolve: () => void; cleanup: () => void };
 type SuspenseResult = Pick<
@@ -110,79 +110,48 @@ export const useFetch = <R extends RequestInstance, TSelected = ExtractResponseT
     dependencies,
     disabled,
     dependencyTracking,
-    revalidate,
-    initialResponse,
-    keepPreviousData,
     refresh,
     refreshTime,
     refetchOnBlur,
     refetchOnFocus,
     refetchOnReconnect,
     bounceType,
-    deepCompare,
-    structuralSharing,
     throwOnError,
   } = mergedOptions;
 
   const updateKey = getUpdateKey(request);
 
-  const { cacheKey, queryKey, client } = request;
+  const { cacheKey, client } = request;
   const { cache, fetchDispatcher: dispatcher, appManager } = client;
-  // Cache storage and dispatcher queues are keyed with the scope of the request
-  const scopedCacheKey = scopeKey(cacheKey, request.scope);
-  const scopedQueryKey = scopeKey(queryKey, request.scope);
+  const hydration = useHydration();
 
-  // The bounce state is the only one kept outside of the tracked state - it renders the hook when it changes
-  const [, setBounceVersion] = useState(0);
-  // The handlers are created once, with the first render
+  // Everything the hook keeps is created with the first render, in a single ref
   const storeRef = useRef<FetchStore<R, TSelected> | null>(null);
-  if (!storeRef.current) {
-    storeRef.current = createFetchStore<R, TSelected>(request);
+  let fetchStore = storeRef.current;
+  if (!fetchStore) {
+    fetchStore = new FetchStore<R, TSelected>(request, { options: mergedOptions, select: options?.select, hydration });
+    storeRef.current = fetchStore;
+  } else {
+    fetchStore.select = options?.select;
+    fetchStore.update(request, mergedOptions, hydration);
   }
-  const fetchStore = storeRef.current;
+  // Cache storage and dispatcher queues are keyed with the scope of the request
+  const { scopedCacheKey, scopedQueryKey } = fetchStore;
   // The bounce timers are created with the first render which bounces. They stay when the option is turned off
-  // again - a call can still wait for its timer.
+  // again - a call can still wait for its timer. A change of their state renders the hook like any other.
   if (mergedOptions.bounce && fetchStore.bounce === idleBounce) {
-    fetchStore.bounce = createBounceController(() => setBounceVersion((version) => version + 1));
+    const bouncedStore = fetchStore;
+    fetchStore.bounce = createBounceController(() => bouncedStore.emitChange());
   }
-  fetchStore.request = request;
-  fetchStore.options = mergedOptions;
   fetchStore.updateKey = updateKey;
-  fetchStore.scopedCacheKey = scopedCacheKey;
-  fetchStore.scopedQueryKey = scopedQueryKey;
 
-  /**
-   * State handler with optimization for re-rendering, that hooks into the cache state and dispatchers queues
-   */
-  const [state, actions, tracked] = useTrackedState<R, TSelected>({
-    logger: fetchStore.logger,
-    request: request as unknown as R,
-    dispatcher,
-    initialResponse,
-    deepCompare,
-    dependencyTracking,
-    keepPreviousData,
-    disabled,
-    revalidate,
-    select: options?.select,
-    structuralSharing,
-  });
+  fetchStore.prepareRender();
+  useSyncExternalStore(fetchStore.subscribe, fetchStore.getSnapshot, fetchStore.getSnapshot);
+  if (!dependencyTracking) {
+    fetchStore.trackEveryKey();
+  }
 
-  /**
-   * Handles the data exchange with the core logic - responses, loading, downloading etc
-   */
-  const [callbacks, listeners] = useRequestEvents<R>({
-    logger: fetchStore.logger,
-    actions,
-    request: request as unknown as R,
-    dispatcher,
-    setCacheData: tracked.setCacheData,
-    getIsDataProcessing: tracked.getIsDataProcessing,
-    getIsWaitingForRetry: tracked.getIsWaitingForRetry,
-  });
-
-  fetchStore.tracked = tracked;
-  fetchStore.listeners = listeners;
+  const { state, actions, callbacks } = fetchStore;
 
   // ******************
   // Lifecycle
@@ -198,6 +167,8 @@ export const useFetch = <R extends RequestInstance, TSelected = ExtractResponseT
     // oxlint-disable-next-line react-hooks/exhaustive-deps
     [
       fetchStore,
+      scopedCacheKey,
+      scopedQueryKey,
       updateKey,
       disabled,
       appManager,
@@ -235,7 +206,7 @@ export const useFetch = <R extends RequestInstance, TSelected = ExtractResponseT
       });
       fetchStore.isSuspenseResolved = true;
       if (suspenseResult.data !== null) {
-        state.data = tracked.selectData(suspenseResult.data);
+        state.data = fetchStore.selectData(suspenseResult.data, state.data);
       }
       if (suspenseResult.error !== null) {
         state.error = suspenseResult.error;
@@ -316,11 +287,11 @@ export const useFetch = <R extends RequestInstance, TSelected = ExtractResponseT
   // ******************
   if (throwOnError) {
     // The error has to be observed to rerender (and throw) even if the component does not read it
-    tracked.setRenderKey("error");
-    tracked.setRenderKey("loading");
-    tracked.setRenderKey("success");
+    fetchStore.setRenderKey("error");
+    fetchStore.setRenderKey("loading");
+    fetchStore.setRenderKey("success");
 
-    const details = tracked.getResponseDetails();
+    const details = fetchStore.responseDetails;
     // Errors of retried, canceled or offline (re-queued) requests are not final
     const isSettled = !state.loading && !details?.willRetry && !details?.isCanceled && !details?.isOffline;
     const hasError = !state.success && state.error !== null && state.error !== undefined;
@@ -358,9 +329,7 @@ export const useFetch = <R extends RequestInstance, TSelected = ExtractResponseT
     values.retries === state.retries &&
     values.responseTimestamp === state.responseTimestamp &&
     values.requestTimestamp === state.requestTimestamp &&
-    hasSameBounce &&
-    fetchStore.resultActions === actions &&
-    fetchStore.resultCallbacks === callbacks
+    hasSameBounce
   ) {
     return fetchStore.result;
   }
@@ -404,9 +373,7 @@ export const useFetch = <R extends RequestInstance, TSelected = ExtractResponseT
   };
 
   fetchStore.resultValues = resultValues;
-  fetchStore.resultActions = actions;
-  fetchStore.resultCallbacks = callbacks;
-  fetchStore.result = createTrackedProxy(resultValues, trackedKeys, tracked.setRenderKey);
+  fetchStore.result = createTrackedProxy(resultValues, trackedKeys, fetchStore.setRenderKey);
 
   return fetchStore.result;
 };
