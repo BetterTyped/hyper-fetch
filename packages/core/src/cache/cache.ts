@@ -42,7 +42,11 @@ export class Cache<Adapter extends AdapterInstance> {
   private collectionTimes = new CollectionSchedule((cacheKey) => this.runGarbageCollector(cacheKey));
   /**
    * The elements scheduled for the garbage collection, with the timer which checks them. One timer, set to the
-   * earliest check, serves all the elements of the cache.
+   * earliest check, serves all the elements of the cache, so every value of this map is the same timer.
+   *
+   * `delete` and `clear` stop the collection of the elements they remove, until they are written again. Clearing the
+   * timer with `clearTimeout` pauses the collection of the whole cache until an element is written after the time the
+   * timer was set for - to stop the collection of one element, `delete` it from this map.
    */
   public garbageCollectors: Map<string, ReturnType<typeof setTimeout>> = this.collectionTimes;
   /** Number of consumers using each storage key - observed elements are never garbage collected */

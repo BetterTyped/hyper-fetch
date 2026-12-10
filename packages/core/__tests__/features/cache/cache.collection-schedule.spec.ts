@@ -214,6 +214,26 @@ describe("Cache [ Collection schedule ]", () => {
       expect(deleted).toStrictEqual([["a", 1000]]);
     });
 
+    it("should collect again from the first write after the timer was cleared by hand", () => {
+      const deleted = listenForDeletes();
+      client.cache.set(createRequest("a", 1000), createCacheResponse(1));
+
+      clearTimeout(client.cache.garbageCollectors.get("a"));
+      vi.advanceTimersByTime(2000);
+      expect(deleted).toStrictEqual([]);
+
+      client.cache.set(createRequest("b", 1000), createCacheResponse(2));
+      vi.advanceTimersByTime(0);
+      expect(deleted).toStrictEqual([["a", 2000]]);
+      vi.advanceTimersByTime(1000);
+
+      expect(deleted).toStrictEqual([
+        ["a", 2000],
+        ["b", 3000],
+      ]);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
     it("should give the timer of a scheduled element and schedule a missing one", () => {
       const deleted = listenForDeletes();
       ["a", "b", "c"].forEach((key) => client.cache.set(createRequest(key, 1000), createCacheResponse(1)));

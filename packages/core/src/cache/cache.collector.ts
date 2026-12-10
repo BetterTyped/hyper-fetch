@@ -168,12 +168,15 @@ export class CollectionSchedule implements Map<string, Timer> {
     }
 
     const earliest = this.heapTimes[0];
-    if (this.timer !== undefined && this.timerTime <= earliest) {
+    const now = Date.now();
+    // A timer whose time passed without firing may have been cleared by hand - every value of the map is this timer,
+    // so it is set again. A timer which is only late gets replaced once a millisecond at most.
+    if (this.timer !== undefined && this.timerTime <= earliest && this.timerTime >= now) {
       return;
     }
     this.stopTimer();
-    this.timerTime = earliest;
-    this.timer = detachTimer(setTimeout(this.fire, Math.max(0, earliest - Date.now())));
+    this.timerTime = Math.max(earliest, now);
+    this.timer = detachTimer(setTimeout(this.fire, this.timerTime - now));
   }
 
   private stopTimer() {
