@@ -85,6 +85,13 @@ export type UseFetchOptionsType<R extends RequestInstance, TSelected = ExtractRe
    */
   refetchOnReconnect?: boolean;
   /**
+   * Abort the requests of the hook's queue when the last `useFetch` showing them stops - it unmounts or moves to
+   * another key. Requests in flight and those waiting for a retry resolve with an `AbortError`. While another
+   * `useFetch` of the key stays mounted, nothing is aborted.
+   * @default false
+   */
+  abortOnUnmount?: boolean;
+  /**
    * Enable/disable debouncing for often changing keys or refreshing, to limit requests to server.
    */
   bounce?: boolean;

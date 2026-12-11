@@ -52,14 +52,34 @@ export class FetchKeyHub {
     this.members.set(member, this.listenAsObserver(member));
   }
 
-  leave(member: FetchKeyHubMember) {
+  /**
+   * @param abort - the leaving hook asks to abort the requests of the key when no hook of the key is left
+   */
+  leave(member: FetchKeyHubMember, abort = false) {
     this.members.get(member)?.();
     this.members.delete(member);
     if (this.members.size === 0) {
       this.stopListening?.();
       this.stopListening = null;
       this.hubs.delete(this.id);
+      if (abort) {
+        // StrictMode and a remount in the same commit join the key again right away - those are not the last hook
+        queueMicrotask(() => {
+          if (!this.hubs.has(this.id)) {
+            this.abortQueue();
+          }
+        });
+      }
     }
+  }
+
+  /** Aborts the requests of the queue of the key - in flight, waiting for a retry, the network or their turn */
+  private abortQueue() {
+    const { fetchDispatcher, requestManager } = this.client;
+    const { queryKey, scope } = this.request;
+    fetchDispatcher.getQueue(scopeKey(queryKey, scope)).requests.forEach(({ request, requestId }) => {
+      requestManager.abortByRequestId(scopeKey(request.abortKey, request.scope), requestId);
+    });
   }
 
   /**

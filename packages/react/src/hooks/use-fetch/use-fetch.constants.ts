@@ -20,6 +20,7 @@ export const useFetchDefaultOptions: DefaultOptionsType = {
   refetchOnBlur: false,
   refetchOnFocus: false,
   refetchOnReconnect: false,
+  abortOnUnmount: false,
   bounce: false,
   bounceType: "debounce",
   bounceTime: 400,
