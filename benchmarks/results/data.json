@@ -6,7 +6,7 @@
       "id": "data-dedup-requests",
       "eyebrow": "Deduplication",
       "title": "1000 reads of one resource at once",
-      "subtitle": "Requests that reached the server when 1000 callers ask for the same user in the same tick",
+      "subtitle": "How many requests reach the server when 1000 callers ask for the same user at once. 1 is best.",
       "unit": "requests",
       "better": "lower",
       "entries": [
@@ -54,7 +54,7 @@
       "id": "data-request-rest",
       "eyebrow": "REST data layers · requests",
       "title": "Cost of one request",
-      "subtitle": "One read that reaches the server and lands in the cache, with fetch answering from memory",
+      "subtitle": "Time for one request, from sending it to having the response cached. The network is mocked.",
       "unit": "µs",
       "better": "lower",
       "entries": [
@@ -91,7 +91,7 @@
       "id": "data-burst-rest",
       "eyebrow": "REST data layers · requests",
       "title": "200 different requests at once",
-      "subtitle": "Time to settle 200 parallel reads of 200 different users, with fetch answering from memory",
+      "subtitle": "Time until 200 requests for 200 different users all finish. The network is mocked.",
       "unit": "ms",
       "better": "lower",
       "entries": [
@@ -128,7 +128,7 @@
       "id": "data-dedup-time-rest",
       "eyebrow": "REST data layers · deduplication",
       "title": "Time to answer 1000 identical reads",
-      "subtitle": "1000 callers ask for the same user in the same tick, until every caller has the data",
+      "subtitle": "Time until 1000 callers that ask for the same user at once all have it.",
       "unit": "ms",
       "better": "lower",
       "entries": [
@@ -165,7 +165,7 @@
       "id": "data-cache-read-rest",
       "eyebrow": "REST data layers · cache",
       "title": "Reading data that is already cached",
-      "subtitle": "One cache-first read of a user that is in the cache. A read that reaches the server fails the run.",
+      "subtitle": "Time to read a user that is already in the cache, with no request.",
       "unit": "µs",
       "better": "lower",
       "entries": [
@@ -202,7 +202,7 @@
       "id": "data-cache-write-rest",
       "eyebrow": "REST data layers · cache",
       "title": "Writing a response into the cache",
-      "subtitle": "One user put into the cache by hand, as a websocket push does",
+      "subtitle": "Time to write new data for one user into the cache, as a websocket update does.",
       "unit": "µs",
       "better": "lower",
       "entries": [
@@ -239,7 +239,7 @@
       "id": "memory-per-entry-rest",
       "eyebrow": "REST data layers · memory",
       "title": "Heap kept per cached response",
-      "subtitle": "Heap growth after reading 5000 different users, divided by 5000, after a full GC",
+      "subtitle": "Memory each cached response takes, averaged over 5000 different users.",
       "unit": "KB",
       "better": "lower",
       "entries": [
@@ -276,7 +276,7 @@
       "id": "memory-footprint-rest",
       "eyebrow": "REST data layers · memory",
       "title": "Heap used once the library is loaded",
-      "subtitle": "Heap after importing the library and creating its client, before the first request",
+      "subtitle": "Memory in use once the library is imported and its client created.",
       "unit": "MB",
       "better": "lower",
       "entries": [
@@ -315,7 +315,7 @@
       "id": "data-request-graphql",
       "eyebrow": "GraphQL clients · requests",
       "title": "Cost of one request",
-      "subtitle": "One read that reaches the server and lands in the cache, with fetch answering from memory",
+      "subtitle": "Time for one request, from sending it to having the response cached. The network is mocked.",
       "unit": "µs",
       "better": "lower",
       "entries": [
@@ -344,7 +344,7 @@
       "id": "data-burst-graphql",
       "eyebrow": "GraphQL clients · requests",
       "title": "200 different requests at once",
-      "subtitle": "Time to settle 200 parallel reads of 200 different users, with fetch answering from memory",
+      "subtitle": "Time until 200 requests for 200 different users all finish. The network is mocked.",
       "unit": "ms",
       "better": "lower",
       "entries": [
@@ -373,7 +373,7 @@
       "id": "data-dedup-time-graphql",
       "eyebrow": "GraphQL clients · deduplication",
       "title": "Time to answer 1000 identical reads",
-      "subtitle": "1000 callers ask for the same user in the same tick, until every caller has the data",
+      "subtitle": "Time until 1000 callers that ask for the same user at once all have it.",
       "unit": "ms",
       "better": "lower",
       "entries": [
@@ -402,7 +402,7 @@
       "id": "data-cache-read-graphql",
       "eyebrow": "GraphQL clients · cache",
       "title": "Reading data that is already cached",
-      "subtitle": "One cache-first read of a user that is in the cache. A read that reaches the server fails the run.",
+      "subtitle": "Time to read a user that is already in the cache, with no request.",
       "unit": "µs",
       "better": "lower",
       "entries": [
@@ -431,7 +431,7 @@
       "id": "data-cache-write-graphql",
       "eyebrow": "GraphQL clients · cache",
       "title": "Writing a response into the cache",
-      "subtitle": "One user put into the cache by hand, as a websocket push does",
+      "subtitle": "Time to write new data for one user into the cache, as a websocket update does.",
       "unit": "µs",
       "better": "lower",
       "entries": [
@@ -454,7 +454,7 @@
       "id": "memory-per-entry-graphql",
       "eyebrow": "GraphQL clients · memory",
       "title": "Heap kept per cached response",
-      "subtitle": "Heap growth after reading 5000 different users, divided by 5000, after a full GC",
+      "subtitle": "Memory each cached response takes, averaged over 5000 different users.",
       "unit": "KB",
       "better": "lower",
       "entries": [
@@ -483,7 +483,7 @@
       "id": "memory-footprint-graphql",
       "eyebrow": "GraphQL clients · memory",
       "title": "Heap used once the library is loaded",
-      "subtitle": "Heap after importing the library and creating its client, before the first request",
+      "subtitle": "Memory in use once the library is imported and its client created.",
       "unit": "MB",
       "better": "lower",
       "entries": [

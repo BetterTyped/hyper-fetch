@@ -6,7 +6,7 @@
       "id": "clients-check-trpc",
       "eyebrow": "tRPC backend · type checking",
       "title": "Check time as the API grows",
-      "subtitle": "tsc semantic check time for the backend and code that calls every endpoint through the client",
+      "subtitle": "How long tsc takes to type-check the backend and a file that calls every endpoint.",
       "unit": "ms",
       "better": "lower",
       "groups": [
@@ -48,7 +48,7 @@
       "id": "clients-instantiations-trpc",
       "eyebrow": "tRPC backend · type checking",
       "title": "Type instantiations as the API grows",
-      "subtitle": "How much work the type checker does, from tsc --extendedDiagnostics",
+      "subtitle": "How much work TypeScript does to check the project. Fewer is faster.",
       "unit": "",
       "better": "lower",
       "groups": [
@@ -90,7 +90,7 @@
       "id": "clients-completion-trpc",
       "eyebrow": "tRPC backend · editor",
       "title": "Autocomplete as the API grows",
-      "subtitle": "Time for tsserver to offer the last step of an endpoint call after a keystroke",
+      "subtitle": "How long the editor takes to suggest the next part of an endpoint call as you type.",
       "unit": "ms",
       "better": "lower",
       "groups": [
@@ -132,7 +132,7 @@
       "id": "clients-diagnostics-trpc",
       "eyebrow": "tRPC backend · editor",
       "title": "Red squiggles as the API grows",
-      "subtitle": "Time for tsserver to re-check the file that calls every endpoint after one edit",
+      "subtitle": "How long the editor takes to show errors again after one edit.",
       "unit": "ms",
       "better": "lower",
       "groups": [
@@ -174,7 +174,7 @@
       "id": "clients-memory-trpc",
       "eyebrow": "tRPC backend · type checking",
       "title": "Compiler memory for 1000 endpoints",
-      "subtitle": "Memory used by tsc to check the project",
+      "subtitle": "Memory tsc uses to type-check the project.",
       "unit": "MB",
       "better": "lower",
       "entries": [
@@ -195,7 +195,7 @@
       "id": "clients-editor-load-trpc",
       "eyebrow": "tRPC backend · editor",
       "title": "Opening a file of a 1000 endpoint API",
-      "subtitle": "From opening the file in tsserver until its errors are known, as when VS Code opens it",
+      "subtitle": "How long the editor takes to open a file that calls every endpoint and show its errors.",
       "unit": "ms",
       "better": "lower",
       "entries": [
@@ -216,7 +216,7 @@
       "id": "clients-hover-trpc",
       "eyebrow": "tRPC backend · editor",
       "title": "Hover with 1000 endpoints",
-      "subtitle": "Time for tsserver to show the type of a response after a keystroke",
+      "subtitle": "How long the editor takes to show the type of a response on hover.",
       "unit": "ms",
       "better": "lower",
       "entries": [
@@ -237,7 +237,7 @@
       "id": "clients-call-trpc",
       "eyebrow": "tRPC backend · one call",
       "title": "Cost of one query",
-      "subtitle": "One read through the client, answered by the backend's own fetch handler in the same process",
+      "subtitle": "Time for one call through the client to the backend. Both run in the same process.",
       "unit": "µs",
       "better": "lower",
       "entries": [
@@ -268,7 +268,7 @@
       "id": "clients-check-orpc",
       "eyebrow": "oRPC backend · type checking",
       "title": "Check time as the API grows",
-      "subtitle": "tsc semantic check time for the backend and code that calls every endpoint through the client",
+      "subtitle": "How long tsc takes to type-check the backend and a file that calls every endpoint.",
       "unit": "ms",
       "better": "lower",
       "groups": [
@@ -310,7 +310,7 @@
       "id": "clients-instantiations-orpc",
       "eyebrow": "oRPC backend · type checking",
       "title": "Type instantiations as the API grows",
-      "subtitle": "How much work the type checker does, from tsc --extendedDiagnostics",
+      "subtitle": "How much work TypeScript does to check the project. Fewer is faster.",
       "unit": "",
       "better": "lower",
       "groups": [
@@ -352,7 +352,7 @@
       "id": "clients-completion-orpc",
       "eyebrow": "oRPC backend · editor",
       "title": "Autocomplete as the API grows",
-      "subtitle": "Time for tsserver to offer the last step of an endpoint call after a keystroke",
+      "subtitle": "How long the editor takes to suggest the next part of an endpoint call as you type.",
       "unit": "ms",
       "better": "lower",
       "groups": [
@@ -394,7 +394,7 @@
       "id": "clients-diagnostics-orpc",
       "eyebrow": "oRPC backend · editor",
       "title": "Red squiggles as the API grows",
-      "subtitle": "Time for tsserver to re-check the file that calls every endpoint after one edit",
+      "subtitle": "How long the editor takes to show errors again after one edit.",
       "unit": "ms",
       "better": "lower",
       "groups": [
@@ -436,7 +436,7 @@
       "id": "clients-memory-orpc",
       "eyebrow": "oRPC backend · type checking",
       "title": "Compiler memory for 1000 endpoints",
-      "subtitle": "Memory used by tsc to check the project",
+      "subtitle": "Memory tsc uses to type-check the project.",
       "unit": "MB",
       "better": "lower",
       "entries": [
@@ -457,7 +457,7 @@
       "id": "clients-editor-load-orpc",
       "eyebrow": "oRPC backend · editor",
       "title": "Opening a file of a 1000 endpoint API",
-      "subtitle": "From opening the file in tsserver until its errors are known, as when VS Code opens it",
+      "subtitle": "How long the editor takes to open a file that calls every endpoint and show its errors.",
       "unit": "ms",
       "better": "lower",
       "entries": [
@@ -478,7 +478,7 @@
       "id": "clients-hover-orpc",
       "eyebrow": "oRPC backend · editor",
       "title": "Hover with 1000 endpoints",
-      "subtitle": "Time for tsserver to show the type of a response after a keystroke",
+      "subtitle": "How long the editor takes to show the type of a response on hover.",
       "unit": "ms",
       "better": "lower",
       "entries": [
@@ -499,7 +499,7 @@
       "id": "clients-call-orpc",
       "eyebrow": "oRPC backend · one call",
       "title": "Cost of one query",
-      "subtitle": "One read through the client, answered by the backend's own fetch handler in the same process",
+      "subtitle": "Time for one call through the client to the backend. Both run in the same process.",
       "unit": "µs",
       "better": "lower",
       "entries": [
@@ -530,7 +530,7 @@
       "id": "clients-check-hono",
       "eyebrow": "Hono backend · type checking",
       "title": "Check time as the API grows",
-      "subtitle": "tsc semantic check time for the backend and code that calls every endpoint through the client",
+      "subtitle": "How long tsc takes to type-check the backend and a file that calls every endpoint.",
       "unit": "ms",
       "better": "lower",
       "groups": [
@@ -572,7 +572,7 @@
       "id": "clients-instantiations-hono",
       "eyebrow": "Hono backend · type checking",
       "title": "Type instantiations as the API grows",
-      "subtitle": "How much work the type checker does, from tsc --extendedDiagnostics",
+      "subtitle": "How much work TypeScript does to check the project. Fewer is faster.",
       "unit": "",
       "better": "lower",
       "groups": [
@@ -614,7 +614,7 @@
       "id": "clients-completion-hono",
       "eyebrow": "Hono backend · editor",
       "title": "Autocomplete as the API grows",
-      "subtitle": "Time for tsserver to offer the last step of an endpoint call after a keystroke",
+      "subtitle": "How long the editor takes to suggest the next part of an endpoint call as you type.",
       "unit": "ms",
       "better": "lower",
       "groups": [
@@ -656,7 +656,7 @@
       "id": "clients-diagnostics-hono",
       "eyebrow": "Hono backend · editor",
       "title": "Red squiggles as the API grows",
-      "subtitle": "Time for tsserver to re-check the file that calls every endpoint after one edit",
+      "subtitle": "How long the editor takes to show errors again after one edit.",
       "unit": "ms",
       "better": "lower",
       "groups": [
@@ -698,7 +698,7 @@
       "id": "clients-memory-hono",
       "eyebrow": "Hono backend · type checking",
       "title": "Compiler memory for 1000 endpoints",
-      "subtitle": "Memory used by tsc to check the project",
+      "subtitle": "Memory tsc uses to type-check the project.",
       "unit": "MB",
       "better": "lower",
       "entries": [
@@ -719,7 +719,7 @@
       "id": "clients-editor-load-hono",
       "eyebrow": "Hono backend · editor",
       "title": "Opening a file of a 1000 endpoint API",
-      "subtitle": "From opening the file in tsserver until its errors are known, as when VS Code opens it",
+      "subtitle": "How long the editor takes to open a file that calls every endpoint and show its errors.",
       "unit": "ms",
       "better": "lower",
       "entries": [
@@ -740,7 +740,7 @@
       "id": "clients-hover-hono",
       "eyebrow": "Hono backend · editor",
       "title": "Hover with 1000 endpoints",
-      "subtitle": "Time for tsserver to show the type of a response after a keystroke",
+      "subtitle": "How long the editor takes to show the type of a response on hover.",
       "unit": "ms",
       "better": "lower",
       "entries": [
@@ -761,7 +761,7 @@
       "id": "clients-call-hono",
       "eyebrow": "Hono backend · one call",
       "title": "Cost of one query",
-      "subtitle": "One read through the client, answered by the backend's own fetch handler in the same process",
+      "subtitle": "Time for one call through the client to the backend. Both run in the same process.",
       "unit": "µs",
       "better": "lower",
       "entries": [
@@ -792,7 +792,7 @@
       "id": "clients-check-elysia",
       "eyebrow": "Elysia backend · type checking",
       "title": "Check time as the API grows",
-      "subtitle": "tsc semantic check time for the backend and code that calls every endpoint through the client",
+      "subtitle": "How long tsc takes to type-check the backend and a file that calls every endpoint.",
       "unit": "ms",
       "better": "lower",
       "groups": [
@@ -834,7 +834,7 @@
       "id": "clients-instantiations-elysia",
       "eyebrow": "Elysia backend · type checking",
       "title": "Type instantiations as the API grows",
-      "subtitle": "How much work the type checker does, from tsc --extendedDiagnostics",
+      "subtitle": "How much work TypeScript does to check the project. Fewer is faster.",
       "unit": "",
       "better": "lower",
       "groups": [
@@ -876,7 +876,7 @@
       "id": "clients-completion-elysia",
       "eyebrow": "Elysia backend · editor",
       "title": "Autocomplete as the API grows",
-      "subtitle": "Time for tsserver to offer the last step of an endpoint call after a keystroke",
+      "subtitle": "How long the editor takes to suggest the next part of an endpoint call as you type.",
       "unit": "ms",
       "better": "lower",
       "groups": [
@@ -918,7 +918,7 @@
       "id": "clients-diagnostics-elysia",
       "eyebrow": "Elysia backend · editor",
       "title": "Red squiggles as the API grows",
-      "subtitle": "Time for tsserver to re-check the file that calls every endpoint after one edit",
+      "subtitle": "How long the editor takes to show errors again after one edit.",
       "unit": "ms",
       "better": "lower",
       "groups": [
@@ -960,7 +960,7 @@
       "id": "clients-memory-elysia",
       "eyebrow": "Elysia backend · type checking",
       "title": "Compiler memory for 1000 endpoints",
-      "subtitle": "Memory used by tsc to check the project",
+      "subtitle": "Memory tsc uses to type-check the project.",
       "unit": "MB",
       "better": "lower",
       "entries": [
@@ -981,7 +981,7 @@
       "id": "clients-editor-load-elysia",
       "eyebrow": "Elysia backend · editor",
       "title": "Opening a file of a 1000 endpoint API",
-      "subtitle": "From opening the file in tsserver until its errors are known, as when VS Code opens it",
+      "subtitle": "How long the editor takes to open a file that calls every endpoint and show its errors.",
       "unit": "ms",
       "better": "lower",
       "entries": [
@@ -1002,7 +1002,7 @@
       "id": "clients-hover-elysia",
       "eyebrow": "Elysia backend · editor",
       "title": "Hover with 1000 endpoints",
-      "subtitle": "Time for tsserver to show the type of a response after a keystroke",
+      "subtitle": "How long the editor takes to show the type of a response on hover.",
       "unit": "ms",
       "better": "lower",
       "entries": [
@@ -1023,7 +1023,7 @@
       "id": "clients-call-elysia",
       "eyebrow": "Elysia backend · one call",
       "title": "Cost of one query",
-      "subtitle": "One read through the client, answered by the backend's own fetch handler in the same process",
+      "subtitle": "Time for one call through the client to the backend. Both run in the same process.",
       "unit": "µs",
       "better": "lower",
       "entries": [

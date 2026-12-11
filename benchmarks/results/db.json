@@ -6,7 +6,7 @@
       "id": "db-load",
       "eyebrow": "Client databases · loading",
       "title": "Rows arriving from the server",
-      "subtitle": "Every issue loaded from an in-process server that answers after one event loop turn, until the client holds them",
+      "subtitle": "Time to load every issue from the server into the client.",
       "unit": "ms",
       "better": "lower",
       "groups": [
@@ -61,7 +61,7 @@
       "id": "db-memory-row",
       "eyebrow": "Client databases · memory",
       "title": "Heap per row",
-      "subtitle": "Heap growth after loading 10,000 issues, divided by 10,000, after a full GC, with whatever the client keeps of the response",
+      "subtitle": "Memory each loaded issue takes, averaged over 10,000 issues.",
       "unit": "B",
       "better": "lower",
       "entries": [
@@ -90,7 +90,7 @@
       "id": "db-first-50",
       "eyebrow": "Client databases · queries",
       "title": "First result: the newest 50 open issues",
-      "subtitle": "Filter, sort and limit over rows the client holds, until the result is there and read once",
+      "subtitle": "Time to get the newest 50 open issues from rows the client already holds.",
       "unit": "ms",
       "better": "lower",
       "groups": [
@@ -145,7 +145,7 @@
       "id": "db-first-all",
       "eyebrow": "Client databases · queries",
       "title": "First result: every open issue, sorted",
-      "subtitle": "Filter and sort without a limit over rows the client holds, until the result is there and read once",
+      "subtitle": "Time to get every open issue, sorted, from rows the client already holds.",
       "unit": "ms",
       "better": "lower",
       "groups": [
@@ -200,7 +200,7 @@
       "id": "db-update",
       "eyebrow": "Client databases · live queries",
       "title": "A visible issue changes",
-      "subtitle": "An optimistic update of an issue in the newest 50 open, until the query's subscriber is told",
+      "subtitle": "Time until a list of the newest 50 open issues shows an edit, before the server answers.",
       "unit": "ms",
       "better": "lower",
       "groups": [
@@ -255,7 +255,7 @@
       "id": "db-delete",
       "eyebrow": "Client databases · live queries",
       "title": "A visible issue is deleted",
-      "subtitle": "The newest open issue deleted, until the query's subscriber has the window filled again",
+      "subtitle": "Time until a list of the newest 50 open issues drops a deleted one and shows the next.",
       "unit": "ms",
       "better": "lower",
       "groups": [
@@ -310,7 +310,7 @@
       "id": "db-join-first",
       "eyebrow": "Client databases · joins",
       "title": "First result: issues with their author",
-      "subtitle": "The newest 50 open issues joined with their author, until the result is there and read once",
+      "subtitle": "Time to get the newest 50 open issues, each with its author.",
       "unit": "ms",
       "better": "lower",
       "groups": [
@@ -365,7 +365,7 @@
       "id": "db-join-rename",
       "eyebrow": "Client databases · joins",
       "title": "An author is renamed",
-      "subtitle": "One user renamed, until the joined query's subscriber is told",
+      "subtitle": "Time until a list of issues with their authors shows a renamed author.",
       "unit": "ms",
       "better": "lower",
       "groups": [
@@ -420,7 +420,7 @@
       "id": "db-rollback",
       "eyebrow": "Client databases · writes",
       "title": "A failed write is rolled back",
-      "subtitle": "An update the server refuses, until the subscriber is told the row is back as it was",
+      "subtitle": "Time until a list shows an issue as it was, after the server refused the edit.",
       "unit": "ms",
       "better": "lower",
       "groups": [
@@ -475,7 +475,7 @@
       "id": "db-optimistic",
       "eyebrow": "Client databases · writes",
       "title": "Optimistic update",
-      "subtitle": "An update of a visible issue at 10,000 rows: until the query shows it, and until the server confirmed it",
+      "subtitle": "An edit to a visible issue at 10,000 rows. Time until it shows, and until the server confirms it.",
       "unit": "ms",
       "better": "lower",
       "groups": [
@@ -523,7 +523,7 @@
       "id": "db-bulk-insert",
       "eyebrow": "Client databases · writes",
       "title": "1,000 inserts in one transaction",
-      "subtitle": "1,000 new open issues at 10,000 rows, sent in one request: until the newest 50 show them, and until confirmed",
+      "subtitle": "1,000 new issues at 10,000 rows, sent in one request. Time until they show, and until the server confirms them.",
       "unit": "ms",
       "better": "lower",
       "groups": [
@@ -571,7 +571,7 @@
       "id": "db-many-queries",
       "eyebrow": "Client databases · live queries",
       "title": "One row changes under many live queries",
-      "subtitle": "An update at 10,000 rows with live queries open (the newest issues of one author each), until every query showing the row is told",
+      "subtitle": "One issue changes at 10,000 rows while many queries are open. Time until every query that shows it updates.",
       "unit": "ms",
       "better": "lower",
       "groups": [
@@ -619,7 +619,7 @@
       "id": "db-memory-query",
       "eyebrow": "Client databases · memory",
       "title": "Heap per open live query",
-      "subtitle": "Heap growth after opening 1,000 live queries over 10,000 issues, divided by their count, after a full GC",
+      "subtitle": "Memory each open query takes, with 1,000 queries open that each match about one issue.",
       "unit": "KB",
       "better": "lower",
       "entries": [
@@ -648,7 +648,7 @@
       "id": "db-changed-refs",
       "eyebrow": "Client databases · live queries",
       "title": "Rows given a new object by one change",
-      "subtitle": "Rows of the newest 50 open that are a different object once one of them changed and was confirmed. 1 is right.",
+      "subtitle": "Rows that become new objects when one row of 50 changes. 1 is right, so a memoized list renders one row again.",
       "unit": "rows",
       "better": "lower",
       "entries": [
@@ -677,7 +677,7 @@
       "id": "db-react-change",
       "eyebrow": "Client databases · React",
       "title": "One row of 1,000 changes",
-      "subtitle": "A list of 1,000 memoized rows from useLiveQuery, one title changed optimistically, until it is on screen",
+      "subtitle": "Time until one edited title shows in a list of 1,000 rows from useLiveQuery.",
       "unit": "ms",
       "better": "lower",
       "entries": [
@@ -709,7 +709,7 @@
       "id": "db-react-renders",
       "eyebrow": "Client databases · React",
       "title": "Rows rendered again for one change",
-      "subtitle": "Renders of the 1,000 memoized rows after one title changed, until the server confirmed it",
+      "subtitle": "How many rows of a 1,000 row list render again when one title changes, until the server confirms it.",
       "unit": "renders",
       "better": "lower",
       "entries": [
