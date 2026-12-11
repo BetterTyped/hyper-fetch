@@ -361,7 +361,10 @@ const getDeletedResponse = <Request extends RequestInstance>(request: Request): 
     data: null,
     status: null,
     success: false,
-    error: getErrorMessage("deleted") as unknown as ExtractErrorType<Request>,
+    // Mapped like the other errors HyperFetch creates (abort, timeout), so it has the shape of the adapter's errors
+    error: request.client.adapter.unstable_internalErrorMapping(
+      getErrorMessage("deleted"),
+    ) as unknown as ExtractErrorType<Request>,
     extra: request.client.adapter.defaultExtra,
     requestTimestamp: Date.now(),
     responseTimestamp: Date.now(),
