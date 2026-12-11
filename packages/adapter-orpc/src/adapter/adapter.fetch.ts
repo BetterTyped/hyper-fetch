@@ -96,11 +96,8 @@ export const getOrpcAdapter = ({
         client.setQueryKeyMapper((request) => getOrpcRequestKey(request, serializer));
         client.setAbortKeyMapper((request) => getOrpcAbortKey(request));
       })
-      // Queries are safe reads, the same as GET in the HttpAdapter
-      .setBaseRequestDefaults((options) => {
-        const method = options.method ?? OrpcMethods.QUERY;
-        return method === OrpcMethods.QUERY ? { deduplicate: true } : {};
-      })
+      // Queries are safe reads, the same as GET in the HttpAdapter. Core passes the method resolved to the default
+      .setBaseRequestDefaults((options) => (options.method === OrpcMethods.QUERY ? { deduplicate: true } : {}))
       .setDevtoolsEndpointGetter(orpcEndpointMapper)
       .setEndpointMapper(orpcEndpointMapper)
       .setQueryParamsMapper(stringifyQueryParams)
