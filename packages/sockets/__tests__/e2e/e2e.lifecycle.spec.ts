@@ -99,7 +99,7 @@ describe("E2E [ Lifecycle ]", () => {
       await vi.waitFor(() => expect(failed).toHaveBeenCalledTimes(1), { timeout: 5000 });
       await sleep(200);
 
-      expect(attempts).toStrictEqual([0, 1, 2]);
+      expect(attempts).toStrictEqual([0, 1]);
       expect(failed).toHaveBeenCalledWith({ attempts: 2 });
       expect(socket.adapter.connecting).toBe(false);
       await socket.disconnect();

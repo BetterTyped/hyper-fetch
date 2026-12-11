@@ -309,7 +309,6 @@ describe("Websocket Adapter [ Reconnection ]", () => {
         "disconnected",
         "reconnecting:1",
         "disconnected",
-        "reconnecting:2",
         "failed:2",
       ]);
       expect(onReconnectFailed).toHaveBeenCalledTimes(1);
@@ -361,7 +360,7 @@ describe("Websocket Adapter [ Reconnection ]", () => {
       await vi.advanceTimersByTimeAsync(reconnectTime * 5);
       await flushPromises();
 
-      expect(events).toStrictEqual(["disconnected", "reconnecting:0", "failed:0"]);
+      expect(events).toStrictEqual(["disconnected", "failed:0"]);
       expect(ControlledWebSocket.instances).toHaveLength(1);
     });
 
@@ -381,7 +380,6 @@ describe("Websocket Adapter [ Reconnection ]", () => {
       expect(events.filter((event) => event.startsWith("reconnecting"))).toStrictEqual([
         "reconnecting:0",
         "reconnecting:1",
-        "reconnecting:2",
       ]);
       expect(events.at(-1)).toBe("failed:2");
       expect(ControlledWebSocket.instances).toHaveLength(3);

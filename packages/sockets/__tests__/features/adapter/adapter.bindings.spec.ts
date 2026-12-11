@@ -241,4 +241,24 @@ describe("Socket Adapter [ Bindings ]", () => {
     expect(socket.adapter.reconnectionAttempts).toBe(3);
     expect(socket.adapter.connected).toBeTrue();
   });
+
+  it("should report a spent limit without announcing the refused attempt", async () => {
+    socket = createSocket({ reconnect: 2, adapterOptions: { autoConnect: false } });
+    const events: string[] = [];
+    const reconnectCallback = vi.fn();
+    socket.onReconnect(reconnectCallback);
+    socket.events.onReconnecting(({ attempts }) => events.push(`reconnecting:${attempts}`));
+    socket.events.onReconnectingFailed(({ attempts }) => events.push(`failed:${attempts}`));
+    socket.adapter.setReconnectionAttempts(2);
+    const { onReconnect } = getAdapterBindings(socket);
+    const disconnect = vi.fn(async () => true);
+    const connect = vi.fn(async () => true);
+
+    await expect(onReconnect({ disconnect, connect })).resolves.toBeFalse();
+
+    expect(events).toStrictEqual(["failed:2"]);
+    expect(reconnectCallback).not.toHaveBeenCalled();
+    expect(disconnect).toHaveBeenCalledOnce();
+    expect(connect).not.toHaveBeenCalled();
+  });
 });

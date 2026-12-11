@@ -231,6 +231,7 @@ describe("Websocket Adapter [ Lifecycle ]", () => {
         "connecting:true",
         "connecting:false",
         "disconnected",
+        "reconnecting-failed:0",
         "error:The connection was closed abnormally, e.g., without sending or receiving a Close control frame",
       ]);
       expect(socket.adapter.connected).toBeFalse();
