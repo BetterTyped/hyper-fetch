@@ -54,7 +54,7 @@ export const getGqlAdapter = (): GraphqlAdapterType => {
         return `${request.method}_${gqlRequestNameMapper(request)}-${request.cancelable}`;
       });
     })
-    .setRequestDefaults((options) => {
+    .setBaseRequestDefaults((options) => {
       // Queries are safe reads, the same as GET in the HttpAdapter: identical ones in flight share one network call.
       // Mutations, subscriptions and documents which do not parse are sent every time. Explicit `deduplicate` wins.
       const { document } = options as typeof options & GraphqlRequestOptionsType;

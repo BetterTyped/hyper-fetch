@@ -71,7 +71,7 @@ export const getTrpcAdapter = ({ transformer }: TrpcAdapterOptionsType = {}): Tr
       client.setAbortKeyMapper((request) => getTrpcAbortKey(request));
     })
     // Queries are safe reads, the same as GET in the HttpAdapter
-    .setRequestDefaults((options) => {
+    .setBaseRequestDefaults((options) => {
       const method = options.method ?? TrpcMethods.QUERY;
       return method === TrpcMethods.QUERY ? { deduplicate: true } : {};
     })

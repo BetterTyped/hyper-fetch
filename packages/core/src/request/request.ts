@@ -29,6 +29,7 @@ import type {
   RequestJSON,
   RequestOptionsType,
   RetryTimeType,
+  RetryType,
   RequestConfigurationType,
   PayloadMapperType,
   RequestInstance,
@@ -159,7 +160,7 @@ export class Request<
   queryParams: QueryParams | EmptyTypes;
   options?: ClientAdapterOptions<Client> | undefined = undefined;
   cancelable: boolean;
-  retry: number;
+  retry: RetryType;
   retryTime: RetryTimeType;
   cacheTime: number;
   cache: boolean;
@@ -368,7 +369,7 @@ export class Request<
     return this.clone({ cancelable });
   };
 
-  /** Set the number of retry attempts on failure. */
+  /** Set how many times a failed request is retried, or a function deciding it for each failure. */
   public setRetry = (retry: ClientRequestOptions<Endpoint, Client>["retry"]) => {
     return this.clone({ retry });
   };

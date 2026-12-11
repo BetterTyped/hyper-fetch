@@ -93,7 +93,7 @@ export const getAdapter = () =>
     .setQueryParamsMapper(stringifyQueryParams)
     // Safe reads (GET, QUERY) deduplicate by default: concurrent identical requests collapse
     // into one network call. Explicit `deduplicate` in request options still wins.
-    .setRequestDefaults((options) => {
+    .setBaseRequestDefaults((options) => {
       const method = options.method ?? HttpMethods.GET;
       if (SAFE_HTTP_METHODS.includes(method)) {
         return { deduplicate: true };

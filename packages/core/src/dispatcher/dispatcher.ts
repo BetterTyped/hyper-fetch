@@ -1056,6 +1056,23 @@ export class Dispatcher<Adapter extends AdapterInstance> {
     return !willRetry;
   };
 
+  /**
+   * The function form of `retry` decides for each failure. It belongs to the user - when it throws, the request is
+   * not retried. The number form was checked before the request was sent.
+   */
+  private getShouldRetry = (request: RequestInstance, attempt: number, response: RequestResponseType<any>) => {
+    const { retry } = request;
+    if (typeof retry !== "function") {
+      return true;
+    }
+    try {
+      return !!retry({ attempt, response });
+    } catch (error) {
+      this.logger.error({ title: "The retry callback failed", type: "system", extra: { error, request } });
+      return false;
+    }
+  };
+
   private getShouldRetryOnError = (request: RequestInstance, response: RequestResponseType<any>) => {
     if (!request.retryOnError) {
       return true;
@@ -1169,7 +1186,9 @@ export class Dispatcher<Adapter extends AdapterInstance> {
       const canRetryResponse =
         !response.success && canRetry && isQueued && !isCanceled && !isOfflineResponseStatus && !isUnloadFailure;
       const retryDelay =
-        canRetryResponse && this.getShouldRetryOnError(request, response)
+        canRetryResponse &&
+        this.getShouldRetry(request, storageItem.retries, response) &&
+        this.getShouldRetryOnError(request, response)
           ? this.getRetryDelay(request, storageItem.retries, response)
           : null;
       const willRetry = retryDelay !== null;
