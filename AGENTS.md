@@ -130,6 +130,8 @@ Workflows in `.claude/skills/`:
   checks at desktop and phone width and a look at every page.
 - `launch-videos`: plan, build, review and render a launch video per release post in `videos/`, to the house format
   (hook, brand on the drop, titles instead of text, logos, beat-synced music, centered closing).
+- `benchmark-charts`: write the titles and subtitles of the benchmark charts so a reader who never saw the bench knows
+  what was done and what the number means.
 - `ship-change`: verify, pick the commit type by release impact, open the PR and merge it.
 - `publish-new-package`: first npm publish and trusted publishing for a package that is not on npm yet.
 
