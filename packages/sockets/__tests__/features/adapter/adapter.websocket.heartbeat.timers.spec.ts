@@ -270,7 +270,10 @@ describe("Websocket Adapter [ Heartbeat Timers ]", () => {
       await flushPromises();
       const next = await openWebSocket(2);
 
-      expect(reconnecting).toHaveBeenCalledWith({ attempts: 0 });
+      expect(reconnecting).toHaveBeenCalledWith({
+        attempts: 0,
+        reason: { error: expect.objectContaining({ message: expect.stringContaining("Heartbeat timeout") }) },
+      });
       expect(socket.adapter.connected).toBeTrue();
       expect(ControlledWebSocket.active).toStrictEqual([next]);
     });

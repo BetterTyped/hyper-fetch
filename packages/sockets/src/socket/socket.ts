@@ -3,7 +3,7 @@ import { LoggerManager, AppManager, Time, EventEmitter } from "@hyper-fetch/core
 import type { SocketAdapterInstance } from "adapter";
 import type { WebsocketAdapterType } from "adapter-websockets/websocket-adapter";
 import { WebsocketAdapter } from "adapter-websockets/websocket-adapter";
-import type { ReconnectDelayType, ShouldReconnectType } from "connection";
+import type { ConnectionLossType, ReconnectDelayType, ShouldReconnectType } from "connection";
 import type { ListenerDeliveryType, ResolveDeliveredType } from "delivery";
 import type { EmitterInstance, EmitterOptionsType } from "emitter";
 import { Emitter } from "emitter";
@@ -128,6 +128,17 @@ export class Socket<Adapter extends SocketAdapterInstance = WebsocketAdapterType
    */
   reconnect = async () => {
     await this.adapter.reconnect();
+  };
+
+  /**
+   * Ends the open connection as lost, e.g. when the server says over it that the stream failed. It takes the path of a
+   * loss reported by the transport: `onDisconnected` with the given `code`, `reason` and `error`, `shouldReconnect`,
+   * the reconnection delay with jitter and the attempt counter - so `reconnect` still bounds it, unlike `reconnect()`.
+   * Does nothing when the socket is not connected or was disconnected on purpose, and for adapters without a
+   * reconnection engine (e.g. Firebase).
+   */
+  drop = (loss: ConnectionLossType = {}) => {
+    this.adapter.drop(loss);
   };
 
   /**

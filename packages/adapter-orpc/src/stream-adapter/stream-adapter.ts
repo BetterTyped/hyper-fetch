@@ -288,6 +288,7 @@ export const OrpcStreamAdapter = ({
         connect: connectionLifecycle.connect,
         reconnect: connectionLifecycle.reconnect,
         disconnect: connectionLifecycle.disconnect,
+        drop: connectionLifecycle.drop,
         listen: subscriptions.listen,
         emit,
         // Nothing of this connector outlives the socket - no app manager subscriptions, no running or waiting streams

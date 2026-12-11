@@ -307,6 +307,7 @@ export const OrpcWebsocketAdapter = ({
         connect: connection.connect,
         reconnect: connection.reconnect,
         disconnect: connection.disconnect,
+        drop: connection.drop,
         listen: subscriptions.listen,
         emit,
         dispose: connection.dispose,

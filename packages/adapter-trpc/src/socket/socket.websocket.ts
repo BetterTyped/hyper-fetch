@@ -420,6 +420,7 @@ export const TrpcWebsocketAdapter = ({ transformer }: TrpcAdapterOptionsType = {
         connect: connection.connect,
         reconnect: connection.reconnect,
         disconnect: connection.disconnect,
+        drop: connection.drop,
         listen: subscriptions.listen,
         emit,
         // The socket is destroyed or the adapter moves to another socket - stop following the network state

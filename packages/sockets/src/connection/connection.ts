@@ -7,7 +7,7 @@ import type {
   ReconnectingConnectionOptionsType,
   ReconnectingConnectionType,
 } from "./connection.types";
-import { defaultShouldReconnect, getReconnectDelay } from "./connection.utils";
+import { defaultShouldReconnect, getKnownLoss, getReconnectDelay } from "./connection.utils";
 
 type AttemptStateType = {
   /** Generation of the attempt - events of any other generation are ignored */
@@ -65,6 +65,8 @@ export const createReconnectingConnection = <Adapter extends SocketAdapterInstan
   let wanted = false;
   // When the current outage began - `elapsed` of the retry policy
   let outageStart: number | null = null;
+  // The loss that started the pending retry - the `reason` of the attempt it leads to
+  let pendingLoss: ConnectionLossType | undefined;
 
   let connectionTimer: ReturnType<typeof setTimeout> | undefined;
   let retryTimer: ReturnType<typeof setTimeout> | undefined;
@@ -141,20 +143,24 @@ export const createReconnectingConnection = <Adapter extends SocketAdapterInstan
 
     // A broken policy or random source must never stop reconnecting - NaN and Infinity fall back to the minimum
     const safeDelay = Number.isFinite(delay) ? Math.max(0, delay) : socket.reconnectTime;
+    pendingLoss = loss;
     retryTimer = setTimeout(() => {
       retryTimer = undefined;
-      reconnect({ manual: false });
+      reconnect({ manual: false, reason: loss });
     }, safeDelay);
   };
 
-  const handleLoss = (id: number, loss: ConnectionLossType) => {
+  const handleLoss = (id: number, reportedLoss: ConnectionLossType) => {
     if (current?.id !== id) {
       return;
     }
+    const loss = getKnownLoss(reportedLoss);
     const wasActive = isActive();
+    // A refused handshake never opened - only a ready connection was lost
+    const wasOpen = current.ready;
     detach();
     if (wasActive) {
-      onDisconnected();
+      onDisconnected({ ...loss, wasOpen });
     }
 
     // A refused loss is not retried on its own - the socket still comes back with the network, or by hand
@@ -207,7 +213,7 @@ export const createReconnectingConnection = <Adapter extends SocketAdapterInstan
     }
     attempt.ready = false;
     clearTimeout(uptimeTimer);
-    onDisconnected();
+    onDisconnected({ wasOpen: true });
     adapter.setConnecting(true);
     socket.events.emitConnecting({ connecting: true });
     armConnectionTimeout(id);
@@ -310,6 +316,7 @@ export const createReconnectingConnection = <Adapter extends SocketAdapterInstan
   const closeConnection = ({ manual }: { manual: boolean }): Promise<boolean> => {
     clearRetry();
     const wasActive = isActive();
+    const wasOpen = !!current?.ready;
     const closing = detach();
     onDisconnect();
     if (!manual) {
@@ -317,7 +324,7 @@ export const createReconnectingConnection = <Adapter extends SocketAdapterInstan
       adapter.setForceClosed(false);
     }
     if (wasActive) {
-      onDisconnected();
+      onDisconnected({ wasOpen });
     }
     return closing.then(() => true);
   };
@@ -329,7 +336,7 @@ export const createReconnectingConnection = <Adapter extends SocketAdapterInstan
   };
 
   /** One attempt of the outage, or a fresh start by hand that is never refused by the attempt limit */
-  const reconnect = async ({ manual }: { manual: boolean }) => {
+  const reconnect = async ({ manual, reason }: { manual: boolean; reason?: ConnectionLossType }) => {
     // Reconnecting is a request to be connected, also after a manual disconnect
     wanted = true;
     clearRetry();
@@ -340,6 +347,7 @@ export const createReconnectingConnection = <Adapter extends SocketAdapterInstan
 
     await onReconnect({
       manual,
+      reason,
       disconnect: () => closeConnection({ manual: false }),
       connect: async () => {
         // `disconnect()` called while the previous transport was closing wins over the reconnection
@@ -359,9 +367,10 @@ export const createReconnectingConnection = <Adapter extends SocketAdapterInstan
     }
     // A connection on a network that is gone can hang for minutes before the transport notices
     const wasActive = isActive();
+    const wasOpen = current.ready;
     detach();
     if (wasActive) {
-      onDisconnected();
+      onDisconnected({ wasOpen });
     }
   });
 
@@ -375,9 +384,17 @@ export const createReconnectingConnection = <Adapter extends SocketAdapterInstan
     // Back in front of the user - don't make them wait for the rest of the delay
     if (retryTimer && wanted && !isActive()) {
       clearRetry();
-      reconnect({ manual: false });
+      reconnect({ manual: false, reason: pendingLoss });
     }
   });
+
+  /** Ends the open connection as lost - the same path as a loss the transport reports */
+  const drop = (loss: ConnectionLossType = {}) => {
+    if (!current || !current.ready || !wanted) {
+      return;
+    }
+    handleLoss(current.id, loss);
+  };
 
   if (autoConnect) {
     connect();
@@ -387,6 +404,7 @@ export const createReconnectingConnection = <Adapter extends SocketAdapterInstan
     connect,
     reconnect: () => reconnect({ manual: true }),
     disconnect,
+    drop,
     dispose: () => {
       unmountOffline();
       unmountOnline();

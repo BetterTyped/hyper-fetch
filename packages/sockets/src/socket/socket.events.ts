@@ -22,6 +22,7 @@ import {
   getEmitterErrorKey,
   getEmitterErrorByTopicKey,
 } from "socket";
+import type { SocketDisconnectedType, SocketReconnectingType } from "socket";
 import type { ExtractAdapterExtraType } from "types";
 
 export const getSocketEvents = <Adapter extends SocketAdapterInstance>(eventEmitter: EventEmitterLike) =>
@@ -32,14 +33,15 @@ export const getSocketEvents = <Adapter extends SocketAdapterInstance>(eventEmit
     emitConnected: (): void => {
       eventEmitter.emit(getOpenKey());
     },
-    emitDisconnected: (): void => {
-      eventEmitter.emit(getCloseKey());
+    /** Without details the event reports an attempt that ended before the connection opened */
+    emitDisconnected: (data: SocketDisconnectedType = { wasOpen: false }): void => {
+      eventEmitter.emit(getCloseKey(), data);
     },
     emitConnecting: ({ connecting }: { connecting: boolean }): void => {
       eventEmitter.emit(getConnectingKey(), { connecting });
     },
-    emitReconnecting: ({ attempts }: { attempts: number }): void => {
-      eventEmitter.emit(getReconnectingKey(), { attempts });
+    emitReconnecting: (data: SocketReconnectingType): void => {
+      eventEmitter.emit(getReconnectingKey(), data);
     },
     emitReconnectingFailed: ({ attempts }: { attempts: number }): void => {
       eventEmitter.emit(getReconnectingFailedKey(), { attempts });
@@ -92,7 +94,8 @@ export const getSocketEvents = <Adapter extends SocketAdapterInstance>(eventEmit
       eventEmitter.on(getOpenKey(), callback);
       return () => eventEmitter.removeListener(getOpenKey(), callback);
     },
-    onDisconnected: (callback: () => void): VoidFunction => {
+    /** The connection or an attempt ended - with the `code`, `reason` and `error` of the loss and `wasOpen` */
+    onDisconnected: (callback: (data: SocketDisconnectedType) => void): VoidFunction => {
       eventEmitter.on(getCloseKey(), callback);
       return () => eventEmitter.removeListener(getCloseKey(), callback);
     },
@@ -100,7 +103,8 @@ export const getSocketEvents = <Adapter extends SocketAdapterInstance>(eventEmit
       eventEmitter.on(getConnectingKey(), callback);
       return () => eventEmitter.removeListener(getConnectingKey(), callback);
     },
-    onReconnecting: (callback: ({ attempts }: { attempts: number }) => void): VoidFunction => {
+    /** A reconnection attempt starts - `reason` is the loss that caused it, none for `reconnect()` by hand */
+    onReconnecting: (callback: (data: SocketReconnectingType) => void): VoidFunction => {
       eventEmitter.on(getReconnectingKey(), callback);
       return () => eventEmitter.removeListener(getReconnectingKey(), callback);
     },

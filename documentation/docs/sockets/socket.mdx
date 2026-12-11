@@ -164,9 +164,44 @@ const off = socket.events.onConnected(() => console.log("open"));
 off();
 ```
 
+`onDisconnected` receives how the connection ended: the `code`, `reason` and `error` the transport reported, and
+`wasOpen`, which is `false` when the attempt ended before the connection opened, for example a refused handshake. A
+close on purpose and going offline report only `wasOpen`. `onReconnecting` receives the `attempts` number and the
+`reason`, the loss that caused the attempt. A `reconnect()` by hand has no `reason`.
+
+```ts title="Log close codes"
+socket.events.onDisconnected(({ code, reason, wasOpen }) => {
+  if (wasOpen) console.warn(`Connection lost: ${code} ${reason ?? ""}`);
+});
+socket.events.onReconnecting(({ attempts, reason }) =>
+  console.log(`Attempt ${attempts + 1} after ${reason?.code}`),
+);
+```
+
 The current state is on the adapter: `socket.adapter.connected`, `socket.adapter.connecting` and
-`socket.adapter.reconnectionAttempts`. In React, `useListener` and `useEmitter` return it as `connected` and
-`connecting`.
+`socket.adapter.reconnectionAttempts`. In React, `useListener` and `useEmitter` return it as `connected`,
+`connecting`, `reconnectionAttempts`, `lastLoss` and `reconnectFailed`.
+
+---
+
+## End a connection as lost
+
+When the server says over an open connection that the stream failed, `socket.drop()` ends the connection the way a
+loss reported by the transport does. It fires `onDisconnected` with the given `code`, `reason` and `error`, asks
+`shouldReconnect`, waits for the reconnection delay and counts the attempt, so `reconnect` still limits it.
+`socket.reconnect()` instead connects at once and starts a new outage, so its attempts never run out.
+
+```ts title="Reconnect when the server reports a failed stream"
+socket.onMessage(({ event }) => {
+  if (event.type === "stream-failed") {
+    socket.drop({ code: 4000, reason: "stream-failed" });
+  }
+  return event;
+});
+```
+
+`drop()` does nothing when the socket is not connected, after `disconnect()`, and with the Firebase adapters, which
+reconnect through the Firebase SDK.
 
 ---
 
