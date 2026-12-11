@@ -70,11 +70,8 @@ export const getTrpcAdapter = ({ transformer }: TrpcAdapterOptionsType = {}): Tr
       client.setQueryKeyMapper((request) => getTrpcRequestKey(request, transformer));
       client.setAbortKeyMapper((request) => getTrpcAbortKey(request));
     })
-    // Queries are safe reads, the same as GET in the HttpAdapter
-    .setBaseRequestDefaults((options) => {
-      const method = options.method ?? TrpcMethods.QUERY;
-      return method === TrpcMethods.QUERY ? { deduplicate: true } : {};
-    })
+    // Queries are safe reads, the same as GET in the HttpAdapter. Core passes the method resolved to the default
+    .setBaseRequestDefaults((options) => (options.method === TrpcMethods.QUERY ? { deduplicate: true } : {}))
     .setDevtoolsEndpointGetter(trpcEndpointMapper)
     .setEndpointMapper(trpcEndpointMapper)
     .setQueryParamsMapper(stringifyQueryParams)
