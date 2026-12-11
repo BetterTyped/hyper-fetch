@@ -1,7 +1,10 @@
-import type { InfiniteQueryCheck, InfiniteQueryOptions, QueryInstance } from "@hyper-fetch/db";
+import type { InfiniteQueryCheck, QueryInstance } from "@hyper-fetch/db";
+import { useProvider } from "provider";
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 
-import type { UseLiveInfiniteQueryReturnType } from "./use-live-infinite-query.types";
+import { useLiveQueryDefaultOptions } from "../use-live-query/use-live-query.constants";
+import { throwSettledError } from "../use-live-query/use-live-query.utils";
+import type { UseLiveInfiniteQueryOptionsType, UseLiveInfiniteQueryReturnType } from "./use-live-infinite-query.types";
 
 /**
  * Reads an ordered `@hyper-fetch/db` query page by page, as a window that `fetchNextPage` widens. Rows the db already
@@ -12,6 +15,8 @@ import type { UseLiveInfiniteQueryReturnType } from "./use-live-infinite-query.t
  * Like `useLiveQuery`, it takes no dependency array. The same query keeps its loaded pages across renders, and a
  * different query or page size starts again from the first page. The query must have `orderBy`.
  *
+ * With `throwOnError`, a query whose first load failed throws its error to the nearest error boundary instead.
+ *
  * @example
  * const { pages, hasNextPage, fetchNextPage, isFetchingNextPage } = useLiveInfiniteQuery(
  *   db.post.where((post) => eq(post.teamId, teamId)).orderBy((post) => post.createdAt, "desc"),
@@ -20,8 +25,11 @@ import type { UseLiveInfiniteQueryReturnType } from "./use-live-infinite-query.t
  */
 export const useLiveInfiniteQuery = <Query extends QueryInstance>(
   query: Query & InfiniteQueryCheck<Query>,
-  options: InfiniteQueryOptions,
+  options: UseLiveInfiniteQueryOptionsType,
 ): UseLiveInfiniteQueryReturnType<Query> => {
+  const { config } = useProvider();
+  const throwOnError =
+    options.throwOnError ?? config.useLiveInfiniteQueryConfig?.throwOnError ?? useLiveQueryDefaultOptions.throwOnError;
   const { key } = query;
   const { pageSize } = options;
   // oxlint-disable-next-line react-hooks/exhaustive-deps -- the key and page size are the infinite query's identity
@@ -31,7 +39,7 @@ export const useLiveInfiniteQuery = <Query extends QueryInstance>(
   const getSnapshot = useCallback(() => infinite.getSnapshot(), [infinite]);
   const state = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 
-  return useMemo(
+  const result = useMemo(
     () =>
       ({
         ...state,
@@ -40,4 +48,6 @@ export const useLiveInfiniteQuery = <Query extends QueryInstance>(
       }) as UseLiveInfiniteQueryReturnType<Query>,
     [state, infinite],
   );
+  throwSettledError(state, throwOnError);
+  return result;
 };

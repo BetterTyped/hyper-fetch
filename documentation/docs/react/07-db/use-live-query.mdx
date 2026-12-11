@@ -55,8 +55,44 @@ function TeamPosts({ teamId }: { teamId: number }) {
 
 ## Options
 
-The hook takes only the query. It does not compile for a query that no loader or snapshot sync of the collection can
-serve, for example one that misses a loader's required filter.
+The hook takes the query, and options as its second argument. It does not compile for a query that no loader or
+snapshot sync of the collection can serve, for example one that misses a loader's required filter.
+
+| Option         | Type                                    | Default | Description                                                                                  |
+| -------------- | --------------------------------------- | ------- | -------------------------------------------------------------------------------------------- |
+| `throwOnError` | `boolean \| ((error: unknown) => boolean)` | `false` | Throw the error of a first load that failed to the nearest error boundary. A function decides per error. |
+
+---
+
+## Throw to an error boundary
+
+With `throwOnError`, a query that has nothing to show throws its error to the nearest error boundary, as
+[`useFetch`](/docs/react/hooks/use-fetch) does:
+
+```tsx title="components/team-posts.tsx"
+function TeamPosts({ teamId }: { teamId: number }) {
+  const { data } = useLiveQuery(
+    db.post.where((post) => eq(post.teamId, teamId)),
+    // highlight-next-line
+    { throwOnError: true },
+  );
+
+  return <ul>{data?.map((post) => <li key={post.id}>{post.title}</li>)}</ul>;
+}
+```
+
+- It throws only when `status` is `"error"`, once no request for the query is in flight, so a retry still on its way
+  never throws.
+- An error shown next to rows, such as a failed refetch or a sync the server ended, is never thrown: the rows are still
+  worth showing.
+- Set it for every live query with `useLiveQueryConfig` on the
+  [`Provider`](/docs/guides/react/basics/config-provider). The hook's option wins over it.
+
+```tsx
+<Provider config={{ useLiveQueryConfig: { throwOnError: true } }}>
+  <App />
+</Provider>
+```
 
 ---
 
@@ -66,7 +102,7 @@ serve, for example one that misses a loader's required filter.
 | --------------- | ----------------------------------- | ---------------------------------------------------------------------------- |
 | `data`          | rows or `undefined`                 | `undefined` until the query has loaded, then the selected fields of every row. |
 | `status`        | `"loading" \| "ready" \| "error"`   | `"error"` only when a first load failed and there is nothing to show.        |
-| `error`         | `unknown`                           | The last failure, also when a refresh failed and the rows stay.              |
+| `error`         | `unknown`                           | The last failure, also when a refresh failed or a sync ended and the rows stay. |
 | `stale`         | `boolean`                           | The rows may be out of date: their subset is stale or its syncs disconnected. |
 | `isFetching`    | `boolean`                           | A request for the query is in flight.                                        |
 | `hasNextPage`   | `boolean`                           | A paginated query has another page.                                          |
@@ -111,6 +147,7 @@ function PostPage({ postId }: { postId: number }) {
 1. `useLiveQuery(query)` runs a db query and re-renders as its rows change.
 2. Build the query inline; its structure is its identity.
 3. `status` is `"error"` only when nothing can be shown; a failed refresh keeps the rows and sets `error`.
+4. `throwOnError` sends that `"error"` to the nearest error boundary instead.
 
 :::
 

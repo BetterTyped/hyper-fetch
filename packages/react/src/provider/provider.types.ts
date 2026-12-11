@@ -4,6 +4,8 @@ import type { UseEmitterOptionsType } from "hooks/use-emitter";
 import type { UseFetchOptionsType } from "hooks/use-fetch";
 import type { UseInfiniteFetchConfigType } from "hooks/use-infinite-fetch";
 import type { UseListenerOptionsType } from "hooks/use-listener";
+import type { UseLiveInfiniteQueryConfigType } from "hooks/use-live-infinite-query";
+import type { UseLiveQueryOptionsType } from "hooks/use-live-query";
 import type { UseQueueOptionsType } from "hooks/use-queue";
 import type { UseSubmitOptionsType } from "hooks/use-submit";
 import type React from "react";
@@ -21,6 +23,9 @@ export type ProviderOptionsType = {
   useQueueConfig?: Partial<UseQueueOptionsType>;
   useListener?: Partial<Omit<UseListenerOptionsType, "select">>;
   useEmitter?: Partial<UseEmitterOptionsType>;
+  useLiveQueryConfig?: UseLiveQueryOptionsType;
+  // The page size describes a single query, it is always passed to the hook
+  useLiveInfiniteQueryConfig?: UseLiveInfiniteQueryConfigType;
 };
 
 export type ProviderProps = {

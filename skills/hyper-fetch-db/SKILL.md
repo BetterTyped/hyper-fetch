@@ -106,8 +106,9 @@ const unsubscribe = query.subscribe(() => render(query.getSnapshot()));
 const state = await query.get(); // first state that is not loading
 ```
 
-State: `data`, `status` (`loading` | `ready` | `error` when a first load failed), `error`, `stale` (past `staleTime`
-without full sync coverage, or while a sync's socket is disconnected), `isFetching`, `hasNextPage`. Actions: `refetch()`, `fetchNextPage()`.
+State: `data`, `status` (`loading` | `ready` | `error` when a first load failed), `error` (also next to `ready` rows
+after a failed refetch or a sync the server ended with an error), `stale` (past `staleTime` without full sync coverage,
+or while a sync's socket is disconnected or its subscription ended), `isFetching`, `hasNextPage`. Actions: `refetch()`, `fetchNextPage()`.
 
 ### React
 
@@ -117,7 +118,10 @@ import { useLiveQuery } from "@hyper-fetch/react";
 const { data, status, fetchNextPage } = useLiveQuery(db.post.where((post) => eq(post.teamId, teamId)));
 ```
 
-No dependency array: a query is identified by its structure.
+No dependency array: a query is identified by its structure. `useLiveQuery(query, { throwOnError: true })` throws the
+error of a first load that failed (`status: "error"`, no request in flight) to the nearest error boundary; a function
+decides per error. Errors next to rows are never thrown. `useLiveInfiniteQuery(query, { pageSize, throwOnError })` does
+the same. Provider defaults: `useLiveQueryConfig` and `useLiveInfiniteQueryConfig` (without `pageSize`).
 
 ### List and detail
 
@@ -165,6 +169,27 @@ subset's conditions to the listener.
 
 A message with fields the collection lacks needs a `row` mapping. `incomplete: "refetch"` loads unknown rows by key, and
 `resumes: true` skips the refetch after a reconnect when the adapter resumes from the last event id.
+
+`row(message, { get })` reads the server row the collection holds (no optimistic writes, `undefined` when not held), for
+state built from messages: a counter changed by deltas, or a bounded log kept in one row. It sees every earlier event,
+also after a response in flight or an async validation. The row is frozen; return a new one:
+
+```ts
+.sync(onMessage, {
+  type: "update",
+  byKey: (roomId) => ({ params: { roomId } }),
+  row: (message, { get }) => ({
+    roomId: message.roomId,
+    recent: [message, ...(get(message.roomId)?.recent ?? [])].slice(0, 50),
+  }),
+})
+```
+
+- A sync's `where` field covers the sent `eq` of a query, and also each value of an `inArray` the loader sends as it is:
+  one request for the list, one topic per value, shared with the `eq` queries of that value.
+- A subscription the server ends with an error leaves the rows `stale` with the error in `error` (a load error comes
+  first) and reports `db.onError({ type: "sync" })`. A disconnected socket only makes them stale. `refetch()` listens
+  again to ended subscriptions, and the error clears once the server starts them.
 
 ### Snapshot syncs: collections with no list request
 
