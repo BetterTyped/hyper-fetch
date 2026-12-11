@@ -119,19 +119,19 @@ export class CollectionSchedule implements Map<string, Timer> {
     this.times.forEach((_, key) => callback.call(thisArg, timer, key, this));
   }
 
-  keys(): MapIterator<string> {
+  keys(): ReturnType<Map<string, Timer>["keys"]> {
     return this.times.keys();
   }
 
-  values(): MapIterator<Timer> {
+  values(): ReturnType<Map<string, Timer>["values"]> {
     return this.toMap().values();
   }
 
-  entries(): MapIterator<[string, Timer]> {
+  entries(): ReturnType<Map<string, Timer>["entries"]> {
     return this.toMap().entries();
   }
 
-  [Symbol.iterator](): MapIterator<[string, Timer]> {
+  [Symbol.iterator](): ReturnType<Map<string, Timer>["entries"]> {
     return this.entries();
   }
 

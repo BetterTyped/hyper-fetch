@@ -160,15 +160,15 @@ export type SdkConfigurationValue = SdkRequestDefaults | ((request: RequestInsta
 type ExtractSdkEndpoints<T, Depth extends unknown[] = []> = Depth["length"] extends 10
   ? never
   : {
-      [K in keyof T]: K extends `$${string}`
+      // `-?`: the builder of a schema is optional, so its key would add `undefined`
+      [K in keyof T]-?: K extends `$${string}`
         ? T[K] extends RequestInstance
           ? ExtractEndpointType<T[K]>
           : never
         : T[K] extends Record<string, any>
           ? ExtractSdkEndpoints<T[K], [...Depth, unknown]>
           : never;
-      // The builder of a schema is optional, so its key would add `undefined`
-    }[Exclude<keyof T, typeof sdkSchemaBuilder>];
+    }[keyof T];
 
 /**
  * Recursively extracts dot-path accessor keys from an SDK schema.
