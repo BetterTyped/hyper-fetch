@@ -44,8 +44,8 @@ The WebSocket, SSE, tRPC, oRPC and GraphQL socket adapters share one reconnectio
    counting from 0 within the outage. The jitter spreads the clients of a restarted server. `reconnectDelay` replaces
    this formula.
 3. Each attempt fires `onReconnect` and `socket.events.onReconnecting({ attempts })`. When `reconnect` attempts ran out
-   (or `reconnectDelay` returned `null`), `onReconnectFailed` and `onReconnectingFailed({ attempts })` fire and the
-   socket stops until `connect()` or `reconnect()`.
+   (or `reconnectDelay` returned `null`), the loss fires `onReconnectFailed` and `onReconnectingFailed({ attempts })`
+   at once, without a delay or an `onReconnecting`, and the socket stops until `connect()` or `reconnect()`.
 4. The attempt counter resets only after a connection stayed ready for `minUptime`. A server that accepts and then
    closes at once (an expired token, a crash loop) keeps backing off and counts towards `reconnect`.
 5. Offline drops the transport at once and counts no attempts. Online connects immediately. Focus skips the rest of a

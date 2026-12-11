@@ -313,6 +313,37 @@ describe("Reconnection engine", () => {
       expect(FakeTransport.instances).toHaveLength(3);
       expect(FakeTransport.open).toHaveLength(0);
     });
+
+    it("should report a spent limit at once, without announcing another attempt", async () => {
+      const socket = await createConnectedSocket({ reconnect: 0 });
+      const events = track(socket);
+
+      FakeTransport.last.serverLost();
+      await settle();
+
+      expect(events).toStrictEqual(["disconnected", "failed:0"]);
+      expect(FakeTransport.instances).toHaveLength(1);
+    });
+
+    it("should announce only the attempts that happen", async () => {
+      const socket = await createConnectedSocket({ reconnect: 2 });
+      const events = track(socket);
+
+      FakeTransport.last.serverLost();
+      await advance(reconnectTime);
+      FakeTransport.last.serverLost();
+      await advance(reconnectTime);
+      FakeTransport.last.serverLost();
+      await settle();
+
+      expect(events.filter((event) => !event.startsWith("disconnected"))).toStrictEqual([
+        "reconnecting:0",
+        "reconnecting:1",
+        "failed:2",
+      ]);
+      await advance(maxReconnectTime * 2);
+      expect(FakeTransport.instances).toHaveLength(3);
+    });
   });
 
   describe("When the connection is not stable", () => {

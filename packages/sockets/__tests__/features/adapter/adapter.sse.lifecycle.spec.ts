@@ -193,7 +193,6 @@ describe("SSE Adapter [ Lifecycle ]", () => {
       expect(events.filter((event) => event.startsWith("reconnecting") || event.startsWith("failed"))).toStrictEqual([
         "reconnecting:0",
         "reconnecting:1",
-        "reconnecting:2",
         "failed:2",
       ]);
       expect(ControlledEventSource.instances).toHaveLength(3);

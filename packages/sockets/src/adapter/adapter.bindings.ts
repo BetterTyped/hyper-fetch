@@ -128,27 +128,29 @@ export const getAdapterBindings = <T extends SocketAdapterInstance>(socket: Sock
     // Capture attempts before disconnect/connect reset them
     const currentAttempts = adapter.reconnectionAttempts;
 
+    // A refused attempt is never announced - only the failure is reported
+    if (!manual && currentAttempts >= socket.reconnectAttempts) {
+      await disconnect();
+      onReconnectFailed(currentAttempts);
+      return false;
+    }
+
     socket.unstable_onReconnectCallbacks.forEach((callback) => {
       callback();
     });
     socket.events.emitReconnecting({ attempts: currentAttempts });
 
     await disconnect();
-    if (manual || currentAttempts < socket.reconnectAttempts) {
-      // A reconnection by hand is a fresh connection - `onConnect` gets attempt 0, like for the first one
-      const nextAttempts = manual ? 0 : currentAttempts + 1;
-      socket.adapter.setReconnectionAttempts(nextAttempts);
-      logger.debug({
-        title: "Reconnecting",
-        type: "system",
-        extra: { reconnectionAttempts: nextAttempts },
-      });
-      await connect();
-      return true;
-    }
-
-    onReconnectFailed(currentAttempts);
-    return false;
+    // A reconnection by hand is a fresh connection - `onConnect` gets attempt 0, like for the first one
+    const nextAttempts = manual ? 0 : currentAttempts + 1;
+    socket.adapter.setReconnectionAttempts(nextAttempts);
+    logger.debug({
+      title: "Reconnecting",
+      type: "system",
+      extra: { reconnectionAttempts: nextAttempts },
+    });
+    await connect();
+    return true;
   };
 
   /** Reports that reconnecting stopped - the attempts ran out or the retry policy returned `null` */

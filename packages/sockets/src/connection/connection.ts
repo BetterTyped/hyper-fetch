@@ -115,8 +115,15 @@ export const createReconnectingConnection = <Adapter extends SocketAdapterInstan
       return;
     }
 
-    outageStart ??= Date.now();
     const attempt = adapter.reconnectionAttempts;
+    // A spent limit stops at once - no delay and no announced attempt. The next outage starts from zero.
+    if (attempt >= socket.reconnectAttempts) {
+      adapter.setReconnectionAttempts(0);
+      onReconnectFailed(attempt);
+      return;
+    }
+
+    outageStart ??= Date.now();
     let delay: number | null;
     try {
       delay = socket.reconnectDelay
