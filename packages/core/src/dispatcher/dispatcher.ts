@@ -18,7 +18,7 @@ import {
   getDispatcherEventGroup,
   DispatcherMode,
 } from "dispatcher";
-import type { ResponseDetailsType, LoggerMethods } from "managers";
+import type { ResponseDetailsType, LoggerMethods, RequestAbortTargetType } from "managers";
 import {
   getRequestDeduplicatedByCacheKey,
   getRequestDeduplicatedByQueryKey,
@@ -74,11 +74,10 @@ export class Dispatcher<Adapter extends AdapterInstance> {
   /** Operations of the lazy storage run one after another, so it always ends with the latest state of the queues */
   private lazyOperations: Promise<void> = Promise.resolve();
 
-  /** Message of a request aborted by HyperFetch, kept so it is not read from a new error for every response */
-  private abortMessage = getErrorMessage("abort").message;
-
   private logger: LoggerMethods;
   private client: ClientInstance<{ adapter: Adapter }>;
+  /** Removes the handler of the aborts of queued requests from the request manager of the client */
+  private unmountAbortWaiting: VoidFunction | undefined;
 
   constructor(public options?: DispatcherOptionsType) {
     this.emitter?.setMaxListeners(1000);
@@ -219,6 +218,10 @@ export class Dispatcher<Adapter extends AdapterInstance> {
     this.client.appManager.events.onOnline(() => {
       this.flush();
     });
+
+    // `request.abort()`, `abortByKey`, `abortByRequestId` and `abortAll` cancel the queued requests as well
+    this.unmountAbortWaiting?.();
+    this.unmountAbortWaiting = client.requestManager.unstable_onAbortWaiting(this.abortQueuedRequests);
 
     // A queue restored from a persistent storage (e.g. the requests left by the previous page load) has to be sent
     // on start. It waits for the next task, so the configuration chained after the client constructor - adapter,
@@ -522,6 +525,71 @@ export class Dispatcher<Adapter extends AdapterInstance> {
   };
 
   /**
+   * Cancels the queued requests of an abort - waiting for a retry, the network or their turn. Requests in flight are
+   * aborted by their controllers, and paused requests and queues are left alone. Each one ends like an aborted
+   * request: a canceled response with an `AbortError`, then it leaves the queue.
+   */
+  private abortQueuedRequests = ({ abortKey, requestId, reason }: RequestAbortTargetType) => {
+    this.getQueuesKeys().forEach((queryKey) => {
+      const queue = this.readQueue(queryKey);
+      if (!queue || queue.stopped) {
+        return;
+      }
+      queue.requests
+        .filter(
+          (item) =>
+            !item.stopped &&
+            (requestId === undefined || item.requestId === requestId) &&
+            (abortKey === undefined || scopeKey(item.request.abortKey, item.request.scope) === abortKey) &&
+            !this.hasRunningRequest(queryKey, item.requestId),
+        )
+        .forEach((item) => this.abortQueuedRequest(queryKey, item, reason));
+    });
+  };
+
+  private abortQueuedRequest = (queryKey: string, item: ResolvedQueueItemType, reason: unknown) => {
+    const { request, requestId } = item;
+    const { requestManager, adapter, cache } = this.client;
+    const abortKey = scopeKey(request.abortKey, request.scope);
+    const timestamp = Date.now();
+    this.cancelRetry(requestId);
+
+    const response: RequestResponseType<RequestInstance> = {
+      data: null,
+      error: adapter.unstable_internalErrorMapping(getErrorMessage("abort", reason)),
+      status: adapter.systemErrorStatus,
+      success: false,
+      extra: adapter.systemErrorExtra,
+      requestTimestamp: timestamp,
+      responseTimestamp: timestamp,
+    };
+    const details: ResponseDetailsType = {
+      isCanceled: true,
+      isOffline: false,
+      retries: item.retries,
+      willRetry: false,
+      addedTimestamp: item.timestamp,
+      triggerTimestamp: timestamp,
+      requestTimestamp: timestamp,
+      responseTimestamp: timestamp,
+    };
+    this.logger.debug({ title: "Aborting queued request", type: "system", extra: { request, requestId, reason } });
+
+    requestManager.events.emitAbort(reason === undefined ? { request, requestId } : { request, requestId, reason });
+    // Answered like an aborted request in flight - its callers and hooks settle with the canceled response
+    requestManager.events.emitResponse({ request, requestId, response, details });
+    cache.set(request, { ...response, ...details });
+    this.delete(queryKey, requestId, abortKey);
+    requestManager.events.emitLoading({
+      request,
+      requestId,
+      loading: false,
+      isRetry: !!item.retries,
+      isOffline: false,
+    });
+  };
+
+  /**
    * Drop the scheduled retry of the request
    */
   private cancelRetry = (requestId: string) => {
@@ -653,7 +721,7 @@ export class Dispatcher<Adapter extends AdapterInstance> {
   cancelRunningRequests = (queryKey: string) => {
     this.runningRequests.get(queryKey)?.forEach((req) => {
       const ak = scopeKey(req.request.abortKey, req.request.scope);
-      this.client.requestManager.abortByRequestId(ak, req.requestId);
+      this.client.requestManager.useAbortController(ak, req.requestId);
     });
     this.deleteRunningRequests(queryKey);
   };
@@ -664,7 +732,7 @@ export class Dispatcher<Adapter extends AdapterInstance> {
     const requests = this.getRunningRequests(queryKey).filter((request) => {
       if (request.requestId === requestId) {
         const ak = scopeKey(request.request.abortKey, request.request.scope);
-        this.client.requestManager.abortByRequestId(ak, request.requestId);
+        this.client.requestManager.useAbortController(ak, request.requestId);
         return false;
       }
       return true;
@@ -879,7 +947,7 @@ export class Dispatcher<Adapter extends AdapterInstance> {
     // Clean controllers
     if (this.hasRunningRequest(queryKey, requestId)) {
       this.deleteRunningRequest(queryKey, requestId);
-      this.client.requestManager.abortByRequestId(abortKey, requestId);
+      this.client.requestManager.useAbortController(abortKey, requestId);
     }
 
     // Emit Queue Changes
@@ -1010,9 +1078,9 @@ export class Dispatcher<Adapter extends AdapterInstance> {
     // Do not continue the request handling when it got stopped and request was unsuccessful
     // Or when the request was aborted/canceled
     const isOfflineResponseStatus = !appManager.isOnline;
-    // If there is no running request with this id, it means it was cancelled and removed during send
-    const isCancelMessage = this.abortMessage === response.error?.message;
-    const isCanceled = !this.hasRunningRequest(queryKey, requestId) || isAbortedByUser || isCancelMessage;
+    // If there is no running request with this id, it means it was cancelled and removed during send. An abort is
+    // recognized by its controller only - an error that only copies the abort message is a failure like any other.
+    const isCanceled = !this.hasRunningRequest(queryKey, requestId) || isAbortedByUser;
     // The browser cancels the requests of an unloading page - the failure says nothing about the request itself
     const isUnloadFailure = !response.success && appManager.isUnloading;
 

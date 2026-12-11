@@ -17,6 +17,18 @@ export type RequestEventType<T extends RequestInstance> = {
   mutationContext?: OptimisticCallbackResult<any>;
 };
 
+/** A request aborted on purpose - `reason` is what the abort was given, e.g. `request.abort(reason)` */
+export type RequestAbortEventType<T extends RequestInstance> = RequestEventType<T> & {
+  reason?: unknown;
+};
+
+/** What an abort through the request manager targets - nothing set means every request */
+export type RequestAbortTargetType = {
+  abortKey?: string;
+  requestId?: string;
+  reason?: unknown;
+};
+
 export type RequestRemovedEventType<T extends RequestInstance> = {
   request: T;
   requestId: string;

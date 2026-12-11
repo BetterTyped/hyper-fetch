@@ -171,7 +171,7 @@ describe("RequestManager [ Abort ]", () => {
       expect(calls.map((call) => call.isAborted())).toEqual([true, false]);
     });
 
-    it("should not abort a queued request which did not start yet", async () => {
+    it("should abort a queued request which did not start yet", async () => {
       const { createRequest, calls } = setup();
       const request = createRequest("/abort", { queued: true });
 
@@ -179,11 +179,11 @@ describe("RequestManager [ Abort ]", () => {
       const second = request.send();
       await flushPromises();
       request.abort();
-      await expect(first).resolves.toHaveProperty("error.message", "Request aborted");
       await flushPromises();
-      await calls[1].succeed("second");
 
-      await expect(second).resolves.toHaveProperty("data", "second");
+      await expect(first).resolves.toHaveProperty("error.message", "Request aborted");
+      await expect(second).resolves.toHaveProperty("error.message", "Request aborted");
+      expect(calls).toHaveLength(1);
     });
   });
 

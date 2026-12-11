@@ -9,9 +9,10 @@ export class TimeoutError extends Error {
   }
 }
 
+/** A request aborted on purpose. The reason given to the abort - `request.abort(reason)`, a caller's signal - is the `cause`. */
 export class AbortError extends Error {
-  constructor() {
-    super("Request aborted");
+  constructor(reason?: unknown) {
+    super("Request aborted", reason === undefined ? undefined : { cause: reason });
     this.name = "AbortError";
   }
 }
@@ -43,12 +44,16 @@ export class UnexpectedError extends Error {
   }
 }
 
-export const getErrorMessage = (errorCase?: "timeout" | "abort" | "deleted" | "processing" | "unexpected") => {
+export const getErrorMessage = (
+  errorCase?: "timeout" | "abort" | "deleted" | "processing" | "unexpected",
+  /** The reason of an abort, kept as the `cause` of the `AbortError` */
+  reason?: unknown,
+) => {
   if (errorCase === "timeout") {
     return new TimeoutError();
   }
   if (errorCase === "abort") {
-    return new AbortError();
+    return new AbortError(reason);
   }
   if (errorCase === "deleted") {
     return new DeletedError();

@@ -1,3 +1,4 @@
+import type { RequestAbortTargetType } from "managers";
 import { getRequestEventGroup, getRequestManagerEvents } from "managers";
 import { EventEmitter } from "utils";
 
@@ -17,6 +18,26 @@ export class RequestManager {
   abortControllers = new Map<string, Map<string, AbortController>>();
   /** Controllers aborted through this manager, i.e. by the user and not by an adapter's own timeout */
   private canceledControllers = new WeakSet<AbortController>();
+  /** The reasons given to the aborts, kept apart from `signal.reason`, which is a DOMException when none was given */
+  private abortReasons = new WeakMap<AbortController, unknown>();
+  /** The dispatchers, which cancel the matching requests that are not in flight - waiting for a retry, the network or their turn */
+  private waitingAbortHandlers = new Set<(target: RequestAbortTargetType) => void>();
+
+  /**
+   * Called on every abort through `abortByKey`, `abortByRequestId` and `abortAll`, after the requests in flight were
+   * aborted. The dispatchers cancel the queued requests of the target with it.
+   * @internal
+   */
+  unstable_onAbortWaiting = (handler: (target: RequestAbortTargetType) => void) => {
+    this.waitingAbortHandlers.add(handler);
+    return () => {
+      this.waitingAbortHandlers.delete(handler);
+    };
+  };
+
+  private abortWaiting = (target: RequestAbortTargetType) => {
+    this.waitingAbortHandlers.forEach((handler) => handler(target));
+  };
 
   addAbortController = (abortKey: string, requestId: string) => {
     let abortGroup = this.abortControllers.get(abortKey);
@@ -48,12 +69,22 @@ export class RequestManager {
 
   // Aborting
 
-  useAbortController = (abortKey: string, requestId: string) => {
+  /** Aborts the controller of a request in flight. Queued requests are not touched - see `abortByRequestId`. */
+  useAbortController = (abortKey: string, requestId: string, reason?: unknown) => {
     const controller = this.abortControllers.get(abortKey)?.get(requestId);
     if (controller) {
       this.canceledControllers.add(controller);
-      controller.abort();
+      if (reason !== undefined) {
+        this.abortReasons.set(controller, reason);
+      }
+      controller.abort(reason);
     }
+  };
+
+  /** The reason given to the abort of the request, `undefined` when none was given or it was not aborted */
+  getAbortReason = (abortKey: string, requestId: string): unknown => {
+    const controller = this.abortControllers.get(abortKey)?.get(requestId);
+    return controller ? this.abortReasons.get(controller) : undefined;
   };
 
   /**
@@ -65,28 +96,37 @@ export class RequestManager {
     return !!controller && this.canceledControllers.has(controller);
   };
 
-  abortByKey = (abortKey: string) => {
+  /**
+   * Aborts the requests of the abort key: those in flight, and the queued ones waiting for a retry, the network or
+   * their turn - they are not sent anymore. Each resolves with an `AbortError` whose `cause` is the `reason`.
+   */
+  abortByKey = (abortKey: string, reason?: unknown) => {
     const controllers = this.abortControllers.get(abortKey);
 
     if (controllers) {
       const entries = [...controllers.entries()];
       entries.forEach(([key]) => {
-        this.useAbortController(abortKey, key);
+        this.useAbortController(abortKey, key, reason);
       });
     }
+    this.abortWaiting({ abortKey, reason });
   };
 
-  abortByRequestId = (abortKey: string, requestId: string) => {
-    this.useAbortController(abortKey, requestId);
+  /** Aborts one request, in flight or queued, the way `abortByKey` does */
+  abortByRequestId = (abortKey: string, requestId: string, reason?: unknown) => {
+    this.useAbortController(abortKey, requestId, reason);
+    this.abortWaiting({ abortKey, requestId, reason });
   };
 
-  abortAll = () => {
+  /** Aborts every request, in flight or queued, the way `abortByKey` does */
+  abortAll = (reason?: unknown) => {
     const entries = [...this.abortControllers.entries()];
     entries.forEach(([abortKey, value]) => {
       const controllers = [...value.entries()];
       controllers.forEach(([requestId]) => {
-        this.useAbortController(abortKey, requestId);
+        this.useAbortController(abortKey, requestId, reason);
       });
     });
+    this.abortWaiting({ reason });
   };
 }

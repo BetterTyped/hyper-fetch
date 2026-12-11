@@ -45,6 +45,7 @@ import {
   getRequestKeyOfValues,
   joinRequestInFlight,
   linkAbortSignal,
+  getSignalReason,
   mapResponseForSend,
   resolveQueryParams,
   scopeKey,
@@ -694,10 +695,13 @@ export class Request<
     return cloned;
   }
 
-  /** Abort all in-flight requests sharing this request's abort key. */
-  public abort = () => {
+  /**
+   * Abort the requests sharing this request's abort key - those in flight, and the queued ones waiting for a retry,
+   * the network or their turn. They resolve with an `AbortError` whose `cause` is the `reason`.
+   */
+  public abort = (reason?: unknown) => {
     const { requestManager } = this.client;
-    requestManager.abortByKey(scopeKey(this.abortKey, this.scope));
+    requestManager.abortByKey(scopeKey(this.abortKey, this.scope), reason);
 
     return this.clone();
   };
@@ -823,7 +827,9 @@ export class Request<
     const unmountCallbacks = subscribeRequestCallbacks({ request, requestId, options });
 
     // The signal of the caller only triggers the controller of this call
-    const unlinkSignal = linkAbortSignal(signal, () => requestManager.abortByRequestId(abortKey, requestId));
+    const unlinkSignal = linkAbortSignal(signal, () =>
+      requestManager.useAbortController(abortKey, requestId, getSignalReason(signal)),
+    );
 
     const response = await adapter.fetch(request, requestId);
 

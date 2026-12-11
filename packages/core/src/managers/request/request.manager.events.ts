@@ -1,8 +1,7 @@
 import type { AdapterInstance } from "adapter";
 import type { Client } from "client";
-/* eslint-disable max-params */
-import type { EventEmitterLike } from "utils";
 import type {
+  RequestAbortEventType,
   RequestEventType,
   RequestLoadingEventType,
   RequestProgressEventType,
@@ -49,6 +48,8 @@ import {
 } from "managers";
 import type { RequestInstance } from "request";
 import type { ExtendRequest } from "types";
+/* eslint-disable max-params */
+import type { EventEmitterLike } from "utils";
 import { EventEmitter as CountingEmitter } from "utils";
 
 /** Create event emitters and listeners for the request lifecycle: loading, progress, response, retry, abort, deduplication, and removal. */
@@ -198,7 +199,7 @@ export const getRequestManagerEvents = (emitter: EventEmitterLike) => {
     },
 
     /** Emit when a request is aborted */
-    emitAbort: (data: RequestEventType<RequestInstance>, isTriggeredExternally = false): void => {
+    emitAbort: (data: RequestAbortEventType<RequestInstance>, isTriggeredExternally = false): void => {
       if (isHeard(groups.abort)) {
         emitter.emit(getAbortKey(), data, isTriggeredExternally);
       }
@@ -365,19 +366,19 @@ export const getRequestManagerEvents = (emitter: EventEmitterLike) => {
 
     // Abort
     onAbort: <T extends RequestInstance = RequestInstance>(
-      callback: (request: RequestEventType<T>) => void,
+      callback: (request: RequestAbortEventType<T>) => void,
     ): VoidFunction => {
       return listen(groups.abort, getAbortKey(), callback);
     },
     onAbortByKey: <T extends RequestInstance = RequestInstance>(
       abortKey: string,
-      callback: (request: RequestEventType<T>) => void,
+      callback: (request: RequestAbortEventType<T>) => void,
     ): VoidFunction => {
       return listen(groups.abortByKey, getAbortByAbortKey(abortKey), callback);
     },
     onAbortById: <T extends RequestInstance = RequestInstance>(
       requestId: string,
-      callback: (data: RequestEventType<T>) => void,
+      callback: (data: RequestAbortEventType<T>) => void,
     ): VoidFunction => {
       return listen(groups.abortById, getAbortByIdKey(requestId), callback);
     },
