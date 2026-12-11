@@ -119,6 +119,10 @@ type ClientRequestOptions<E, C extends ClientInstance> = RequestOptionsType<
   ClientAdapterMethod<C>
 >;
 
+/** Where a request keeps its methods once read, bound to it - see `bindOnRead` */
+const boundMethods = Symbol("boundMethods");
+type BoundMethodsSlot = { [boundMethods]: Record<string, unknown> | null };
+
 /**
  * Request is a class that represents a request sent to the server. It contains all the necessary information to make a request, like endpoint, method, headers, data, and much more.
  * It is executed at any time via methods like `send` or `exec`.
@@ -316,39 +320,105 @@ export class Request<
     this.updatedAbortKey = initialRequestConfiguration?.updatedAbortKey ?? false;
     this.updatedCacheKey = initialRequestConfiguration?.updatedCacheKey ?? false;
     this.updatedQueryKey = initialRequestConfiguration?.updatedQueryKey ?? false;
+    // Every request gets the slot when it is created, so reading a method does not change the shape of the object
+    (this as unknown as BoundMethodsSlot)[boundMethods] = null;
   }
 
   /** Set the request headers. Returns a cloned request with the new headers applied. */
-  public setHeaders = (headers: HeadersInit) => {
-    return this.clone({ headers });
-  };
+  declare setHeaders: (
+    headers: HeadersInit,
+  ) => Request<
+    Response,
+    Payload,
+    QueryParams,
+    LocalError,
+    Endpoint,
+    Client,
+    HasPayload,
+    HasParams,
+    HasQuery,
+    MutationContext
+  >;
 
   /** Set whether authentication interceptors should run for this request. */
-  public setAuth = (auth: boolean) => {
-    return this.clone({ auth });
-  };
+  declare setAuth: (
+    auth: boolean,
+  ) => Request<
+    Response,
+    Payload,
+    QueryParams,
+    LocalError,
+    Endpoint,
+    Client,
+    HasPayload,
+    HasParams,
+    HasQuery,
+    MutationContext
+  >;
 
   /** Set the URL path parameters (e.g., `:userId`). */
-  public setParams = <P extends ExtractParamsType<this>>(params: P) => {
-    return this.clone<HasPayload, P extends null ? false : true, HasQuery>({ params });
-  };
+  declare setParams: <P extends ExtractParamsType<this>>(
+    params: P,
+  ) => Request<
+    Response,
+    Payload,
+    QueryParams,
+    LocalError,
+    Endpoint,
+    Client,
+    HasPayload,
+    P extends null ? false : true,
+    HasQuery,
+    MutationContext
+  >;
 
   /** Set the request body payload. Passing `null` removes the payload set before. */
-  public setPayload = <P extends Payload>(payload: P) => {
-    return this.clone<P extends null ? false : true, HasParams, HasQuery>({
-      payload,
-    });
-  };
+  declare setPayload: <P extends Payload>(
+    payload: P,
+  ) => Request<
+    Response,
+    Payload,
+    QueryParams,
+    LocalError,
+    Endpoint,
+    Client,
+    P extends null ? false : true,
+    HasParams,
+    HasQuery,
+    MutationContext
+  >;
 
   /** Set the query parameters appended to the URL. */
-  public setQueryParams = (queryParams: QueryParams) => {
-    return this.clone<HasPayload, HasParams, true>({ queryParams });
-  };
+  declare setQueryParams: (
+    queryParams: QueryParams,
+  ) => Request<
+    Response,
+    Payload,
+    QueryParams,
+    LocalError,
+    Endpoint,
+    Client,
+    HasPayload,
+    HasParams,
+    true,
+    MutationContext
+  >;
 
   /** Set adapter-specific options (e.g., axios config, fetch init). */
-  public setOptions = (options: ClientAdapterOptions<Client>) => {
-    return this.clone<HasPayload, HasParams, true>({ options });
-  };
+  declare setOptions: (
+    options: ClientAdapterOptions<Client>,
+  ) => Request<
+    Response,
+    Payload,
+    QueryParams,
+    LocalError,
+    Endpoint,
+    Client,
+    HasPayload,
+    HasParams,
+    true,
+    MutationContext
+  >;
 
   /**
    * Set a scope identifier for this request.
@@ -356,41 +426,90 @@ export class Request<
    * the request from other scopes. In "server" client mode, setting a scope
    * also enables caching (which is otherwise disabled to prevent cross-request leaks).
    */
-  public setScope = (scopeId: string) => {
-    const cloned = this.clone<HasPayload, HasParams, HasQuery>();
-    cloned.scope = scopeId;
-    return cloned;
-  };
+  declare setScope: (
+    scopeId: string,
+  ) => Request<
+    Response,
+    Payload,
+    QueryParams,
+    LocalError,
+    Endpoint,
+    Client,
+    HasPayload,
+    HasParams,
+    HasQuery,
+    MutationContext
+  >;
 
   /** Set whether in-flight requests with the same abort key are cancelled when a new one is dispatched. */
-  public setCancelable = (cancelable: boolean) => {
-    return this.clone({ cancelable });
-  };
+  declare setCancelable: (
+    cancelable: boolean,
+  ) => Request<
+    Response,
+    Payload,
+    QueryParams,
+    LocalError,
+    Endpoint,
+    Client,
+    HasPayload,
+    HasParams,
+    HasQuery,
+    MutationContext
+  >;
 
   /** Set the number of retry attempts on failure. */
-  public setRetry = (retry: ClientRequestOptions<Endpoint, Client>["retry"]) => {
-    return this.clone({ retry });
-  };
+  declare setRetry: (
+    retry: ClientRequestOptions<Endpoint, Client>["retry"],
+  ) => Request<
+    Response,
+    Payload,
+    QueryParams,
+    LocalError,
+    Endpoint,
+    Client,
+    HasPayload,
+    HasParams,
+    HasQuery,
+    MutationContext
+  >;
 
   /** Set the delay in milliseconds between retry attempts, or a function that returns it for each attempt. */
-  public setRetryTime = (retryTime: ClientRequestOptions<Endpoint, Client>["retryTime"]) => {
-    return this.clone({ retryTime });
-  };
+  declare setRetryTime: (
+    retryTime: ClientRequestOptions<Endpoint, Client>["retryTime"],
+  ) => Request<
+    Response,
+    Payload,
+    QueryParams,
+    LocalError,
+    Endpoint,
+    Client,
+    HasPayload,
+    HasParams,
+    HasQuery,
+    MutationContext
+  >;
 
   /**
    * Set a callback that controls whether a failed request should be retried.
    * Called on each failed attempt before scheduling the next retry.
    * Return `true` to allow the retry, `false` to stop retrying immediately.
    */
-  public setRetryOnError = (
+  declare setRetryOnError: (
     callback: RetryOnErrorCallbackType<
       Request<Response, Payload, QueryParams, LocalError, Endpoint, Client, HasPayload, HasParams, HasQuery>
     >,
-  ) => {
-    const cloned = this.clone<HasPayload, HasParams, HasQuery>();
-    cloned.retryOnError = callback as RetryOnErrorCallbackType<RequestInstance>;
-    return cloned;
-  };
+  ) => Request<
+    Response,
+    Payload,
+    QueryParams,
+    LocalError,
+    Endpoint,
+    Client,
+    HasPayload,
+    HasParams,
+    HasQuery,
+    MutationContext
+  >;
 
   /**
    * Configure optimistic update behavior for this request.
@@ -407,172 +526,297 @@ export class Request<
    * @example
    * toggleTodo.setOptimistic(({ params, payload }) => [optimistic(getTodos).patch(params.todoId, payload)]);
    */
-  public setOptimistic = <Ctx = undefined>(callback: OptimisticCallback<this, Ctx>) => {
-    const cloned = this.clone<HasPayload, HasParams, HasQuery>();
-    cloned.optimistic = callback as OptimisticCallback<RequestInstance, any>;
-    return cloned as unknown as Request<
-      Response,
-      Payload,
-      QueryParams,
-      LocalError,
-      Endpoint,
-      Client,
-      HasPayload,
-      HasParams,
-      HasQuery,
-      Ctx
-    >;
-  };
+  declare setOptimistic: <Ctx = undefined>(
+    callback: OptimisticCallback<this, Ctx>,
+  ) => Request<Response, Payload, QueryParams, LocalError, Endpoint, Client, HasPayload, HasParams, HasQuery, Ctx>;
 
   /** Set how long (in ms) the response remains in cache before being garbage collected. */
-  public setCacheTime = (cacheTime: ClientRequestOptions<Endpoint, Client>["cacheTime"]) => {
-    return this.clone({ cacheTime });
-  };
+  declare setCacheTime: (
+    cacheTime: ClientRequestOptions<Endpoint, Client>["cacheTime"],
+  ) => Request<
+    Response,
+    Payload,
+    QueryParams,
+    LocalError,
+    Endpoint,
+    Client,
+    HasPayload,
+    HasParams,
+    HasQuery,
+    MutationContext
+  >;
 
   /** Set whether this request should use the cache. */
-  public setCache = (cache: ClientRequestOptions<Endpoint, Client>["cache"]) => {
-    return this.clone({ cache });
-  };
+  declare setCache: (
+    cache: ClientRequestOptions<Endpoint, Client>["cache"],
+  ) => Request<
+    Response,
+    Payload,
+    QueryParams,
+    LocalError,
+    Endpoint,
+    Client,
+    HasPayload,
+    HasParams,
+    HasQuery,
+    MutationContext
+  >;
 
   /** Set how long (in ms) cached data is considered fresh before triggering a revalidation. */
-  public setStaleTime = (staleTime: ClientRequestOptions<Endpoint, Client>["staleTime"]) => {
-    return this.clone({ staleTime });
-  };
+  declare setStaleTime: (
+    staleTime: ClientRequestOptions<Endpoint, Client>["staleTime"],
+  ) => Request<
+    Response,
+    Payload,
+    QueryParams,
+    LocalError,
+    Endpoint,
+    Client,
+    HasPayload,
+    HasParams,
+    HasQuery,
+    MutationContext
+  >;
 
   /** Set whether the request should be queued and executed sequentially rather than immediately. */
-  public setQueued = (queued: boolean) => {
-    return this.clone({ queued });
-  };
+  declare setQueued: (
+    queued: boolean,
+  ) => Request<
+    Response,
+    Payload,
+    QueryParams,
+    LocalError,
+    Endpoint,
+    Client,
+    HasPayload,
+    HasParams,
+    HasQuery,
+    MutationContext
+  >;
 
   /** Override the abort key used to cancel this request. */
-  public setAbortKey = (abortKey: string) => {
-    return this.clone({ abortKey, updatedAbortKey: true });
-  };
+  declare setAbortKey: (
+    abortKey: string,
+  ) => Request<
+    Response,
+    Payload,
+    QueryParams,
+    LocalError,
+    Endpoint,
+    Client,
+    HasPayload,
+    HasParams,
+    HasQuery,
+    MutationContext
+  >;
 
   /** Override the cache key used to store/retrieve the response. */
-  public setCacheKey = (cacheKey: string) => {
-    return this.clone({ cacheKey, updatedCacheKey: true });
-  };
+  declare setCacheKey: (
+    cacheKey: string,
+  ) => Request<
+    Response,
+    Payload,
+    QueryParams,
+    LocalError,
+    Endpoint,
+    Client,
+    HasPayload,
+    HasParams,
+    HasQuery,
+    MutationContext
+  >;
 
   /** Override the query key that identifies this request in the dispatcher queue. */
-  public setQueryKey = (queryKey: string) => {
-    return this.clone({ queryKey, updatedQueryKey: true });
-  };
+  declare setQueryKey: (
+    queryKey: string,
+  ) => Request<
+    Response,
+    Payload,
+    QueryParams,
+    LocalError,
+    Endpoint,
+    Client,
+    HasPayload,
+    HasParams,
+    HasQuery,
+    MutationContext
+  >;
 
   /** Enable or disable request deduplication. When enabled, concurrent identical requests share a single response. */
-  public setDeduplicate = (deduplicate: boolean) => {
-    return this.clone({ deduplicate });
-  };
+  declare setDeduplicate: (
+    deduplicate: boolean,
+  ) => Request<
+    Response,
+    Payload,
+    QueryParams,
+    LocalError,
+    Endpoint,
+    Client,
+    HasPayload,
+    HasParams,
+    HasQuery,
+    MutationContext
+  >;
 
   /** Set the time window (in ms) during which identical requests are deduplicated. */
-  public setDeduplicateTime = (deduplicateTime: number) => {
-    return this.clone({ deduplicateTime });
-  };
+  declare setDeduplicateTime: (
+    deduplicateTime: number,
+  ) => Request<
+    Response,
+    Payload,
+    QueryParams,
+    LocalError,
+    Endpoint,
+    Client,
+    HasPayload,
+    HasParams,
+    HasQuery,
+    MutationContext
+  >;
 
   /** Enable or disable structural sharing - keeping references of unchanged parts of the response data in cache. */
-  public setStructuralSharing = (structuralSharing: boolean) => {
-    return this.clone({ structuralSharing });
-  };
+  declare setStructuralSharing: (
+    structuralSharing: boolean,
+  ) => Request<
+    Response,
+    Payload,
+    QueryParams,
+    LocalError,
+    Endpoint,
+    Client,
+    HasPayload,
+    HasParams,
+    HasQuery,
+    MutationContext
+  >;
 
   /**
    * Make `send()` and `exec()` reject with the `error` of a failed response instead of resolving with it - for the
    * query functions of React Query, the fetchers of SWR and other code which tells failures by a rejected promise.
    */
-  public setThrowOnError = (throwOnError: boolean) => {
-    return this.clone({ throwOnError });
-  };
+  declare setThrowOnError: (
+    throwOnError: boolean,
+  ) => Request<
+    Response,
+    Payload,
+    QueryParams,
+    LocalError,
+    Endpoint,
+    Client,
+    HasPayload,
+    HasParams,
+    HasQuery,
+    MutationContext
+  >;
 
   /** Mark the request as used (prevents automatic refetching in hooks). */
-  public setUsed = (used: boolean) => {
-    return this.clone({ used });
-  };
+  declare setUsed: (
+    used: boolean,
+  ) => Request<
+    Response,
+    Payload,
+    QueryParams,
+    LocalError,
+    Endpoint,
+    Client,
+    HasPayload,
+    HasParams,
+    HasQuery,
+    MutationContext
+  >;
 
   /** Set whether the request should be stored in the offline queue when there is no network connection. */
-  public setOffline = (offline: boolean) => {
-    return this.clone({ offline });
-  };
+  declare setOffline: (
+    offline: boolean,
+  ) => Request<
+    Response,
+    Payload,
+    QueryParams,
+    LocalError,
+    Endpoint,
+    Client,
+    HasPayload,
+    HasParams,
+    HasQuery,
+    MutationContext
+  >;
 
   /** Attach a mock handler to this request. When mocking is enabled, the handler is called instead of the real adapter. */
-  public setMock = (
+  declare setMock: (
     fn: (options: {
       request: Request<Response, Payload, QueryParams, LocalError, Endpoint, Client, HasPayload, HasParams, HasQuery>;
       requestId: string;
     }) => SyncOrAsync<
       MockResponseType<Response, LocalError | ExtractClientGlobalError<Client>, ExtractClientAdapterType<Client>>
     >,
-    config: MockerConfigType = {},
-  ) => {
-    this.unstable_mock = { fn, config } as typeof this.unstable_mock;
-    this.isMockerEnabled = true;
-    return this;
-  };
+    config?: MockerConfigType,
+  ) => this;
 
   /** Remove any attached mock handler and disable mocking for this request. */
-  public clearMock = () => {
-    this.unstable_mock = undefined;
-    this.isMockerEnabled = false;
-    return this;
-  };
+  declare clearMock: () => this;
 
   /** Enable or disable the mocker for this request without removing the mock handler. */
-  public setMockingEnabled = (isMockerEnabled: boolean) => {
-    this.isMockerEnabled = isMockerEnabled;
-    return this;
-  };
+  declare setMockingEnabled: (isMockerEnabled: boolean) => this;
 
   /**
    * Map data before it gets send to the server
    * @param payloadMapper
    * @returns
    */
-  public setPayloadMapper = <MappedPayload extends any | Promise<any>>(
+  declare setPayloadMapper: <MappedPayload extends any | Promise<any>>(
     payloadMapper: (data: Payload) => MappedPayload,
-  ) => {
-    const cloned = this.clone<HasPayload, HasParams, HasQuery>();
-
-    cloned.unstable_payloadMapper = payloadMapper as typeof this.unstable_payloadMapper;
-
-    return cloned;
-  };
+  ) => Request<
+    Response,
+    Payload,
+    QueryParams,
+    LocalError,
+    Endpoint,
+    Client,
+    HasPayload,
+    HasParams,
+    HasQuery,
+    MutationContext
+  >;
 
   /**
    * Map request before it gets send to the server
    * @param requestMapper mapper of the request
    * @returns new request
    */
-  public setRequestMapper = <NewRequest extends RequestInstance>(requestMapper: RequestMapper<this, NewRequest>) => {
-    const cloned = this.clone<HasPayload, HasParams, HasQuery>();
-
-    cloned.unstable_requestMapper = requestMapper;
-
-    return cloned;
-  };
+  declare setRequestMapper: <NewRequest extends RequestInstance>(
+    requestMapper: RequestMapper<this, NewRequest>,
+  ) => Request<
+    Response,
+    Payload,
+    QueryParams,
+    LocalError,
+    Endpoint,
+    Client,
+    HasPayload,
+    HasParams,
+    HasQuery,
+    MutationContext
+  >;
 
   /**
    * Map the response to the new interface
    * @param responseMapper our mapping callback
    * @returns new response
    */
-  public setResponseMapper = <MappedResponse extends ResponseSuccessType<any, any> | ResponseErrorType<any, any>>(
+  declare setResponseMapper: <MappedResponse extends ResponseSuccessType<any, any> | ResponseErrorType<any, any>>(
     responseMapper?: ResponseMapper<this, MappedResponse>,
-  ) => {
-    const cloned = this.clone<HasPayload, HasParams, HasQuery>();
-
-    cloned.unstable_responseMapper = responseMapper as typeof cloned.unstable_responseMapper;
-
-    return cloned as unknown as Request<
-      MappedResponse extends ResponseType<infer R, any, any> ? R : Response,
-      Payload,
-      QueryParams,
-      MappedResponse extends ResponseType<any, infer E, any> ? E : LocalError,
-      Endpoint,
-      Client,
-      HasPayload,
-      HasParams,
-      HasQuery,
-      MutationContext
-    >;
-  };
+  ) => Request<
+    MappedResponse extends ResponseType<infer R, any, any> ? R : Response,
+    Payload,
+    QueryParams,
+    MappedResponse extends ResponseType<any, infer E, any> ? E : LocalError,
+    Endpoint,
+    Client,
+    HasPayload,
+    HasParams,
+    HasQuery,
+    MutationContext
+  >;
 
   /** Serialize the request configuration into a plain JSON object for persistence or transfer. */
   public toJSON(): RequestJSON<this> {
@@ -695,66 +939,28 @@ export class Request<
   }
 
   /** Abort all in-flight requests sharing this request's abort key. */
-  public abort = () => {
-    const { requestManager } = this.client;
-    requestManager.abortByKey(scopeKey(this.abortKey, this.scope));
-
-    return this.clone();
-  };
+  declare abort: () => Request<
+    Response,
+    Payload,
+    QueryParams,
+    LocalError,
+    Endpoint,
+    Client,
+    HasPayload,
+    HasParams,
+    HasQuery,
+    MutationContext
+  >;
 
   /** Extract the current cache data for this request into a portable hydration payload (useful for SSR). */
-  public dehydrate = (config?: {
+  declare dehydrate: (config?: {
     /** in case of using adapter without cache we can provide response to dehydrate */
     response?: ResponseType<Response, LocalError | ExtractClientGlobalError<Client>, ExtractClientAdapterType<Client>>;
     /** override cache data */
     override?: boolean;
-  }):
+  }) =>
     | HydrateDataType<Response, LocalError | ExtractClientGlobalError<Client>, ExtractClientAdapterType<Client>>
-    | undefined => {
-    const { response, override = true } = config || {};
-
-    if (response) {
-      return {
-        override,
-        cacheTime: this.cacheTime,
-        staleTime: this.staleTime,
-        cacheKey: this.cacheKey,
-        scope: this.scope,
-        timestamp: Date.now(),
-        hydrated: true,
-        cache: true,
-        response,
-      };
-    }
-
-    const cacheData = this.client.cache.get<Response, LocalError | ExtractClientGlobalError<Client>>(
-      scopeKey(this.cacheKey, this.scope),
-    );
-
-    if (!cacheData) {
-      return undefined;
-    }
-
-    return {
-      override,
-      cacheTime: this.cacheTime,
-      staleTime: this.staleTime,
-      cacheKey: this.cacheKey,
-      scope: this.scope,
-      timestamp: Date.now(),
-      hydrated: true,
-      cache: true,
-      response: {
-        data: cacheData.data,
-        error: cacheData.error,
-        status: cacheData.status,
-        success: cacheData.success,
-        extra: cacheData.extra,
-        requestTimestamp: cacheData.requestTimestamp,
-        responseTimestamp: cacheData.responseTimestamp,
-      },
-    };
-  };
+    | undefined;
 
   /**
    * Read the response from cache data
@@ -801,65 +1007,7 @@ export class Request<
    * Promise<{ data: Data | null, error: Error | null, status: HttpStatus, ... }>
    * ```
    */
-  public exec: RequestSendType<this> = async (options?: RequestSendOptionsType<this>) => {
-    const { signal, ...configuration } = options || {};
-    const { adapter, requestManager } = this.client;
-    const request = this.clone(configuration) as unknown as this;
-    const { $hooks } = request;
-
-    const requestId = this.client.unstable_requestIdMapper(this);
-    // The adapter finds the controller by the key of the request it sends - the one of this call
-    const abortKey = scopeKey(request.abortKey, request.scope);
-    const triggerTimestamp = Date.now();
-
-    // Listen for aborting
-    requestManager.addAbortController(abortKey, requestId);
-
-    const beforeSentData = { requestId, request };
-    runUserCode(() => options?.onBeforeSent?.(beforeSentData));
-    runUserCode(() => $hooks.__emit("onBeforeSent", beforeSentData));
-
-    // After `onBeforeSent`, so the hooks added there are listened for
-    const unmountCallbacks = subscribeRequestCallbacks({ request, requestId, options });
-
-    // The signal of the caller only triggers the controller of this call
-    const unlinkSignal = linkAbortSignal(signal, () => requestManager.abortByRequestId(abortKey, requestId));
-
-    const response = await adapter.fetch(request, requestId);
-
-    // Read before the controller is dropped
-    const isCanceled = requestManager.isCanceled(abortKey, requestId);
-    unlinkSignal();
-    unmountCallbacks();
-    // Stop listening for aborting
-    requestManager.removeAbortController(abortKey, requestId);
-
-    // A throwing response mapper gives the error response, the same way as in `send()`
-    const mappedResponse = await mapResponseForSend(request, response);
-
-    const responseData = {
-      requestId,
-      request,
-      response,
-      details: {
-        retries: 0,
-        isCanceled,
-        isOffline: false,
-        willRetry: false,
-        addedTimestamp: triggerTimestamp,
-        triggerTimestamp,
-        requestTimestamp: response.requestTimestamp,
-        responseTimestamp: response.responseTimestamp,
-      },
-    };
-    runUserCode(() => options?.onResponse?.(responseData));
-    runUserCode(() => $hooks.__emit("onResponse", responseData));
-
-    if (request.throwOnError && !mappedResponse.success) {
-      throw mappedResponse.error;
-    }
-    return mappedResponse;
-  };
+  declare exec: RequestSendType<this>;
 
   /**
    * Method used to perform requests with usage of cache and queues
@@ -871,53 +1019,7 @@ export class Request<
    * Promise<{ data: Data | null, error: Error | null, status: HttpStatus, ... }>
    * ```
    */
-  public send: RequestSendType<this> = (options?: RequestSendOptionsType<this>) => {
-    // Not an `async` method on purpose: the promise of the response is returned as it is, so the caller continues in
-    // the turn the response is delivered. What throws on the way ends as a rejection, as it would in an `async` one.
-    // `throwOnError` is decided where that promise is settled, so it adds no promise of its own either.
-    try {
-      const cachePolicy = options?.cachePolicy === undefined ? "network-only" : options.cachePolicy;
-      // The cache or a request in flight can answer the call before a request is built for it
-      const answer = this.answerWithoutRequest(options, cachePolicy);
-
-      if (answer) {
-        return answer;
-      }
-
-      const {
-        dispatcherType: _dispatcherType,
-        cachePolicy: _cachePolicy,
-        optimistic: _optimistic,
-        signal: _signal,
-        ...configuration
-      } = options || {};
-
-      const request = this.clone(configuration) as unknown as this;
-      const { throwOnError } = request;
-      const sendRequestOptions = options === undefined ? undefined : { ...options, cachePolicy: undefined };
-      const cached = cachePolicy === "network-only" ? undefined : request.read();
-
-      if (!cached) {
-        return sendRequestCall(request, sendRequestOptions, throwOnError);
-      }
-      if (cachePolicy === "cache-first") {
-        return mapResponseForSend(request, cached, throwOnError);
-      }
-      // revalidate
-      return mapResponseForSend(request, cached).then((resolved) => {
-        // Background revalidation; promise from send() already resolved with cache snapshot
-        // eslint-disable-next-line @typescript-eslint/no-floating-promises
-        sendRequest(request, sendRequestOptions);
-
-        if (throwOnError && !resolved.success) {
-          throw resolved.error;
-        }
-        return resolved;
-      });
-    } catch (error) {
-      return Promise.reject(error);
-    }
-  };
+  declare send: RequestSendType<this>;
 
   /**
    * Answers a call of `send()` without building its request, when the cache or a request in flight has the answer
@@ -1055,3 +1157,318 @@ export class Request<
     >(client, json.requestOptions, json);
   };
 }
+
+/* ------------------------------------------------------------------------------------------------------------------ */
+/* Methods                                                                                                            */
+/* ------------------------------------------------------------------------------------------------------------------ */
+
+/**
+ * The methods of a request, typed by the declarations of the class. They live on the prototype instead of being
+ * created for every request: every setter and every `send()` clones a request, and the 35 closures a clone created
+ * cost more than everything else it copies.
+ */
+const requestMethods = {
+  setHeaders(this: RequestInstance, headers: HeadersInit) {
+    return this.clone({ headers });
+  },
+  setAuth(this: RequestInstance, auth: boolean) {
+    return this.clone({ auth });
+  },
+  setParams(this: RequestInstance, params: RequestInstance["params"]) {
+    return this.clone({ params });
+  },
+  setPayload(this: RequestInstance, payload: RequestInstance["payload"]) {
+    return this.clone({ payload });
+  },
+  setQueryParams(this: RequestInstance, queryParams: RequestInstance["queryParams"]) {
+    return this.clone({ queryParams });
+  },
+  setOptions(this: RequestInstance, options: RequestInstance["options"]) {
+    return this.clone({ options });
+  },
+  setScope(this: RequestInstance, scopeId: string) {
+    const cloned = this.clone();
+    cloned.scope = scopeId;
+    return cloned;
+  },
+  setCancelable(this: RequestInstance, cancelable: boolean) {
+    return this.clone({ cancelable });
+  },
+  setRetry(this: RequestInstance, retry: RequestInstance["retry"]) {
+    return this.clone({ retry });
+  },
+  setRetryTime(this: RequestInstance, retryTime: RequestInstance["retryTime"]) {
+    return this.clone({ retryTime });
+  },
+  setRetryOnError(this: RequestInstance, callback: RequestInstance["retryOnError"]) {
+    const cloned = this.clone();
+    cloned.retryOnError = callback;
+    return cloned;
+  },
+  setOptimistic(this: RequestInstance, callback: RequestInstance["optimistic"]) {
+    const cloned = this.clone();
+    cloned.optimistic = callback;
+    return cloned;
+  },
+  setCacheTime(this: RequestInstance, cacheTime: RequestInstance["cacheTime"]) {
+    return this.clone({ cacheTime });
+  },
+  setCache(this: RequestInstance, cache: RequestInstance["cache"]) {
+    return this.clone({ cache });
+  },
+  setStaleTime(this: RequestInstance, staleTime: RequestInstance["staleTime"]) {
+    return this.clone({ staleTime });
+  },
+  setQueued(this: RequestInstance, queued: boolean) {
+    return this.clone({ queued });
+  },
+  setAbortKey(this: RequestInstance, abortKey: string) {
+    return this.clone({ abortKey, updatedAbortKey: true });
+  },
+  setCacheKey(this: RequestInstance, cacheKey: string) {
+    return this.clone({ cacheKey, updatedCacheKey: true });
+  },
+  setQueryKey(this: RequestInstance, queryKey: string) {
+    return this.clone({ queryKey, updatedQueryKey: true });
+  },
+  setDeduplicate(this: RequestInstance, deduplicate: boolean) {
+    return this.clone({ deduplicate });
+  },
+  setDeduplicateTime(this: RequestInstance, deduplicateTime: number) {
+    return this.clone({ deduplicateTime });
+  },
+  setStructuralSharing(this: RequestInstance, structuralSharing: boolean) {
+    return this.clone({ structuralSharing });
+  },
+  setThrowOnError(this: RequestInstance, throwOnError: boolean) {
+    return this.clone({ throwOnError });
+  },
+  setUsed(this: RequestInstance, used: boolean) {
+    return this.clone({ used });
+  },
+  setOffline(this: RequestInstance, offline: boolean) {
+    return this.clone({ offline });
+  },
+  setMock(
+    this: RequestInstance,
+    fn: NonNullable<RequestInstance["unstable_mock"]>["fn"],
+    config: MockerConfigType = {},
+  ) {
+    this.unstable_mock = { fn, config };
+    this.isMockerEnabled = true;
+    return this;
+  },
+  clearMock(this: RequestInstance) {
+    this.unstable_mock = undefined;
+    this.isMockerEnabled = false;
+    return this;
+  },
+  setMockingEnabled(this: RequestInstance, isMockerEnabled: boolean) {
+    this.isMockerEnabled = isMockerEnabled;
+    return this;
+  },
+  setPayloadMapper(this: RequestInstance, payloadMapper: RequestInstance["unstable_payloadMapper"]) {
+    const cloned = this.clone();
+    cloned.unstable_payloadMapper = payloadMapper;
+    return cloned;
+  },
+  setRequestMapper(this: RequestInstance, requestMapper: RequestInstance["unstable_requestMapper"]) {
+    const cloned = this.clone();
+    cloned.unstable_requestMapper = requestMapper;
+    return cloned;
+  },
+  setResponseMapper(this: RequestInstance, responseMapper?: RequestInstance["unstable_responseMapper"]) {
+    const cloned = this.clone();
+    cloned.unstable_responseMapper = responseMapper;
+    return cloned;
+  },
+  abort(this: RequestInstance) {
+    const { requestManager } = this.client;
+    requestManager.abortByKey(scopeKey(this.abortKey, this.scope));
+
+    return this.clone();
+  },
+  dehydrate(this: RequestInstance, config?: { response?: RequestResponseType<RequestInstance>; override?: boolean }) {
+    const { response, override = true } = config || {};
+
+    if (response) {
+      return {
+        override,
+        cacheTime: this.cacheTime,
+        staleTime: this.staleTime,
+        cacheKey: this.cacheKey,
+        scope: this.scope,
+        timestamp: Date.now(),
+        hydrated: true,
+        cache: true,
+        response,
+      };
+    }
+
+    const cacheData = this.client.cache.get(scopeKey(this.cacheKey, this.scope));
+
+    if (!cacheData) {
+      return;
+    }
+
+    return {
+      override,
+      cacheTime: this.cacheTime,
+      staleTime: this.staleTime,
+      cacheKey: this.cacheKey,
+      scope: this.scope,
+      timestamp: Date.now(),
+      hydrated: true,
+      cache: true,
+      response: {
+        data: cacheData.data,
+        error: cacheData.error,
+        status: cacheData.status,
+        success: cacheData.success,
+        extra: cacheData.extra,
+        requestTimestamp: cacheData.requestTimestamp,
+        responseTimestamp: cacheData.responseTimestamp,
+      },
+    };
+  },
+  async exec(this: RequestInstance, options?: RequestSendOptionsType<RequestInstance>) {
+    const { signal, ...configuration } = options || {};
+    const { adapter, requestManager } = this.client;
+    const request = this.clone(configuration);
+    const { $hooks } = request;
+
+    const requestId = this.client.unstable_requestIdMapper(this);
+    // The adapter finds the controller by the key of the request it sends - the one of this call
+    const abortKey = scopeKey(request.abortKey, request.scope);
+    const triggerTimestamp = Date.now();
+
+    // Listen for aborting
+    requestManager.addAbortController(abortKey, requestId);
+
+    const beforeSentData = { requestId, request };
+    runUserCode(() => options?.onBeforeSent?.(beforeSentData));
+    runUserCode(() => $hooks.__emit("onBeforeSent", beforeSentData));
+
+    // After `onBeforeSent`, so the hooks added there are listened for
+    const unmountCallbacks = subscribeRequestCallbacks({ request, requestId, options });
+
+    // The signal of the caller only triggers the controller of this call
+    const unlinkSignal = linkAbortSignal(signal, () => requestManager.abortByRequestId(abortKey, requestId));
+
+    const response = await adapter.fetch(request, requestId);
+
+    // Read before the controller is dropped
+    const isCanceled = requestManager.isCanceled(abortKey, requestId);
+    unlinkSignal();
+    unmountCallbacks();
+    // Stop listening for aborting
+    requestManager.removeAbortController(abortKey, requestId);
+
+    // A throwing response mapper gives the error response, the same way as in `send()`
+    const mappedResponse = await mapResponseForSend(request, response);
+
+    const responseData = {
+      requestId,
+      request,
+      response,
+      details: {
+        retries: 0,
+        isCanceled,
+        isOffline: false,
+        willRetry: false,
+        addedTimestamp: triggerTimestamp,
+        triggerTimestamp,
+        requestTimestamp: response.requestTimestamp,
+        responseTimestamp: response.responseTimestamp,
+      },
+    };
+    runUserCode(() => options?.onResponse?.(responseData));
+    runUserCode(() => $hooks.__emit("onResponse", responseData));
+
+    if (request.throwOnError && !mappedResponse.success) {
+      throw mappedResponse.error;
+    }
+    return mappedResponse;
+  },
+  send(this: RequestInstance, options?: RequestSendOptionsType<RequestInstance>) {
+    // Not an `async` method on purpose: the promise of the response is returned as it is, so the caller continues in
+    // the turn the response is delivered. What throws on the way ends as a rejection, as it would in an `async` one.
+    // `throwOnError` is decided where that promise is settled, so it adds no promise of its own either.
+    try {
+      const cachePolicy = options?.cachePolicy === undefined ? "network-only" : options.cachePolicy;
+      // The cache or a request in flight can answer the call before a request is built for it
+      // eslint-disable-next-line dot-notation -- a private method of the class, read from outside of its body
+      const answer = this["answerWithoutRequest"](options, cachePolicy);
+
+      if (answer) {
+        return answer;
+      }
+
+      const {
+        dispatcherType: _dispatcherType,
+        cachePolicy: _cachePolicy,
+        optimistic: _optimistic,
+        signal: _signal,
+        ...configuration
+      } = options || {};
+
+      const request = this.clone(configuration);
+      const { throwOnError } = request;
+      const sendRequestOptions = options === undefined ? undefined : { ...options, cachePolicy: undefined };
+      const cached = cachePolicy === "network-only" ? undefined : request.read();
+
+      if (!cached) {
+        return sendRequestCall(request, sendRequestOptions, throwOnError);
+      }
+      if (cachePolicy === "cache-first") {
+        return mapResponseForSend(request, cached, throwOnError);
+      }
+      // revalidate
+      return mapResponseForSend(request, cached).then((resolved) => {
+        // Background revalidation; promise from send() already resolved with cache snapshot
+        // eslint-disable-next-line @typescript-eslint/no-floating-promises
+        sendRequest(request, sendRequestOptions);
+
+        if (throwOnError && !resolved.success) {
+          throw resolved.error;
+        }
+        return resolved;
+      });
+    } catch (error) {
+      return Promise.reject(error);
+    }
+  },
+} satisfies Record<string, (this: RequestInstance, ...args: never[]) => unknown>;
+
+/**
+ * Puts the methods on the prototype of `Request` as getters: the first read on a request binds the method to it and
+ * keeps the bound function in the request's slot, so `const { send } = request`, `onClick={request.send}` and every
+ * later read give the same function, which calls the method of that request, as when every request created its own.
+ * A method a request never reads costs it nothing. Assigning one (a spy in a test) replaces it on that request only.
+ */
+const bindOnRead = (methods: Record<string, (this: RequestInstance, ...args: never[]) => unknown>) => {
+  Object.entries(methods).forEach(([name, method]) => {
+    Object.defineProperty(Request.prototype, name, {
+      configurable: true,
+      enumerable: false,
+      get(this: unknown) {
+        // Read from something that is not a request - the prototype, or the descriptor a spy reads it with: the
+        // method is called with the request as `this` from there
+        if (!(this instanceof Request)) {
+          return method;
+        }
+        const slot = this as unknown as BoundMethodsSlot;
+        const bound = slot[boundMethods] ?? (slot[boundMethods] = {});
+        return bound[name] ?? (bound[name] = method.bind(this as RequestInstance));
+      },
+      set(this: unknown, value: unknown) {
+        if (this instanceof Request) {
+          const slot = this as unknown as BoundMethodsSlot;
+          (slot[boundMethods] ?? (slot[boundMethods] = {}))[name] = value;
+        }
+      },
+    });
+  });
+};
+
+bindOnRead(requestMethods);

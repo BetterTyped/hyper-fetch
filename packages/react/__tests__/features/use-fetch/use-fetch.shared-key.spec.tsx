@@ -54,12 +54,15 @@ describe("useFetch [ Shared key ]", () => {
     const first = renderHook(() => useFetch(user, untracked));
     await waitForCall(0);
     const second = renderHook(() => useFetch(user, untracked));
-    renderHook(() => useFetch(user, untracked));
+    const third = renderHook(() => useFetch(user, untracked));
     expect(countObservers()).toStrictEqual({ cache: 3, queue: 3 });
 
     first.unmount();
     second.unmount();
     expect(countObservers()).toStrictEqual({ cache: 1, queue: 1 });
+
+    third.unmount();
+    expect(countObservers()).toStrictEqual({ cache: 0, queue: 0 });
   });
 
   it("should not give a hook mounted while an event is handled that event", async () => {

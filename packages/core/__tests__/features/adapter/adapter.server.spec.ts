@@ -363,12 +363,20 @@ describe("Http Adapter [ Fetch ]", () => {
         body: { getReader: () => mockReader },
       });
 
+      // A listener of the progress makes the adapter read the body chunk by chunk
+      const progress = vi.fn();
+      client.requestManager.events.onDownloadProgressById(requestId, progress);
+
       try {
         const adapter = HttpAdapter().initialize(client);
         const result = await adapter.fetch(request, requestId);
 
         expect(result.status).toBe(200);
         expect(result.data).toStrictEqual({ data: "test" });
+        expect(mockReader.read).toHaveBeenCalledTimes(2);
+        expect(progress).toHaveBeenLastCalledWith(
+          expect.objectContaining({ total: encoded.length, loaded: encoded.length }),
+        );
       } finally {
         globalThis.fetch = originalFetch;
       }
@@ -394,12 +402,19 @@ describe("Http Adapter [ Fetch ]", () => {
         body: { getReader: () => mockReader },
       });
 
+      const progress = vi.fn();
+      client.requestManager.events.onDownloadProgressById(requestId, progress);
+
       try {
         const adapter = HttpAdapter().initialize(client);
         const result = await adapter.fetch(request, requestId);
 
         expect(result.status).toBe(200);
         expect(result.data).toStrictEqual({ noLength: true });
+        expect(mockReader.read).toHaveBeenCalledTimes(2);
+        expect(progress).toHaveBeenLastCalledWith(
+          expect.objectContaining({ total: encoded.length, loaded: encoded.length }),
+        );
       } finally {
         globalThis.fetch = originalFetch;
       }
