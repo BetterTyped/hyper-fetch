@@ -111,10 +111,7 @@ const api = createSdk<typeof client, Schema>(client).$configure({
 });
 
 // On every request of the client
-client.adapter.setRequestDefaults((options) => ({
-  // This replaces the adapter's defaults,
-  // so keep deduplication of the reads
-  deduplicate: (options.method ?? "GET") === "GET",
+client.adapter.setRequestDefaults(() => ({
   // highlight-next-line
   throwOnError: true,
 }));

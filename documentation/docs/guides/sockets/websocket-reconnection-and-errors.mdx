@@ -156,8 +156,13 @@ The `WebsocketAdapter`, the default adapter of a HyperFetch socket, implements t
 - **Leaves deliberate closes alone.** `socket.disconnect()` is never retried. A server close with `1000` stays closed
   until you call `connect()` or `reconnect()`, or the network comes back.
 - **Limits attempts.** After `reconnect` attempts in one outage, the next loss fires `onReconnectFailed` at once, with
-  no delay and no `onReconnecting` for an attempt that will not happen. The counter only resets once a connection stays up for `minUptime`, so a server that accepts and then drops the socket right away
-  still runs into the limit.
+  no delay and no `onReconnecting` for an attempt that will not happen. The counter only resets once a connection
+  stays up for `minUptime`, so a server that accepts and then drops the socket right away still runs into the limit.
+- **Reports how the connection ended.** `onDisconnected` receives the close `code`, `reason` and `error`, and
+  `wasOpen`, which tells a lost connection from a refused handshake. `onReconnecting` receives the loss as `reason`.
+- **Lets the app end a connection as lost.** `socket.drop({ code, reason })` takes the same path as a loss the
+  transport reports, with the delay and the attempt limit. Use it when the server reports a failure over the open
+  connection.
 - **Times out slow handshakes.** An attempt that is not ready within `connectionTimeout` counts as a failed attempt, and
   the next one follows the backoff.
 - **Runs a heartbeat when you turn it on.** It sends a `heartbeat` message after `pingTimeout` of silence. If nothing

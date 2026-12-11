@@ -1,5 +1,5 @@
 import type { ClientInstance } from "client";
-import type { RequestInstance, RetryTimeType } from "request";
+import type { RequestInstance, RetryTimeType, RetryType } from "request";
 import { Request } from "request";
 import type {
   ExtractEndpointType,
@@ -135,7 +135,7 @@ export type SdkRequestDefaults = {
   cache?: boolean;
   cacheTime?: number;
   staleTime?: number;
-  retry?: number;
+  retry?: RetryType;
   retryTime?: RetryTimeType;
   cancelable?: boolean;
   queued?: boolean;
@@ -227,8 +227,12 @@ export type CreateSdkOptions<Schema extends RecursiveSchemaType = RecursiveSchem
 const OPTIONAL_REQUEST_FIELDS = Request.OPTIONAL_FIELDS;
 
 const endpointMatchesPattern = (endpoint: string, pattern: string): boolean => {
-  if (pattern === "*") {return true;}
-  if (pattern === endpoint) {return true;}
+  if (pattern === "*") {
+    return true;
+  }
+  if (pattern === endpoint) {
+    return true;
+  }
   // Simple wildcard: "/users/*" matches "/users/:userId", "/users/:userId/posts", etc.
   if (pattern.endsWith("/*")) {
     const prefix = pattern.slice(0, -1);
@@ -243,17 +247,39 @@ const isDotPath = (key: string): boolean => {
 
 const applyObjectDefaults = (request: RequestInstance, config: SdkRequestDefaults): RequestInstance => {
   let result = request;
-  if (config.headers) {result = result.setHeaders(config.headers);}
-  if (config.auth !== undefined) {result = result.setAuth(config.auth);}
-  if (config.cache !== undefined) {result = result.setCache(config.cache);}
-  if (config.cacheTime !== undefined) {result = result.setCacheTime(config.cacheTime);}
-  if (config.staleTime !== undefined) {result = result.setStaleTime(config.staleTime);}
-  if (config.retry !== undefined) {result = result.setRetry(config.retry);}
-  if (config.retryTime !== undefined) {result = result.setRetryTime(config.retryTime);}
-  if (config.cancelable !== undefined) {result = result.setCancelable(config.cancelable);}
-  if (config.queued !== undefined) {result = result.setQueued(config.queued);}
-  if (config.offline !== undefined) {result = result.setOffline(config.offline);}
-  if (config.deduplicate !== undefined) {result = result.setDeduplicate(config.deduplicate);}
+  if (config.headers) {
+    result = result.setHeaders(config.headers);
+  }
+  if (config.auth !== undefined) {
+    result = result.setAuth(config.auth);
+  }
+  if (config.cache !== undefined) {
+    result = result.setCache(config.cache);
+  }
+  if (config.cacheTime !== undefined) {
+    result = result.setCacheTime(config.cacheTime);
+  }
+  if (config.staleTime !== undefined) {
+    result = result.setStaleTime(config.staleTime);
+  }
+  if (config.retry !== undefined) {
+    result = result.setRetry(config.retry);
+  }
+  if (config.retryTime !== undefined) {
+    result = result.setRetryTime(config.retryTime);
+  }
+  if (config.cancelable !== undefined) {
+    result = result.setCancelable(config.cancelable);
+  }
+  if (config.queued !== undefined) {
+    result = result.setQueued(config.queued);
+  }
+  if (config.offline !== undefined) {
+    result = result.setOffline(config.offline);
+  }
+  if (config.deduplicate !== undefined) {
+    result = result.setDeduplicate(config.deduplicate);
+  }
   if (config.deduplicateTime !== undefined && config.deduplicateTime !== null) {
     result = result.setDeduplicateTime(config.deduplicateTime);
   }
@@ -271,7 +297,9 @@ const applyDefaults = (
   context: { endpoint: string; sdkPath: string; defaults?: Partial<Record<string, SdkConfigurationValue>> },
 ): RequestInstance => {
   const { endpoint, sdkPath, defaults } = context;
-  if (!defaults) {return request;}
+  if (!defaults) {
+    return request;
+  }
 
   let result = request;
   const entries = Object.entries(defaults);
@@ -283,7 +311,9 @@ const applyDefaults = (
 
   for (let i = 0; i < entries.length; i += 1) {
     const [key, value] = entries[i];
-    if (!value) {continue;}
+    if (!value) {
+      continue;
+    }
     const entry: [string, SdkConfigurationValue] = [key, value];
     if (entry[0] === "*") {
       globalEntries.push(entry);
@@ -330,58 +360,61 @@ const createRecursiveProxy = (
   const { path, sdkKeys, options } = context;
   // An object target - the sdk is never called, and libraries that call function values (React state
   // initializers, derived atoms) keep it as a value
-  return new Proxy({}, {
-    get: (_target, key: string) => {
-      if (typeof key === "symbol" || key === "inspect") {
-        return;
-      }
+  return new Proxy(
+    {},
+    {
+      get: (_target, key: string) => {
+        if (typeof key === "symbol" || key === "inspect") {
+          return;
+        }
 
-      // Check if this is a method (starts with $) or a path segment
-      let isMethod = false;
-      let methodName = key;
-      let pathSegment = key;
+        // Check if this is a method (starts with $) or a path segment
+        let isMethod = false;
+        let methodName = key;
+        let pathSegment = key;
 
-      if (key.startsWith("$")) {
-        isMethod = true;
-        methodName = key.slice(1);
-        pathSegment = `:${key.slice(1)}`;
-      } else if (options.pathSegments && Object.prototype.hasOwnProperty.call(options.pathSegments, key)) {
-        pathSegment = options.pathSegments[key];
-      } else if (options.camelCaseToKebabCase) {
-        pathSegment = key.replaceAll(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
-      }
+        if (key.startsWith("$")) {
+          isMethod = true;
+          methodName = key.slice(1);
+          pathSegment = `:${key.slice(1)}`;
+        } else if (options.pathSegments && Object.prototype.hasOwnProperty.call(options.pathSegments, key)) {
+          pathSegment = options.pathSegments[key];
+        } else if (options.camelCaseToKebabCase) {
+          pathSegment = key.replaceAll(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+        }
 
-      // Build the sdk dot-path for method-specific configuration matching
-      const currentSdkKeys = [...sdkKeys, key];
-      const sdkPath = currentSdkKeys.join(".");
+        // Build the sdk dot-path for method-specific configuration matching
+        const currentSdkKeys = [...sdkKeys, key];
+        const sdkPath = currentSdkKeys.join(".");
 
-      // Always create a request assuming this is a method call
-      const endpoint = `/${path.join("/")}`;
-      const method = options.methodTransform(isMethod ? methodName : key);
-      let request: RequestInstance = client.createRequest()({ endpoint, method });
-      request = applyDefaults(request, { endpoint, sdkPath, defaults: options.defaults });
+        // Always create a request assuming this is a method call
+        const endpoint = `/${path.join("/")}`;
+        const method = options.methodTransform(isMethod ? methodName : key);
+        let request: RequestInstance = client.createRequest()({ endpoint, method });
+        request = applyDefaults(request, { endpoint, sdkPath, defaults: options.defaults });
 
-      // But also, assume the key is a new path segment for a deeper call
-      const newPath = [...path, pathSegment];
-      const deeperProxy = createRecursiveProxy(client, { path: newPath, sdkKeys: currentSdkKeys, options });
+        // But also, assume the key is a new path segment for a deeper call
+        const newPath = [...path, pathSegment];
+        const deeperProxy = createRecursiveProxy(client, { path: newPath, sdkKeys: currentSdkKeys, options });
 
-      // Return a new proxy that wraps both the request and the deeper proxy
-      return new Proxy(request, {
-        get: (reqTarget, reqKey: string) => {
-          // If the property exists on the request instance (like .send(), .setParams()), return it.
-          // Optional fields are checked by name as well: transpilers that compile class
-          // properties in loose mode (Metro on React Native) drop uninitialized field
-          // declarations, and falling through to the deeper proxy would hand callers a
-          // truthy path proxy where they expect undefined.
-          if (reqKey in reqTarget || (OPTIONAL_REQUEST_FIELDS as readonly string[]).includes(reqKey)) {
-            return reqTarget[reqKey as keyof typeof reqTarget];
-          }
-          // Otherwise, it's a deeper path, so delegate to the deeper proxy.
-          return deeperProxy[reqKey];
-        },
-      });
+        // Return a new proxy that wraps both the request and the deeper proxy
+        return new Proxy(request, {
+          get: (reqTarget, reqKey: string) => {
+            // If the property exists on the request instance (like .send(), .setParams()), return it.
+            // Optional fields are checked by name as well: transpilers that compile class
+            // properties in loose mode (Metro on React Native) drop uninitialized field
+            // declarations, and falling through to the deeper proxy would hand callers a
+            // truthy path proxy where they expect undefined.
+            if (reqKey in reqTarget || (OPTIONAL_REQUEST_FIELDS as readonly string[]).includes(reqKey)) {
+              return reqTarget[reqKey as keyof typeof reqTarget];
+            }
+            // Otherwise, it's a deeper path, so delegate to the deeper proxy.
+            return deeperProxy[reqKey];
+          },
+        });
+      },
     },
-  });
+  );
 };
 
 /**

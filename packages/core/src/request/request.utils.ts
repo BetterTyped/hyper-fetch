@@ -1,5 +1,5 @@
 /* eslint-disable max-lines */
-import { getErrorMessage } from "adapter";
+import { AbortError, getErrorMessage } from "adapter";
 import type { AdapterInstance, ProgressType, RequestResponseType, ResponseType } from "adapter";
 import { SAFE_HTTP_METHODS } from "constants/http.constants";
 import type { Dispatcher } from "dispatcher";
@@ -307,6 +307,18 @@ export const subscribeRequestCallbacks = <Request extends RequestInstance>({
 };
 
 /**
+ * The reason the caller gave to its signal. `abort()` without a reason sets a DOMException named "AbortError" - that
+ * one says nothing the `AbortError` of the response does not, so it counts as no reason.
+ */
+export const getSignalReason = (signal: AbortSignal | undefined): unknown => {
+  const reason = signal?.reason;
+  if (reason instanceof Error && reason.name === "AbortError" && !(reason instanceof AbortError)) {
+    return undefined;
+  }
+  return reason;
+};
+
+/**
  * Calls `onAbort` once when the signal of the caller aborts - right away when it is aborted already. The signal only
  * triggers the abort controller HyperFetch keeps for the request, so it ends like `request.abort()` does. Returns the
  * function that stops listening.
@@ -323,12 +335,18 @@ export const linkAbortSignal = (signal: AbortSignal | undefined, onAbort: () => 
   return () => signal.removeEventListener("abort", onAbort);
 };
 
-/** Response of a call that was aborted before the adapter could answer it - the same as the adapter gives an abort */
-export const getAbortedResponse = <Request extends RequestInstance>(request: Request): RequestResponseType<Request> => {
+/**
+ * Response of a call that was aborted before the adapter could answer it - the same as the adapter gives an abort.
+ * The `reason` of the abort is the `cause` of the `AbortError`.
+ */
+export const getAbortedResponse = <Request extends RequestInstance>(
+  request: Request,
+  reason?: unknown,
+): RequestResponseType<Request> => {
   const { adapter } = request.client;
   return {
     data: null,
-    error: adapter.unstable_internalErrorMapping(getErrorMessage("abort")) as ExtractErrorType<Request>,
+    error: adapter.unstable_internalErrorMapping(getErrorMessage("abort", reason)) as ExtractErrorType<Request>,
     status: adapter.systemErrorStatus,
     success: false,
     extra: adapter.systemErrorExtra,
@@ -343,7 +361,10 @@ const getDeletedResponse = <Request extends RequestInstance>(request: Request): 
     data: null,
     status: null,
     success: false,
-    error: getErrorMessage("deleted") as unknown as ExtractErrorType<Request>,
+    // Mapped like the other errors HyperFetch creates (abort, timeout), so it has the shape of the adapter's errors
+    error: request.client.adapter.unstable_internalErrorMapping(
+      getErrorMessage("deleted"),
+    ) as unknown as ExtractErrorType<Request>,
     extra: request.client.adapter.defaultExtra,
     requestTimestamp: Date.now(),
     responseTimestamp: Date.now(),
@@ -642,7 +663,7 @@ export const sendRequestCall = <Request extends RequestInstance>(
   try {
     // Nothing is queued, sent or optimistically changed for a call that was aborted before it started
     if (options?.signal?.aborted) {
-      return getFailedCall(getAbortedResponse(request), shouldThrow);
+      return getFailedCall(getAbortedResponse(request, getSignalReason(options.signal)), shouldThrow);
     }
 
     // The per-call option replaces the optimistic callback of the request
@@ -816,7 +837,9 @@ const startRequest = <Request extends RequestInstance>(
         isDelivered = true;
 
         // Taken out of the queue by the signal of the caller, it ends the same way an aborted request does
-        const removedResponse = isRemovedBySignal ? getAbortedResponse(request) : getDeletedResponse(request);
+        const removedResponse = isRemovedBySignal
+          ? getAbortedResponse(request, getSignalReason(signal))
+          : getDeletedResponse(request);
 
         if (pendingOptimistic && !isSettled) {
           isSettled = true;
@@ -846,7 +869,7 @@ const startRequest = <Request extends RequestInstance>(
       if (isJoined) {
         isResolved = true;
         isDelivered = true;
-        const aborted = getAbortedResponse(request);
+        const aborted = getAbortedResponse(request, getSignalReason(signal));
         if (pendingOptimistic && !isSettled) {
           isSettled = true;
           settleOptimistic(pendingOptimistic, { type: "rollback", reason: "abort", response: aborted, request });
@@ -859,7 +882,7 @@ const startRequest = <Request extends RequestInstance>(
       const abortKey = scopeKey(request.abortKey, request.scope);
       // A running request is aborted like `request.abort()` does, only this one by its id
       if (dispatcher.hasRunningRequest(queryKey, requestId)) {
-        requestManager.abortByRequestId(abortKey, requestId);
+        requestManager.useAbortController(abortKey, requestId, getSignalReason(signal));
         return;
       }
       // A queued one, or one waiting for its retry or for the connection, is not sent at all

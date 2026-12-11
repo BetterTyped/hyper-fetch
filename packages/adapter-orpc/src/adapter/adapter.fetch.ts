@@ -97,7 +97,7 @@ export const getOrpcAdapter = ({
         client.setAbortKeyMapper((request) => getOrpcAbortKey(request));
       })
       // Queries are safe reads, the same as GET in the HttpAdapter
-      .setRequestDefaults((options) => {
+      .setBaseRequestDefaults((options) => {
         const method = options.method ?? OrpcMethods.QUERY;
         return method === OrpcMethods.QUERY ? { deduplicate: true } : {};
       })

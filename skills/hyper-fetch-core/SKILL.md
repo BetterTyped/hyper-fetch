@@ -95,11 +95,14 @@ if (success && data) {
 6. **Plain `send()` is network-only.** It writes to the cache but never reads from it. Use
    `send({ cachePolicy: "cache-first" | "revalidate" })`, `request.read()`, or a framework hook for cache reads.
 7. **Configure defaults before creating requests.** `client.adapter.setRequestDefaults()` is read when a request is
-   created, and it **replaces** the HTTP adapter's built-in default (`deduplicate: true` for GET and QUERY). Re-add it.
+   created. It goes on top of the adapter's own defaults (`setBaseRequestDefaults`: `deduplicate: true` for GET and
+   QUERY on the HTTP adapter), so GET dedup stays unless you return `{ deduplicate: false }`. Calling it again replaces
+   your previous callback.
 8. **`auth` defaults to `true`**, so `onAuth` interceptors run for every request. Mark public endpoints `auth: false`.
 9. **Type the API error once on the client** (`createClient<{ error: ApiError | Error }>`), add endpoint-specific shapes
    with the `error` generic. System failures still arrive as `Error` instances (`TimeoutError`, `AbortError`,
    `DeletedError`, network `TypeError`) with `status` `0` or `null`; narrow before reading fields.
+   `adapter.setInternalErrorMapping()` reshapes the ones HyperFetch creates (abort, timeout, deleted, thrown mappers).
 10. **Response mappers do not change the cache.** The raw adapter response is cached; the mapper runs per request on
     every delivery. Return a full response object from `setResponseMapper`, not bare data.
 11. **Server rendering**: in Node the client runs in `"server"` mode and caches nothing unless the request has
@@ -198,15 +201,18 @@ error-shape rules: [interceptors-auth-errors-mapping](references/interceptors-au
 ```ts
 client.adapter
   .setRequestDefaults((options) => {
-    const method = options.method ?? "GET"; // undefined when the request relies on the default method
-    if (method === "GET" || method === "QUERY") return { deduplicate: true, retry: 2 };
+    // `method` is resolved: the adapter's default ("GET") when the request sets none
+    // GET/QUERY dedup comes from the adapter's base defaults and stays
+    if (options.method === "GET" || options.method === "QUERY") return { retry: 2 };
     return { retry: 0 };
   })
   .setAdapterDefaults(() => ({ timeout: 15_000, credentials: "include" })); // fetch RequestInit + timeout
 ```
 
-Explicit request options always win over these defaults. The HTTP adapter times out after **5000 ms** by default; raise
-it with `setAdapterDefaults` or per request with `options: { timeout }`.
+Explicit request options always win over these defaults, which win over the adapter's base defaults.
+`setRequestDefaults(undefined)` removes your callback. Adapter authors set theirs with `setBaseRequestDefaults`. The
+HTTP adapter times out after **5000 ms** by default; raise it with `setAdapterDefaults` or per request with
+`options: { timeout }`.
 
 ### Cache reads, invalidation and SWR
 
@@ -241,8 +247,14 @@ const saveNote = client.createRequest<{ response: Note; payload: NoteInput }>()(
   retryTime: 2000,
 });
 
-getUser.setParams({ userId: 1 }).abort(); // aborts every in-flight request with the same abortKey
+getUser.setParams({ userId: 1 }).abort(); // aborts every request with the same abortKey, in flight or queued
+client.requestManager.abortAll("logout"); // the reason becomes `error.cause` of the AbortError
 ```
+
+Aborts (`request.abort(reason?)`, `requestManager.abortByKey/abortByRequestId/abortAll(..., reason?)`) also cancel the
+queued requests of the target that wait for a retry, the network or their turn: each resolves with
+`details.isCanceled: true` and leaves the queue. Paused requests are left alone. A `signal` passed to `send()`/`exec()`
+forwards `signal.reason`.
 
 Mode precedence per queue (`queryKey`): `queued` > `cancelable` > `deduplicate` > concurrent. Deduplication only joins a
 request that is still in flight (optionally within `deduplicateTime`); it is not a cache. There is no priority option:
@@ -322,7 +334,8 @@ refreshes the target once the last pending mutation on it settles. See
 | Only the latest of rapid calls matters                       | `cancelable: true` (+ shared `setQueryKey`)                  |
 | Strict ordering, one at a time                               | `queued: true`                                               |
 | Survive offline                                              | `offline: true` (default) + optionally dispatcher `storage`  |
-| Retry transient failures only                                | `retry`, `retryTime`, `setRetryOnError`                      |
+| Retry transient failures only                                | `retry` (number or function), `retryTime`, `setRetryOnError` |
+| Report a request that failed for good, once                  | `client.requestManager.events.onRequestFailed`               |
 | Add token                                                    | `onAuth` (with `auth` left `true`)                           |
 | Same headers/timeout everywhere                              | `setRequestDefaults` / `setAdapterDefaults`                  |
 | Reshape or validate the response                             | `setResponseMapper`                                          |
@@ -339,8 +352,8 @@ refreshes the target once the last pending mutation on it settles. See
 | `auth`                    | `true`                                                     | runs `onAuth`                                                |
 | `cache`                   | `true`                                                     | ignored in `"server"` mode without `setScope`                |
 | `cacheTime` / `staleTime` | `300000` ms each                                           | `Time.MIN * 5`                                               |
-| `retry` / `retryTime`     | `0` / `500` ms                                             | delay or `exponentialBackoff()` function                     |
-| `deduplicate`             | `true` for GET and QUERY on the HTTP adapter, else `false` |                                                              |
+| `retry` / `retryTime`     | `0` / `500` ms                                             | function `retry`; `retryTime` takes `exponentialBackoff()`   |
+| `deduplicate`             | `true` for GET and QUERY on the HTTP adapter, else `false` | GraphQL, oRPC, tRPC: `true` for queries                      |
 | `deduplicateTime`         | `null`                                                     | joins for the whole flight                                   |
 | `cancelable` / `queued`   | `false` / `false`                                          |                                                              |
 | `offline`                 | `true`                                                     | waits for the network                                        |
@@ -386,7 +399,8 @@ refreshes the target once the last pending mutation on it settles. See
 | `cancelable` search with changing query params cancels nothing            | add `.setQueryKey("search")` so calls share a queue                                                                          |
 | Expecting `send()` to return cached data                                  | `send({ cachePolicy: "cache-first" })`                                                                                       |
 | Awaiting `send()` while offline with `offline: true`                      | the promise waits for the network; use `offline: false` to fail fast                                                         |
-| `setRequestDefaults(...)` silently dropping GET dedup                     | return `{ deduplicate: true }` for GET/QUERY in your callback                                                                |
+| `setRequestDefaults` returning `{ deduplicate: true }` to keep GET dedup  | not needed, the adapter's base defaults stay; return `{ deduplicate: false }` to opt out                                     |
+| Detecting aborts by `error.message === "Request aborted"`                 | `details.isCanceled` or `error instanceof AbortError`; a server error with that message is a normal, retried failure         |
 | `new Plugin({ onRequestCreate })`                                         | `new Plugin({ name: "x" }).onRequestCreate(cb)`                                                                              |
 | Mocking `sdk.users.$get.setMock(...)` then sending `sdk.users.$get` again | keep `const req = sdk.users.$get` and use `req`                                                                              |
 | Token refresh resending a `queued` request with `send()`                  | the queue is held by the original, resend with `exec()`                                                                      |

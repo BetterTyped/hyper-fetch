@@ -99,12 +99,14 @@ import { AxiosAdapter } from "@hyper-fetch/axios";
 
 export const client = createClient({ url: "https://api.example.com" }).setAdapter(
   AxiosAdapter.setAdapterDefaults(() => ({ timeout: 5000 })).setRequestDefaults((options) =>
-    (options.method ?? "GET") === "GET" ? { deduplicate: true } : {},
+    // `method` is resolved, "GET" when the request sets none
+    options.method === "GET" ? { deduplicate: true } : {},
   ),
 );
 ```
 
-`setRequestDefaults` restores the default adapter's GET deduplication. Explicit request options still win.
+`setRequestDefaults` adds the GET deduplication the fetch adapter has by default: the Axios adapter brings no request
+defaults of its own (no `setBaseRequestDefaults`). Explicit request options still win.
 
 ### Per-request axios options
 

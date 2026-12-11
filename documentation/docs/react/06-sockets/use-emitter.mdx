@@ -58,9 +58,13 @@ function MessageForm() {
 
 ## Options
 
-| Option               | Default | Description                                                 |
-| -------------------- | ------- | ----------------------------------------------------------- |
-| `dependencyTracking` | `true`  | Re-render only for the returned fields the component reads. |
+| Option                   | Default | Description                                                 |
+| ------------------------ | ------- | ----------------------------------------------------------- |
+| `dependencyTracking`     | `true`  | Re-render only for the returned fields the component reads. |
+| `throwOnReconnectFailed` | `false` | Throw a `SocketReconnectFailedError` to the closest error boundary once the socket stops reconnecting. A function decides per failure with `{ attempts, lastLoss }`. |
+
+The hook also returns the reconnection state of the socket: `reconnectionAttempts`, `lastLoss` and `reconnectFailed`,
+the same as [`useListener`](/docs/react/sockets/use-listener#show-the-reconnection-state).
 
 Set defaults for every `useEmitter` with the `useEmitter` key of the
 [`Provider`](/docs/react/overview#global-defaults) config.
@@ -95,8 +99,8 @@ its own topic with [`useListener`](/docs/react/sockets/use-listener).
 | ------------------------------------------------- | ---------------------------------------------------------------------------------- |
 | `onEmit`                                          | Right before a message is sent. Receives the emitter.                              |
 | `onEmitError`                                     | A message could not be sent: socket not connected, payload mapper, encoder or transport failure. Receives `{ error }`. |
-| `onConnected` / `onDisconnected` / `onConnecting` | The connection opens, closes or starts opening.                                    |
-| `onReconnecting` / `onReconnectingFailed`         | A reconnect attempt starts, or all attempts failed. Receives `{ attempts }`.       |
+| `onConnected` / `onDisconnected` / `onConnecting` | The connection opens, closes or starts opening. `onDisconnected` receives `{ code, reason, error, wasOpen }`. |
+| `onReconnecting` / `onReconnectingFailed`         | A reconnect attempt starts, or all attempts failed. Receives `{ attempts }`, and `onReconnecting` the loss as `reason`. |
 | `onError`                                         | The socket reports an error.                                                       |
 
 ```tsx title="Log sends"

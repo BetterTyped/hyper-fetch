@@ -63,29 +63,30 @@ Pass options as the second argument. Hook options override [`Provider`](/docs/re
 defaults, which override the ones below. Caching (`staleTime`, `cacheTime`, `retry`, `deduplicate`) is set on the
 request, not on the hook.
 
-| Option               | Default      | Description                                                                                       |
-| -------------------- | ------------ | ------------------------------------------------------------------------------------------------- |
-| `disabled`           | `false`      | Never send. Cached data and cache updates are still shown.                                        |
-| `dependencies`       | `[]`         | Extra values compared with `Object.is`. A change sends the request again.                         |
+| Option               | Default      | Description                                                                                               |
+| -------------------- | ------------ | --------------------------------------------------------------------------------------------------------- |
+| `disabled`           | `false`      | Never send. Cached data and cache updates are still shown.                                                |
+| `dependencies`       | `[]`         | Extra values compared with `Object.is`. A change sends the request again.                                 |
 | `revalidate`         | `true`       | Send on mount and on change even when cached data is fresh. `false` sends only for missing or stale data. |
-| `initialResponse`    | `null`       | Partial response (`{ data }`) shown while the cache is empty. Never written to the cache.         |
-| `keepPreviousData`   | `"auto"`     | What to show after the cache key changes: `"auto"`, `"preserve"` or `"clean"`.                    |
-| `select`             | -            | `(data) => part`. Changes the type of `data` and re-renders only when the part changes.           |
-| `structuralSharing`  | `true`       | Keep references of the unchanged parts of the selected data.                                      |
-| `deepCompare`        | `true`       | Equal incoming values keep their reference and do not re-render. Accepts a compare function.     |
-| `dependencyTracking` | `true`       | Re-render only for the returned fields the component reads.                                       |
-| `suspense`           | `false`      | Suspend until the first response.                                                                 |
-| `throwOnError`       | `false`      | Throw settled errors to the closest Error Boundary. Accepts `(error) => boolean`.                 |
-| `refresh`            | `false`      | Poll the request.                                                                                 |
-| `refreshTime`        | `Time.HOUR`  | Polling interval in milliseconds.                                                                 |
-| `refetchBlurred`     | `true`       | Keep polling while the window or app is blurred.                                                  |
-| `refetchOnFocus`     | `false`      | Send when the window or app gains focus.                                                          |
-| `refetchOnBlur`      | `false`      | Send when the window or app loses focus.                                                          |
-| `refetchOnReconnect` | `false`      | Send when the network comes back.                                                                 |
-| `bounce`             | `false`      | Debounce or throttle sends caused by request or dependency changes.                               |
-| `bounceType`         | `"debounce"` | `"debounce"` or `"throttle"`.                                                                     |
-| `bounceTime`         | `400`        | Debounce delay or throttle interval in milliseconds.                                              |
-| `bounceTimeout`      | `400`        | Throttle only: when the trailing call fires.                                                      |
+| `initialResponse`    | `null`       | Partial response (`{ data }`) shown while the cache is empty. Never written to the cache.                 |
+| `keepPreviousData`   | `"auto"`     | What to show after the cache key changes: `"auto"`, `"preserve"` or `"clean"`.                            |
+| `select`             | -            | `(data) => part`. Changes the type of `data` and re-renders only when the part changes.                   |
+| `structuralSharing`  | `true`       | Keep references of the unchanged parts of the selected data.                                              |
+| `deepCompare`        | `true`       | Equal incoming values keep their reference and do not re-render. Accepts a compare function.              |
+| `dependencyTracking` | `true`       | Re-render only for the returned fields the component reads.                                               |
+| `suspense`           | `false`      | Suspend until the first response.                                                                         |
+| `throwOnError`       | `false`      | Throw settled errors to the closest Error Boundary. Accepts `(error) => boolean`.                         |
+| `refresh`            | `false`      | Poll the request.                                                                                         |
+| `refreshTime`        | `Time.HOUR`  | Polling interval in milliseconds.                                                                         |
+| `refetchBlurred`     | `true`       | Keep polling while the window or app is blurred.                                                          |
+| `refetchOnFocus`     | `false`      | Send when the window or app gains focus.                                                                  |
+| `refetchOnBlur`      | `false`      | Send when the window or app loses focus.                                                                  |
+| `refetchOnReconnect` | `false`      | Send when the network comes back.                                                                         |
+| `abortOnUnmount`     | `false`      | Abort the requests of the key when the last `useFetch` showing it unmounts or moves to another key.       |
+| `bounce`             | `false`      | Debounce or throttle sends caused by request or dependency changes.                                       |
+| `bounceType`         | `"debounce"` | `"debounce"` or `"throttle"`.                                                                             |
+| `bounceTime`         | `400`        | Debounce delay or throttle interval in milliseconds.                                                      |
+| `bounceTimeout`      | `400`        | Throttle only: when the trailing call fires.                                                              |
 
 ---
 
@@ -94,7 +95,8 @@ request, not on the hook.
 (@import react UseFetchReturnType type=returns)
 
 `loading` stays `true` while a failed request waits for its retry. `error` already holds the failed attempt, but the
-result is final only when the retries end.
+result is final only when the retries end. Clearing the queue with `dispatcher.clear()` ends the wait: `loading` turns
+`false` and the cleared request is not sent again.
 
 ---
 
@@ -321,6 +323,24 @@ const { data } = useFetch(getStats, {
   refetchOnReconnect: true,
 });
 ```
+
+---
+
+## Abort when the component unmounts
+
+By default a request keeps running after its component unmounts, so its response still fills the cache. With
+`abortOnUnmount: true`, the requests of the key are aborted when the last `useFetch` showing that key stops: it
+unmounts, or its params change and it moves to another key.
+
+```tsx title="Abort the search the user left"
+const { data } = useFetch(searchUsers.setQueryParams({ search }), {
+  abortOnUnmount: true,
+});
+```
+
+- The abort covers requests in flight and those waiting for a retry, the network or their turn.
+- Nothing is aborted while another `useFetch` of the same key stays mounted.
+- StrictMode and a remount in the same commit keep the request.
 
 ---
 

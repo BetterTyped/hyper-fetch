@@ -6,6 +6,7 @@ import type {
   QueryStringifyOptionsType,
 } from "@hyper-fetch/core";
 import { defaultMapper } from "@hyper-fetch/core";
+import type { ConnectionLossType } from "connection";
 import type { EmitterInstance } from "emitter";
 import type { ListenerOfAdapter, ListenerCallbackType } from "listener";
 import type { Socket, SocketInstance } from "socket";
@@ -74,6 +75,8 @@ export class SocketAdapter<
   public connect: () => void;
   public reconnect: () => void;
   public disconnect: () => void;
+  /** Ends the open connection as lost - see `socket.drop()`. A no-op for connectors without a reconnection engine. */
+  public drop: (loss?: ConnectionLossType) => void = () => {};
   /** Cleanup of the current connector - see `dispose()` */
   private disposeConnector: (() => void) | undefined;
 
@@ -116,12 +119,13 @@ export class SocketAdapter<
     this.socket = socket;
     this.adapterOptions = { ...this.adapterOptions, ...socket.options.adapterOptions };
 
-    const { listen, emit, connect, reconnect, disconnect, dispose } = this.getConnector();
+    const { listen, emit, connect, reconnect, disconnect, drop, dispose } = this.getConnector();
     this.listen = listen;
     this.emit = emit;
     this.connect = connect;
     this.reconnect = reconnect;
     this.disconnect = disconnect;
+    this.drop = drop ?? (() => {});
     this.disposeConnector = dispose;
 
     return this;

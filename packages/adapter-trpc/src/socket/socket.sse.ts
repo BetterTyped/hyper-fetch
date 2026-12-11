@@ -298,6 +298,7 @@ export const TrpcSseAdapter = ({ transformer }: TrpcAdapterOptionsType = {}): Tr
         connect: reconnecting.connect,
         reconnect: reconnecting.reconnect,
         disconnect: reconnecting.disconnect,
+        drop: reconnecting.drop,
         listen: subscriptions.listen,
         emit,
         // The socket is destroyed or the adapter moves to another socket - stop following the network state

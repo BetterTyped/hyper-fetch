@@ -1,7 +1,8 @@
 import type { ListenerLifecycleType, SocketAdapterInstance } from "adapter";
+import type { ConnectionLossType } from "connection";
 import type { EmitterInstance } from "emitter";
 import type { ListenerCallbackType, ListenerOfAdapter } from "listener";
-import type { Socket, SocketConnectionType } from "socket";
+import type { Socket, SocketConnectionType, SocketDisconnectedType } from "socket";
 import type { ExtractAdapterExtraType, ExtractAdapterQueryParamsType } from "types";
 
 export const getAdapterBindings = <T extends SocketAdapterInstance>(socket: Socket<T>) => {
@@ -117,10 +118,13 @@ export const getAdapterBindings = <T extends SocketAdapterInstance>(socket: Sock
     disconnect,
     connect,
     manual = false,
+    reason,
   }: {
     disconnect: () => Promise<any>;
     connect: () => Promise<any>;
     manual?: boolean;
+    /** The loss that caused this attempt, passed on to `onReconnecting` */
+    reason?: ConnectionLossType;
   }): Promise<boolean> => {
     if (manual) {
       adapter.setReconnectionAttempts(0);
@@ -138,7 +142,7 @@ export const getAdapterBindings = <T extends SocketAdapterInstance>(socket: Sock
     socket.unstable_onReconnectCallbacks.forEach((callback) => {
       callback();
     });
-    socket.events.emitReconnecting({ attempts: currentAttempts });
+    socket.events.emitReconnecting(reason ? { attempts: currentAttempts, reason } : { attempts: currentAttempts });
 
     await disconnect();
     // A reconnection by hand is a fresh connection - `onConnect` gets attempt 0, like for the first one
@@ -245,14 +249,19 @@ export const getAdapterBindings = <T extends SocketAdapterInstance>(socket: Sock
     });
   };
 
-  const onDisconnected = () => {
-    logger.info({ title: "Connection closed", type: "system", extra: {} });
+  /**
+   * Reports that the connection or an attempt ended, with what the transport knows about the loss. Without `wasOpen`
+   * the connection counts as open when the adapter was connected.
+   */
+  const onDisconnected = (loss: ConnectionLossType & { wasOpen?: boolean } = {}) => {
+    const data: SocketDisconnectedType = { ...loss, wasOpen: loss.wasOpen ?? adapter.connected };
+    logger.info({ title: "Connection closed", type: "system", extra: data });
     adapter.setConnected(false);
     adapter.setConnecting(false);
     socket.events.emitConnecting({ connecting: false });
-    socket.events.emitDisconnected();
+    socket.events.emitDisconnected(data);
     socket.unstable_onDisconnectCallbacks.forEach((callback) => {
-      callback();
+      callback(data);
     });
   };
 

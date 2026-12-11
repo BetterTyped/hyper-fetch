@@ -132,8 +132,9 @@ if (error instanceof Error) {
 }
 ```
 
-`client.adapter.setInternalErrorMapping((error) => mapped)` converts the errors created inside the pipeline (aborts and
-thrown interceptors/mappers) into your shape; timeouts, network errors and removals still arrive as `Error` instances.
+`client.adapter.setInternalErrorMapping((error) => mapped)` converts the errors created inside the pipeline into your
+shape: `AbortError` (its `cause` is the abort reason), `TimeoutError`, the `DeletedError` of a request removed from the
+queue, and thrown interceptors/mappers. Network errors of the fetch adapter still arrive as `Error` instances.
 
 ## Request mapper
 

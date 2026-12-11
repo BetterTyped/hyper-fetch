@@ -1,6 +1,6 @@
 import type { AppManager } from "@hyper-fetch/core";
 import type { SocketAdapterInstance } from "adapter";
-import type { ReconnectDelayType, ShouldReconnectType } from "connection";
+import type { ConnectionLossType, ReconnectDelayType, ShouldReconnectType } from "connection";
 import type { EmitterInstance } from "emitter";
 import type { Socket } from "socket";
 import type { ExtractAdapterOptionsType, ExtractAdapterQueryParamsType } from "types";
@@ -68,10 +68,25 @@ export type ConnectCallbackType<Adapter extends SocketAdapterInstance> = (data: 
   attempt: number;
 }) => SocketConnectionType<Adapter> | Promise<SocketConnectionType<Adapter>>;
 
+/**
+ * Why the connection ended: the `code`, `reason` and `error` the transport reported - all optional, a close on purpose
+ * or going offline has none - and `wasOpen`, `false` when the connection never opened (e.g. a refused handshake).
+ */
+export type SocketDisconnectedType = ConnectionLossType & {
+  /** `true` when an open connection ended, `false` when an attempt ended before the connection opened */
+  wasOpen: boolean;
+};
+
+/** A reconnection attempt: its number in the outage, and the loss that caused it - none for `reconnect()` by hand */
+export type SocketReconnectingType = {
+  attempts: number;
+  reason?: ConnectionLossType;
+};
+
 export type ReconnectCallbackType = () => void;
 export type ReconnectFailedCallbackType = () => void;
 export type OpenCallbackType = () => void;
-export type CloseCallbackType = () => void;
+export type CloseCallbackType = (data: SocketDisconnectedType) => void;
 /**
  * `onMessage` interceptor. Receives the message data as `event`, the listener `topic` and the adapter `extra` (e.g.
  * the `MessageEvent`, or the subscription of an RPC adapter) and returns the data delivered to the listeners.

@@ -44,17 +44,34 @@ Prefer checking `data` over `success`. `success` does not narrow the types, so `
 
 ## Kinds of errors
 
-| Cause                                    | `error`                               | `status`       |
-| ---------------------------------------- | ------------------------------------- | -------------- |
-| The server answered 4xx or 5xx           | The parsed response body              | The HTTP status |
-| No connection, DNS or CORS failure       | The `fetch` error, usually `TypeError` | `0`            |
-| Timeout (fetch adapter, default 5000 ms) | `TimeoutError`                        | `0`            |
-| Aborted with `abort()`, `cancelable` or a `signal` | `AbortError`                | `0`            |
-| Removed from the queue before it ended   | `DeletedError`                        | `null`         |
-| A mapper or interceptor threw            | The thrown value                      | The response status |
+| Cause                                              | `error`                                   | `status`            |
+| -------------------------------------------------- | ----------------------------------------- | ------------------- |
+| The server answered 4xx or 5xx                     | The parsed response body                  | The HTTP status     |
+| No connection, DNS or CORS failure                 | The `fetch` error, usually `TypeError`    | `0`                 |
+| Timeout (fetch adapter, default 5000 ms)           | `TimeoutError`                            | `0`                 |
+| Aborted with `abort()`, `cancelable` or a `signal` | `AbortError`, the abort reason in `cause` | `0`                 |
+| Removed from the queue before it ended             | `DeletedError`                            | `null`              |
+| A mapper or interceptor threw                      | The thrown value                          | The response status |
 
 The first row is your API's error shape. The others are `Error` instances, exported from `@hyper-fetch/core`, so you can
 check them with `instanceof`.
+
+---
+
+## Map the system errors
+
+`client.adapter.setInternalErrorMapping` turns the errors HyperFetch creates into your API's shape: `AbortError`,
+`TimeoutError`, `DeletedError` and the values thrown by mappers and interceptors. The network errors of the fetch
+adapter are not mapped.
+
+```ts title="src/api/client.ts"
+client.adapter.setInternalErrorMapping((error) => ({
+  message: error.message,
+  code: error.name,
+}));
+```
+
+Mapped errors are no longer `Error` instances, so tell them apart by `code` instead of `instanceof`.
 
 ---
 
@@ -162,10 +179,8 @@ const getUser = client
   .createRequest<{ response: User }>()({ endpoint: "/users/:id" })
   .setThrowOnError(true);
 
-// For many requests. This replaces the adapter's defaults,
-// so keep deduplication of reads, which the fetch adapter sets.
+// For many requests, on top of the adapter's own defaults
 client.adapter.setRequestDefaults((options) => ({
-  deduplicate: (options.method ?? "GET") === "GET",
   throwOnError: options.endpoint.startsWith("/admin"),
 }));
 ```

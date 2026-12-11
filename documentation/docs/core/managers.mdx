@@ -35,7 +35,8 @@ unsubscribe();
 [Read the API Reference »](/docs/api/core/Classes/AppManager)
 
 The AppManager tracks whether the app is focused and online. The [dispatcher](/docs/core/dispatcher) holds offline
-requests until it reports the connection is back, and React hooks use it to refetch on focus or reconnect.
+requests until it reports the connection is back, and sends the retries waiting for their delay when the app goes online
+or gets the focus back. React hooks use it to refetch on focus or reconnect.
 
 ```ts title="api/app-state.ts"
 client.appManager.isOnline; // boolean
@@ -118,15 +119,36 @@ client.requestManager.events.onRetry(({ request, retry, delay, response }) => {
 
 </ShowMore>
 
+### Report failed requests
+
+`onRequestFailed` fires once per request that failed for good, after its last attempt. Retried attempts, requests kept
+for the network and aborts are not reported. It gets the same data as `onResponse`, and comes by queue
+(`onRequestFailedByQueue`) and by id (`onRequestFailedById`) too.
+
+```ts title="api/monitoring.ts"
+client.requestManager.events.onRequestFailed(({ request, response }) => {
+  sendToMonitoring(request.endpoint, response.status);
+});
+```
+
+The `details` of every response event have `isFinal`: `true` when nothing will send the request again, `false` while a
+retry is scheduled, while an `offline` request waits for the network, while the request is paused and when the page
+unloads.
+
 ### Abort requests
 
 `request.abort()` aborts every request with the same [`abortKey`](/docs/core/request#keys).
-`client.requestManager.abortAll()` aborts everything in flight, for example on logout or in test teardown. Aborted
-requests resolve with an abort error, they do not reject.
+`client.requestManager.abortAll()` aborts every request, for example on logout or in test teardown. Both reach the
+requests in flight and the queued ones waiting for a retry, the network or their turn. Aborted requests resolve with an
+`AbortError`, they do not reject.
+
+Every abort method takes an optional `reason`. It becomes the `cause` of the `AbortError` and the `reason` of the
+`onAbort`, `onAbortByKey` and `onAbortById` events.
 
 ```ts title="api/abort.ts"
 getUser.abort();
 client.requestManager.abortByRequestId(getUser.abortKey, requestId);
+client.requestManager.abortAll("logout");
 ```
 
 ---

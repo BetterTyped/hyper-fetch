@@ -319,7 +319,9 @@ const createRequestEventsStore = <R extends RequestInstance>(
         requestId,
         response: {
           data: null,
-          error: getErrorMessage("deleted") as ExtractErrorType<R>,
+          error: removedRequest.client.adapter.unstable_internalErrorMapping(
+            getErrorMessage("deleted"),
+          ) as ExtractErrorType<R>,
           status: null,
           success: false,
           extra: removedRequest.client.adapter.defaultExtra,
@@ -331,6 +333,7 @@ const createRequestEventsStore = <R extends RequestInstance>(
           isCanceled: true,
           isOffline: false,
           willRetry: false,
+          isFinal: true,
           addedTimestamp: timestamp,
           triggerTimestamp: timestamp,
           requestTimestamp: timestamp,

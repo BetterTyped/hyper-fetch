@@ -1,8 +1,7 @@
 import type { AdapterInstance } from "adapter";
 import type { Client } from "client";
-/* eslint-disable max-params */
-import type { EventEmitterLike } from "utils";
 import type {
+  RequestAbortEventType,
   RequestEventType,
   RequestLoadingEventType,
   RequestProgressEventType,
@@ -38,6 +37,9 @@ import {
   getResponseStartKey,
   getLoadingByCacheKey,
   getRequestDeduplicatedKey,
+  getRequestFailedKey,
+  getRequestFailedByQueryKey,
+  getRequestFailedByIdKey,
   getRequestDeduplicatedByIdKey,
   getRequestDeduplicatedByCacheKey,
   getRequestDeduplicatedByQueryKey,
@@ -49,6 +51,8 @@ import {
 } from "managers";
 import type { RequestInstance } from "request";
 import type { ExtendRequest } from "types";
+/* eslint-disable max-params */
+import type { EventEmitterLike } from "utils";
 import { EventEmitter as CountingEmitter } from "utils";
 
 /** Create event emitters and listeners for the request lifecycle: loading, progress, response, retry, abort, deduplication, and removal. */
@@ -184,6 +188,25 @@ export const getRequestManagerEvents = (emitter: EventEmitterLike) => {
       }
     },
 
+    /**
+     * Emit when a request failed for good - its last response is an error and nothing will send it again. Aborted
+     * requests are not failures, they have their own event.
+     */
+    emitRequestFailed: <Adapter extends AdapterInstance>(
+      data: RequestResponseEventType<ExtendRequest<RequestInstance, { client: Client<any, Adapter> }>>,
+      isTriggeredExternally = false,
+    ): void => {
+      if (isHeard(groups.failed)) {
+        emitter.emit(getRequestFailedKey(), data, isTriggeredExternally);
+      }
+      if (isHeard(groups.failedById)) {
+        emitter.emit(getRequestFailedByIdKey(data.requestId), data, isTriggeredExternally);
+      }
+      if (isHeard(groups.failedByQuery)) {
+        emitter.emit(getRequestFailedByQueryKey(data.request.queryKey), data, isTriggeredExternally);
+      }
+    },
+
     /** Emit when a failed attempt schedules a retry - after its response, before the wait for the next attempt */
     emitRetry: (data: RequestRetryEventType<RequestInstance>, isTriggeredExternally = false): void => {
       if (isHeard(groups.retry)) {
@@ -198,7 +221,7 @@ export const getRequestManagerEvents = (emitter: EventEmitterLike) => {
     },
 
     /** Emit when a request is aborted */
-    emitAbort: (data: RequestEventType<RequestInstance>, isTriggeredExternally = false): void => {
+    emitAbort: (data: RequestAbortEventType<RequestInstance>, isTriggeredExternally = false): void => {
       if (isHeard(groups.abort)) {
         emitter.emit(getAbortKey(), data, isTriggeredExternally);
       }
@@ -363,21 +386,44 @@ export const getRequestManagerEvents = (emitter: EventEmitterLike) => {
       return listen(groups.responseById, getResponseByIdKey(requestId), callback);
     },
 
+    // Failure
+    /**
+     * Listen for the requests that failed for good - once per request, after its last attempt. Retried attempts,
+     * requests kept for the network and aborted requests are not reported.
+     */
+    onRequestFailed: <T extends RequestInstance = RequestInstance>(
+      callback: (data: RequestResponseEventType<T>) => void,
+    ): VoidFunction => {
+      return listen(groups.failed, getRequestFailedKey(), callback);
+    },
+    onRequestFailedByQueue: <T extends RequestInstance = RequestInstance>(
+      queryKey: string,
+      callback: (data: RequestResponseEventType<T>) => void,
+    ): VoidFunction => {
+      return listen(groups.failedByQuery, getRequestFailedByQueryKey(queryKey), callback);
+    },
+    onRequestFailedById: <T extends RequestInstance = RequestInstance>(
+      requestId: string,
+      callback: (data: RequestResponseEventType<T>) => void,
+    ): VoidFunction => {
+      return listen(groups.failedById, getRequestFailedByIdKey(requestId), callback);
+    },
+
     // Abort
     onAbort: <T extends RequestInstance = RequestInstance>(
-      callback: (request: RequestEventType<T>) => void,
+      callback: (request: RequestAbortEventType<T>) => void,
     ): VoidFunction => {
       return listen(groups.abort, getAbortKey(), callback);
     },
     onAbortByKey: <T extends RequestInstance = RequestInstance>(
       abortKey: string,
-      callback: (request: RequestEventType<T>) => void,
+      callback: (request: RequestAbortEventType<T>) => void,
     ): VoidFunction => {
       return listen(groups.abortByKey, getAbortByAbortKey(abortKey), callback);
     },
     onAbortById: <T extends RequestInstance = RequestInstance>(
       requestId: string,
-      callback: (data: RequestEventType<T>) => void,
+      callback: (data: RequestAbortEventType<T>) => void,
     ): VoidFunction => {
       return listen(groups.abortById, getAbortByIdKey(requestId), callback);
     },

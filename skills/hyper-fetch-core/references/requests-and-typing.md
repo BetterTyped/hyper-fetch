@@ -18,7 +18,7 @@ const request = client.createRequest<{
   cache: true,
   cacheTime: Time.MIN * 5,
   staleTime: Time.MIN * 5,
-  retry: 0,
+  retry: 0, // or ({ attempt, response }) => boolean, attempt from 0
   retryTime: 500,
   cancelable: false,
   queued: false,
@@ -38,7 +38,9 @@ const request = client.createRequest<{
 - The double call is mandatory. `createRequest<Types>(options)` does not compile on purpose.
 - `Time` is exported: `Time.SEC`, `Time.MIN`, `Time.HOUR`, `Time.DAY`, `Time.WEEK`.
 - `method` without a value falls back to the adapter `defaultMethod` (`"GET"` for HTTP).
-- Request creation runs `adapter.setRequestDefaults` (merged under your options) and the client key mappers.
+- Request creation applies the adapter's base defaults (`setBaseRequestDefaults`, e.g. GET dedup), then the app's
+  `adapter.setRequestDefaults`, then your options, and runs the client key mappers. Both default callbacks get the
+  resolved `method` (the adapter's `defaultMethod` when the request sets none).
 - `RequestGenericType` also accepts a `params` field, but endpoint params are always inferred from the endpoint string.
 
 ## Endpoint params
@@ -108,8 +110,8 @@ Every setter clones: `setHeaders`, `setAuth`, `setParams`, `setPayload`, `setQue
 `setCancelable`, `setRetry`, `setRetryTime`, `setRetryOnError`, `setOptimistic`, `setCacheTime`, `setCache`,
 `setStaleTime`, `setQueued`, `setOffline`, `setAbortKey`, `setCacheKey`, `setQueryKey`, `setDeduplicate`,
 `setDeduplicateTime`, `setStructuralSharing`, `setUsed`, `setPayloadMapper`, `setRequestMapper`, `setResponseMapper`,
-`abort` (returns a clone after aborting). Clones inherit mappers, `retryOnError`, optimistic callback, mock and a copy
-of the `$hooks` listeners.
+`abort(reason?)` (returns a clone after aborting). Clones inherit mappers, `retryOnError`, optimistic callback, mock and
+a copy of the `$hooks` listeners.
 
 Mutating exceptions: `setMock(fn, config)`, `clearMock()`, `setMockingEnabled(bool)` change the instance and return it.
 
@@ -166,7 +168,7 @@ Both are options of `send()` and `exec()`. `throwOnError` is also a request opti
 const controller = new AbortController();
 // Rejects with `error` of a failed response; a successful response resolves as usual
 const { data } = await getUser.exec({ signal: controller.signal, throwOnError: true });
-controller.abort(); // aborts only this call, like request.abort() but by its id
+controller.abort("navigated"); // aborts only this call; error.cause === "navigated" (a bare abort() gives no cause)
 ```
 
 - A `signal` aborts a running call, takes a queued one (or one waiting for a retry or the network) out of the queue, and
@@ -231,14 +233,16 @@ function sendTracked<T extends RequestInstance<{ response: User[] }>>(request: T
 ## Serialization
 
 `request.toJSON()` returns a plain object (keys, options, params, payload...) and `client.fromJSON(json)` or
-`Request.fromJSON(client, json)` rebuilds it. Functions (mappers, mocks, `$hooks`, `retryOnError`, optimistic) are not
-serialized; dispatchers rebuild JSON items automatically when they come from persistent storage.
+`Request.fromJSON(client, json)` rebuilds it. Functions (mappers, mocks, `$hooks`, a function `retry` or `retryTime`,
+`retryOnError`, optimistic) are not serialized; dispatchers rebuild JSON items automatically when they come from
+persistent storage.
 
 ## Other request members
 
 - `request.read()` - cached response for the request's key (and scope), or `undefined`.
 - `request.dehydrate({ response?, override? })` - hydration payload for SSR, see the cache reference.
-- `request.abort()` - aborts in-flight requests with the same scoped `abortKey`.
+- `request.abort(reason?)` - aborts the requests with the same scoped `abortKey`, in flight or queued (waiting for a
+  retry, the network or their turn); the `AbortError` gets `reason` as `cause`.
 - `request.setScope(id)` - prefixes cache, queue and abort keys with `id__`; required for caching in server mode.
 - `request.setUsed(true)` - marks an intentional resend: never deduplicated against an in-flight twin.
 - `request.requestOptions` - the original options (template endpoint, etc.), handy in plugins and key mappers.

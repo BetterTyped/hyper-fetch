@@ -113,12 +113,16 @@ A single request cannot be paused. Stop and resume it by id with `stopRequest(qu
 `flushQueue(queryKey)` sends the pending requests of a queue right away, and `flush()` does it for every queue. Stopped
 queues are skipped.
 
+`clearQueue(queryKey)` and `clear()` remove the waiting requests, which are never sent. Each one ends its loading and
+resolves with a `DeletedError`, passed through the adapter's `setInternalErrorMapping`.
+
 ---
 
 ## Retry failed requests
 
-`retry` sets how many more attempts a failed request gets, `retryTime` the delay between them (500 ms by default, or a
-function such as `exponentialBackoff()`). `send()` resolves after the last attempt.
+`retry` sets how many more attempts a failed request gets, or takes a function `({ attempt, response }) => boolean` that
+decides each retry. `retryTime` is the delay between them (500 ms by default, or a function such as
+`exponentialBackoff()`). `send()` resolves after the last attempt.
 
 ```ts title="api/reports.ts"
 const getReport = client.createRequest()({
@@ -128,7 +132,9 @@ const getReport = client.createRequest()({
 });
 ```
 
-Each scheduled retry calls `onRetry` with its number and delay. See the [retries guide](/docs/guides/core/basics/retries).
+Each scheduled retry calls `onRetry` with its number and delay. When the app goes online or gets the focus back, the
+retries waiting for their delay are sent right away, with the same attempt count. Paused requests and queues keep
+waiting. See the [retries guide](/docs/guides/core/basics/retries).
 
 ---
 
@@ -176,7 +182,7 @@ export const client = createClient({
 });
 ```
 
-Requests are stored with `toJSON()`, so functions on them (mappers, a function `retryTime`) are not kept.
+Requests are stored with `toJSON()`, so functions on them (mappers, a function `retry` or `retryTime`) are not kept.
 
 ---
 

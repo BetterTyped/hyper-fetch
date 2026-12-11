@@ -271,6 +271,7 @@ export const WebsocketAdapter = (): WebsocketAdapterType =>
         connect: connection.connect,
         reconnect: connection.reconnect,
         disconnect: connection.disconnect,
+        drop: connection.drop,
         listen,
         emit,
         dispose: () => {

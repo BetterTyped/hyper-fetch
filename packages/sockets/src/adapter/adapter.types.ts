@@ -1,3 +1,4 @@
+import type { ConnectionLossType } from "connection";
 import type { EmitterInstance } from "emitter";
 import type { ListenerCallbackType, ListenerOfAdapter } from "listener";
 
@@ -22,6 +23,11 @@ export type Connector<A extends SocketAdapterInstance = SocketAdapterInstance> =
   connect: () => void;
   reconnect: () => void;
   disconnect: () => void;
+  /**
+   * Ends the open connection as lost, so it takes the reconnection path of a lost connection. Adapters without
+   * a reconnection engine leave it out - `socket.drop()` does nothing for them.
+   */
+  drop?: (loss?: ConnectionLossType) => void;
   listen: (listener: ListenerOfAdapter<A>, callback: ListenerCallbackType<A, any>) => RemoveListenerCallbackType;
   emit: (emitter: EmitterInstance) => void;
   /**

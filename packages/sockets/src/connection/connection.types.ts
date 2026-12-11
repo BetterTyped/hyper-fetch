@@ -75,6 +75,11 @@ export type ReconnectingConnectionType = {
   reconnect: () => Promise<void>;
   /** Closes the connection on purpose. It stays closed until `connect()` or `reconnect()` is called. */
   disconnect: () => Promise<boolean>;
+  /**
+   * Ends the open connection as lost, the way a loss reported by the transport does: `onDisconnected`,
+   * `shouldReconnect`, the reconnection delay and the attempt counter. Does nothing when the connection is not open.
+   */
+  drop: (loss?: ConnectionLossType) => void;
   /** Removes the app manager listeners and the timers. The connection itself is closed with `disconnect()`. */
   dispose: () => void;
 };

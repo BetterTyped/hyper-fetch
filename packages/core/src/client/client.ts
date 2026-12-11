@@ -573,6 +573,7 @@ export class Client<
           isCanceled: false,
           isOffline: false,
           willRetry: false,
+          isFinal: true,
           addedTimestamp: parsedData?.requestTimestamp,
           triggerTimestamp: parsedData?.requestTimestamp,
           ...parsedData,

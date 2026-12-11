@@ -437,7 +437,8 @@ export const getAdapterBindings = async <T extends AdapterInstance>({
         requestId,
       },
     });
-    const error = internalErrorMapping(getErrorMessage("abort"));
+    const reason = requestManager.getAbortReason(scopedAbortKey, requestId);
+    const error = internalErrorMapping(getErrorMessage("abort", reason));
     return onError({ error, status, extra });
   };
 
@@ -502,7 +503,8 @@ export const getAdapterBindings = async <T extends AdapterInstance>({
     const abort = () => {
       onAbortError({ status, extra });
       onAbort();
-      requestManager.events.emitAbort({ requestId, request });
+      const reason = requestManager.getAbortReason(scopedAbortKey, requestId);
+      requestManager.events.emitAbort(reason === undefined ? { requestId, request } : { requestId, request, reason });
     };
 
     // Instant abort when we stack many requests triggered at once, and we receive aborted controller

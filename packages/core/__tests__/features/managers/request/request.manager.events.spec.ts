@@ -345,13 +345,17 @@ describe("RequestManager [ Events ]", () => {
     });
 
     it("should emit abort event once", async () => {
-      mockRequest(request);
+      // Answers long after the abort - the request is still in flight when it is aborted, whatever the machine load
+      mockRequest(request, { delay: 1000 });
       const spy1 = vi.fn();
+      const started = new Promise<void>((resolve) => {
+        client.requestManager.events.onRequestStart(() => resolve());
+      });
 
       client.fetchDispatcher.add(request);
       client.requestManager.events.onAbortByKey(request.abortKey, spy1);
 
-      await sleep(5);
+      await started;
       client.requestManager.abortAll();
 
       await sleep(50);

@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-shadow */
-import type { RequestInstance } from "request";
+import type { RequestInstance, RequestOptionsType } from "request";
 
 import type {
   EmptyTypes,
@@ -82,6 +82,14 @@ export type AdapterFetcherType<Adapter extends AdapterInstance> = (
 ) => void;
 
 // Mappers
+
+/**
+ * Callback giving the default options of a new request. It gets the options of the request, with the resolved
+ * `method`, and returns the defaults - the options of the request go on top of them.
+ */
+export type RequestDefaultsCallbackType<EndpointType, AdapterOptions, MethodType> = (
+  options: RequestOptionsType<EndpointType, AdapterOptions, MethodType>,
+) => Partial<RequestOptionsType<EndpointType, AdapterOptions, MethodType>>;
 
 export type HeaderMappingType<Config = never> = (request: RequestInstance, config?: Config) => HeadersInit;
 export type EndpointMapper<EndpointType, Config = never> = (endpoint: EndpointType, config?: Config) => string;

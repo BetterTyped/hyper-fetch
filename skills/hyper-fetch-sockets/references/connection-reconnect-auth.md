@@ -50,6 +50,11 @@ The WebSocket, SSE, tRPC, oRPC and GraphQL socket adapters share one reconnectio
    closes at once (an expired token, a crash loop) keeps backing off and counts towards `reconnect`.
 5. Offline drops the transport at once and counts no attempts. Online connects immediately. Focus skips the rest of a
    pending delay.
+6. `onDisconnected({ code, reason, error, wasOpen })` reports how a connection ended (`wasOpen: false` for an attempt
+   that never opened), and `onReconnecting({ attempts, reason })` the loss that caused the attempt.
+7. `socket.drop({ code, reason })` ends an open connection as lost - steps 1-4 apply, so `reconnect` still limits it.
+   Use it when the server reports a failure over the open connection; `socket.reconnect()` would restart the counter.
+   It does nothing when not connected, after `disconnect()`, and with the Firebase adapters.
 
 SSE: the browser `EventSource` also retries on its own. The socket reports itself as connecting while it does, and
 `connectionTimeout` replaces the stream if it does not come back in time.

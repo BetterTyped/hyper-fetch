@@ -157,19 +157,20 @@ const { data } = await getUser.exec({
 
 The dispatcher reads these options from the request. Each has a setter, such as `setCancelable(true)`.
 
-| Option        | Default                    | What it does                                                         |
-| ------------- | -------------------------- | -------------------------------------------------------------------- |
-| `deduplicate` | `true` for GET and QUERY ¹ | Identical requests in flight share one call                          |
-| `cancelable`  | `false`                    | A new send aborts the previous one with the same `queryKey`          |
-| `queued`      | `false`                    | Requests with the same `queryKey` go one at a time, in order         |
-| `offline`     | `true`                     | Requests wait for the connection instead of failing                  |
-| `retry`       | `0`                        | Failed attempts to retry, delayed by `retryTime` (default 500 ms)    |
+| Option        | Default                    | What it does                                                        |
+| ------------- | -------------------------- | ------------------------------------------------------------------- |
+| `deduplicate` | `true` for GET and QUERY ¹ | Identical requests in flight share one call                         |
+| `cancelable`  | `false`                    | A new send aborts the previous one with the same `queryKey`         |
+| `queued`      | `false`                    | Requests with the same `queryKey` go one at a time, in order        |
+| `offline`     | `true`                     | Requests wait for the connection instead of failing                 |
+| `retry`       | `0`                        | Failed attempts to retry, or a function; delay `retryTime` (500 ms) |
 
 1. The fetch adapter turns deduplication on for GET and QUERY, the GraphQL, oRPC and tRPC adapters for queries. Other
    methods and adapters default to `false`.
 
-Abort in-flight requests with `request.abort()`, which aborts every request with the same `abortKey`. To abort one call,
-pass `signal` to `send()` or `exec()`: it triggers the controller of that call only, and a queued call is never sent.
+Abort requests with `request.abort(reason?)`, which aborts every request with the same `abortKey`, in flight or waiting
+in the queue. The `AbortError` keeps the `reason` as `cause`. To abort one call, pass `signal` to `send()` or `exec()`:
+it triggers the controller of that call only, and a queued call is never sent.
 
 ```tsx live title="Cancel the previous call" size="small"
 const cancelableRequest =
@@ -187,13 +188,18 @@ setTimeout(() => {
 }, 500);
 ```
 
-Decide per response whether to retry with `setRetryOnError`:
+Decide per response whether to retry with a `retry` function, which also sets the limit, or with `setRetryOnError`:
 
 ```ts title="api/reports.ts"
 const getReport = client
   .createRequest()({ endpoint: "/reports", retry: 3, retryTime: 1000 })
   // skip retries for 4xx
   .setRetryOnError(({ status }) => !!status && status >= 500);
+
+// The same with a function, `attempt` counts from 0
+const getStats = getReport.setRetry(
+  ({ attempt, response }) => attempt < 3 && Number(response.status) >= 500,
+);
 ```
 
 Guides: [cancellation](/docs/guides/core/advanced/cancellation), [deduplication](/docs/guides/core/advanced/deduplication),

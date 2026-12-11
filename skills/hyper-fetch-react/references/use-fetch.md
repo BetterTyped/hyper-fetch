@@ -25,6 +25,7 @@ its specs.
 | `refetchOnFocus`     | `false`      | Fetch when the app gains focus.                                                                                       |
 | `refetchOnBlur`      | `false`      | Fetch when the app loses focus.                                                                                       |
 | `refetchOnReconnect` | `false`      | Fetch when the network comes back.                                                                                    |
+| `abortOnUnmount`     | `false`      | Abort the key's requests when the last `useFetch` showing the key unmounts or moves to another key (params change).   |
 | `bounce`             | `false`      | Debounce or throttle fetches caused by key and dependency changes. The first fetch on mount is never bounced.         |
 | `bounceType`         | `"debounce"` | `"debounce"` or `"throttle"`.                                                                                         |
 | `bounceTime`         | `400`        | Debounce delay or throttle interval, ms.                                                                              |
@@ -52,7 +53,13 @@ attempt schedules a retry).
 - `clearState()` resets the local state to empty. Combine with `refetch()` for "reset and reload".
 - `refetch()` always sends a fresh request (it is never deduplicated into an older in-flight one) and restarts the
   `refresh` countdown. It does nothing while `disabled`.
-- `abort()` cancels running requests sharing the request's `abortKey`, including ones started by other components.
+- `abort()` cancels the requests sharing the request's `abortKey` (in flight and queued), including ones started by
+  other components.
+- `abortOnUnmount: true` aborts the requests of the key's queue (in flight and waiting for a retry, the network or their
+  turn) once no `useFetch` of that key is left. While another `useFetch` of the key stays mounted, nothing is aborted;
+  StrictMode and remounts in the same commit keep the request. Aborted requests resolve with `AbortError`.
+- `client.fetchDispatcher.clear()` ends the `loading` of a hook waiting for a retry; the cleared request is not resent.
+  `client.cache.clear()` makes mounted hooks fetch again, showing the old data until the new response.
 
 ## When does it send?
 

@@ -33,11 +33,9 @@ import { createClient, Time } from "@hyper-fetch/core";
 export const client = createClient({ url: "https://api.example.com" });
 
 client.adapter.setRequestDefaults((options) => {
-  // method is undefined when the request relies on the default "GET"
-  const method = options.method ?? "GET";
-
-  if (method === "GET" || method === "QUERY") {
-    return { deduplicate: true, retry: 2, staleTime: Time.MIN };
+  // method is the adapter's default "GET" when the request sets none
+  if (options.method === "GET" || options.method === "QUERY") {
+    return { retry: 2, staleTime: Time.MIN };
   }
   return { retry: 0, cache: false };
 });
@@ -48,10 +46,13 @@ const getUser = client.createRequest()({ endpoint: "/users/:userId" });
 const getReport = client.createRequest()({ endpoint: "/reports", retry: 5 });
 ```
 
-Two rules to keep in mind:
+Three rules to keep in mind:
 
-- **The callback replaces the built-in defaults.** The fetch adapter turns `deduplicate` on for GET and QUERY. Return
-  `deduplicate: true` yourself to keep it, as above.
+- **Your defaults go on top of the adapter's own.** The fetch adapter deduplicates GET and QUERY with
+  `setBaseRequestDefaults`, so the requests above keep `deduplicate: true`. Return `{ deduplicate: false }` to turn it
+  off.
+- **One callback per adapter.** Calling `setRequestDefaults` again replaces your previous callback, and
+  `setRequestDefaults(undefined)` removes it. The adapter's own defaults stay.
 - **Defaults are read when a request is created.** Call `setRequestDefaults` right after `createClient`, before any
   module creates requests. Requests created earlier keep the old values.
 
@@ -149,7 +150,7 @@ export const api = sdk.$configure({
 
 You've learned how to set defaults for every request.
 
-- You can set **request defaults** per method with `setRequestDefaults`, and re-add `deduplicate` for reads.
+- You can set **request defaults** per method with `setRequestDefaults`, on top of the adapter's own defaults.
 - You can set **adapter defaults** such as `timeout` and `credentials` with `setAdapterDefaults`.
 - You can change how **keys** and **request ids** are built for the whole client.
 - You can set **per-endpoint** defaults in an SDK with `$configure`.

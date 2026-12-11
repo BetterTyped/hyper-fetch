@@ -182,7 +182,7 @@ export type RequestJSON<Request extends RequestInstance> = {
   headers?: HeadersInit;
   auth: boolean;
   cancelable: boolean;
-  retry: number;
+  retry: RetryType;
   retryTime: RetryTimeType;
   cacheTime: number;
   cache: boolean;
@@ -212,6 +212,19 @@ export type RequestJSON<Request extends RequestInstance> = {
 };
 
 // Request
+
+/**
+ * How many times a failed request is retried, or a function deciding it for each failure. The function gets the
+ * `attempt` (0 for the first retry) and the failed `response`, the same as the function form of `retryTime`, and
+ * returns whether to retry. When it throws, the request is not retried.
+ */
+export type RetryType = number | RetryFunctionType;
+
+/** Function form of `retry` - returns whether the failed request is retried, for the retry `attempt` (from 0) */
+export type RetryFunctionType = (options: {
+  attempt: number;
+  response: RequestResponseType<RequestInstance>;
+}) => boolean;
 
 /**
  * Delay in milliseconds before a retry. The function form gets the `attempt` (0 for the first retry) and the failed
@@ -252,9 +265,12 @@ export type RequestOptionsType<GenericEndpoint, AdapterOptions, RequestMethods =
    */
   cancelable?: boolean;
   /**
-   * Retry count when request is failed
+   * How many times a failed request is retried, or a function deciding it for each failure:
+   * `({ attempt, response }) => boolean`, with `attempt` from 0. `setRetryOnError()` still applies - a retry happens
+   * only when both allow it. A function is not kept when the request is serialized for a persistent queue.
+   * @default 0
    */
-  retry?: number;
+  retry?: RetryType;
   /**
    * Delay in milliseconds before a retry, or a function that returns it for each attempt - for example
    * `exponentialBackoff()`. A function is not kept when the request is serialized for a persistent queue.

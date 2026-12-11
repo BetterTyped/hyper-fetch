@@ -148,9 +148,10 @@ describe("Adapter [ Base ]", () => {
       const callback = vi.fn().mockReturnValue(defaults);
 
       adapter.setRequestDefaults(callback);
-      const result = adapter.unstable_getRequestDefaults?.({} as any);
+      const result = adapter.unstable_getRequestDefaults({} as any);
 
-      expect(callback).toHaveBeenCalledWith({});
+      // The callback gets the resolved method - the default one of the adapter
+      expect(callback).toHaveBeenCalledWith({ method: HttpMethods.GET });
       expect(result).toBe(defaults);
     });
 
@@ -188,17 +189,16 @@ describe("Adapter [ Base ]", () => {
       const callback = vi.fn().mockReturnValue(defaults);
 
       adapter.setRequestDefaults(callback);
-      expect(adapter.unstable_getRequestDefaults).toBeDefined();
 
-      const result = adapter.unstable_getRequestDefaults!({
+      const result = adapter.unstable_getRequestDefaults({
         endpoint: "/test",
       } as any);
-      expect(callback).toHaveBeenCalledWith({ endpoint: "/test" });
+      expect(callback).toHaveBeenCalledWith({ endpoint: "/test", method: HttpMethods.GET });
       expect(result).toBe(defaults);
     });
 
-    it("should be undefined by default", () => {
-      expect(adapter.unstable_getRequestDefaults).toBeUndefined();
+    it("should give no defaults when none are set", () => {
+      expect(adapter.unstable_getRequestDefaults({ endpoint: "/test" } as any)).toBeUndefined();
     });
   });
 

@@ -1,6 +1,6 @@
 import type { ResolvedQueueItemType } from "dispatcher";
 import { DispatcherMode } from "dispatcher";
-import type { RequestInstance } from "request";
+import type { RequestInstance, RetryType } from "request";
 
 // Events
 
@@ -38,7 +38,11 @@ export const getIsEqualTimestamp = (currentTimestamp: number, threshold: number,
   return queueTimestamp - currentTimestamp <= threshold;
 };
 
-export const canRetryRequest = (currentRetries: number, retry: number | undefined) => {
+/** Whether a failure can be retried before its response is read - a function `retry` decides with the response */
+export const canRetryRequest = (currentRetries: number, retry: RetryType | undefined) => {
+  if (typeof retry === "function") {
+    return true;
+  }
   if (retry && currentRetries < retry) {
     return true;
   }

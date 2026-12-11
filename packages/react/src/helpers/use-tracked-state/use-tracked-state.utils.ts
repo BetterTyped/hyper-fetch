@@ -10,6 +10,7 @@ import type {
   ExtractAdapterType,
   ExtractAdapterExtraType,
   ResponseDetailsType,
+  ResponseEventDetailsType,
   ExtractAdapterStatusType,
   ResponseType,
 } from "@hyper-fetch/core";
@@ -72,12 +73,13 @@ export const getShouldClearState = (
 export const getDetailsState = (
   state?: UseTrackedStateType<RequestInstance>,
   details?: Partial<ResponseDetailsType>,
-): ResponseDetailsType => {
+): ResponseEventDetailsType => {
   return {
     retries: state?.retries || 0,
     isCanceled: false,
     isOffline: false,
     willRetry: false,
+    isFinal: true,
     addedTimestamp: Date.now(),
     triggerTimestamp: Date.now(),
     requestTimestamp: Date.now(),

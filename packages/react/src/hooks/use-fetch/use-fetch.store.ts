@@ -684,7 +684,7 @@ export class FetchStore<R extends RequestInstance, TSelected> implements FetchKe
   }
 
   unmountEvents() {
-    this.hub?.leave(this);
+    this.hub?.leave(this, !!this.options.abortOnUnmount);
     this.hub = null;
     this.listenedRequest = null;
     const queue = this.queueListeners;

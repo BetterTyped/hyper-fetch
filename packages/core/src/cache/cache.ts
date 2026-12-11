@@ -553,11 +553,18 @@ export class Cache<Adapter extends AdapterInstance> {
    * by the next read, for example for the next user after a logout.
    */
   clear = async (): Promise<void> => {
+    // Every removed element is announced like `delete()` does, so the mounted hooks drop it and fetch again. Listeners
+    // are subscribed with the cache key of the request, scoped elements are stored under another key.
+    const removed = [...this.storage.keys()].map((key) => ({
+      key,
+      listenersKey: this.storage.get(key)?.cacheKey ?? key,
+    }));
     this.collectionTimes.clear();
     // Observers stay - the hooks using the elements are still mounted
     this.releaseTimestamps.clear();
     this.storage.clear();
 
+    // A failure of the lazy storage is logged, not thrown - the memory is empty either way
     await this.runLazyStorage("clear", "*", async (lazyStorage) => {
       const keys = [...(await lazyStorage.keys())];
       // One element that can't be removed must not keep the others in the storage
@@ -567,6 +574,12 @@ export class Cache<Adapter extends AdapterInstance> {
       if (failed) {
         throw failed.reason;
       }
+    });
+
+    // Announced once the lazy storage is empty too - a fetch started by a listener must not read the old data back
+    removed.forEach(({ key, listenersKey }) => {
+      this.client.triggerPlugins("onCacheItemDelete", { cache: this, cacheKey: key });
+      this.events.emitDelete(key, false, listenersKey);
     });
   };
 }

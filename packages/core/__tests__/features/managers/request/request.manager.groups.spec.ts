@@ -38,6 +38,9 @@ import {
   getRequestDeduplicatedByQueryKey,
   getRequestDeduplicatedByCacheKey,
   getRequestDeduplicatedByIdKey,
+  getRequestFailedKey,
+  getRequestFailedByQueryKey,
+  getRequestFailedByIdKey,
 } from "managers";
 import { EventEmitter } from "utils";
 
@@ -56,6 +59,7 @@ type Family =
   | "abort"
   | "remove"
   | "retry"
+  | "failed"
   | "deduplicated";
 type Scope = "any" | "id" | "query" | "cache" | "abort";
 type EventCase = {
@@ -244,6 +248,27 @@ const cases: EventCase[] = [
     listen: (e, key, cb) => e.onRetryById(key, cb),
   },
   {
+    group: "failed",
+    family: "failed",
+    scope: "any",
+    getKey: getRequestFailedKey,
+    listen: (e, _, cb) => e.onRequestFailed(cb),
+  },
+  {
+    group: "failedByQuery",
+    family: "failed",
+    scope: "query",
+    getKey: getRequestFailedByQueryKey,
+    listen: (e, key, cb) => e.onRequestFailedByQueue(key, cb),
+  },
+  {
+    group: "failedById",
+    family: "failed",
+    scope: "id",
+    getKey: getRequestFailedByIdKey,
+    listen: (e, key, cb) => e.onRequestFailedById(key, cb),
+  },
+  {
     group: "deduplicated",
     family: "deduplicated",
     scope: "any",
@@ -318,6 +343,7 @@ describe("RequestManager [ Groups of events ]", () => {
       abort: () => target.emitAbort({ request, requestId }),
       remove: () => target.emitRemove({ request, requestId, resolved: true }),
       retry: () => target.emitRetry({ request, requestId, response, details, retry: 1, delay: 0 }),
+      failed: () => target.emitRequestFailed({ request, requestId, response, details }),
       deduplicated: () => target.emitDeduplicated({ request, requestId, deduplicatedRequest: request }),
     };
     emits[family]();

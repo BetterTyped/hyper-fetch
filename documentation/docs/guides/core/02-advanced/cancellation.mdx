@@ -15,7 +15,7 @@ requests on its own, abort requests by hand and time them out.
 
 1. How **AbortController** cancels a `fetch` call.
 2. How to **cancel stale requests** with `cancelable`.
-3. How to **abort** requests by `abortKey`, by id or with your own **signal**.
+3. How to **abort** requests by `abortKey`, by id or with your own **signal**, and give the abort a **reason**.
 4. How to put a **timeout** on a request.
 5. The difference between **aborting** a request and **stopping** a queue.
 
@@ -85,8 +85,9 @@ Only the last response reaches the UI. To skip sending every keystroke, debounce
 
 ## Abort requests by hand
 
-`request.abort()` aborts every in-flight request with the same `abortKey`. The default `abortKey` is built from the
-method, the endpoint template and `cancelable`, so `getUser.abort()` aborts calls for every `userId`.
+`request.abort()` aborts every request with the same `abortKey`: those in flight and the queued ones waiting for a
+retry, for the network or for their turn. The default `abortKey` is built from the method, the endpoint template and
+`cancelable`, so `getUser.abort()` aborts calls for every `userId`.
 
 ```ts title="src/upload.ts"
 const promise = uploadFile.send({ payload: formData });
@@ -98,12 +99,16 @@ const { error } = await promise; // AbortError when canceled
 
 The [RequestManager](/docs/core/managers) holds the controllers and aborts them from anywhere:
 
-| Method                                  | Aborts                                        |
-| --------------------------------------- | --------------------------------------------- |
-| `request.abort()`                       | Requests with the request's `abortKey`        |
-| `requestManager.abortByKey(abortKey)`   | Requests with this `abortKey`                 |
-| `requestManager.abortByRequestId(abortKey, requestId)` | One call, by the id from `onBeforeSent` |
-| `requestManager.abortAll()`             | Every request of the client                   |
+| Method                                                          | Aborts                                  |
+| --------------------------------------------------------------- | --------------------------------------- |
+| `request.abort(reason?)`                                        | Requests with the request's `abortKey`  |
+| `requestManager.abortByKey(abortKey, reason?)`                  | Requests with this `abortKey`           |
+| `requestManager.abortByRequestId(abortKey, requestId, reason?)` | One call, by the id from `onBeforeSent` |
+| `requestManager.abortAll(reason?)`                              | Every request of the client             |
+
+An aborted queued request resolves with a canceled response (`details.isCanceled: true`, an `AbortError`) and leaves the
+queue, so it is never sent again. Waiting requests of a paused queue and requests stopped with `stopRequest` are left
+alone.
 
 ```ts title="src/upload.ts"
 let requestId = "";
@@ -119,7 +124,29 @@ client.requestManager.abortByRequestId(uploadFile.abortKey, requestId);
 
 To group requests that should be aborted together, such as everything on one page, give them the same `abortKey` with
 `setAbortKey`. In React, `useFetch` and `useSubmit` return `abort`, and `onAbort` / `onSubmitAbort` react to it without
-counting it as an error.
+counting it as an error. `useFetch` with `abortOnUnmount: true` aborts its requests when the last hook of the key
+unmounts.
+
+---
+
+## Say why a request was aborted
+
+Every abort method takes an optional `reason`. The `AbortError` keeps it as `cause`, and the abort event carries it as
+`reason`, so you can tell a user's cancel from a logout. An abort without a reason has no `cause`.
+
+```ts title="src/auth.ts"
+client.requestManager.events.onAbort(({ request, reason }) => {
+  console.log(`${request.endpoint} aborted`, reason);
+});
+
+const promise = getUser.send({ params: { userId: 1 } });
+client.requestManager.abortAll("logout");
+
+const { error } = await promise; // AbortError, error.cause === "logout"
+```
+
+An abort is recognized by the controller HyperFetch keeps, not by the message. A server error that happens to say
+"Request aborted" is a normal failure and is retried.
 
 ---
 
@@ -137,6 +164,9 @@ controller.abort();
 
 const { error } = await promise; // AbortError, not retried
 ```
+
+`controller.abort("navigated")` passes its reason on, so `error.cause` is `"navigated"`. A plain `controller.abort()`
+counts as no reason.
 
 | Where the call is                              | What the signal does                               |
 | ---------------------------------------------- | -------------------------------------------------- |
@@ -171,11 +201,11 @@ Unlike an abort, a timeout is a failure, so it is retried when the request has `
 
 Aborting ends a request. Stopping a queue keeps its requests and sends them later:
 
-| Action                              | Running request            | Waiting requests          |
-| ----------------------------------- | -------------------------- | ------------------------- |
-| `request.abort()`                   | Ends with `AbortError`     | Not affected              |
-| `dispatcher.stop(queryKey)`         | Canceled, kept in the queue | Held until `start`       |
-| `dispatcher.pause(queryKey)`        | Finishes                   | Held until `start`        |
+| Action                       | Running request             | Waiting requests                     |
+| ---------------------------- | --------------------------- | ------------------------------------ |
+| `request.abort()`            | Ends with `AbortError`      | End with `AbortError`, unless paused |
+| `dispatcher.stop(queryKey)`  | Canceled, kept in the queue | Held until `start`                   |
+| `dispatcher.pause(queryKey)` | Finishes                    | Held until `start`                   |
 
 Queue control is covered in [queueing](/docs/guides/core/advanced/queueing).
 
@@ -187,7 +217,7 @@ You've learned how to cancel requests.
 
 - You know how **AbortController** cancels a `fetch` call.
 - You can **cancel stale requests** with `cancelable: true` and a shared `queryKey`.
-- You can **abort** requests by `abortKey`, by id or all at once.
+- You can **abort** requests by `abortKey`, by id or all at once, with a `reason`.
 - You can abort **one call** with the `signal` option.
 - You can set a **timeout** with the `timeout` adapter option.
 

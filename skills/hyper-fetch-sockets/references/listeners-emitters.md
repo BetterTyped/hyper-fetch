@@ -219,9 +219,9 @@ component-scoped.
 
 | Method                                                                                 | Fires on                                    |
 | -------------------------------------------------------------------------------------- | ------------------------------------------- |
-| `onConnected`, `onDisconnected`                                                        | open / close                                |
+| `onConnected`, `onDisconnected(({ code, reason, error, wasOpen }) => ...)`              | open / close (`wasOpen: false` = refused)   |
 | `onConnecting(({ connecting }) => ...)`                                                | connecting flag changes                     |
-| `onReconnecting(({ attempts }) => ...)`, `onReconnectingFailed(({ attempts }) => ...)` | reconnect start / give up                   |
+| `onReconnecting(({ attempts, reason }) => ...)`, `onReconnectingFailed(({ attempts }) => ...)` | reconnect start (with the causing loss) / give up |
 | `onError(({ error }) => ...)`                                                          | any socket error                            |
 | `onListenerEvent(({ topic, data, extra }) => ...)`                                     | every incoming message, all topics          |
 | `onListenerEventByTopic(listener, cb)`                                                 | messages of `listener.topic` (exact string) |

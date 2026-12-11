@@ -64,6 +64,7 @@ stop listening, stop rendering the component that calls the hook.
 | `select`             | -       | `(data) => part`. `data` updates only when the selected part changes.             |
 | `structuralSharing`  | `true`  | Keep references of the unchanged parts of the selected data.                      |
 | `dependencyTracking` | `true`  | Re-render only for the returned fields the component reads.                       |
+| `throwOnReconnectFailed` | `false` | Throw a `SocketReconnectFailedError` to the closest error boundary once the socket stops reconnecting. A function decides per failure with `{ attempts, lastLoss }`. |
 
 Set defaults for every `useListener` with the `useListener` key of the
 [`Provider`](/docs/react/overview#global-defaults) config.
@@ -84,8 +85,8 @@ Register callbacks by calling them in the render body; the latest closure is use
 | -------------------------------------------------- | ---------------------------------------------------------- |
 | `onEvent`                                          | A message arrives. Receives `{ data, extra }`.             |
 | `onError`                                          | The socket reports an error.                               |
-| `onConnected` / `onDisconnected` / `onConnecting`  | The connection opens, closes or starts opening.            |
-| `onReconnecting` / `onReconnectingFailed`          | A reconnect attempt starts, or all attempts failed. Receives `{ attempts }`. |
+| `onConnected` / `onDisconnected` / `onConnecting`  | The connection opens, closes or starts opening. `onDisconnected` receives `{ code, reason, error, wasOpen }`. |
+| `onReconnecting` / `onReconnectingFailed`          | A reconnect attempt starts, or all attempts failed. Receives `{ attempts }`, and `onReconnecting` the loss as `reason`. |
 | `onStart` / `onEnd`                                | The subscription started, or the server ended it.          |
 
 ```tsx title="Connection toasts"
@@ -96,6 +97,31 @@ onReconnectingFailed(({ attempts }) =>
   toast(`Could not reconnect after ${attempts} attempts`),
 );
 ```
+
+---
+
+## Show the reconnection state
+
+The hook returns the reconnection state of the socket, so a UI needs no callbacks to show it:
+
+| Field                  | Value                                                                                          |
+| ---------------------- | ---------------------------------------------------------------------------------------------- |
+| `reconnectionAttempts` | Attempts of the current outage. After the socket stops reconnecting, the number of attempts made. |
+| `lastLoss`             | How the last connection ended: `{ code, reason, error, wasOpen }`, or `null`.                    |
+| `reconnectFailed`      | `true` once the socket stopped reconnecting, until the next connection attempt.                 |
+
+```tsx title="Connection banner"
+const { connected, reconnectionAttempts, reconnectFailed } =
+  useListener(onChatMessage);
+
+if (reconnectFailed) return <RetryButton onClick={() => socket.reconnect()} />;
+if (!connected && reconnectionAttempts > 0) {
+  return <Banner>Reconnecting, attempt {reconnectionAttempts}</Banner>;
+}
+```
+
+When a lost connection should end the screen, pass `throwOnReconnectFailed: true` and handle the
+`SocketReconnectFailedError` in an error boundary. It carries `attempts` and `lastLoss`.
 
 ---
 

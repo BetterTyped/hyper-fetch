@@ -115,8 +115,10 @@ client.cache.update(getNotes, (previous) => ({
 }));
 ```
 
-`delete(cacheKey)` removes an entry. To seed the cache, prefer `client.hydrate()` over `set`, which needs a complete
-response with its details. For optimistic changes, use [`setOptimistic`](/docs/core/request#update-the-cache-optimistically).
+`delete(cacheKey)` removes an entry, and `clear()` removes all of them, the lazy storage included. Both emit a delete
+event for every removed entry, so mounted hooks fetch again. To seed the cache, prefer `client.hydrate()` over `set`,
+which needs a complete response with its details. For optimistic changes, use
+[`setOptimistic`](/docs/core/request#update-the-cache-optimistically).
 
 ---
 

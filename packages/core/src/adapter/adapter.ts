@@ -13,6 +13,7 @@ import type {
   HeaderMappingType,
   QueryParamsMapper,
   QueryParamsType,
+  RequestDefaultsCallbackType,
   RequestResponseType,
   ResponseType,
 } from "./adapter.types";
@@ -167,10 +168,32 @@ export class Adapter<
       }
     >,
   ) => AdapterOptions = undefined;
-  /** Get default request options for the request. */
-  public unstable_getRequestDefaults?: (
+  /** The request defaults the adapter brings, set with `setBaseRequestDefaults` */
+  public unstable_baseRequestDefaults?: RequestDefaultsCallbackType<EndpointType, AdapterOptions, MethodType> =
+    undefined;
+  /** The request defaults of the app, set with `setRequestDefaults` */
+  public unstable_requestDefaults?: RequestDefaultsCallbackType<EndpointType, AdapterOptions, MethodType> = undefined;
+
+  /**
+   * Get the default request options for the request: the base defaults of the adapter, with the defaults of the app
+   * on top. Both callbacks get the options with the resolved `method` - the adapter's default when none is given.
+   */
+  public unstable_getRequestDefaults = (
     options: RequestOptionsType<EndpointType, AdapterOptions, MethodType>,
-  ) => Partial<RequestOptionsType<EndpointType, AdapterOptions, MethodType>> = undefined;
+  ): Partial<RequestOptionsType<EndpointType, AdapterOptions, MethodType>> | undefined => {
+    const base = this.unstable_baseRequestDefaults;
+    const app = this.unstable_requestDefaults;
+    if (!base && !app) {
+      return undefined;
+    }
+    const resolved = options.method === undefined ? { ...options, method: this.defaultMethod } : options;
+    const baseDefaults = base?.(resolved);
+    const appDefaults = app?.(resolved);
+    if (!baseDefaults || !appDefaults) {
+      return baseDefaults ?? appDefaults;
+    }
+    return { ...baseDefaults, ...appDefaults };
+  };
   /**
    * Get formatted endpoint name of the request.
    * Helpful in displaying long endpoints like in case of graphql schemas etc.
@@ -204,10 +227,26 @@ export class Adapter<
   };
 
   /**
-   * This method allows to configure global defaults for the request configuration like method, auth, deduplication etc.
+   * Set the defaults of every new request - `retry`, `auth`, `deduplicate` and the other request options. The callback
+   * gets the options of each request, with the resolved `method`, and returns the defaults. They go on top of the
+   * adapter's own defaults (`setBaseRequestDefaults`, e.g. deduplicating `GET`), and the options of the request go on
+   * top of both. Calling it again replaces the previous callback.
    */
-  setRequestDefaults = (callback: typeof this.unstable_getRequestDefaults): this => {
-    this.unstable_getRequestDefaults = callback;
+  setRequestDefaults = (
+    callback: RequestDefaultsCallbackType<EndpointType, AdapterOptions, MethodType> | undefined,
+  ): this => {
+    this.unstable_requestDefaults = callback;
+    return this;
+  };
+
+  /**
+   * For adapter authors: set the request defaults the adapter brings, e.g. deduplicating safe reads. The defaults the
+   * app sets with `setRequestDefaults` go on top of them, so the app keeps them unless it overrides one.
+   */
+  setBaseRequestDefaults = (
+    callback: RequestDefaultsCallbackType<EndpointType, AdapterOptions, MethodType> | undefined,
+  ): this => {
+    this.unstable_baseRequestDefaults = callback;
     return this;
   };
 

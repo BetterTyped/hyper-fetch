@@ -32,7 +32,11 @@ describe("Client [ Methods ]", () => {
       client.adapter.setRequestDefaults(() => options);
       const req = client.createRequest()({ endpoint: "test" });
 
-      expect(client.adapter.unstable_getRequestDefaults?.(request.requestOptions)).toEqual(options);
+      // The defaults of the app go on top of the adapter's own - GET deduplication
+      expect(client.adapter.unstable_getRequestDefaults(request.requestOptions)).toStrictEqual({
+        deduplicate: true,
+        ...options,
+      });
       expect(req.method).toBe("POST");
     });
     it("should assign default adapter config [setAdapterDefaultOptions]", async () => {

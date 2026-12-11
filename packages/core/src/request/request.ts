@@ -29,6 +29,7 @@ import type {
   RequestJSON,
   RequestOptionsType,
   RetryTimeType,
+  RetryType,
   RequestConfigurationType,
   PayloadMapperType,
   RequestInstance,
@@ -45,6 +46,7 @@ import {
   getRequestKeyOfValues,
   joinRequestInFlight,
   linkAbortSignal,
+  getSignalReason,
   mapResponseForSend,
   resolveQueryParams,
   scopeKey,
@@ -162,7 +164,7 @@ export class Request<
   queryParams: QueryParams | EmptyTypes;
   options?: ClientAdapterOptions<Client> | undefined = undefined;
   cancelable: boolean;
-  retry: number;
+  retry: RetryType;
   retryTime: RetryTimeType;
   cacheTime: number;
   cache: boolean;
@@ -457,7 +459,7 @@ export class Request<
     MutationContext
   >;
 
-  /** Set the number of retry attempts on failure. */
+  /** Set how many times a failed request is retried, or a function deciding it for each failure. */
   declare setRetry: (
     retry: ClientRequestOptions<Endpoint, Client>["retry"],
   ) => Request<
@@ -938,8 +940,13 @@ export class Request<
     return cloned;
   }
 
-  /** Abort all in-flight requests sharing this request's abort key. */
-  declare abort: () => Request<
+  /**
+   * Abort the requests sharing this request's abort key - those in flight, and the queued ones waiting for a retry,
+   * the network or their turn. They resolve with an `AbortError` whose `cause` is the `reason`.
+   */
+  declare abort: (
+    reason?: unknown,
+  ) => Request<
     Response,
     Payload,
     QueryParams,
@@ -1282,9 +1289,9 @@ const requestMethods = {
     cloned.unstable_responseMapper = responseMapper;
     return cloned;
   },
-  abort(this: RequestInstance) {
+  abort(this: RequestInstance, reason?: unknown) {
     const { requestManager } = this.client;
-    requestManager.abortByKey(scopeKey(this.abortKey, this.scope));
+    requestManager.abortByKey(scopeKey(this.abortKey, this.scope), reason);
 
     return this.clone();
   },
@@ -1353,7 +1360,9 @@ const requestMethods = {
     const unmountCallbacks = subscribeRequestCallbacks({ request, requestId, options });
 
     // The signal of the caller only triggers the controller of this call
-    const unlinkSignal = linkAbortSignal(signal, () => requestManager.abortByRequestId(abortKey, requestId));
+    const unlinkSignal = linkAbortSignal(signal, () =>
+      requestManager.useAbortController(abortKey, requestId, getSignalReason(signal)),
+    );
 
     const response = await adapter.fetch(request, requestId);
 
@@ -1376,6 +1385,7 @@ const requestMethods = {
         isCanceled,
         isOffline: false,
         willRetry: false,
+        isFinal: true,
         addedTimestamp: triggerTimestamp,
         triggerTimestamp,
         requestTimestamp: response.requestTimestamp,
