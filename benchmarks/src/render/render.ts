@@ -628,7 +628,67 @@ const groupedChart = (metric: GroupedMetric, result: SuiteResult) => {
 /* Main                                                                                                               */
 /* ------------------------------------------------------------------------------------------------------------------ */
 
-const renderMetric = async (metric: Metric, result: SuiteResult) => {
+/** A label that starts with its number: "0.4 ms", "1.24 s", "631k" */
+const numericLabel = /^(\d+(?:\.\d+)?)(\D.*)?$/;
+
+type LabelCell = { value: number; label: string; set: (label: string) => void };
+
+const labelCells = (metric: Metric): LabelCell[] =>
+  metric.kind === "bar"
+    ? metric.entries.flatMap((entry) =>
+        entry.label === undefined
+          ? []
+          : [{ value: entry.value, label: entry.label, set: (l: string) => (entry.label = l) }],
+      )
+    : metric.entries.flatMap((entry) =>
+        entry.labels.map((label, index) => ({
+          value: entry.values[index],
+          label,
+          set: (l: string) => (entry.labels[index] = l),
+        })),
+      );
+
+/** The step between the unit of the value and the unit of its label: 1 for "0.4 ms", 1000 for "1.24 s" or "631k" */
+const unitStep = (ratio: number) => 1000 ** Math.round(Math.log(ratio) / Math.log(1000));
+
+/** Two bars of different lengths with the same number on them, like 0.46 and 0.53 ms both shown as "0.5 ms" */
+const sameLabelOtherValue = (cells: { value: number; label: string }[]) =>
+  cells.some((a, i) =>
+    cells.some(
+      (b, j) =>
+        j > i &&
+        a.label === b.label &&
+        Math.abs(a.value - b.value) > 0.005 * Math.max(Math.abs(a.value), Math.abs(b.value)),
+    ),
+  );
+
+/**
+ * The suites round their labels, so two bars of different lengths can carry the same number. The labels that read the
+ * same then get one more decimal, up to three more, until they differ. The other labels of the chart stay as they are.
+ */
+export const withDistinctLabels = (source: Metric): Metric => {
+  const metric = structuredClone(source);
+  const byLabel = new Map<string, LabelCell[]>();
+  for (const cell of labelCells(metric)) byLabel.set(cell.label, [...(byLabel.get(cell.label) ?? []), cell]);
+  for (const [label, cells] of byLabel) {
+    const match = numericLabel.exec(label);
+    const shown = match ? Number(match[1]) : 0;
+    if (!match || shown === 0 || !sameLabelOtherValue(cells)) continue;
+    const decimals = match[1].split(".")[1]?.length ?? 0;
+    const scale = unitStep(cells[0].value / shown);
+    for (let extra = 1; extra <= 3; extra += 1) {
+      const labels = cells.map((cell) => `${(cell.value / scale).toFixed(decimals + extra)}${match[2] ?? ""}`);
+      if (!sameLabelOtherValue(cells.map((cell, index) => ({ value: cell.value, label: labels[index] })))) {
+        cells.forEach((cell, index) => cell.set(labels[index]));
+        break;
+      }
+    }
+  }
+  return metric;
+};
+
+const renderMetric = async (source: Metric, result: SuiteResult) => {
+  const metric = withDistinctLabels(source);
   const card = metric.kind === "bar" ? barChart(metric, result) : groupedChart(metric, result);
   const svg = await satori(card as never, { width: WIDTH, height: HEIGHT, fonts });
   const png = new Resvg(svg, { fitTo: { mode: "width", value: WIDTH * 2 }, font: { loadSystemFonts: false } })
