@@ -598,6 +598,32 @@ the round.
 - **`compare-react.ts` takes a page of your own** (`OTHER_PAGE`, `CURRENT_PAGE`) and prints the renders per component,
   so an idea for the hooks can be measured before it is written into the package.
 
+## Windowed live queries in `@hyper-fetch/db`
+
+A query that shows the first rows of an order, such as the newest 50 open issues, kept every row that matched: about
+4,000 keys at 10,000 rows, to show 50. The `db-memory-broad-query` case was added to measure it, with 100 such queries
+open, each showing 50 to 149 rows.
+
+- **A query that shows the first `limit` rows of an order holds only those.** Each collection keeps one sorted index per
+  order, shared by every subscribed query that sorts by it. A query walks the index from the start until its window is
+  full, and from its last row when a row leaves. Queries with joins, pages or no limit hold every match as before: joins
+  load rows for every member, pages hold what the backend returned, and a query without a limit returns every match.
+- **The index moves only the rows whose sort values changed**, found by binary search with the values that placed them,
+  and sorts once instead when a batch moves more than an eighth of it.
+- **A write that only changes fields the order does not read leaves the index as it is.**
+
+Heap per open query, 10,000 rows, the same in every run:
+
+| Case                             | Before   | After   | TanStack DB as installed |
+| -------------------------------- | -------- | ------- | ------------------------ |
+| 100 broad queries (50 to 149)    | 129.3 KB | 29.9 KB | 1,353.7 KB               |
+| 1,000 narrow queries (about one) | 8.7 KB   | 9.7 KB  | 39.9 KB                  |
+| Heap per loaded row              | 891 B    | 891 B   | 1,001 B                  |
+
+The timing cases were run while the machine was loaded (load average above 20), and repeated runs of the same build
+differed by up to six times, so they say nothing about this change. Run `pnpm bench db` on a quiet machine before
+quoting them.
+
 ## Where HyperFetch stands
 
 Every chart of the last run, from `pnpm standings`. The place is among the other libraries of the chart, and plain

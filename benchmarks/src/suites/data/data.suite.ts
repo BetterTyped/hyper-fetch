@@ -145,7 +145,7 @@ export const runData = async (filter: string[] = []) => {
         "data-request",
         "requests",
         "Cost of one request",
-        "One read that reaches the server and lands in the cache, with fetch answering from memory",
+        "Time for one request, from sending it to having the response cached. The network is mocked.",
         "µs",
         await timed("request", category.libs),
       );
@@ -165,7 +165,7 @@ export const runData = async (filter: string[] = []) => {
         "data-burst",
         "requests",
         "200 different requests at once",
-        "Time to settle 200 parallel reads of 200 different users, with fetch answering from memory",
+        "Time until 200 requests for 200 different users all finish. The network is mocked.",
         "ms",
         burst,
       );
@@ -194,7 +194,7 @@ export const runData = async (filter: string[] = []) => {
         "data-dedup-time",
         "deduplication",
         "Time to answer 1000 identical reads",
-        "1000 callers ask for the same user in the same tick, until every caller has the data",
+        "Time until 1000 callers that ask for the same user at once all have it.",
         "ms",
         dedupTime,
       );
@@ -204,7 +204,7 @@ export const runData = async (filter: string[] = []) => {
         "data-cache-read",
         "cache",
         "Reading data that is already cached",
-        "One cache-first read of a user that is in the cache. A read that reaches the server fails the run.",
+        "Time to read a user that is already in the cache, with no request.",
         "µs",
         await timed("cache-read", category.libs),
       );
@@ -212,7 +212,7 @@ export const runData = async (filter: string[] = []) => {
         "data-cache-write",
         "cache",
         "Writing a response into the cache",
-        "One user put into the cache by hand, as a websocket push does",
+        "Time to write new data for one user into the cache, as a websocket update does.",
         "µs",
         await timed("cache-write", category.writable),
       );
@@ -232,7 +232,7 @@ export const runData = async (filter: string[] = []) => {
         "memory-per-entry",
         "memory",
         "Heap kept per cached response",
-        "Heap growth after reading 5000 different users, divided by 5000, after a full GC",
+        "Memory each cached response takes, averaged over 5000 different users.",
         "KB",
         retained,
       );
@@ -258,7 +258,7 @@ export const runData = async (filter: string[] = []) => {
         "memory-footprint",
         "memory",
         "Heap used once the library is loaded",
-        "Heap after importing the library and creating its client, before the first request",
+        "Memory in use once the library is imported and its client created.",
         "MB",
         footprint,
       );
@@ -275,7 +275,7 @@ export const runData = async (filter: string[] = []) => {
         id: "data-dedup-requests",
         eyebrow: "Deduplication",
         title: "1000 reads of one resource at once",
-        subtitle: "Requests that reached the server when 1000 callers ask for the same user in the same tick",
+        subtitle: "How many requests reach the server when 1000 callers ask for the same user at once. 1 is best.",
         unit: "requests",
         better: "lower",
         entries: dedupRequests,

@@ -6,7 +6,7 @@
       "id": "react-requests-shared",
       "eyebrow": "React hooks",
       "title": "Requests for 1000 components",
-      "subtitle": "Requests sent when 1000 components that read the same user mount together",
+      "subtitle": "How many requests are sent when 1000 components that read the same user mount. 1 is best.",
       "unit": "requests",
       "better": "lower",
       "entries": [
@@ -52,7 +52,7 @@
       "id": "react-renders",
       "eyebrow": "React hooks",
       "title": "Renders per component",
-      "subtitle": "Renders per component from mount until its data shows, 1000 different users",
+      "subtitle": "How many times a component renders until its data shows. 1000 components, each with a different user.",
       "unit": "renders",
       "better": "lower",
       "entries": [
@@ -98,7 +98,7 @@
       "id": "react-mount-shared-rest",
       "eyebrow": "React hooks · REST",
       "title": "1000 components, one resource",
-      "subtitle": "Mounting 1000 components that read the same user, until all of them show it",
+      "subtitle": "Time until 1000 components that read the same user all show it.",
       "unit": "ms",
       "better": "lower",
       "entries": [
@@ -137,7 +137,7 @@
       "id": "react-mount-distinct-rest",
       "eyebrow": "React hooks · REST",
       "title": "1000 components, 1000 resources",
-      "subtitle": "Mounting 1000 components that each read a different user, until all show their data",
+      "subtitle": "Time until 1000 components, each reading a different user, all show their data.",
       "unit": "ms",
       "better": "lower",
       "entries": [
@@ -176,7 +176,7 @@
       "id": "react-remount-rest",
       "eyebrow": "React hooks · REST",
       "title": "Coming back to a cached screen",
-      "subtitle": "Remounting 1000 components whose data is already cached, until all show it",
+      "subtitle": "Time until 1000 components show data that is already cached.",
       "unit": "ms",
       "better": "lower",
       "entries": [
@@ -215,7 +215,7 @@
       "id": "react-refetch-shared-rest",
       "eyebrow": "React hooks · REST",
       "title": "Refetching 1000 subscribers",
-      "subtitle": "Invalidate a user read by 1000 components, until all show the new version",
+      "subtitle": "One user shown by 1000 components is refetched. Time until all show the new data.",
       "unit": "ms",
       "better": "lower",
       "entries": [
@@ -254,7 +254,7 @@
       "id": "react-refetch-distinct-rest",
       "eyebrow": "React hooks · REST",
       "title": "Refetching 1000 queries",
-      "subtitle": "Invalidate 1000 different users on screen, until all show the new version",
+      "subtitle": "1000 different users on screen are refetched. Time until all show the new data.",
       "unit": "ms",
       "better": "lower",
       "entries": [
@@ -293,7 +293,7 @@
       "id": "react-cache-write-rest",
       "eyebrow": "React hooks · REST",
       "title": "Pushing new data to the screen",
-      "subtitle": "Write a user into the cache by hand, until 1000 components show it, as a websocket push does",
+      "subtitle": "New data for one user is written to the cache, as a websocket update does. Time until 1000 components show it.",
       "unit": "ms",
       "better": "lower",
       "entries": [
@@ -332,7 +332,7 @@
       "id": "react-unmount-rest",
       "eyebrow": "React hooks · REST",
       "title": "Unmounting 1000 components",
-      "subtitle": "Time to unmount 1000 components and clean up their subscriptions",
+      "subtitle": "Time to unmount 1000 components and clean up after them.",
       "unit": "ms",
       "better": "lower",
       "entries": [
@@ -367,7 +367,7 @@
       "id": "react-mount-shared-graphql",
       "eyebrow": "React hooks · GraphQL",
       "title": "1000 components, one resource",
-      "subtitle": "Mounting 1000 components that read the same user, until all of them show it",
+      "subtitle": "Time until 1000 components that read the same user all show it.",
       "unit": "ms",
       "better": "lower",
       "entries": [
@@ -399,7 +399,7 @@
       "id": "react-mount-distinct-graphql",
       "eyebrow": "React hooks · GraphQL",
       "title": "1000 components, 1000 resources",
-      "subtitle": "Mounting 1000 components that each read a different user, until all show their data",
+      "subtitle": "Time until 1000 components, each reading a different user, all show their data.",
       "unit": "ms",
       "better": "lower",
       "entries": [
@@ -431,7 +431,7 @@
       "id": "react-remount-graphql",
       "eyebrow": "React hooks · GraphQL",
       "title": "Coming back to a cached screen",
-      "subtitle": "Remounting 1000 components whose data is already cached, until all show it",
+      "subtitle": "Time until 1000 components show data that is already cached.",
       "unit": "ms",
       "better": "lower",
       "entries": [
@@ -463,7 +463,7 @@
       "id": "react-refetch-shared-graphql",
       "eyebrow": "React hooks · GraphQL",
       "title": "Refetching 1000 subscribers",
-      "subtitle": "Invalidate a user read by 1000 components, until all show the new version",
+      "subtitle": "One user shown by 1000 components is refetched. Time until all show the new data.",
       "unit": "ms",
       "better": "lower",
       "entries": [
@@ -495,7 +495,7 @@
       "id": "react-refetch-distinct-graphql",
       "eyebrow": "React hooks · GraphQL",
       "title": "Refetching 1000 queries",
-      "subtitle": "Invalidate 1000 different users on screen, until all show the new version",
+      "subtitle": "1000 different users on screen are refetched. Time until all show the new data.",
       "unit": "ms",
       "better": "lower",
       "entries": [
@@ -527,7 +527,7 @@
       "id": "react-cache-write-graphql",
       "eyebrow": "React hooks · GraphQL",
       "title": "Pushing new data to the screen",
-      "subtitle": "Write a user into the cache by hand, until 1000 components show it, as a websocket push does",
+      "subtitle": "New data for one user is written to the cache, as a websocket update does. Time until 1000 components show it.",
       "unit": "ms",
       "better": "lower",
       "entries": [
@@ -552,7 +552,7 @@
       "id": "react-unmount-graphql",
       "eyebrow": "React hooks · GraphQL",
       "title": "Unmounting 1000 components",
-      "subtitle": "Time to unmount 1000 components and clean up their subscriptions",
+      "subtitle": "Time to unmount 1000 components and clean up after them.",
       "unit": "ms",
       "better": "lower",
       "entries": [
@@ -581,7 +581,7 @@
       "id": "react-mount-shared-compiled-rest",
       "eyebrow": "React hooks · REST · React Compiler",
       "title": "1000 components, one resource",
-      "subtitle": "Mounting 1000 components that read the same user, until all of them show it. Components compiled with React Compiler",
+      "subtitle": "Time until 1000 components that read the same user all show it. Built with React Compiler.",
       "unit": "ms",
       "better": "lower",
       "entries": [
@@ -620,7 +620,7 @@
       "id": "react-mount-distinct-compiled-rest",
       "eyebrow": "React hooks · REST · React Compiler",
       "title": "1000 components, 1000 resources",
-      "subtitle": "Mounting 1000 components that each read a different user, until all show their data. Components compiled with React Compiler",
+      "subtitle": "Time until 1000 components, each reading a different user, all show their data. Built with React Compiler.",
       "unit": "ms",
       "better": "lower",
       "entries": [
@@ -659,7 +659,7 @@
       "id": "react-remount-compiled-rest",
       "eyebrow": "React hooks · REST · React Compiler",
       "title": "Coming back to a cached screen",
-      "subtitle": "Remounting 1000 components whose data is already cached, until all show it. Components compiled with React Compiler",
+      "subtitle": "Time until 1000 components show data that is already cached. Built with React Compiler.",
       "unit": "ms",
       "better": "lower",
       "entries": [
@@ -698,7 +698,7 @@
       "id": "react-refetch-shared-compiled-rest",
       "eyebrow": "React hooks · REST · React Compiler",
       "title": "Refetching 1000 subscribers",
-      "subtitle": "Invalidate a user read by 1000 components, until all show the new version. Components compiled with React Compiler",
+      "subtitle": "One user shown by 1000 components is refetched. Time until all show the new data. Built with React Compiler.",
       "unit": "ms",
       "better": "lower",
       "entries": [
@@ -737,7 +737,7 @@
       "id": "react-refetch-distinct-compiled-rest",
       "eyebrow": "React hooks · REST · React Compiler",
       "title": "Refetching 1000 queries",
-      "subtitle": "Invalidate 1000 different users on screen, until all show the new version. Components compiled with React Compiler",
+      "subtitle": "1000 different users on screen are refetched. Time until all show the new data. Built with React Compiler.",
       "unit": "ms",
       "better": "lower",
       "entries": [
@@ -776,7 +776,7 @@
       "id": "react-cache-write-compiled-rest",
       "eyebrow": "React hooks · REST · React Compiler",
       "title": "Pushing new data to the screen",
-      "subtitle": "Write a user into the cache by hand, until 1000 components show it, as a websocket push does. Components compiled with React Compiler",
+      "subtitle": "New data for one user is written to the cache, as a websocket update does. Time until 1000 components show it. Built with React Compiler.",
       "unit": "ms",
       "better": "lower",
       "entries": [
@@ -815,7 +815,7 @@
       "id": "react-unmount-compiled-rest",
       "eyebrow": "React hooks · REST · React Compiler",
       "title": "Unmounting 1000 components",
-      "subtitle": "Time to unmount 1000 components and clean up their subscriptions. Components compiled with React Compiler",
+      "subtitle": "Time to unmount 1000 components and clean up after them. Built with React Compiler.",
       "unit": "ms",
       "better": "lower",
       "entries": [
@@ -850,7 +850,7 @@
       "id": "react-mount-shared-compiled-graphql",
       "eyebrow": "React hooks · GraphQL · React Compiler",
       "title": "1000 components, one resource",
-      "subtitle": "Mounting 1000 components that read the same user, until all of them show it. Components compiled with React Compiler",
+      "subtitle": "Time until 1000 components that read the same user all show it. Built with React Compiler.",
       "unit": "ms",
       "better": "lower",
       "entries": [
@@ -882,7 +882,7 @@
       "id": "react-mount-distinct-compiled-graphql",
       "eyebrow": "React hooks · GraphQL · React Compiler",
       "title": "1000 components, 1000 resources",
-      "subtitle": "Mounting 1000 components that each read a different user, until all show their data. Components compiled with React Compiler",
+      "subtitle": "Time until 1000 components, each reading a different user, all show their data. Built with React Compiler.",
       "unit": "ms",
       "better": "lower",
       "entries": [
@@ -914,7 +914,7 @@
       "id": "react-remount-compiled-graphql",
       "eyebrow": "React hooks · GraphQL · React Compiler",
       "title": "Coming back to a cached screen",
-      "subtitle": "Remounting 1000 components whose data is already cached, until all show it. Components compiled with React Compiler",
+      "subtitle": "Time until 1000 components show data that is already cached. Built with React Compiler.",
       "unit": "ms",
       "better": "lower",
       "entries": [
@@ -946,7 +946,7 @@
       "id": "react-refetch-shared-compiled-graphql",
       "eyebrow": "React hooks · GraphQL · React Compiler",
       "title": "Refetching 1000 subscribers",
-      "subtitle": "Invalidate a user read by 1000 components, until all show the new version. Components compiled with React Compiler",
+      "subtitle": "One user shown by 1000 components is refetched. Time until all show the new data. Built with React Compiler.",
       "unit": "ms",
       "better": "lower",
       "entries": [
@@ -978,7 +978,7 @@
       "id": "react-refetch-distinct-compiled-graphql",
       "eyebrow": "React hooks · GraphQL · React Compiler",
       "title": "Refetching 1000 queries",
-      "subtitle": "Invalidate 1000 different users on screen, until all show the new version. Components compiled with React Compiler",
+      "subtitle": "1000 different users on screen are refetched. Time until all show the new data. Built with React Compiler.",
       "unit": "ms",
       "better": "lower",
       "entries": [
@@ -1010,7 +1010,7 @@
       "id": "react-cache-write-compiled-graphql",
       "eyebrow": "React hooks · GraphQL · React Compiler",
       "title": "Pushing new data to the screen",
-      "subtitle": "Write a user into the cache by hand, until 1000 components show it, as a websocket push does. Components compiled with React Compiler",
+      "subtitle": "New data for one user is written to the cache, as a websocket update does. Time until 1000 components show it. Built with React Compiler.",
       "unit": "ms",
       "better": "lower",
       "entries": [
@@ -1035,7 +1035,7 @@
       "id": "react-unmount-compiled-graphql",
       "eyebrow": "React hooks · GraphQL · React Compiler",
       "title": "Unmounting 1000 components",
-      "subtitle": "Time to unmount 1000 components and clean up their subscriptions. Components compiled with React Compiler",
+      "subtitle": "Time to unmount 1000 components and clean up after them. Built with React Compiler.",
       "unit": "ms",
       "better": "lower",
       "entries": [

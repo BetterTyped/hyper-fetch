@@ -6,7 +6,7 @@
       "id": "types-check-declared",
       "eyebrow": "Types written by hand · type checking",
       "title": "Check time as the API grows",
-      "subtitle": "tsc semantic check time for the API definition and code that calls every endpoint",
+      "subtitle": "How long tsc takes to type-check the API and a file that calls every endpoint.",
       "unit": "ms",
       "better": "lower",
       "groups": [
@@ -87,7 +87,7 @@
       "id": "types-instantiations-declared",
       "eyebrow": "Types written by hand · type checking",
       "title": "Type instantiations as the API grows",
-      "subtitle": "How much work the type checker does, from tsc --extendedDiagnostics",
+      "subtitle": "How much work TypeScript does to check the project. Fewer is faster.",
       "unit": "",
       "better": "lower",
       "groups": [
@@ -168,7 +168,7 @@
       "id": "types-completion-declared",
       "eyebrow": "Types written by hand · editor",
       "title": "Autocomplete as the API grows",
-      "subtitle": "Time for tsserver to offer the last step of an endpoint call after a keystroke",
+      "subtitle": "How long the editor takes to suggest the next part of an endpoint call as you type.",
       "unit": "ms",
       "better": "lower",
       "groups": [
@@ -249,7 +249,7 @@
       "id": "types-diagnostics-declared",
       "eyebrow": "Types written by hand · editor",
       "title": "Red squiggles as the API grows",
-      "subtitle": "Time for tsserver to re-check the file that calls every endpoint after one edit",
+      "subtitle": "How long the editor takes to show errors again after one edit.",
       "unit": "ms",
       "better": "lower",
       "groups": [
@@ -330,7 +330,7 @@
       "id": "types-memory-declared",
       "eyebrow": "Types written by hand · type checking",
       "title": "Compiler memory for 1000 endpoints",
-      "subtitle": "Memory used by tsc to check the project",
+      "subtitle": "Memory tsc uses to type-check the project.",
       "unit": "MB",
       "better": "lower",
       "entries": [
@@ -366,7 +366,7 @@
       "id": "types-editor-load-declared",
       "eyebrow": "Types written by hand · editor",
       "title": "Opening a file of a 1000 endpoint API",
-      "subtitle": "From opening the file in tsserver until its errors are known, as when VS Code opens it",
+      "subtitle": "How long the editor takes to open a file that calls every endpoint and show its errors.",
       "unit": "ms",
       "better": "lower",
       "entries": [
@@ -402,7 +402,7 @@
       "id": "types-hover-declared",
       "eyebrow": "Types written by hand · editor",
       "title": "Hover with 1000 endpoints",
-      "subtitle": "Time for tsserver to show the type of a response after a keystroke",
+      "subtitle": "How long the editor takes to show the type of a response on hover.",
       "unit": "ms",
       "better": "lower",
       "entries": [
@@ -438,7 +438,7 @@
       "id": "types-check-zod",
       "eyebrow": "Types inferred from zod · type checking",
       "title": "Check time as the API grows",
-      "subtitle": "tsc semantic check time for the API definition and code that calls every endpoint",
+      "subtitle": "How long tsc takes to type-check the API and a file that calls every endpoint.",
       "unit": "ms",
       "better": "lower",
       "groups": [
@@ -506,7 +506,7 @@
       "id": "types-instantiations-zod",
       "eyebrow": "Types inferred from zod · type checking",
       "title": "Type instantiations as the API grows",
-      "subtitle": "How much work the type checker does, from tsc --extendedDiagnostics",
+      "subtitle": "How much work TypeScript does to check the project. Fewer is faster.",
       "unit": "",
       "better": "lower",
       "groups": [
@@ -574,7 +574,7 @@
       "id": "types-completion-zod",
       "eyebrow": "Types inferred from zod · editor",
       "title": "Autocomplete as the API grows",
-      "subtitle": "Time for tsserver to offer the last step of an endpoint call after a keystroke",
+      "subtitle": "How long the editor takes to suggest the next part of an endpoint call as you type.",
       "unit": "ms",
       "better": "lower",
       "groups": [
@@ -642,7 +642,7 @@
       "id": "types-diagnostics-zod",
       "eyebrow": "Types inferred from zod · editor",
       "title": "Red squiggles as the API grows",
-      "subtitle": "Time for tsserver to re-check the file that calls every endpoint after one edit",
+      "subtitle": "How long the editor takes to show errors again after one edit.",
       "unit": "ms",
       "better": "lower",
       "groups": [
@@ -710,7 +710,7 @@
       "id": "types-memory-zod",
       "eyebrow": "Types inferred from zod · type checking",
       "title": "Compiler memory for 1000 endpoints",
-      "subtitle": "Memory used by tsc to check the project",
+      "subtitle": "Memory tsc uses to type-check the project.",
       "unit": "MB",
       "better": "lower",
       "entries": [
@@ -741,7 +741,7 @@
       "id": "types-editor-load-zod",
       "eyebrow": "Types inferred from zod · editor",
       "title": "Opening a file of a 1000 endpoint API",
-      "subtitle": "From opening the file in tsserver until its errors are known, as when VS Code opens it",
+      "subtitle": "How long the editor takes to open a file that calls every endpoint and show its errors.",
       "unit": "ms",
       "better": "lower",
       "entries": [
@@ -772,7 +772,7 @@
       "id": "types-hover-zod",
       "eyebrow": "Types inferred from zod · editor",
       "title": "Hover with 1000 endpoints",
-      "subtitle": "Time for tsserver to show the type of a response after a keystroke",
+      "subtitle": "How long the editor takes to show the type of a response on hover.",
       "unit": "ms",
       "better": "lower",
       "entries": [

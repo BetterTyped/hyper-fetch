@@ -44,7 +44,7 @@ export const runInternals = async () => {
     id: "internals",
     eyebrow: "Inside HyperFetch",
     title: "Cost of the hot paths",
-    subtitle: "Time per call of the operations every request goes through",
+    subtitle: "Time per call of the internal steps every request runs.",
     unit: "µs",
     better: "lower",
     entries: ops.map((op) => ({

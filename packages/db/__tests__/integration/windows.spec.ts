@@ -189,4 +189,60 @@ describe("db [ Windows and ordering ]", () => {
     expect(ids(query.getSnapshot().data)).toStrictEqual([1]);
     unsubscribe();
   });
+
+  it("follows a refetch that moves most rows at once, in a window and in a full result", async () => {
+    const items = Array.from({ length: 100 }, (_, index) => item(index + 1));
+    const { db } = setup(items);
+    const top = await open(db, (rows) =>
+      rows
+        .where((row) => gt(row.score, 300))
+        .orderBy((row) => row.score, "desc")
+        .limit(5),
+    );
+    const all = await open(db, (rows) => rows.orderBy((row) => row.score));
+    expect(ids(top.query.getSnapshot().data)).toStrictEqual([100, 99, 98, 97, 96]);
+
+    // The server now scores the rows in reverse and has dropped the last ten, so one refetch moves every row
+    items.forEach((row, index) => {
+      items[index] = { ...row, score: (101 - row.id) * 10 };
+    });
+    items.splice(90);
+    await all.query.refetch();
+    expect(ids(top.query.getSnapshot().data)).toStrictEqual([1, 2, 3, 4, 5]);
+    expect(ids(all.query.getSnapshot().data)).toStrictEqual(Array.from({ length: 90 }, (_, index) => 90 - index));
+
+    // Rows move one at a time again after it
+    await db.item.delete(1);
+    expect(ids(top.query.getSnapshot().data)).toStrictEqual([2, 3, 4, 5, 6]);
+
+    // Clearing removes every row at once, and the queries load them again
+    await db.clear();
+    await vi.waitFor(() => expect(ids(top.query.getSnapshot().data)).toStrictEqual([1, 2, 3, 4, 5]));
+    expect(ids(all.query.getSnapshot().data)).toHaveLength(90);
+    top.unsubscribe();
+    all.unsubscribe();
+  });
+
+  it("keeps an order while a query sorts by it, and builds it again from the rows held when one subscribes again", async () => {
+    const { db, save } = setup([1, 2, 3].map((id) => item(id)));
+    const first = await open(db, (rows) => rows.orderBy((row) => row.score).limit(2));
+    const second = await open(db, (rows) =>
+      rows
+        .where((row) => gt(row.score, 15))
+        .orderBy((row) => row.score)
+        .limit(1),
+    );
+    first.unsubscribe();
+    // The other query still sorts by score
+    await save(item(4, { score: 16 }));
+    expect(ids(second.query.getSnapshot().data)).toStrictEqual([4]);
+    second.unsubscribe();
+
+    // No query sorts by score while these land
+    await save(item(5, { score: 5 }));
+    await save(item(2, { score: 1 }));
+    const again = await open(db, (rows) => rows.orderBy((row) => row.score).limit(3));
+    expect(ids(again.query.getSnapshot().data)).toStrictEqual([2, 5, 1]);
+    again.unsubscribe();
+  });
 });

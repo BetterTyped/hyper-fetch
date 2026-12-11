@@ -212,14 +212,14 @@ export const runTypes = async (filter: string[] = []) => {
       "types-check",
       "type checking",
       "Check time as the API grows",
-      "tsc semantic check time for the API definition and code that calls every endpoint",
+      "How long tsc takes to type-check the API and a file that calls every endpoint.",
       (r) => r.tsc.checkMs,
     );
     grouped(
       "types-instantiations",
       "type checking",
       "Type instantiations as the API grows",
-      "How much work the type checker does, from tsc --extendedDiagnostics",
+      "How much work TypeScript does to check the project. Fewer is faster.",
       (r) => r.tsc.instantiations,
       count,
     );
@@ -227,21 +227,21 @@ export const runTypes = async (filter: string[] = []) => {
       "types-completion",
       "editor",
       "Autocomplete as the API grows",
-      "Time for tsserver to offer the last step of an endpoint call after a keystroke",
+      "How long the editor takes to suggest the next part of an endpoint call as you type.",
       (r) => r.editor.completionMs,
     );
     grouped(
       "types-diagnostics",
       "editor",
       "Red squiggles as the API grows",
-      "Time for tsserver to re-check the file that calls every endpoint after one edit",
+      "How long the editor takes to show errors again after one edit.",
       (r) => r.editor.diagnosticsMs,
     );
     bar(
       "types-memory",
       "type checking",
       `Compiler memory for ${endpoints} endpoints`,
-      "Memory used by tsc to check the project",
+      "Memory tsc uses to type-check the project.",
       "MB",
       (r) => r.tsc.memoryMb,
       (v) => `${Math.round(v)} MB`,
@@ -250,7 +250,7 @@ export const runTypes = async (filter: string[] = []) => {
       "types-editor-load",
       "editor",
       `Opening a file of a ${endpoints} endpoint API`,
-      "From opening the file in tsserver until its errors are known, as when VS Code opens it",
+      "How long the editor takes to open a file that calls every endpoint and show its errors.",
       "ms",
       (r) => r.editor.loadMs,
     );
@@ -258,7 +258,7 @@ export const runTypes = async (filter: string[] = []) => {
       "types-hover",
       "editor",
       `Hover with ${endpoints} endpoints`,
-      "Time for tsserver to show the type of a response after a keystroke",
+      "How long the editor takes to show the type of a response on hover.",
       "ms",
       (r) => r.editor.hoverMs,
     );

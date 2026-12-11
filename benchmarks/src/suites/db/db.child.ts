@@ -1,9 +1,10 @@
 /**
  * Runs every case of the `db` suite for one library and one size, in a fresh process.
  *
- *   node --expose-gc --import tsx db.child.ts <lib> <size> <queries>
+ *   node --expose-gc --import tsx db.child.ts <lib> <size> <queries> <broad>
  *
- * `queries` is a comma-separated list of live query counts for the case with many queries open ("" skips it). Each
+ * `queries` is a comma-separated list of live query counts for the case with many queries open ("" skips it), and
+ * `broad` the number of broad queries for the case that measures their memory ("" skips it). Each
  * case builds a fresh store, loads it, times what it measures `DB_ITER` times and keeps the median. A collected heap
  * starts every timed part, so a collection made due by the setup is not charged to it.
  *
@@ -18,10 +19,11 @@ import { type Fixture, type Issue, createFixture, expectByAuthor, expectOpen, ne
 import { createServer } from "./server";
 import { type DbLib, type DbStore, type Live, stores } from "./stores";
 
-const [lib, sizeArg, queriesArg = ""] = process.argv.slice(2) as [DbLib, string, string?];
+const [lib, sizeArg, queriesArg = "", broadArg = ""] = process.argv.slice(2) as [DbLib, string, string?, string?];
 const size = Number(sizeArg);
 const iterations = Number(process.env.DB_ITER ?? 5);
 const queryCounts = queriesArg ? queriesArg.split(",").map(Number) : [];
+const broadCount = broadArg ? Number(broadArg) : 0;
 const fixture = createFixture(size);
 
 const now = () => performance.now();
@@ -345,6 +347,31 @@ const manyQueries = async (count: number) => {
   };
 };
 
+/**
+ * Many broad live queries open: each shows the newest open issues, about 40% of all of them match, and each shows a
+ * different number of them (50, 51, 52, ...), so no library can serve two with one. Measures the heap each open query
+ * takes, which shows whether a query keeps the rows it shows or every row that matches.
+ */
+const broadQueries = async (count: number) => {
+  const results = await runs(async () => {
+    const { server, store } = await open();
+    const calls = server.state.calls;
+    await gc();
+    const before = process.memoryUsage().heapUsed;
+    const lives = Array.from({ length: count }, (_, i) => store.newestOpen(50 + i));
+    await within(Promise.all(lives.map((live) => live.ready)), "broad queries ready", 600_000);
+    await gc();
+    const kbPerQuery = (process.memoryUsage().heapUsed - before) / count / 1024;
+    if (server.state.calls !== calls) fail(`${count} broad queries sent requests for rows the client holds`);
+    const last = count - 1;
+    expectIds("newest open, broad", lives[last].rows(), expectOpen(fixture.issues, 50 + last));
+    await Promise.all(lives.map((live) => live.close()));
+    await store.destroy();
+    return { kbPerQuery };
+  });
+  return { count, kbPerQuery: mid(results, (r) => r.kbPerQuery) };
+};
+
 /* ------------------------------------------------------------------------------------------------------------------ */
 /* Run                                                                                                                */
 /* ------------------------------------------------------------------------------------------------------------------ */
@@ -374,9 +401,11 @@ const result = {
   rollback: await rollback(),
   bulk: await bulk(),
   queries: [] as Awaited<ReturnType<typeof manyQueries>>[],
+  broad: undefined as Awaited<ReturnType<typeof broadQueries>> | undefined,
   tanstackCopies: lib === "hyper-fetch-db" ? [] : tanstackCopies(),
   fingerprints,
 };
 for (const count of queryCounts) result.queries.push(await manyQueries(count));
+if (broadCount) result.broad = await broadQueries(broadCount);
 
 report(result);

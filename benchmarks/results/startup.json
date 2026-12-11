@@ -6,7 +6,7 @@
       "id": "startup-load-rest",
       "eyebrow": "REST data layers · cold start",
       "title": "Import and set up the client",
-      "subtitle": "Time to load the library and create its client in a fresh Node process",
+      "subtitle": "Time to import the library and create its client, in a new Node process.",
       "unit": "ms",
       "better": "lower",
       "entries": [
@@ -43,7 +43,7 @@
       "id": "startup-first-request-rest",
       "eyebrow": "REST data layers · cold start",
       "title": "Import to first response",
-      "subtitle": "Load the library, create its client and finish the first read, in a fresh Node process",
+      "subtitle": "Time from importing the library to its first response, in a new Node process.",
       "unit": "ms",
       "better": "lower",
       "entries": [
@@ -80,7 +80,7 @@
       "id": "startup-load-graphql",
       "eyebrow": "GraphQL clients · cold start",
       "title": "Import and set up the client",
-      "subtitle": "Time to load the library and create its client in a fresh Node process",
+      "subtitle": "Time to import the library and create its client, in a new Node process.",
       "unit": "ms",
       "better": "lower",
       "entries": [
@@ -117,7 +117,7 @@
       "id": "startup-first-request-graphql",
       "eyebrow": "GraphQL clients · cold start",
       "title": "Import to first response",
-      "subtitle": "Load the library, create its client and finish the first read, in a fresh Node process",
+      "subtitle": "Time from importing the library to its first response, in a new Node process.",
       "unit": "ms",
       "better": "lower",
       "entries": [

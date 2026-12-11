@@ -37,6 +37,8 @@ const outDir = join(root, ".generated/db");
 
 /** Live queries open at once in the case with many queries, run at the largest size */
 const QUERY_COUNTS = [100, 1000];
+/** Broad live queries open at once in the case that measures their memory, run at the largest size */
+const BROAD_QUERIES = 100;
 
 type CaseResult = {
   lib: DbLib;
@@ -50,6 +52,7 @@ type CaseResult = {
   rollback: { ms: number };
   bulk: { shownMs: number; confirmedMs: number };
   queries: { count: number; affected: number; ms: number; kbPerQuery: number; told: number }[];
+  broad?: { count: number; kbPerQuery: number };
   tanstackCopies: string[];
   fingerprints: Record<string, string>;
 };
@@ -92,8 +95,9 @@ export const runDb = async (filter: string[] = []) => {
       for (const lib of i % 2 ? [...libs].reverse() : libs) {
         log(`db ${lib} ${number(size)} rows ${i + 1}/${rounds}`);
         const queries = size === largest ? QUERY_COUNTS.join(",") : "";
+        const broad = size === largest ? String(BROAD_QUERIES) : "";
         try {
-          const result = await runChild<CaseResult>(child, [lib, String(size), queries], ["--expose-gc"]);
+          const result = await runChild<CaseResult>(child, [lib, String(size), queries, broad], ["--expose-gc"]);
           (results.get(key(lib, size)) ?? results.set(key(lib, size), []).get(key(lib, size))!).push(result);
         } catch (error) {
           log(`✖ db ${lib} ${size}: ${String(error).slice(0, 1500)}`);
@@ -240,14 +244,14 @@ export const runDb = async (filter: string[] = []) => {
     "db-load",
     "loading",
     "Rows arriving from the server",
-    "Every issue loaded from an in-process server that answers after one event loop turn, until the client holds them",
+    "Time to load every issue from the server into the client.",
     (r) => r.load.ms,
   );
   bar(
     "db-memory-row",
     "memory",
     "Heap per row",
-    `Heap growth after loading ${L} issues, divided by ${L}, after a full GC, with whatever the client keeps of the response`,
+    `Memory each loaded issue takes, averaged over ${L} issues.`,
     "B",
     (r) => r.load.bytesPerRow,
     (v) => `${number(Math.round(v))} B`,
@@ -256,56 +260,56 @@ export const runDb = async (filter: string[] = []) => {
     "db-first-50",
     "queries",
     "First result: the newest 50 open issues",
-    "Filter, sort and limit over rows the client holds, until the result is there and read once",
+    "Time to get the newest 50 open issues from rows the client already holds.",
     (r) => r.first50.ms,
   );
   bySize(
     "db-first-all",
     "queries",
     "First result: every open issue, sorted",
-    "Filter and sort without a limit over rows the client holds, until the result is there and read once",
+    "Time to get every open issue, sorted, from rows the client already holds.",
     (r) => r.firstAll.ms,
   );
   bySize(
     "db-update",
     "live queries",
     "A visible issue changes",
-    "An optimistic update of an issue in the newest 50 open, until the query's subscriber is told",
+    "Time until a list of the newest 50 open issues shows an edit, before the server answers.",
     (r) => r.update.shownMs,
   );
   bySize(
     "db-delete",
     "live queries",
     "A visible issue is deleted",
-    "The newest open issue deleted, until the query's subscriber has the window filled again",
+    "Time until a list of the newest 50 open issues drops a deleted one and shows the next.",
     (r) => r.delete.ms,
   );
   bySize(
     "db-join-first",
     "joins",
     "First result: issues with their author",
-    "The newest 50 open issues joined with their author, until the result is there and read once",
+    "Time to get the newest 50 open issues, each with its author.",
     (r) => r.join.firstMs,
   );
   bySize(
     "db-join-rename",
     "joins",
     "An author is renamed",
-    "One user renamed, until the joined query's subscriber is told",
+    "Time until a list of issues with their authors shows a renamed author.",
     (r) => r.join.renameMs,
   );
   bySize(
     "db-rollback",
     "writes",
     "A failed write is rolled back",
-    "An update the server refuses, until the subscriber is told the row is back as it was",
+    "Time until a list shows an issue as it was, after the server refused the edit.",
     (r) => r.rollback.ms,
   );
   byPhase(
     "db-optimistic",
     "writes",
     "Optimistic update",
-    `An update of a visible issue at ${L} rows: until the query shows it, and until the server confirmed it`,
+    `An edit to a visible issue at ${L} rows. Time until it shows, and until the server confirms it.`,
     ["shown", "confirmed"],
     [(r) => r.update.shownMs, (r) => r.update.confirmedMs],
   );
@@ -313,7 +317,7 @@ export const runDb = async (filter: string[] = []) => {
     "db-bulk-insert",
     "writes",
     "1,000 inserts in one transaction",
-    `1,000 new open issues at ${L} rows, sent in one request: until the newest 50 show them, and until confirmed`,
+    `1,000 new issues at ${L} rows, sent in one request. Time until they show, and until the server confirms them.`,
     ["shown", "confirmed"],
     [(r) => r.bulk.shownMs, (r) => r.bulk.confirmedMs],
   );
@@ -321,7 +325,7 @@ export const runDb = async (filter: string[] = []) => {
     "db-many-queries",
     "live queries",
     "One row changes under many live queries",
-    `An update at ${L} rows with live queries open (the newest issues of one author each), until every query showing the row is told`,
+    `One issue changes at ${L} rows while many queries are open. Time until every query that shows it updates.`,
     QUERY_COUNTS.map((count) => `${number(count)} queries`),
     QUERY_COUNTS.map((count) => (r: CaseResult) => r.queries.find((q) => q.count === count)?.ms),
   );
@@ -329,16 +333,25 @@ export const runDb = async (filter: string[] = []) => {
     "db-memory-query",
     "memory",
     "Heap per open live query",
-    `Heap growth after opening ${number(QUERY_COUNTS.at(-1)!)} live queries over ${L} issues, divided by their count, after a full GC`,
+    `Memory each open query takes, with ${number(QUERY_COUNTS.at(-1)!)} queries open that each match about one issue.`,
     "KB",
     (r) => r.queries.find((q) => q.count === QUERY_COUNTS.at(-1))?.kbPerQuery,
+    (v) => `${round(v, 2)} KB`,
+  );
+  bar(
+    "db-memory-broad-query",
+    "memory",
+    "Heap per open live query of many rows",
+    `Memory each open query takes, with ${BROAD_QUERIES} queries open that each show the newest 50 to ${50 + BROAD_QUERIES - 1} open issues.`,
+    "KB",
+    (r) => r.broad?.kbPerQuery,
     (v) => `${round(v, 2)} KB`,
   );
   bar(
     "db-changed-refs",
     "live queries",
     "Rows given a new object by one change",
-    "Rows of the newest 50 open that are a different object once one of them changed and was confirmed. 1 is right.",
+    "Rows that become new objects when one row of 50 changes. 1 is right, so a memoized list renders one row again.",
     "rows",
     (r) => r.update.changedRefs,
     (v) => `${v} ${v === 1 ? "row" : "rows"}`,
@@ -380,7 +393,7 @@ export const runDb = async (filter: string[] = []) => {
       id: "db-react-change",
       eyebrow: eyebrow("React"),
       title: `One row of ${number(reactRows)} changes`,
-      subtitle: `A list of ${number(reactRows)} memoized rows from useLiveQuery, one title changed optimistically, until it is on screen`,
+      subtitle: `Time until one edited title shows in a list of ${number(reactRows)} rows from useLiveQuery.`,
       unit: "ms",
       better: "lower",
       entries: changeEntries,
@@ -396,7 +409,7 @@ export const runDb = async (filter: string[] = []) => {
       id: "db-react-renders",
       eyebrow: eyebrow("React"),
       title: "Rows rendered again for one change",
-      subtitle: `Renders of the ${number(reactRows)} memoized rows after one title changed, until the server confirmed it`,
+      subtitle: `How many rows of a ${number(reactRows)} row list render again when one title changes, until the server confirms it.`,
       unit: "renders",
       better: "lower",
       entries: renderEntries,
@@ -580,6 +593,9 @@ const printCheck = (
           `  ${String(q.count).padEnd(4)} live queries     ${ms(q.ms)}, ${round(q.kbPerQuery, 2)} KB each, ` +
             `${q.affected} showing the row, ${q.told} notifications`,
         );
+      }
+      if (r.broad) {
+        log(`  ${String(r.broad.count).padEnd(4)} broad queries    ${round(r.broad.kbPerQuery, 2)} KB each`);
       }
       const page = react[lib]?.[0];
       if (page) {
