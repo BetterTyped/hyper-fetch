@@ -3,7 +3,7 @@ import type { RetryFunctionType } from "request";
 
 type User = { id: number };
 
-const fail = (status: number) => () => ({ data: null, error: { message: `HTTP ${status}` }, status });
+const fail = (status: number) => () => ({ error: { message: `HTTP ${status}` }, status });
 
 /** Retries server errors up to 3 times */
 const retryServerErrors: RetryFunctionType = ({ attempt, response }) =>
@@ -19,10 +19,10 @@ const serverErrorThenBadRequest = () => {
 };
 
 describe("Request [ Retry function ]", () => {
-  let client = createClient({ url: "http://localhost:3000" });
+  let client = createClient<{ error: { message: string } }>({ url: "http://localhost:3000" });
 
   beforeEach(() => {
-    client = createClient({ url: "http://localhost:3000" });
+    client = createClient<{ error: { message: string } }>({ url: "http://localhost:3000" });
   });
 
   afterEach(() => {

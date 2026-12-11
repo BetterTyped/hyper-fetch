@@ -5,7 +5,7 @@ import { useFetch } from "hooks/use-fetch";
 
 type User = { id: number };
 
-const fail = (status: number) => () => ({ data: null, error: { message: `HTTP ${status}` }, status });
+const fail = (status: number) => () => ({ error: { message: `HTTP ${status}` }, status });
 
 /** Resolves when the next failed attempt schedules its retry */
 const nextRetry = (client: ClientInstance) =>
@@ -17,10 +17,10 @@ const nextRetry = (client: ClientInstance) =>
   });
 
 describe("useFetch [ Clearing the cache and the queue ]", () => {
-  let client = createClient({ url: "http://localhost:3000" });
+  let client = createClient<{ error: { message: string } }>({ url: "http://localhost:3000" });
 
   beforeEach(() => {
-    client = createClient({ url: "http://localhost:3000" });
+    client = createClient<{ error: { message: string } }>({ url: "http://localhost:3000" });
   });
 
   afterEach(() => {

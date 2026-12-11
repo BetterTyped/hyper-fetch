@@ -183,6 +183,7 @@ describe("RequestManager [ Base ]", () => {
           isCanceled: false,
           isOffline: false,
           willRetry: false,
+          isFinal: true,
           requestTimestamp: Date.now(),
           responseTimestamp: Date.now(),
           triggerTimestamp: Date.now(),

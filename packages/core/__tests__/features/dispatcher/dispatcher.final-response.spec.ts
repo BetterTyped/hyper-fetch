@@ -3,14 +3,14 @@ import type { ResponseEventDetailsType } from "managers";
 
 type User = { id: number };
 
-const fail = (status: number) => () => ({ data: null, error: { message: `HTTP ${status}` }, status });
+const fail = (status: number) => () => ({ error: { message: `HTTP ${status}` }, status });
 const succeed = () => ({ data: { id: 1 }, status: 200 });
 
 describe("Dispatcher [ Final response ]", () => {
-  let client = createClient({ url: "http://localhost:3000" });
+  let client = createClient<{ error: { message: string } }>({ url: "http://localhost:3000" });
 
   beforeEach(() => {
-    client = createClient({ url: "http://localhost:3000" });
+    client = createClient<{ error: { message: string } }>({ url: "http://localhost:3000" });
   });
 
   afterEach(() => {

@@ -4,16 +4,16 @@ import type { RetryFunctionType } from "request";
 
 type User = { id: number };
 
-const fail = (status: number) => () => ({ data: null, error: { message: `HTTP ${status}` }, status });
+const fail = (status: number) => () => ({ error: { message: `HTTP ${status}` }, status });
 
 const retryServerErrors: RetryFunctionType = ({ attempt, response }) =>
   attempt < 3 && typeof response.status === "number" && response.status >= 500;
 
 describe("Adapter [ Request defaults ]", () => {
-  let client = createClient({ url: "http://localhost:3000" });
+  let client = createClient<{ error: { message: string } }>({ url: "http://localhost:3000" });
 
   beforeEach(() => {
-    client = createClient({ url: "http://localhost:3000" });
+    client = createClient<{ error: { message: string } }>({ url: "http://localhost:3000" });
   });
 
   afterEach(() => {
@@ -107,7 +107,7 @@ describe("Adapter [ Request defaults ]", () => {
         seen(options.method);
         return { cache: false };
       });
-      const custom = createClient({ url: "http://localhost:3000" }).setAdapter(adapter);
+      const custom = createClient<{ error: { message: string } }>({ url: "http://localhost:3000" }).setAdapter(adapter);
 
       const read = custom.createRequest()({ endpoint: "/items" });
 

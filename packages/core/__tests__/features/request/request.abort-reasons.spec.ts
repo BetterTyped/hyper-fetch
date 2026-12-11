@@ -4,7 +4,7 @@ import { createClient } from "client";
 
 type User = { id: number };
 
-const fail = (status: number) => () => ({ data: null, error: { message: `HTTP ${status}` }, status });
+const fail = (status: number) => () => ({ error: { message: `HTTP ${status}` }, status });
 
 /** Resolves when the next failed attempt schedules its retry */
 const nextRetry = (client: ClientInstance) =>
@@ -27,10 +27,10 @@ const nextRequestStart = (client: ClientInstance) =>
 class SessionEndedError extends Error {}
 
 describe("Request [ Abort reasons and queued requests ]", () => {
-  let client = createClient({ url: "http://localhost:3000" });
+  let client = createClient<{ error: { message: string } }>({ url: "http://localhost:3000" });
 
   beforeEach(() => {
-    client = createClient({ url: "http://localhost:3000" });
+    client = createClient<{ error: { message: string } }>({ url: "http://localhost:3000" });
   });
 
   afterEach(() => {
@@ -228,7 +228,7 @@ describe("Request [ Abort reasons and queued requests ]", () => {
 
   describe("When an error only looks like an abort", () => {
     it("should retry a server error whose message happens to be 'Request aborted'", async () => {
-      const server = vi.fn(() => ({ data: null, error: new Error("Request aborted"), status: 500 }));
+      const server = vi.fn(() => ({ error: new Error("Request aborted"), status: 500 }));
       const getUser = client
         .createRequest<{ response: User }>()({ endpoint: "/users", retry: 1, retryTime: 10 })
         .setMock(server);
