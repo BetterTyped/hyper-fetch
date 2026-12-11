@@ -75,11 +75,9 @@ export class SyncSubscription {
     this.listen();
   };
 
-  /** Listens again after the server ended the subscription, for example on a refetch */
+  /** Listens again after the server ended the subscription, for example on a refetch. Only its users call it. */
   resume = () => {
-    if (this.users.size > 0) {
-      this.listen();
-    }
+    this.listen();
   };
 
   private listen = () => {
