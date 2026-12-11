@@ -513,6 +513,7 @@ export class DbRuntime {
       const dirty = this.dirtyQueries;
       this.changedRows = new Map();
       this.dirtyQueries = new Set();
+      rows.forEach((keys, collection) => collection.updateIndexes(keys));
       this.liveQueries.forEach((query) => {
         if (dirty.has(query)) {
           return;

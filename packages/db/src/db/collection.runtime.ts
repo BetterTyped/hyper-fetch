@@ -14,6 +14,7 @@ import type { ComparisonNode } from "../operators/operators.types";
 import { compareValues, getFieldCompare, stableStringify } from "../operators/operators.utils";
 import type { ListPlan } from "../query/planner";
 import type { QueryDefinition } from "../query/query.types";
+import { SortedIndex } from "../query/sorted-index";
 import { Store } from "../store/store";
 import type { Row, Stamp } from "../store/store.types";
 import type { BaseSubset } from "../subset/base-subset";
@@ -37,6 +38,8 @@ export class CollectionRuntime {
   /** Server keys that replaced temporary keys of inserts */
   readonly aliases = new Map<RowKey, RowKey>();
   private renderKeys = new Map<RowKey, string>();
+  /** The orders live queries sort by, each kept while a query that sorts by it is subscribed */
+  private indexes = new Map<string, SortedIndex>();
   private keyRequests: KeyRequest[] = [];
   private cleanups: (() => void)[] = [];
   /** How long a loaded subset no query uses is kept: the collection's own time, or the db's */
@@ -62,6 +65,29 @@ export class CollectionRuntime {
 
   setRenderKey = (key: RowKey, renderKey: string) => {
     this.renderKeys.set(key, renderKey);
+  };
+
+  /** The index of an order, shared by every subscribed query that sorts by it. Give it back with `releaseIndex`. */
+  acquireIndex = (orderBy: readonly { field: string; direction: SortDirection }[]): SortedIndex => {
+    const key = stableStringify(orderBy);
+    const index = this.indexes.get(key) ?? new SortedIndex(this, orderBy);
+    this.indexes.set(key, index);
+    index.users += 1;
+    return index;
+  };
+
+  releaseIndex = (orderBy: readonly { field: string; direction: SortDirection }[]) => {
+    const key = stableStringify(orderBy);
+    const index = this.indexes.get(key)!;
+    index.users -= 1;
+    if (index.users === 0) {
+      this.indexes.delete(key);
+    }
+  };
+
+  /** Places changed rows in every index, before the queries that read them update */
+  updateIndexes = (keys: Iterable<RowKey>) => {
+    this.indexes.forEach((index) => index.update(keys));
   };
 
   /** Resolves a temporary insert key to the key the server assigned, when it has */

@@ -6,8 +6,10 @@ import type { BaseSubset, SubsetObserver } from "../subset/base-subset";
 import type { KeySubset } from "../subset/key-subset";
 import type { ListSubset } from "../subset/list-subset";
 import type { ListPlan, QueryPlan } from "./planner";
-import { SOURCE_DEFINITION, getSnapshotPlan, planQuery } from "./planner";
+import { SOURCE_DEFINITION, canWindow, getSnapshotPlan, planQuery } from "./planner";
 import type { QueryDefinition, QueryExplanation, QueryState } from "./query.types";
+import type { SortedIndex } from "./sorted-index";
+import { upperBound } from "./sorted-index";
 
 const isSameState = (left: QueryState<unknown>, right: QueryState<unknown>) => {
   return (
@@ -54,7 +56,15 @@ export class LiveQuery implements SubsetObserver {
   private keySubset: KeySubset | undefined;
   /** The subsets a query that nothing subscribes to reads, see `getSources` */
   private peeked: ListSubset[] = [];
+  /**
+   * The member keys in the query's order. A windowed query, one that shows the first `limit` rows of an order without
+   * joins or pages, holds just those, and takes the next ones from its collection's index when a row leaves.
+   */
   private sorted: RowKey[] = [];
+  /** The index of a windowed query's order, while it is subscribed */
+  private index: SortedIndex | undefined;
+  /** Whether `sorted` holds every member, or only the first `limit` of them */
+  private complete = true;
   /**
    * The selected values of the first rows of `sorted`, in the same order: the first `limit` of them, or all. A change
    * patches the rows it moves, so it costs those rows rather than the whole result. `null` until the result is built
@@ -258,7 +268,8 @@ export class LiveQuery implements SubsetObserver {
       }
     });
     touched.forEach((key) => {
-      if (!this.isMember(key)) {
+      // A row that sorts past a window that holds only some members is taken in by `refill`, when it comes next
+      if (!this.isMember(key) || !this.fitsWindow(key)) {
         this.selections.delete(key);
         return;
       }
@@ -275,6 +286,7 @@ export class LiveQuery implements SubsetObserver {
       }
     });
     this.itemsChanged ||= removed !== undefined;
+    this.refill();
     this.fillItems();
     this.syncJoins();
     this.emit();
@@ -294,9 +306,15 @@ export class LiveQuery implements SubsetObserver {
     const lists = this.plan.kind === "list" || this.plan.kind === "union";
     const readable = !lists || this.getSources().length === this.getPartPlans().length;
     if (this.plan.kind !== "error") {
-      const compare = this.getComparator();
-      this.members = new Set(readable ? this.collection.store.keys().filter((key) => this.isMember(key)) : []);
-      this.sorted = [...this.members].toSorted(compare);
+      this.members = new Set();
+      this.sorted = [];
+      this.complete = true;
+      if (readable && this.index) {
+        this.walkIndex(0);
+      } else if (readable) {
+        this.members = new Set(this.collection.store.keys().filter((key) => this.isMember(key)));
+        this.sorted = [...this.members].toSorted(this.getComparator());
+      }
     }
     if (this.isActive()) {
       this.syncJoins();
@@ -335,6 +353,9 @@ export class LiveQuery implements SubsetObserver {
         }
       });
     }
+    if (canWindow(plan, this.definition)) {
+      this.index = collection.acquireIndex(this.definition.orderBy);
+    }
     this.rebuild();
   };
 
@@ -346,6 +367,10 @@ export class LiveQuery implements SubsetObserver {
     this.joinSubsets.clear();
     this.joinQueries.forEach((entry) => entry.unsubscribe());
     this.joinQueries.clear();
+    if (this.index) {
+      this.collection.releaseIndex(this.definition.orderBy);
+      this.index = undefined;
+    }
     this.sources = [];
     this.keySubset = undefined;
     this.members.clear();
@@ -354,23 +379,47 @@ export class LiveQuery implements SubsetObserver {
     this.selections.clear();
   };
 
-  private getComparator = () => this.collection.createComparator(this.definition.orderBy, this.getSources());
+  private getComparator = () =>
+    this.index?.compare ?? this.collection.createComparator(this.definition.orderBy, this.getSources());
+
+  /** Whether a member belongs in `sorted`: always when it holds every member, otherwise when it sorts before the last */
+  private fitsWindow = (key: RowKey) => {
+    const last = this.sorted.at(-1);
+    return this.complete || (last !== undefined && this.index!.compare(key, last) < 0);
+  };
+
+  /** Takes the members of the index from a position on, until the query holds `limit` of them */
+  private walkIndex = (from: number) => {
+    const { keys, complete } = this.index!.collect(from, this.definition.limit! - this.sorted.length, this.isMember);
+    keys.forEach((key) => this.members.add(key));
+    this.sorted.push(...keys);
+    this.complete = complete;
+  };
+
+  /** Keeps a windowed query at `limit` members: lets go of the ones pushed past it and takes in the next ones */
+  private refill = () => {
+    if (!this.index) {
+      return;
+    }
+    const limit = this.definition.limit!;
+    if (this.sorted.length > limit) {
+      this.sorted.splice(limit).forEach((key) => {
+        this.members.delete(key);
+        this.selections.delete(key);
+      });
+      this.complete = false;
+    }
+    if (!this.complete && this.sorted.length < limit) {
+      this.walkIndex(this.index!.positionAfter(this.sorted.at(-1)));
+    }
+  };
 
   /** Places a member in `sorted` and returns where it went */
   private insertSorted = (key: RowKey, compare: (left: RowKey, right: RowKey) => number) => {
-    let low = 0;
-    let high = this.sorted.length;
-    while (low < high) {
-      const middle = (low + high) >>> 1;
-      if (compare(this.sorted[middle], key) <= 0) {
-        low = middle + 1;
-      } else {
-        high = middle;
-      }
-    }
-    this.sorted.splice(low, 0, key);
+    const index = upperBound(this.sorted, key, compare);
+    this.sorted.splice(index, 0, key);
     this.members.add(key);
-    return low;
+    return index;
   };
 
   /** How many rows of `sorted` the result shows before inner joins: the first `limit`, or all, also when paginated */

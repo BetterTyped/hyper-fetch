@@ -58,6 +58,19 @@ export type QueryPlan = ListPlan | UnionPlan | OnePlan | LocalPlan | ErrorPlan;
 export const isPaginatedLoader = (loader: LoaderConfig) => Boolean(loader.cursor || loader.limit);
 
 /**
+ * Whether a query can hold only the first `limit` rows of its result and take the next ones from its collection's
+ * index: it lists rows by an order of fields, without joins, which load rows for every member, or pages, which hold
+ * what the backend returned
+ */
+export const canWindow = (plan: QueryPlan, definition: QueryDefinition) => {
+  const lists = plan.kind === "list" || plan.kind === "union" || plan.kind === "local";
+  const paginated = plan.kind === "list" && plan.paginated;
+  return (
+    lists && !paginated && definition.orderBy.length > 0 && definition.limit !== undefined && !definition.joins?.length
+  );
+};
+
+/**
  * How a loader sends a comparison: its own mapping, the db-wide notation for one declared with `true`, or the loader's
  * adapter notation for any field. `undefined` when it cannot send it.
  */
