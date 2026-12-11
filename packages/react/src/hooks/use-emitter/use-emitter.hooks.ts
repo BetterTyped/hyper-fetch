@@ -12,9 +12,12 @@ export const useEmitter = <EmitterType extends EmitterInstance>(
   options?: UseEmitterOptionsType,
 ) => {
   const { config: globalConfig } = useProvider();
-  const { dependencyTracking = true } = { ...globalConfig.useEmitter, ...options };
+  const { dependencyTracking = true, throwOnReconnectFailed } = { ...globalConfig.useEmitter, ...options };
 
-  const [state, actions, callbacks, { setRenderKey }] = useSocketState(emitter.socket, { dependencyTracking });
+  const [state, actions, callbacks, { setRenderKey }] = useSocketState(emitter.socket, {
+    dependencyTracking,
+    throwOnReconnectFailed,
+  });
 
   /**
    * Callbacks
@@ -64,12 +67,15 @@ export const useEmitter = <EmitterType extends EmitterInstance>(
     onEventErrorCallback.current = callback;
   };
 
-  const trackedKeys = ["connected", "connecting"] as const;
+  const trackedKeys = ["connected", "connecting", "reconnectionAttempts", "lastLoss", "reconnectFailed"] as const;
 
   return createTrackedProxy(
     {
       connected: state.connected,
       connecting: state.connecting,
+      reconnectionAttempts: state.reconnectionAttempts,
+      lastLoss: state.lastLoss,
+      reconnectFailed: state.reconnectFailed,
       ...actions,
       ...callbacks,
       onEmit,

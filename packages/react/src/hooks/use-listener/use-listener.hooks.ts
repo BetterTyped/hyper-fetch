@@ -43,13 +43,17 @@ export const useListener = <
   options?: UseListenerOptionsType<ExtractListenerDeliveredType<ListenerType>, TSelected>,
 ) => {
   const { config: globalConfig } = useProvider();
-  const { dependencyTracking = true, structuralSharing = true } = { ...globalConfig.useListener, ...options };
+  const {
+    dependencyTracking = true,
+    structuralSharing = true,
+    throwOnReconnectFailed,
+  } = { ...globalConfig.useListener, ...options };
   const select = options?.select;
   const [state, actions, callbacks, { setRenderKey, getState, rerender, setExtendedState }] = useSocketState<
     TSelected,
     ListenerType["socket"],
     { status: ListenerStatusType; error: Error | null }
-  >(listener.socket, { dependencyTracking, extendedState: { status: "idle", error: null } });
+  >(listener.socket, { dependencyTracking, throwOnReconnectFailed, extendedState: { status: "idle", error: null } });
   const removeListenerRef = useRef<ReturnType<typeof listener.listen> | null>(null);
 
   /**
@@ -187,7 +191,18 @@ export const useListener = <
     stopListener();
   });
 
-  const trackedKeys = ["data", "extra", "connected", "connecting", "timestamp", "status", "error"] as const;
+  const trackedKeys = [
+    "data",
+    "extra",
+    "connected",
+    "connecting",
+    "timestamp",
+    "status",
+    "error",
+    "reconnectionAttempts",
+    "lastLoss",
+    "reconnectFailed",
+  ] as const;
 
   return createTrackedProxy(
     {
@@ -196,6 +211,9 @@ export const useListener = <
       connected: state.connected,
       connecting: state.connecting,
       timestamp: state.timestamp,
+      reconnectionAttempts: state.reconnectionAttempts,
+      lastLoss: state.lastLoss,
+      reconnectFailed: state.reconnectFailed,
       status: state.status,
       error: state.error,
       ...actions,

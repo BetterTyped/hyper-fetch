@@ -1,3 +1,5 @@
+import type { UseSocketStateProps } from "helpers";
+
 /**
  * Where the subscription of `useListener` is:
  * - `idle` - not listening yet (e.g. during server rendering)
@@ -13,6 +15,11 @@ export type ListenerStatusType = "idle" | "starting" | "listening" | "ended" | "
 export type UseListenerOptionsType<DataType = any, TSelected = DataType> = {
   /** When true (default), only re-renders when accessed state properties change */
   dependencyTracking?: boolean;
+  /**
+   * Throw a `SocketReconnectFailedError` to the closest React Error Boundary once the socket stops reconnecting.
+   * Pass a function to decide per failure.
+   */
+  throwOnReconnectFailed?: UseSocketStateProps["throwOnReconnectFailed"];
   /**
    * Pick or transform the part of the message data used by the component.
    * With a selector the `data` value updates only when the selected value changes,

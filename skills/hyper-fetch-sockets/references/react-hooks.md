@@ -39,9 +39,13 @@ Returns (tracked values re-render only when read):
 | `extra`                                                                              | Adapter `extra` of the last message (`MessageEvent` for WebSocket), `null` initially. |
 | `connected`, `connecting`                                                            | Socket state, shared by every hook of the same socket.                                |
 | `timestamp`                                                                          | `Date.now()` of the last message, `null` initially.                                   |
+| `reconnectionAttempts`                                                               | Attempts of the current outage; after giving up, the attempts made.                   |
+| `lastLoss`                                                                           | `{ code?, reason?, error?, wasOpen }` of the last ended connection, `null` initially. |
+| `reconnectFailed`                                                                    | `true` once the socket stopped reconnecting, until the next connection attempt.       |
 | `onEvent(cb)`                                                                        | `cb({ data, extra })` for every delivered message (full message, ignores `select`).   |
-| `onConnected`, `onDisconnected`, `onConnecting`                                      | `() => void` callbacks.                                                               |
-| `onReconnecting(cb)`, `onReconnectingFailed(cb)`                                     | `cb({ attempts })`.                                                                   |
+| `onConnected`, `onConnecting`                                                        | `() => void` callbacks.                                                               |
+| `onDisconnected(cb)`                                                                 | `cb({ code?, reason?, error?, wasOpen })`.                                            |
+| `onReconnecting(cb)`, `onReconnectingFailed(cb)`                                     | `cb({ attempts })`; `onReconnecting` also gets the causing loss as `reason`.          |
 | `onError(cb)`                                                                        | `cb({ error })` for socket errors.                                                    |
 | `listen()`                                                                           | Re-subscribe manually (drops pending delivery buffers).                               |
 | `setData`, `setExtra`, `setConnected`, `setConnecting`, `setTimestamp`, `clearState` | Local state setters.                                                                  |
@@ -142,12 +146,14 @@ Returns:
 | Value                                                                                                | Notes                                                                                                                 |
 | ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | `emit(options?)`                                                                                     | Same typing as `emitter.emit`: `{ payload?, params? }`, required parts depend on what is set. Returns `void`.         |
-| `connected`, `connecting`                                                                            | Socket state (tracked).                                                                                               |
+| `connected`, `connecting`, `reconnectionAttempts`, `lastLoss`, `reconnectFailed`                     | Socket state (tracked), same as `useListener`.                                                                        |
 | `onEmit(cb)`                                                                                         | `cb(emitter)` when a message of this topic starts sending.                                                            |
 | `onEmitError(cb)`                                                                                    | `cb({ error })` when a message of this topic could not be sent (not connected, mapper / encoder / transport failure). |
 | `onConnected`, `onDisconnected`, `onConnecting`, `onReconnecting`, `onReconnectingFailed`, `onError` | Same as `useListener`.                                                                                                |
 
-Options: `dependencyTracking` (default `true`).
+Options: `dependencyTracking` (default `true`), `throwOnReconnectFailed` (default `false`; `true` or
+`({ attempts, lastLoss }) => boolean` throws a `SocketReconnectFailedError` to the error boundary once the socket stops
+reconnecting). `useListener` takes `throwOnReconnectFailed` as well.
 
 `emit` has no acknowledgement callback and nothing is queued: disable the send action while `!connected`, and handle
 `onEmitError`. For a server reply, render a `useListener` on the reply topic.
