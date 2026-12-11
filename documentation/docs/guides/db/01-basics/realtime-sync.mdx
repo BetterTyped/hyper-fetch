@@ -99,6 +99,8 @@ db.postSummary.where((post) => eq(post.teamId, "t1")).explain().syncs;
 ```
 
 - A sync covers the subsets whose **sent** `eq` conditions fill every field of its `where`.
+- A loader that sends an `inArray` as it is, such as `/posts?teamIds=t1,t2`, loads the list in one request, and the
+  sync subscribes **once per value**: `teams/t1/...` and `teams/t2/...`, shared with the `eq` queries of each team.
 - Views that need the same topic **share one subscription**: ten components showing team `t1` open three listeners, not
   thirty. The listener stops when the last query using it is released.
 - A sync without `where` covers the whole collection, for a topic such as `posts/changed` that carries every post.
@@ -143,6 +145,33 @@ collection(PostSummarySchema, { key: "id" }).sync(onPostRemoved, {
 
 A mapping that throws on an unexpected message is reported to `db.onError` with `type: "sync"`, and the next events
 still apply.
+
+### Rows built from the stored row
+
+Some state is built up from messages: the last 50 messages of a room, a counter changed by deltas, a field derived from
+the row. The second argument of `row` reads the row the collection holds with `get`:
+
+```ts
+collection(RoomSchema, { key: "roomId" })
+  .load(getRoom, { byKey: (roomId) => ({ params: { roomId } }) })
+  .sync(onMessage, {
+    type: "update",
+    byKey: (roomId) => ({ params: { roomId } }),
+    // highlight-start
+    row: (message, { get }) => ({
+      roomId: message.roomId,
+      recent: [message, ...(get(message.roomId)?.recent ?? [])].slice(0, 50),
+    }),
+    // highlight-end
+  });
+```
+
+- `get` returns the **server row**, without optimistic writes still in flight. They are applied on top again.
+- It sees every earlier event, also the ones applied after a response that was in flight when they arrived, and the
+  ones still being validated by an async schema.
+- A row the collection does not hold is `undefined`. An `update` for it is ignored anyway, unless it refetches.
+- The row is frozen. Return a new one instead of changing it.
+- The log stays bounded: the row keeps the 50 messages `row` returns, and the db stores nothing else.
 
 ### One listener, several collections
 
@@ -253,6 +282,23 @@ collection(PostSummarySchema, { key: "id" }).sync(onPostChanged, {
 
 Only set `resumes` when your adapter and server really replay missed events. Otherwise a reconnect leaves stale rows
 with no refetch to correct them.
+
+### Subscriptions the server ends
+
+A server can refuse or end a subscription with an error, for example when the user lost access to a room. The rows stay
+and turn stale, and the query shows the error next to them:
+
+```ts
+db.room.findOne("a").getSnapshot();
+// { status: "ready", data: { roomId: "a", ... }, stale: true, error: Error("not allowed") }
+```
+
+- A disconnected socket only makes the rows stale, with `error: null`. An `error` tells a refused stream apart from a
+  reconnect.
+- The error is reported to `db.onError` with `type: "sync"`.
+- A failed load comes first: while the load's error is shown, the sync's error is not.
+- `refetch()` loads again and listens again to the syncs the server ended. The error clears once the server starts
+  the subscription.
 
 ---
 

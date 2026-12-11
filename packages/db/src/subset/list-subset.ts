@@ -54,6 +54,15 @@ export class ListSubset extends BaseSubset {
     );
   };
 
+  /** The values of the `inArray` conditions the loader sends as they are, by field */
+  getInArrayValues = (): Record<string, readonly unknown[]> => {
+    return Object.fromEntries(
+      this.plan.sent
+        .filter((node) => node.op === "inArray")
+        .map((node) => [node.field, node.value as readonly unknown[]]),
+    );
+  };
+
   /** Whether a row matches what the backend was asked for, including the loader's fixed filters */
   matchesSent = (row: Row) => {
     const fixed = this.listLoader.fixed ?? {};

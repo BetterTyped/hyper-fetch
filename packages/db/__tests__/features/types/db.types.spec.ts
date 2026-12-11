@@ -6,6 +6,7 @@ import type {
   QueryState,
   RowsContext,
   ServableQuery,
+  SyncRowContext,
 } from "@hyper-fetch/db";
 import { expectTypeOf } from "vitest";
 
@@ -222,6 +223,27 @@ describe("db [ Types ]", () => {
       createDb({ Detail, Summary });
       // @ts-expect-error a changed post is not a complete row
       createDb({ partialInsert });
+    });
+
+    it("gives a row mapping the stored row by the collection's key, typed as the row", () => {
+      const Counted = collection(PostSchema, { key: "id" }).sync(listeners.onPostChanged, {
+        type: "update",
+        row: (message, context) => {
+          expectTypeOf(context).toEqualTypeOf<SyncRowContext<Post, number>>();
+          expectTypeOf(context.get(message.id)).toEqualTypeOf<Post | undefined>();
+          // @ts-expect-error the key of a post is a number
+          context.get("1");
+          return { id: message.id, likes: (context.get(message.id)?.likes ?? 0) + 1 };
+        },
+      });
+      createDb({ Counted });
+
+      const Wrong = collection(PostSchema, { key: "id" }).sync(listeners.onPostChanged, {
+        type: "update",
+        row: (message, { get }) => ({ id: message.id, likes: get(message.id)?.title }),
+      });
+      // @ts-expect-error `likes` is a number, not the title
+      createDb({ Wrong });
     });
   });
 

@@ -218,14 +218,34 @@ export type SyncWhere<Row, Fields extends keyof Row & string> = {
   [Field in Fields]: { eq: (value: Row[Field]) => ListenerPatch };
 };
 
+/** What a sync's `row` mapping receives next to the message */
+export type SyncRowContext<Row, Key> = {
+  /**
+   * Reads the row the collection holds for a key, as the server last wrote it, without the optimistic writes still in
+   * flight. It is `undefined` for a row the collection does not hold. A mapping that builds on it, such as a counter
+   * changed by deltas or the last messages of a room, sees every earlier event of the collection, also the ones applied
+   * while a load was in flight. The row is frozen: return a new one instead of changing it.
+   *
+   * @example
+   * row: (message, { get }) => ({
+   *   roomId: message.roomId,
+   *   recent: [message, ...(get(message.roomId)?.recent ?? [])].slice(0, 50),
+   * }),
+   */
+  get: (key: Key) => Row | undefined;
+};
+
 export type SyncOptions<Row, KeyField extends keyof Row, Listener, Type extends SyncType, Mapped> = {
   type: Type;
   /** Maps a query's filters to listener params or a subscription payload */
   where?: { [Field in keyof Row & string]?: { eq: (value: Row[Field]) => ListenerPatch } };
   /** Listener params that keep one row read by key live, such as a channel per record */
   byKey?: (key: NonNullable<Row[KeyField]>) => ListenerPatch;
-  /** Reshapes a message into a row, or into the key and changed fields for `update` */
-  row?: (message: SyncMessage<Listener>) => Mapped;
+  /**
+   * Reshapes a message into a row, or into the key and changed fields for `update`. Its second argument reads the row
+   * the collection holds with `get`, for rows built from the stored one.
+   */
+  row?: (message: SyncMessage<Listener>, context: SyncRowContext<Row, NonNullable<Row[KeyField]>>) => Mapped;
   /** Reads the key of a deleted row from a message */
   key?: (message: SyncMessage<Listener>) => NonNullable<Row[KeyField]>;
   /** Loads the row by key when an `update` arrives for a row the collection does not hold */
@@ -493,7 +513,7 @@ export type SyncConfig = {
   notation?: (conditions: readonly ComparisonNode[]) => ListenerPatch;
   where?: Record<string, { eq: (value: unknown) => ListenerPatch }>;
   byKey?: (key: RowKey) => ListenerPatch;
-  row?: (message: unknown) => unknown;
+  row?: (message: unknown, context: SyncRowContext<Record<string, unknown>, RowKey>) => unknown;
   key?: (message: unknown) => RowKey;
   incomplete?: "refetch";
   resumes?: boolean;

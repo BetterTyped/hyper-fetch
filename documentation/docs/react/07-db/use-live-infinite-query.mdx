@@ -62,6 +62,7 @@ The query must have `orderBy`, so a page never shifts between renders. Without i
 | Option     | Type     | Default  | Description                                                         |
 | ---------- | -------- | -------- | ------------------------------------------------------------------- |
 | `pageSize` | `number` | required | Rows per page. Independent of the backend's page size.              |
+| `throwOnError` | `boolean \| ((error: unknown) => boolean)` | `false` | Throw the error of a first load that failed to the nearest error boundary, as [`useLiveQuery`](/docs/react/db/use-live-query#throw-to-an-error-boundary) does. Set it for every hook with `useLiveInfiniteQueryConfig` on the [`Provider`](/docs/guides/react/basics/config-provider). |
 
 ---
 

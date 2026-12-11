@@ -666,7 +666,8 @@ export class LiveQuery implements SubsetObserver {
       return {
         data: row,
         status,
-        error: subset?.error ?? null,
+        // A load error first, then the error a sync ended with, next to the row it no longer keeps live
+        error: subset?.error ?? subset?.syncError ?? null,
         stale: subset ? !subset.isFresh() : false,
         isFetching: subset?.isLoading ?? false,
         hasNextPage: false,
@@ -687,7 +688,8 @@ export class LiveQuery implements SubsetObserver {
     return {
       data: status === "ready" ? this.buildList() : undefined,
       status,
-      error: failed?.error ?? null,
+      // A load error first, then the error a sync ended with, next to the rows it no longer keeps live
+      error: failed ? failed.error : (sources.find((source) => source.syncError)?.syncError ?? null),
       stale: sources.some((source) => !source.isFresh()),
       isFetching: sources.some((source) => source.isLoading),
       hasNextPage: plan.kind === "list" && plan.paginated && sources[0].hasMore,
