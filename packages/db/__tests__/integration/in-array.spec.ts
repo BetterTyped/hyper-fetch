@@ -3,7 +3,7 @@ import type { DehydratedDb } from "@hyper-fetch/db";
 import { createHttpMockingServer } from "@hyper-fetch/testing";
 
 import { createFakeSocket } from "../utils/fake-socket";
-import type { Post } from "../utils/fixtures";
+import type { Post, TestSocket } from "../utils/fixtures";
 import {
   PostSchema,
   PostSummarySchema,
@@ -18,6 +18,11 @@ import type { Member, Room } from "../utils/rooms";
 import { byRoom, createRoom, createRoomListeners } from "../utils/rooms";
 
 const { server, startServer, stopServer, resetMocks } = createHttpMockingServer();
+
+/** Only for the listener type, never called: one stream per member of a room */
+const describeMemberListener = (socket: TestSocket) =>
+  socket.createListener<Member>()({ topic: "rooms/:roomId/members/:id" });
+type MemberListener = ReturnType<typeof describeMemberListener>;
 
 const setup = () => {
   const client = createHttpClient();
@@ -367,6 +372,44 @@ describe("db [ inArray on a required filter ]", () => {
       vi.advanceTimersByTime(1000);
       expect([socket.count("rooms/a"), socket.count("rooms/b"), socket.count("rooms/c")]).toStrictEqual([0, 1, 1]);
       vi.useRealTimers();
+      db.destroy();
+    });
+
+    it("subscribes once per value of the list and the value of an eq that fill one sync together", async () => {
+      const { api, socket } = context;
+      const client = createHttpClient();
+      const getMembers = client.createRequest<{ response: Member[]; queryParams?: { ids?: string } }>()({
+        endpoint: "/rooms/:roomId/members",
+      });
+      const onMember = socket.createListener<MemberListener>("rooms/:roomId/members/:id");
+      api.get("/rooms/:roomId/members", ({ params, url }) => ({
+        data: (url.searchParams.get("ids") ?? "")
+          .split(",")
+          .map((id) => ({ id, roomId: params.roomId, name: `Member ${id}` })),
+      }));
+      const db = createDb({
+        member: collection(rowType<Member>(), { key: "id" })
+          .load(getMembers, {
+            where: {
+              roomId: { eq: (roomId) => ({ params: { roomId } }), required: true },
+              id: { inArray: (ids) => ({ queryParams: { ids: ids.join(",") } }), required: true },
+            },
+          })
+          .sync(onMember, {
+            type: "update",
+            where: { roomId: byRoom.roomId, id: { eq: (id) => ({ params: { id } }) } },
+          }),
+      });
+      const query = db.member
+        .where((member) => and(eq(member.roomId, "a"), inArray(member.id, ["1", "2"])))
+        .orderBy((member) => member.id);
+      query.subscribe(() => {});
+      await vi.waitFor(() => expect(query.getSnapshot().status).toBe("ready"));
+
+      expect(api.callsTo("/rooms/a/members")).toHaveLength(1);
+      expect([socket.count("rooms/a/members/1"), socket.count("rooms/a/members/2")]).toStrictEqual([1, 1]);
+      socket.send("rooms/a/members/2", { id: "2", roomId: "a", name: "Renamed" });
+      expect(query.getSnapshot().data?.map((member) => member.name)).toStrictEqual(["Member 1", "Renamed"]);
       db.destroy();
     });
 
