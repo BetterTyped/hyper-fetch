@@ -20,6 +20,11 @@ export abstract class BaseSubset {
   hasLoaded = false;
   isLoading = false;
   error: unknown = null;
+  /**
+   * The error a server ended one of the subset's sync subscriptions with, until it starts again. The rows stay, and a
+   * query shows it next to them. Kept up to date when a subscription starts or ends, so reading it costs nothing.
+   */
+  syncError: Error | null = null;
   loadedAt = 0;
   /** Set when events may have been missed, so only a load makes the subset fresh again */
   invalidated = false;
@@ -51,6 +56,7 @@ export abstract class BaseSubset {
     this.observers.add(observer);
     if (this.observers.size === 1 && this.subscriptions.length === 0) {
       this.subscriptions = this.collection.subscribeSyncs(this);
+      this.readSyncError();
     }
   };
 
@@ -76,6 +82,11 @@ export abstract class BaseSubset {
     const next = this.collection.subscribeSyncs(this);
     this.subscriptions.filter((subscription) => !next.includes(subscription)).forEach((item) => item.removeUser(this));
     this.subscriptions = next;
+    this.readSyncError();
+  };
+
+  private readSyncError = () => {
+    this.syncError = this.subscriptions.find((subscription) => subscription.error)?.error ?? null;
   };
 
   /** Stops the subset's timers and ends its wait for a snapshot, for `destroy` */
@@ -90,6 +101,7 @@ export abstract class BaseSubset {
     this.stop();
     this.subscriptions.forEach((subscription) => subscription.removeUser(this));
     this.subscriptions = [];
+    this.syncError = null;
     this.collection.removeSubset(this);
   };
 
@@ -135,6 +147,7 @@ export abstract class BaseSubset {
 
   /** A sync of the subset started or ended, or its socket connected or disconnected */
   onLiveChange = () => {
+    this.readSyncError();
     this.watchSnapshotWait();
     this.notify();
   };
@@ -265,9 +278,13 @@ export abstract class BaseSubset {
 
   protected abstract run: (options: LoadOptions) => Promise<void>;
 
+  /** Starts a load. It listens again to the syncs the server ended, so a refetch also brings back their events. */
   protected beginLoad = () => {
     this.isLoading = true;
-    this.subscriptions.forEach((subscription) => subscription.beginLoad(this));
+    this.subscriptions.forEach((subscription) => {
+      subscription.resume();
+      subscription.beginLoad(this);
+    });
     this.notify();
   };
 

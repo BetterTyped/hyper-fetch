@@ -100,6 +100,10 @@ one line here in the same change.
   to rows.
 - **Sync**: a listener whose `insert`, `update` or `delete` events change collection rows within the filters it covers.
   A changes sync (`syncChanges`) reads several changes from one event, such as a Firestore snapshot.
+- **Server row**: the row as the server last wrote it, without pending writes. A sync's `row` mapping reads it with
+  `get`, to build a row from the stored one.
+- **Sync error**: the error a server ended a sync's subscription with. The query keeps its rows, turns stale and shows
+  the error next to them until the subscription starts again.
 - **Snapshot sync**: a sync whose events carry every row of its filters (`type: "snapshot"`, or `snapshot` on a changes
   sync). It serves queries like a loader, without a request, so a collection can load from a socket alone. It listens
   while a query uses it (`listen: "mounted"`) or from `createDb` on (`listen: "always"`).

@@ -297,6 +297,90 @@ describe("db [ inArray on a required filter ]", () => {
     });
   });
 
+  describe("when a loader sends the whole list and a sync takes one value at a time", () => {
+    const createRoomsDb = ({ api, socket }: Context, gcTime?: number) => {
+      const client = createHttpClient();
+      const getRooms = client.createRequest<{ response: Room[]; queryParams?: { ids?: string } }>()({
+        endpoint: "/rooms",
+      });
+      const listeners = createRoomListeners(socket);
+      api.get("/rooms", ({ url }) => ({
+        data: (url.searchParams.get("ids") ?? "").split(",").map((roomId) => createRoom(roomId)),
+      }));
+      return createDb(
+        {
+          room: collection(rowType<Room>(), { key: "roomId" })
+            .load(getRooms, {
+              where: { roomId: { inArray: (ids) => ({ queryParams: { ids: ids.join(",") } }), required: true } },
+            })
+            .sync(listeners.onRoom, { type: "update", where: byRoom }),
+        },
+        gcTime === undefined ? {} : { gcTime },
+      );
+    };
+
+    it("sends one request and keeps every value live through its own topic", async () => {
+      const { api, socket } = context;
+      const db = createRoomsDb(context);
+      const query = db.room.where((room) => inArray(room.roomId, ["a", "b"]));
+      query.subscribe(() => {});
+      await vi.waitFor(() => expect(query.getSnapshot().status).toBe("ready"));
+
+      expect(api.callsTo("/rooms")).toHaveLength(1);
+      expect([socket.count("rooms/a"), socket.count("rooms/b")]).toStrictEqual([1, 1]);
+      socket.send("rooms/a", createRoom("a", 7));
+      expect(query.getSnapshot().data).toStrictEqual([createRoom("a", 7), createRoom("b")]);
+      expect(query.explain().syncs.map((sync) => sync.topic)).toStrictEqual(["rooms/a", "rooms/b"]);
+      db.destroy();
+    });
+
+    it("shares each value's topic with the queries that ask for that value alone, and subscribes a repeated value once", async () => {
+      const { socket } = context;
+      const db = createRoomsDb(context);
+      const list = db.room.where((room) => inArray(room.roomId, ["a", "b", "a"])).orderBy((room) => room.roomId);
+      list.subscribe(() => {});
+      await vi.waitFor(() => expect(list.getSnapshot().status).toBe("ready"));
+      const single = db.room.where((room) => inArray(room.roomId, ["a"]));
+      single.subscribe(() => {});
+      await vi.waitFor(() => expect(single.getSnapshot().status).toBe("ready"));
+
+      expect([socket.count("rooms/a"), socket.count("rooms/b")]).toStrictEqual([1, 1]);
+      socket.send("rooms/a", createRoom("a", 4));
+      expect(single.getSnapshot().data).toStrictEqual([createRoom("a", 4)]);
+      expect(list.getSnapshot().data).toStrictEqual([createRoom("a", 4), createRoom("b")]);
+      db.destroy();
+    });
+
+    it("keeps the topics of the values both lists hold when the list changes, and releases the others after gcTime", async () => {
+      const { socket } = context;
+      const db = createRoomsDb(context, 1000);
+      const before = db.room.where((room) => inArray(room.roomId, ["a", "b"]));
+      const leave = before.subscribe(() => {});
+      await vi.waitFor(() => expect(before.getSnapshot().status).toBe("ready"));
+
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+      const after = db.room.where((room) => inArray(room.roomId, ["b", "c"]));
+      after.subscribe(() => {});
+      leave();
+      expect([socket.count("rooms/a"), socket.count("rooms/b"), socket.count("rooms/c")]).toStrictEqual([1, 1, 1]);
+
+      vi.advanceTimersByTime(1000);
+      expect([socket.count("rooms/a"), socket.count("rooms/b"), socket.count("rooms/c")]).toStrictEqual([0, 1, 1]);
+      vi.useRealTimers();
+      db.destroy();
+    });
+
+    it("subscribes nothing for an empty list", async () => {
+      const db = createRoomsDb(context);
+      const query = db.room.where((room) => inArray(room.roomId, []));
+      query.subscribe(() => {});
+      await vi.waitFor(() => expect(query.getSnapshot().status).toBe("ready"));
+
+      expect(query.explain().syncs).toStrictEqual([]);
+      db.destroy();
+    });
+  });
+
   describe("when a request loader takes one value at a time", () => {
     it("sends one request per value and shows the rows once every request is back", async () => {
       const { api, db } = context;

@@ -276,14 +276,27 @@ describe("Snapshot syncs", () => {
       expect((error as Error).message).toBe('The listener on "posts/snapshot" ended before it sent a snapshot.');
     });
 
-    it("keeps the rows of a loaded query, shows them stale and reports no error", async () => {
+    it("keeps the rows of a loaded query, shows them stale and shows the error next to them", async () => {
       const { socket, listeners } = setup();
       const Posts = collection(PostSchema, { key: "id" }).sync(listeners.onPosts, { type: "snapshot" });
       const db = track(createDb({ post: Posts }));
       const query = db.post.where((post) => gt(post.likes, 0));
       query.subscribe(() => {});
       socket.send("posts/snapshot", [createPost(1)]);
-      socket.end("posts/snapshot", new Error("Closed"));
+      const closed = new Error("Closed");
+      socket.end("posts/snapshot", closed);
+      expect(query.getSnapshot()).toMatchObject({ status: "ready", stale: true, error: closed });
+      expect(ids(query.getSnapshot())).toStrictEqual([1]);
+    });
+
+    it("keeps the rows of a loaded query, shows them stale and reports no error when the listener ends without one", async () => {
+      const { socket, listeners } = setup();
+      const Posts = collection(PostSchema, { key: "id" }).sync(listeners.onPosts, { type: "snapshot" });
+      const db = track(createDb({ post: Posts }));
+      const query = db.post.where((post) => gt(post.likes, 0));
+      query.subscribe(() => {});
+      socket.send("posts/snapshot", [createPost(1)]);
+      socket.end("posts/snapshot");
       expect(query.getSnapshot()).toMatchObject({ status: "ready", stale: true, error: null });
       expect(ids(query.getSnapshot())).toStrictEqual([1]);
     });

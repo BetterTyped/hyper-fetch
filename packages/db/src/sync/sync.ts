@@ -34,6 +34,8 @@ export type SyncHost = {
  */
 export class SyncSubscription {
   started = false;
+  /** The error the server ended the subscription with, until it starts again */
+  error: Error | null = null;
   private users = new Set<object>();
   private loading = new Set<object>();
   private buffer: (() => void)[] = [];
@@ -70,6 +72,17 @@ export class SyncSubscription {
 
   addUser = (user: object) => {
     this.users.add(user);
+    this.listen();
+  };
+
+  /** Listens again after the server ended the subscription, for example on a refetch */
+  resume = () => {
+    if (this.users.size > 0) {
+      this.listen();
+    }
+  };
+
+  private listen = () => {
     if (this.listening) {
       return;
     }
@@ -79,10 +92,12 @@ export class SyncSubscription {
     this.unsubscribe = this.listener.listen((event: { data: unknown }) => this.receive(toMessage(event)), {
       onStart: () => {
         this.started = true;
+        this.error = null;
         this.host.onLiveChange();
       },
       onEnd: ({ error }) => {
         this.started = false;
+        this.error = error;
         this.listening = false;
         this.unsubscribe = undefined;
         this.host.onEnd(this, error);

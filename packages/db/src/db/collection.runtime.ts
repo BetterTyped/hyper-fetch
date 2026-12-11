@@ -8,6 +8,7 @@ import type {
   RowKey,
   SortDirection,
   SyncConfig,
+  SyncRowContext,
 } from "../collection/collection.types";
 import type { ComparisonNode } from "../operators/operators.types";
 import { compareValues, getFieldCompare, stableStringify } from "../operators/operators.utils";
@@ -23,6 +24,9 @@ import { applyListenerPatches, applyRequestPatches, isPlainObject } from "../uti
 import type { DbRuntime } from "./db.runtime";
 
 type KeyRequest = { subset: KeySubset; resolve: () => void; waitForWrites: boolean };
+
+/** One subscription of a sync: its id among the collection's subscriptions, its listener params and filter values */
+type SyncTarget = { id: string; patches: ListenerPatch[]; where: Record<string, unknown> };
 
 /** Everything the db keeps for one collection: its rows, loaded subsets, sync subscriptions and ingested requests */
 export class CollectionRuntime {
@@ -269,52 +273,60 @@ export class CollectionRuntime {
     const eqValues = subset.getEqValues();
     const subscriptions: SyncSubscription[] = [];
     this.config.syncs.forEach((sync, index) => {
-      const target = this.getSyncTarget({ sync, index, subset, eqValues });
-      if (!target) {
-        return;
-      }
-      const { id, patches, where } = target;
-      let subscription = this.subscriptions.get(id);
-      if (!subscription) {
-        const listener = applyListenerPatches(sync.listener, patches);
-        subscription = new SyncSubscription({
-          id,
-          sync,
-          listener,
-          where,
-          host: {
-            tick: this.db.tick,
-            readSnapshot: this.readSnapshot,
-            applySyncMessage: this.applySyncMessage,
-            applyRows: this.applyRows,
-            onLiveChange: () => this.getSubsets().forEach((item) => item.onLiveChange()),
-            onEnd: (ended, error) => {
-              this.getSnapshotSubsets(ended).forEach((item) => item.onListenerEnd(ended.listener.topic, error));
-            },
-            onRemove: (removed) => this.subscriptions.delete(removed.id),
-          },
-        });
-        this.subscriptions.set(id, subscription);
-        this.db.watchSocket(listener.socket);
-      }
-      subscription.addUser(subset);
-      subscriptions.push(subscription);
+      this.getSyncTargets({ sync, index, subset, eqValues }).forEach((target) => {
+        subscriptions.push(this.joinSubscription(sync, target, subset));
+      });
     });
     return subscriptions;
   };
 
+  /** Adds a subset to a sync subscription, which starts when the first subset needs it */
+  private joinSubscription = (sync: SyncConfig, target: SyncTarget, subset: BaseSubset): SyncSubscription => {
+    const { id, patches, where } = target;
+    let subscription = this.subscriptions.get(id);
+    if (!subscription) {
+      const listener = applyListenerPatches(sync.listener, patches);
+      subscription = new SyncSubscription({
+        id,
+        sync,
+        listener,
+        where,
+        host: {
+          tick: this.db.tick,
+          readSnapshot: this.readSnapshot,
+          applySyncMessage: this.applySyncMessage,
+          applyRows: this.applyRows,
+          onLiveChange: () => this.getSubsets().forEach((item) => item.onLiveChange()),
+          onEnd: (ended, error) => {
+            if (error) {
+              this.reportSyncError(error);
+            }
+            this.getSnapshotSubsets(ended).forEach((item) => item.onListenerEnd(ended.listener.topic, error));
+          },
+          onRemove: (removed) => this.subscriptions.delete(removed.id),
+        },
+      });
+      this.subscriptions.set(id, subscription);
+      this.db.watchSocket(listener.socket);
+    }
+    subscription.addUser(subset);
+    return subscription;
+  };
+
   /**
-   * Which subscription of a sync covers a subset, and the listener params it needs.
+   * Which subscriptions of a sync cover a subset, and the listener params each one needs.
    *
    * - A sync with `byKey` covers a row read by key with a listener of its own, and with a notation it also covers every
    *   list subset with its sent conditions. Without `byKey`, a sync with a notation covers list subsets only, because
    *   a listener on the whole collection for one row is wasteful and, on Firestore, billed.
    * - A sync with `where` covers subsets whose values fill every field it declares: the sent `eq` conditions of a list,
-   *   or the fields of the row a key subset holds, so a post read by key joins its team's subscription.
+   *   or the fields of the row a key subset holds, so a post read by key joins its team's subscription. An `inArray`
+   *   the loader sends as it is fills a field with each of its values: the list subscribes once per value, and shares
+   *   each subscription with the `eq` queries of that value.
    * - A `snapshot` sync covers only the subset that loads from it. Its messages are whole lists, which mean nothing to
    *   a subset another loader serves.
    */
-  private getSyncTarget = ({
+  private getSyncTargets = ({
     sync,
     index,
     subset,
@@ -324,37 +336,54 @@ export class CollectionRuntime {
     index: number;
     subset: BaseSubset;
     eqValues: Record<string, unknown>;
-  }): { id: string; patches: ListenerPatch[]; where: Record<string, unknown> } | undefined => {
+  }): SyncTarget[] => {
     if (sync.type === "snapshot" && subset.loader.sync !== sync) {
-      return undefined;
+      return [];
     }
     if (subset instanceof KeySubset && sync.byKey) {
-      return { id: stableStringify([index, "key", subset.key]), patches: [sync.byKey(subset.key)], where: {} };
+      return [{ id: stableStringify([index, "key", subset.key]), patches: [sync.byKey(subset.key)], where: {} }];
     }
     if (sync.notation) {
       if (subset instanceof KeySubset) {
-        return undefined;
+        return [];
       }
       // A server-only operator has no notation, and a loader that sends one needs no listener notation either
       const conditions = (subset as ListSubset).plan.sent.filter(
         (node): node is ComparisonNode => node.op !== "server",
       );
-      return { id: stableStringify([index, conditions]), patches: [sync.notation(conditions)], where: {} };
+      return [{ id: stableStringify([index, conditions]), patches: [sync.notation(conditions)], where: {} }];
     }
     if (sync.byKey && subset instanceof ListSubset) {
-      return undefined;
+      return [];
     }
     const fields = Object.keys(sync.where ?? {});
-    if (!fields.every((field) => field in eqValues)) {
-      return undefined;
+    if (fields.every((field) => field in eqValues)) {
+      return [this.toSyncTarget(sync, index, Object.fromEntries(fields.map((field) => [field, eqValues[field]])))];
     }
-    const values = Object.fromEntries(fields.map((field) => [field, eqValues[field]]));
-    return {
-      id: stableStringify([index, values]),
-      patches: fields.map((field) => sync.where![field].eq(values[field])),
-      where: values,
-    };
+    const listed = subset instanceof ListSubset ? subset.getInArrayValues() : undefined;
+    if (!listed || !fields.every((field) => field in eqValues || field in listed)) {
+      return [];
+    }
+    let combinations: Record<string, unknown>[] = [{}];
+    fields.forEach((field) => {
+      const values = field in eqValues ? [eqValues[field]] : listed[field];
+      combinations = combinations.flatMap((combination) => values.map((value) => ({ ...combination, [field]: value })));
+    });
+    // A value the list repeats subscribes once
+    const targets = new Map<string, SyncTarget>();
+    combinations.forEach((values) => {
+      const target = this.toSyncTarget(sync, index, values);
+      targets.set(target.id, target);
+    });
+    return [...targets.values()];
   };
+
+  /** The subscription of a sync for one value of each of its `where` fields */
+  private toSyncTarget = (sync: SyncConfig, index: number, values: Record<string, unknown>): SyncTarget => ({
+    id: stableStringify([index, values]),
+    patches: Object.keys(values).map((field) => sync.where![field].eq(values[field])),
+    where: values,
+  });
 
   /** The subsets that load from a subscription's snapshots */
   private getSnapshotSubsets = (subscription: SyncSubscription): ListSubset[] => {
@@ -400,8 +429,11 @@ export class CollectionRuntime {
     return { taken: true };
   };
 
-  /** Applies complete rows to write and keys to delete */
-  private applyChanges = (changes: ReturnType<NonNullable<SyncConfig["changes"]>>, stamp: Stamp) => {
+  /** Applies complete rows to write and keys to delete. Returns the write when the rows are validated asynchronously. */
+  private applyChanges = (
+    changes: ReturnType<NonNullable<SyncConfig["changes"]>>,
+    stamp: Stamp,
+  ): Promise<void> | undefined => {
     const { upsert, delete: deleted, refetch = [] } = changes;
     refetch.forEach((key) => this.fetchByKey(key));
     const apply = (rows: Row[]) => {
@@ -419,35 +451,70 @@ export class CollectionRuntime {
     };
     const rows = this.prepareServerRows([...upsert]);
     if (rows instanceof Promise) {
-      rows.then(apply);
-    } else {
-      apply(rows);
+      return rows.then(apply);
     }
+    apply(rows);
+    return undefined;
   };
 
   /** Applies a sync event. A mapping that throws on one event is reported, and the next events still apply. */
   applySyncMessage = (sync: SyncConfig, message: unknown, stamp: Stamp) => {
-    this.report(() => this.applySyncEvent(sync, message, stamp));
+    this.runSync(() => this.applySyncEvent(sync, message, stamp));
   };
 
   /** Writes the complete rows of a snapshot that no subset loads from, like inserts */
   applyRows = (rows: readonly unknown[], stamp: Stamp) => {
-    this.report(() => this.applyChanges({ upsert: rows, delete: [] }, stamp));
+    this.runSync(() => this.applyChanges({ upsert: rows, delete: [] }, stamp));
   };
 
-  private report = (apply: () => void) => {
-    try {
-      apply();
-    } catch (error) {
-      this.db.emitError({ type: "sync", error, collection: this.name });
+  /** What a sync's `row` mapping reads the stored rows with, made once for every event */
+  private readonly syncRowContext: SyncRowContext<Row, RowKey> = { get: (key) => this.store.getServerRow(key) };
+
+  /**
+   * The sync events still waiting for an async validation. Later events wait behind them, so a `row` mapping that reads
+   * the stored row with `get` sees every earlier event, and no event is written before an earlier one.
+   */
+  private syncWrites: Promise<void> | undefined;
+
+  /** Applies a sync event at once, or after the events still being validated */
+  private runSync = (apply: () => Promise<void> | undefined) => {
+    if (this.syncWrites) {
+      this.trackSyncWrite(this.syncWrites.then(() => this.report(apply)));
+      return;
+    }
+    const pending = this.report(apply);
+    if (pending) {
+      this.trackSyncWrite(pending);
     }
   };
 
-  private applySyncEvent = (sync: SyncConfig, message: unknown, stamp: Stamp) => {
+  private trackSyncWrite = (pending: Promise<void>) => {
+    this.syncWrites = pending;
+    pending.then(() => {
+      if (this.syncWrites === pending) {
+        this.syncWrites = undefined;
+      }
+    });
+  };
+
+  /** Runs a sync event and reports what it throws, also after an async validation. The result never rejects. */
+  private report = (apply: () => Promise<void> | undefined): Promise<void> | undefined => {
+    try {
+      return apply()?.catch(this.reportSyncError);
+    } catch (error) {
+      this.reportSyncError(error);
+      return undefined;
+    }
+  };
+
+  private reportSyncError = (error: unknown) => {
+    this.db.emitError({ type: "sync", error, collection: this.name });
+  };
+
+  private applySyncEvent = (sync: SyncConfig, message: unknown, stamp: Stamp): Promise<void> | undefined => {
     const keyField = this.config.key;
     if (sync.type === "changes") {
-      this.applyChanges(sync.changes!(message), stamp);
-      return;
+      return this.applyChanges(sync.changes!(message), stamp);
     }
     if (sync.type === "delete") {
       const key = sync.key ? sync.key(message) : ((message as Row)[keyField] as RowKey);
@@ -455,7 +522,7 @@ export class CollectionRuntime {
         this.store.remove(key, stamp);
         this.db.notifySyncWrite(this.name, key);
       });
-      return;
+      return undefined;
     }
     const apply = (rows: Row[]) => {
       this.db.batch(() => {
@@ -473,12 +540,12 @@ export class CollectionRuntime {
         });
       });
     };
-    const rows = this.prepareServerRows([sync.row ? sync.row(message) : message]);
+    const rows = this.prepareServerRows([sync.row ? sync.row(message, this.syncRowContext) : message]);
     if (rows instanceof Promise) {
-      rows.then(apply);
-    } else {
-      apply(rows);
+      return rows.then(apply);
     }
+    apply(rows);
+    return undefined;
   };
 
   /** Writes a complete row a sync event carries, and tells the lists and the writes that wait for a new row */
