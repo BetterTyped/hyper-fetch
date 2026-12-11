@@ -1,7 +1,7 @@
 import type { CacheAsyncStorageType, CacheStorageType, CacheValueType } from "cache";
 import type { HttpAdapterType } from "http-adapter";
 import { httpExtra } from "http-adapter";
-import type { ResponseDetailsType } from "managers";
+import type { ResponseDetailsType, ResponseEventDetailsType } from "managers";
 
 /**
  * Promise controlled from the outside - an explicit gate used instead of sleeps and timers.
@@ -81,11 +81,12 @@ export const removeGlobal = (name: string) => {
   vi.stubGlobal(name, missing[name]);
 };
 
-export const createResponseDetails = (details: Partial<ResponseDetailsType> = {}): ResponseDetailsType => ({
+export const createResponseDetails = (details: Partial<ResponseEventDetailsType> = {}): ResponseEventDetailsType => ({
   retries: 0,
   isCanceled: false,
   isOffline: false,
   willRetry: false,
+  isFinal: true,
   addedTimestamp: Date.now(),
   triggerTimestamp: Date.now(),
   requestTimestamp: Date.now(),

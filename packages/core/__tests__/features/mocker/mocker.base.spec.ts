@@ -173,6 +173,7 @@ describe("Mocker [ Base ]", () => {
       isCanceled: false,
       isOffline: false,
       willRetry: false,
+      isFinal: true,
       requestTimestamp: expect.toBeNumber(),
       responseTimestamp: expect.toBeNumber(),
       addedTimestamp: expect.toBeNumber(),

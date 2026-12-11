@@ -852,6 +852,7 @@ export class Request<
         isCanceled,
         isOffline: false,
         willRetry: false,
+        isFinal: true,
         addedTimestamp: triggerTimestamp,
         triggerTimestamp,
         requestTimestamp: response.requestTimestamp,

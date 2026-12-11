@@ -18,7 +18,7 @@ import {
   getDispatcherEventGroup,
   DispatcherMode,
 } from "dispatcher";
-import type { ResponseDetailsType, LoggerMethods, RequestAbortTargetType } from "managers";
+import type { ResponseEventDetailsType, LoggerMethods, RequestAbortTargetType } from "managers";
 import {
   getRequestDeduplicatedByCacheKey,
   getRequestDeduplicatedByQueryKey,
@@ -214,9 +214,14 @@ export class Dispatcher<Adapter extends AdapterInstance> {
     this.client = client;
     this.logger = client.loggerManager.initialize(client, "Dispatcher");
 
-    // Going back from offline should re-trigger all requests
+    // Going back from offline should re-trigger all requests - the ones waiting for a retry as well, the failure
+    // could come from the lost connection. Returning to the app runs the waiting retries too, as sockets reconnect.
     this.client.appManager.events.onOnline(() => {
+      this.runWaitingRetries();
       this.flush();
+    });
+    this.client.appManager.events.onFocus(() => {
+      this.runWaitingRetries();
     });
 
     // `request.abort()`, `abortByKey`, `abortByRequestId` and `abortAll` cancel the queued requests as well
@@ -411,6 +416,14 @@ export class Dispatcher<Adapter extends AdapterInstance> {
       this.cancelRetry(item.requestId);
 
       if (!answeredIds.includes(item.requestId)) {
+        // No response is coming - the loading of the removed request ends here
+        this.client.requestManager.events.emitLoading({
+          request: item.request,
+          requestId: item.requestId,
+          loading: false,
+          isRetry: !!item.retries,
+          isOffline: false,
+        });
         this.client.requestManager.events.emitRemove({
           requestId: item.requestId,
           request: item.request,
@@ -563,11 +576,12 @@ export class Dispatcher<Adapter extends AdapterInstance> {
       requestTimestamp: timestamp,
       responseTimestamp: timestamp,
     };
-    const details: ResponseDetailsType = {
+    const details: ResponseEventDetailsType = {
       isCanceled: true,
       isOffline: false,
       retries: item.retries,
       willRetry: false,
+      isFinal: true,
       addedTimestamp: item.timestamp,
       triggerTimestamp: timestamp,
       requestTimestamp: timestamp,
@@ -586,6 +600,29 @@ export class Dispatcher<Adapter extends AdapterInstance> {
       loading: false,
       isRetry: !!item.retries,
       isOffline: false,
+    });
+  };
+
+  /**
+   * Sends the requests waiting for their retry timer right away. They keep the number of used attempts, so the
+   * number of attempts does not change - only the wait ends early. Paused requests and queues wait for their start.
+   */
+  runWaitingRetries = () => {
+    if (!this.retryTimers.size) {
+      return;
+    }
+    this.getQueuesKeys().forEach((queryKey) => {
+      const queue = this.readQueue(queryKey);
+      const waiting = queue?.requests.filter((item) => this.retryTimers.has(item.requestId)) ?? [];
+      if (!queue || queue.stopped || !waiting.length) {
+        return;
+      }
+      waiting.forEach((item) => {
+        if (!item.stopped) {
+          this.cancelRetry(item.requestId);
+        }
+      });
+      this.flushQueue(queryKey);
     });
   };
 
@@ -983,6 +1020,42 @@ export class Dispatcher<Adapter extends AdapterInstance> {
   /**
    * The `retryOnError` callback belongs to the user - when it throws, the request is not retried
    */
+  /**
+   * Whether the request leaves the queue after its response. Mirrors the branches of `performRequest`: a canceled
+   * request stays only when it was paused, an unload keeps it for the next start, a failure while offline keeps the
+   * `offline` requests, and a failure with a retry scheduled keeps it too.
+   */
+  private getIsFinalResponse = ({
+    queryKey,
+    requestId,
+    response,
+    isCanceled,
+    isUnloadFailure,
+    isOffline,
+    willRetry,
+  }: {
+    queryKey: string;
+    requestId: string;
+    response: RequestResponseType<any>;
+    isCanceled: boolean;
+    isUnloadFailure: boolean;
+    isOffline: boolean;
+    willRetry: boolean;
+  }) => {
+    const queue = this.readQueue(queryKey);
+    const queueItem = queue?.requests.find((item) => item.requestId === requestId);
+    if (isCanceled) {
+      return !queue?.stopped && !queueItem?.stopped;
+    }
+    if (isUnloadFailure) {
+      return false;
+    }
+    if (!response.success && isOffline) {
+      return !queueItem?.request.offline;
+    }
+    return !willRetry;
+  };
+
   private getShouldRetryOnError = (request: RequestInstance, response: RequestResponseType<any>) => {
     if (!request.retryOnError) {
       return true;
@@ -1100,12 +1173,23 @@ export class Dispatcher<Adapter extends AdapterInstance> {
           ? this.getRetryDelay(request, storageItem.retries, response)
           : null;
       const willRetry = retryDelay !== null;
+      // Whether the request leaves the queue after this response - the branches below decide it the same way
+      const isFinal = this.getIsFinalResponse({
+        queryKey,
+        requestId,
+        response,
+        isCanceled,
+        isUnloadFailure,
+        isOffline: isOfflineResponseStatus,
+        willRetry,
+      });
 
-      const requestDetails: ResponseDetailsType = {
+      const requestDetails: ResponseEventDetailsType = {
         isCanceled,
         isOffline: isOfflineResponseStatus,
         retries: storageItem.retries,
         willRetry,
+        isFinal,
         addedTimestamp: storageItem.timestamp,
         triggerTimestamp: runningRequest.timestamp,
         requestTimestamp: response.requestTimestamp,
@@ -1128,6 +1212,11 @@ export class Dispatcher<Adapter extends AdapterInstance> {
 
       // Global response emitter to handle request execution
       notify(() => requestManager.events.emitResponse({ request, requestId, response, details: requestDetails }));
+      if (isFinal && !response.success && !isCanceled) {
+        notify(() =>
+          requestManager.events.emitRequestFailed({ request, requestId, response, details: requestDetails }),
+        );
+      }
 
       // Turn off loading
       notify(() =>

@@ -30,6 +30,9 @@ export const getDownloadProgressByIdKey = (id: string) => `${id}-response-progre
 export const getRetryKey = () => `request-retry-any`;
 export const getRetryByQueryKey = (queryKey: string) => `${queryKey}-request-retry`;
 export const getRetryByIdKey = (id: string) => `${id}-request-retry-by-id`;
+export const getRequestFailedKey = () => `request-failed-any`;
+export const getRequestFailedByQueryKey = (queryKey: string) => `${queryKey}-request-failed`;
+export const getRequestFailedByIdKey = (id: string) => `${id}-request-failed-by-id`;
 export const getRequestDeduplicatedKey = () => `request-deduplicated-any`;
 export const getRequestDeduplicatedByQueryKey = (queryKey: string) => `${queryKey}-query-request-deduplicated`;
 export const getRequestDeduplicatedByCacheKey = (cacheKey: string) => `${cacheKey}-cache-request-deduplicated`;
@@ -57,6 +60,7 @@ export const requestEventEndings = {
   abortById: "-request-abort-by-id",
   retryById: "-request-retry-by-id",
   deduplicatedById: "-request-deduplicated-by-id",
+  failedById: "-request-failed-by-id",
   loadingByCache: "-loading-cache-event",
   removeByQuery: "-remove-event",
   requestStartByQuery: "-request-start",
@@ -67,6 +71,7 @@ export const requestEventEndings = {
   retryByQuery: "-request-retry",
   deduplicatedByQuery: "-query-request-deduplicated",
   deduplicatedByCache: "-cache-request-deduplicated",
+  failedByQuery: "-request-failed",
   loading: "loading-event-any",
   remove: "remove-event-any",
   abort: "request-abort-any",
@@ -77,6 +82,7 @@ export const requestEventEndings = {
   downloadProgress: "response-progress-any",
   retry: "request-retry-any",
   deduplicated: "request-deduplicated-any",
+  failed: "request-failed-any",
 } as const;
 
 type RequestEventGroupName = keyof typeof requestEventEndings;

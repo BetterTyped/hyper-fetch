@@ -552,9 +552,11 @@ describe("Cache [ Timing ]", () => {
       client.cache.set(request, createCacheResponse(1));
 
       await client.cache.clear();
+      // The clear itself announces the deletion - the collector must not announce it once again
+      expect(spy).toHaveBeenCalledOnce();
       vi.advanceTimersByTime(cacheTime * 2);
 
-      expect(spy).not.toHaveBeenCalled();
+      expect(spy).toHaveBeenCalledOnce();
     });
 
     it("should stop the collectors when the client is cleared", () => {

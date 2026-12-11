@@ -331,6 +331,7 @@ const createRequestEventsStore = <R extends RequestInstance>(
           isCanceled: true,
           isOffline: false,
           willRetry: false,
+          isFinal: true,
           addedTimestamp: timestamp,
           triggerTimestamp: timestamp,
           requestTimestamp: timestamp,

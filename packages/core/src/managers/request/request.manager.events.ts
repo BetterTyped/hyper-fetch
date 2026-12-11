@@ -37,6 +37,9 @@ import {
   getResponseStartKey,
   getLoadingByCacheKey,
   getRequestDeduplicatedKey,
+  getRequestFailedKey,
+  getRequestFailedByQueryKey,
+  getRequestFailedByIdKey,
   getRequestDeduplicatedByIdKey,
   getRequestDeduplicatedByCacheKey,
   getRequestDeduplicatedByQueryKey,
@@ -182,6 +185,25 @@ export const getRequestManagerEvents = (emitter: EventEmitterLike) => {
       }
       if (isHeard(groups.responseByCache)) {
         emitter.emit(getResponseByCacheKey(data.request.cacheKey), data, isTriggeredExternally);
+      }
+    },
+
+    /**
+     * Emit when a request failed for good - its last response is an error and nothing will send it again. Aborted
+     * requests are not failures, they have their own event.
+     */
+    emitRequestFailed: <Adapter extends AdapterInstance>(
+      data: RequestResponseEventType<ExtendRequest<RequestInstance, { client: Client<any, Adapter> }>>,
+      isTriggeredExternally = false,
+    ): void => {
+      if (isHeard(groups.failed)) {
+        emitter.emit(getRequestFailedKey(), data, isTriggeredExternally);
+      }
+      if (isHeard(groups.failedById)) {
+        emitter.emit(getRequestFailedByIdKey(data.requestId), data, isTriggeredExternally);
+      }
+      if (isHeard(groups.failedByQuery)) {
+        emitter.emit(getRequestFailedByQueryKey(data.request.queryKey), data, isTriggeredExternally);
       }
     },
 
@@ -362,6 +384,29 @@ export const getRequestManagerEvents = (emitter: EventEmitterLike) => {
       callback: (data: RequestResponseEventType<T>) => void,
     ): VoidFunction => {
       return listen(groups.responseById, getResponseByIdKey(requestId), callback);
+    },
+
+    // Failure
+    /**
+     * Listen for the requests that failed for good - once per request, after its last attempt. Retried attempts,
+     * requests kept for the network and aborted requests are not reported.
+     */
+    onRequestFailed: <T extends RequestInstance = RequestInstance>(
+      callback: (data: RequestResponseEventType<T>) => void,
+    ): VoidFunction => {
+      return listen(groups.failed, getRequestFailedKey(), callback);
+    },
+    onRequestFailedByQueue: <T extends RequestInstance = RequestInstance>(
+      queryKey: string,
+      callback: (data: RequestResponseEventType<T>) => void,
+    ): VoidFunction => {
+      return listen(groups.failedByQuery, getRequestFailedByQueryKey(queryKey), callback);
+    },
+    onRequestFailedById: <T extends RequestInstance = RequestInstance>(
+      requestId: string,
+      callback: (data: RequestResponseEventType<T>) => void,
+    ): VoidFunction => {
+      return listen(groups.failedById, getRequestFailedByIdKey(requestId), callback);
     },
 
     // Abort

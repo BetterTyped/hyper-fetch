@@ -436,7 +436,8 @@ describe("Dispatcher [ Retry flow ]", () => {
       client.appManager.setOnline(false);
       client.appManager.setOnline(true);
       await flushPromises();
-      expect(calls).toHaveLength(1);
+      // The network came back - the waiting retry goes out at once, and its timer does not send it again
+      expect(calls).toHaveLength(2);
       await vi.advanceTimersByTimeAsync(1000);
 
       expect(calls).toHaveLength(2);
