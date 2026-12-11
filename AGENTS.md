@@ -40,7 +40,7 @@ one; `pnpm test:examples` and `pnpm examples` check them. The other folders in `
 `benchmarks/` compares HyperFetch with the libraries people weigh it against (speed, memory, type checking cost, React
 hooks) and draws the charts, outside the pnpm workspace. `benchmarks/README.md` has the commands, and
 `benchmarks/OPTIMIZATION.md` the findings and the order to fix them in. For a `perf` change, run the suite named for it
-there before and after.
+there before and after, and give its PR the charts with the `benchmark-charts` skill.
 
 ## Verification
 
@@ -131,6 +131,8 @@ Workflows in `.claude/skills/`:
 - `launch-videos`: plan, build, review and render a launch video per release post in `videos/`, to the house format
   (hook, brand on the drop, titles instead of text, logos, beat-synced music, centered closing).
 - `ship-change`: verify, pick the commit type by release impact, open the PR and merge it.
+- `benchmark-charts`: run the benchmark suites a `perf` or `benchmarks/` PR can move, render the charts and put them in
+  the PR, pinned to the commit that holds them.
 - `publish-new-package`: first npm publish and trusted publishing for a package that is not on npm yet.
 
 These are for working on this repo. Every `SKILL.md` outside `skills/` sets `metadata.internal: true` so the
