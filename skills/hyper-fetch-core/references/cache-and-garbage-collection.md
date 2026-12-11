@@ -134,13 +134,14 @@ client.cache.update(getUsers, (previous) => ({ data: previous?.data ? [...previo
 // Remove one entry from memory and lazy storage, emits a delete event
 client.cache.delete(scopeKey(getUsers.cacheKey, getUsers.scope));
 
-// Remove everything (memory, lazy storage, GC timers); async because of lazy storage
+// Remove everything (memory, lazy storage, GC timers); async because of lazy storage.
+// Emits a delete event per removed entry once the lazy storage is empty, so mounted hooks refetch
 await client.cache.clear();
 ```
 
 `cache.set(request, response)` requires a full response plus details (`retries`, `isCanceled`, `isOffline`, `willRetry`,
-`addedTimestamp`, `triggerTimestamp`); for seeding prefer `client.hydrate`, for mutations prefer `setOptimistic` (see
-optimistic-updates) which handles rollback and refresh.
+`addedTimestamp`, `triggerTimestamp`; `isFinal` is optional here); for seeding prefer `client.hydrate`, for mutations
+prefer `setOptimistic` (see optimistic-updates) which handles rollback and refresh.
 
 ## Server mode and scopes
 

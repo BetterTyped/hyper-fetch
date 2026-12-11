@@ -12,6 +12,9 @@ one line here in the same change.
 - **SDK**: a typed proxy created with `createSdk(client)` that builds requests from property paths.
 - **Adapter**: the pluggable transport that performs a request, for example the HTTP, Axios, GraphQL, oRPC or Firebase
   adapter.
+- **Base request defaults**: the request defaults an adapter brings, set with `adapter.setBaseRequestDefaults()`, such
+  as deduplicating safe reads. The app's own defaults, set with `adapter.setRequestDefaults()`, go on top of them, and
+  the options of a request win over both.
 - **Procedure**: a typed remote function of an RPC router such as oRPC. Its path is the endpoint and its input is the
   payload.
 - **Response**: the object `send()` resolves with: `data`, `error`, `status`, `success`, `extra`, `requestTimestamp` and
@@ -42,8 +45,15 @@ one line here in the same change.
 - **Offline**: a request kept in the queue and resumed when the connection returns (`offline`).
 - **Signal**: an `AbortSignal` given to `send()` or `exec()` that aborts only that call through its abort controller.
 - **throwOnError**: the request option that makes `send()` and `exec()` reject with the error of a failed response.
-- **Retry**: another attempt the dispatcher schedules after a failed one (`retry`, `retryTime`, `retryOnError`). Each
-  scheduled retry emits the retry event (`onRetry`) with its number, counted from 1, and its delay.
+- **Retry**: another attempt the dispatcher schedules after a failed one (`retry`, `retryTime`, `retryOnError`). `retry`
+  is a number or a function `({ attempt, response }) => boolean`, with `attempt` counted from 0. Each scheduled retry
+  emits the retry event (`onRetry`) with its number, counted from 1, and its delay. A retry waiting for its delay is
+  sent right away when the app goes online or gets the focus back, with the same attempt count.
+- **Final response**: the last response of a request, after which nothing sends it again (`details.isFinal`). It is not
+  final while a retry is scheduled, while an `offline` request waits for the network, while the request is paused or
+  when the page unloads. A final failure emits the failed event (`onRequestFailed`) once.
+- **Abort reason**: the optional value given to an abort (`request.abort(reason)`, `abortAll(reason)` or a signal's
+  reason). It is the `cause` of the `AbortError` and the `reason` of the abort event.
 
 ## Keys
 

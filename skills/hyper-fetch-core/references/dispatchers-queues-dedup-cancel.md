@@ -42,24 +42,31 @@ Consequences:
 const report = client.createRequest<{ response: Report }>()({ endpoint: "/reports/:id" });
 
 const pending = report.send({ params: { id: 1 } });
-report.abort(); // aborts all in-flight requests with the same (scoped) abortKey
-const { error } = await pending; // AbortError, status 0
+report.abort("user canceled"); // aborts the requests with the same (scoped) abortKey, in flight or queued
+const { error } = await pending; // AbortError, status 0, error.cause === "user canceled"
 
 const dashboardUsers = getUsers.setAbortKey("dashboard");
 const dashboardStats = getStats.setAbortKey("dashboard");
 dashboardUsers.send();
 dashboardStats.send();
 client.requestManager.abortByKey("dashboard"); // abort a whole screen on unmount
-client.requestManager.abortAll(); // everything of this client
+client.requestManager.abortAll("logout"); // everything of this client
 ```
 
+- All abort methods take an optional `reason`: it becomes `cause` of the `AbortError` (no `cause` without one) and
+  `reason` of the `onAbort*` events. A `signal` forwards `signal.reason`; a plain `controller.abort()` counts as no
+  reason.
+- They abort requests in flight and cancel the queued requests of the target that wait for a retry, for the network
+  (offline) or for their turn (`queued`). Each resolves with a canceled response (`details.isCanceled: true`,
+  `AbortError`) and leaves the queue, so it is never sent again. Paused queues and `stopRequest` items are left alone.
 - Default `abortKey` is `method_endpointTemplate_cancelable`, so `getUser.setParams({ userId: 1 }).abort()` also aborts
   in-flight requests for other user ids. Set a custom `abortKey` for finer groups, or pass a `signal` to abort one call:
   `getUser.send({ signal })`. The signal triggers the controller of that call only; a queued call or one waiting for a
   retry is removed without being sent, and a deduplicated caller only stops waiting.
 - Aborted requests are not retried and not written to the cache.
 - Deduplicated callers share the aborted response.
-- `client.setUrl(url, { abort: true })` aborts everything in flight for the old base url.
+- `client.setUrl(url, { abort: true })` calls `abortAll()`: requests in flight for the old base url are aborted and the
+  queued and offline-waiting ones are dropped.
 - Timeouts (HTTP default 5000 ms, `options: { timeout }`) are separate from aborts: `TimeoutError`, retried if `retry`.
 
 ## Queue control
@@ -74,12 +81,16 @@ submitDispatcher.start(queryKey); // resume and flush
 submitDispatcher.stopRequest(queryKey, requestId); // hold one request
 submitDispatcher.startRequest(queryKey, requestId);
 submitDispatcher.delete(queryKey, requestId, abortKey); // remove (send() resolves with DeletedError)
-submitDispatcher.clearQueue(queryKey); // remove waiting items (DeletedError); running ones finish, no retries
+submitDispatcher.clearQueue(queryKey); // remove waiting items (DeletedError, loading: false); running ones finish, no retries
 submitDispatcher.getQueue(queryKey); // { queryKey, requests: [{ requestId, request, retries, timestamp, stopped, resolved }], stopped }
 submitDispatcher.getRunningRequests(queryKey);
 submitDispatcher.getAllRunningRequests();
 submitDispatcher.flush(); // try to send everything waiting in all queues
 ```
+
+A request removed before its answer resolves with the `DeletedError` passed through `adapter.setInternalErrorMapping()`,
+like abort and timeout errors, and is never sent again. `clear()` and `clearQueue()` also emit `loading: false` for each
+removed request, so a hook waiting for a retry leaves its loading state.
 
 `onBeforeSent({ requestId })` in `send()` gives the id needed for per-request control. A `send()` whose running request
 is aborted by `stop` resolves with `AbortError` even though the item stays queued; re-sent attempts are only visible

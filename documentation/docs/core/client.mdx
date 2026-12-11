@@ -96,15 +96,14 @@ A request can skip them with `disableRequestInterceptors` or `disableResponseInt
 ## Set defaults for every request
 
 Request defaults live on the adapter. `setRequestDefaults` takes a callback with the options of each new request and
-returns the defaults to apply. Options set on a request always win.
+returns the defaults to apply. They go on top of the adapter's own defaults, such as deduplicating GET, and options set
+on a request always win.
 
 ```ts title="api/client.ts"
 client.adapter
   .setRequestDefaults((options) => {
-    const method = options.method ?? "GET";
-    // The callback replaces the built-in default, so keep deduplication for reads
-    if (method === "GET" || method === "QUERY")
-      return { deduplicate: true, retry: 2 };
+    // Reads keep the adapter's GET deduplication
+    if (options.method === "GET") return { retry: 2 };
     return { retry: 0 };
   })
   // fetch options, the timeout is 5000 ms by default
@@ -125,10 +124,10 @@ the base URL, so data of the old server stays until you invalidate it.
 client.setUrl("https://us.example.com", { abort: true, invalidate: true });
 ```
 
-| Option       | Default | Description                                                                  |
-| ------------ | ------- | ---------------------------------------------------------------------------- |
-| `abort`      | `false` | Abort requests still in progress for the old URL.                             |
-| `invalidate` | `false` | Invalidate the whole cache, so mounted hooks refetch from the new URL.       |
+| Option       | Default | Description                                                            |
+| ------------ | ------- | ---------------------------------------------------------------------- |
+| `abort`      | `false` | Abort requests in progress for the old URL and drop the queued ones.   |
+| `invalidate` | `false` | Invalidate the whole cache, so mounted hooks refetch from the new URL. |
 
 ---
 

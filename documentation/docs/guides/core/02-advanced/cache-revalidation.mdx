@@ -243,6 +243,9 @@ client.cache.delete(getUsers.cacheKey);
 await client.cache.clear();
 ```
 
+`clear` emits a delete event for every removed entry once the lazy storage is empty too, so mounted hooks such as
+`useFetch` fetch again. They keep showing the old data until the new response arrives.
+
 ---
 
 ## How invalidation triggers revalidation

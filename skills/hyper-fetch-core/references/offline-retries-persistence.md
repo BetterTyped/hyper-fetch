@@ -34,12 +34,12 @@ export const client = createClient({
 
 `offline` defaults to `true`.
 
-|                                                  | `offline: true` (default)                           | `offline: false`                               |
-| ------------------------------------------------ | --------------------------------------------------- | ---------------------------------------------- |
-| Sent while offline                               | kept in the queue, not sent, `send()` stays pending | sent anyway, fails fast with the network error |
-| Connection lost during the request and it failed | kept, re-sent when online                           | removed, `send()` resolves with the error      |
-| Retries while offline                            | paused until online                                 | not retried                                    |
-| On `online` event                                | every dispatcher flushes its queues                 | -                                              |
+|                                                  | `offline: true` (default)                                         | `offline: false`                               |
+| ------------------------------------------------ | ----------------------------------------------------------------- | ---------------------------------------------- |
+| Sent while offline                               | kept in the queue, not sent, `send()` stays pending               | sent anyway, fails fast with the network error |
+| Connection lost during the request and it failed | kept, re-sent when online                                         | removed, `send()` resolves with the error      |
+| Retries while offline                            | paused until online                                               | not retried                                    |
+| On `online` event                                | every dispatcher flushes its queues and sends waiting retries now | -                                              |
 
 - A `queued` queue waits behind its first offline item, so later items keep order.
 - A response that arrives successfully despite the offline flag is used normally (`details.isOffline` tells you).
@@ -59,12 +59,21 @@ const getFeed = client
 - `retry` = extra attempts after the first (`retry: 3` means up to 4 calls). `retryTime` is a delay in ms (default 500)
   or a function `({ attempt, response }) => ms` (`attempt` from 0). `exponentialBackoff({ min, max, jitter })` from
   `@hyper-fetch/core` builds one. A throwing function stops retrying; functions are lost in a persisted queue.
+- `retry` also takes a function `({ attempt, response }) => boolean` (`RetryFunctionType`, `attempt` from 0) that
+  decides each retry and sets the limit itself:
+  `retry: ({ attempt, response }) => attempt < 3 && Number(response.status) >= 500`. Works in request options,
+  `setRetry()`, `send({ retry })`, SDK `$configure` and `setRequestDefaults`. A throwing function means no retry; a
+  function `retry` is lost in a persisted queue, like a function `retryTime`.
 - Every failure is retried by default, including 4xx. Use `setRetryOnError` to retry only transient errors; return
-  `false` to stop. A throwing callback stops retrying.
+  `false` to stop. A throwing callback stops retrying. With both set, a retry happens only when both allow it.
+- Going back online or regaining focus sends the requests waiting for their retry delay right away. They keep their
+  attempt count, so the number of attempts does not change. Paused requests and queues keep waiting.
 - Never retried: aborted/canceled requests, requests removed from the queue, failures while offline (they wait for the
-  network instead).
+  network instead). An abort is recognized by its controller only; a server error whose message is "Request aborted" is
+  a normal failure and is retried.
 - `send()` resolves once with the final response; `onResponse` fires once; `details.retries` holds the attempt number
-  and `details.willRetry` is visible to event listeners on intermediate failures.
+  and `details.willRetry` is visible to event listeners on intermediate failures. `details.isFinal` tells the last
+  response, and `requestManager.events.onRequestFailed` reports a request that failed for good, once.
 - Retries go through interceptors again, so a refreshed token is picked up.
 - Mutations: retry only idempotent ones (PUT, DELETE, or POST with an idempotency key header).
 
@@ -115,8 +124,9 @@ export const client = createClient({
 ```
 
 - Queue items are stored as `request.toJSON()` when serialized and rebuilt into `Request` instances on read, but
-  functions are lost: mappers, mocks, `retryOnError`, optimistic callbacks and `$hooks` do not survive a restart. Keep
-  persisted requests free of required runtime callbacks, or re-attach behavior through interceptors.
+  functions are lost: mappers, mocks, a function `retry` or `retryTime`, `retryOnError`, optimistic callbacks and
+  `$hooks` do not survive a restart. Keep persisted requests free of required runtime callbacks, or re-attach behavior
+  through interceptors.
 - After a restart the restored items are sent automatically right after the client is created (after the current
   task, so interceptors chained on the client apply), and again on the `online` event. Their original `send()` callers
   are gone, so observe results with `client.requestManager.events.onResponse` or a `Plugin`.

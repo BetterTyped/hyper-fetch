@@ -65,8 +65,8 @@ for example every write:
 
 ```ts title="src/api/client.ts"
 client.adapter.setRequestDefaults((options) => {
-  const method = options.method ?? "GET";
-  if (method === "GET" || method === "QUERY") return { deduplicate: true };
+  // Reads keep the adapter's deduplication
+  if (options.method === "GET" || options.method === "QUERY") return {};
   return { queued: true };
 });
 

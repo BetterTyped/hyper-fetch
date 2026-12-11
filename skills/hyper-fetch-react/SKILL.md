@@ -262,6 +262,7 @@ const saving = useIsSubmitting(client, { queryKey: /\/files/ });
 | Polling                                            | `refresh: true, refreshTime: Time.SEC * 10`                                 |
 | Refresh when the user returns or network recovers  | `refetchOnFocus`, `refetchOnReconnect`                                      |
 | Only latest of rapid calls hits the server         | `bounce: true` (hook) or `request.setCancelable(true)` (abort previous)     |
+| Stop the request when the component goes away      | `abortOnUnmount: true`                                                      |
 | Identical concurrent calls share one network call  | `request.setDeduplicate(true)`                                              |
 | Run mutations one at a time, show a queue          | `request.setQueued(true)` + `useQueue`                                      |
 | Part of a big response, fewer re-renders           | `select: (data) => data.part`                                               |
@@ -276,9 +277,10 @@ const saving = useIsSubmitting(client, { queryKey: /\/files/ });
 
 `revalidate: true`, `disabled: false`, `dependencies: []`, `dependencyTracking: true`, `keepPreviousData: "auto"`,
 `initialResponse: null`, `refresh: false`, `refreshTime: Time.HOUR`, `refetchBlurred: true`, `refetchOnFocus: false`,
-`refetchOnBlur: false`, `refetchOnReconnect: false`, `bounce: false`, `bounceType: "debounce"`, `bounceTime: 400`,
-`bounceTimeout: 400`, `deepCompare: true`, `structuralSharing: true`, `suspense: false`, `throwOnError: false`.
-Request-level defaults that matter here: `staleTime` and `cacheTime` 5 minutes, `deduplicate: false`, `retry: 0`.
+`refetchOnBlur: false`, `refetchOnReconnect: false`, `abortOnUnmount: false`, `bounce: false`, `bounceType: "debounce"`,
+`bounceTime: 400`, `bounceTimeout: 400`, `deepCompare: true`, `structuralSharing: true`, `suspense: false`,
+`throwOnError: false`. Request-level defaults that matter here: `staleTime` and `cacheTime` 5 minutes,
+`deduplicate: true` for GET and QUERY (fetch adapter; queries on GraphQL, oRPC and tRPC; `false` otherwise), `retry: 0`.
 
 Stale-while-revalidate is the default: cached data renders on the first render and, because `revalidate` is `true`, a
 background refetch replaces it. Stale (or invalidated) data is always refetched on mount, even with `revalidate: false`.

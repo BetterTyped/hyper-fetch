@@ -15,20 +15,23 @@ Lifecycle events of requests sent with `send()` (and adapter-level events of `ex
 | `onUploadProgress` / `onDownloadProgress` | `ByQueue`, `ById`                                           | progress + `{ request, requestId }`                         |
 | `onResponse`                              | `ByCache`, `ById`                                           | `{ request, requestId, response, details }` (every attempt) |
 | `onRetry`                                 | `ByQueue`, `ById`                                           | `onResponse` data + `{ retry, delay }` (scheduled retries)  |
-| `onAbort`                                 | `ByKey(abortKey)`, `ById`                                   | `{ request, requestId }`                                    |
+| `onRequestFailed`                         | `ByQueue`, `ById`                                           | `onResponse` data (once, after the last attempt)            |
+| `onAbort`                                 | `ByKey(abortKey)`, `ById`                                   | `{ request, requestId, reason? }`                           |
 | `onRemove`                                | `ByQueue`, `ById`                                           | `{ request, requestId, resolved }`                          |
 | `onDeduplicated`                          | `ByQueue`, `ByCache`, `ById`                                | `{ request, requestId, deduplicatedRequest }`               |
 
-`onRetry` fires after the `onResponse` of a failed attempt that schedules a retry: `retry` counts the retries from 1
-(up to `request.retry`) and `delay` is the wait in milliseconds before the next attempt. It does not fire for aborted,
-offline or last attempts.
+`onRetry` fires after the `onResponse` of a failed attempt that schedules a retry: `retry` counts the retries from 1 and
+`delay` is the wait in milliseconds before the next attempt. It does not fire for aborted, offline or last attempts.
+
+`details.isFinal` (always set in response events, type `ResponseEventDetailsType`) is `true` when nothing will send the
+request again; `false` while a retry is scheduled, while an `offline` request waits for the network, for a paused
+request and on page unload. `onRequestFailed` fires once per request whose final response is a failure; successes,
+retried attempts, requests kept for the network and aborts are not reported.
 
 ```ts
 // Global error reporting without touching every call site
-const unmount = client.requestManager.events.onResponse(({ request, response, details }) => {
-  if (!response.success && !details.isCanceled && !details.willRetry) {
-    reportError(request.requestOptions.endpoint, response.status, response.error);
-  }
+const unmount = client.requestManager.events.onRequestFailed(({ request, response }) => {
+  reportError(request.requestOptions.endpoint, response.status, response.error);
 });
 
 // Global "is anything loading" indicator
@@ -40,15 +43,17 @@ client.requestManager.events.onLoading(({ loading }) => {
 ```
 
 `ByQueue`/`ByCache`/`ByKey` variants are keyed by the request's own (unscoped) `queryKey`, `cacheKey`, `abortKey`.
-Aborting: `abortByKey(abortKey)`, `abortByRequestId(abortKey, requestId)`, `abortAll()`; pass scoped keys
-(`scopeKey(key, scope)`) for scoped requests.
+Aborting: `abortByKey(abortKey, reason?)`, `abortByRequestId(abortKey, requestId, reason?)`, `abortAll(reason?)`; pass
+scoped keys (`scopeKey(key, scope)`) for scoped requests. They abort requests in flight and cancel the queued ones
+waiting for a retry, the network or their turn (paused ones stay). The `AbortError` gets `reason` as `cause`, and the
+abort events carry it as `reason`.
 
 ## Cache events (`client.cache.events`)
 
 `onData(cb)` / `onDataByKey(cacheKey, cb)` - an entry was set or a response emitted (also for `cache: false` and failed
-responses, which carry the previous data), `onInvalidate` / `onInvalidateByKey`, `onDelete` / `onDeleteByKey`. By-key
-listeners use the request `cacheKey`; for scoped requests the callback receives the scoped storage key, which tells
-scopes apart.
+responses, which carry the previous data), `onInvalidate` / `onInvalidateByKey`, `onDelete` / `onDeleteByKey` (also once
+per entry on `cache.clear()`, after the lazy storage is cleared). By-key listeners use the request `cacheKey`; for
+scoped requests the callback receives the scoped storage key, which tells scopes apart.
 
 ## Dispatcher events (`client.fetchDispatcher.events`, `client.submitDispatcher.events`)
 
@@ -57,8 +62,9 @@ scopes apart.
 ## AppManager (`client.appManager`)
 
 State: `isOnline`, `isFocused`, `isBrowser`. Events: `onFocus`, `onBlur`, `onOnline`, `onOffline`. Setters:
-`setOnline(bool)`, `setFocused(bool)`. Core uses `online` to flush queues and resume garbage collection; framework
-bindings use `focus`/`online` for refetching. Configure detection for non-browser runtimes with
+`setOnline(bool)`, `setFocused(bool)`. Core uses `online` to flush queues and resume garbage collection, and both
+`online` and `focus` to send the retries waiting for their delay right away (same attempt count); framework bindings use
+`focus`/`online` for refetching. Configure detection for non-browser runtimes with
 `new AppManager({ initiallyOnline, initiallyFocused, onlineEvent, focusEvent })` (see offline-retries-persistence).
 
 ```ts

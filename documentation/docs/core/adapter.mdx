@@ -53,13 +53,14 @@ Set them for every request with `setAdapterDefaults`, and request options such a
 client.adapter
   .setAdapterDefaults(() => ({ timeout: 10_000 }))
   .setRequestDefaults((options) => {
-    const method = options.method ?? "GET";
-    // Replaces the built-in default, so keep deduplication for reads
-    return method === "GET" || method === "QUERY"
-      ? { deduplicate: true, retry: 2 }
-      : {};
+    // Goes on top of the adapter's own defaults, so GET stays deduplicated
+    return options.method === "GET" ? { retry: 2 } : {};
   });
 ```
+
+The callback gets the resolved `method`, the adapter's default when the request sets none. Adapters set their own
+defaults with `setBaseRequestDefaults`: the fetch adapter deduplicates GET and QUERY, and the GraphQL, oRPC and tRPC
+adapters deduplicate queries. Your `setRequestDefaults` goes on top of them, and request options win over both.
 
 ---
 

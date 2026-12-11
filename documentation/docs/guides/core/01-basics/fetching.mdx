@@ -151,8 +151,8 @@ const { data } = await getUsers.send({
 
 ## Abort a request
 
-`request.abort()` aborts every in-flight request with the same `abortKey`. The `send()` promise resolves with an
-`AbortError` in `error`. `client.requestManager.abortByKey(abortKey)` does the same from anywhere.
+`request.abort()` aborts every request with the same `abortKey`, in flight or waiting in the queue. The `send()` promise
+resolves with an `AbortError` in `error`. `client.requestManager.abortByKey(abortKey)` does the same from anywhere.
 
 ```ts live
 const promise = getUsers.send();

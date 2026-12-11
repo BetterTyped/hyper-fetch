@@ -162,9 +162,11 @@ Fetcher bindings (all optional to use, but follow this contract):
   call its return value to clean up.
 - Mocks (`request.setMock`) are handled by core before your fetcher runs.
 
-Adapter configuration methods: `setRequestDefaults(fn)`, `setAdapterDefaults(fn)`, `setDefaultMethod`,
-`setDefaultExtra`, `setInternalErrorMapping`, `setHeaderMapper`, `setPayloadMapper`, `setEndpointMapper`,
-`setQueryParamsMapper` (+ matching `set*MapperConfig`), `setDevtoolsEndpointGetter`, `onInitialize(cb)`.
+Adapter configuration methods: `setBaseRequestDefaults(fn)` (the adapter's own request defaults, e.g. dedup of safe
+reads; use this in an adapter factory), `setRequestDefaults(fn)` (left to the app, merged on top of the base ones),
+`setAdapterDefaults(fn)`, `setDefaultMethod`, `setDefaultExtra`, `setInternalErrorMapping`, `setHeaderMapper`,
+`setPayloadMapper`, `setEndpointMapper`, `setQueryParamsMapper` (+ matching `set*MapperConfig`),
+`setDevtoolsEndpointGetter`, `onInitialize(cb)`.
 
 Typing: the positional generics are options, methods, status, extra, query params, default query params, endpoint type,
 then mapper types and extra `createRequest` fields;

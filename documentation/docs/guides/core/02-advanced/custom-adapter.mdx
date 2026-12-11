@@ -168,8 +168,19 @@ format:
 | `setPayloadMapper`     | `JSON.stringify`, except `FormData`, `Blob` and other binary bodies |
 | `setEndpointMapper`    | Passes the endpoint through as it is                          |
 
-`setRequestDefaults` and `setAdapterDefaults` set defaults for requests of this adapter, and `setInternalErrorMapping`
-changes the shape of the built-in errors such as `TimeoutError`. See [global defaults](/docs/guides/core/basics/global-defaults).
+Set the request defaults your adapter brings with `setBaseRequestDefaults`, for example deduplicating safe reads. Leave
+`setRequestDefaults` to the app: its defaults go on top of yours, so the app keeps them unless it overrides one.
+`setAdapterDefaults` sets the default adapter options, and `setInternalErrorMapping` changes the shape of the built-in
+errors such as `TimeoutError`. See [global defaults](/docs/guides/core/basics/global-defaults).
+
+```ts title="src/api/adapter.ts"
+createJsonAdapter()
+  // Identical GETs in flight share one call.
+  // `method` is "GET" when the request sets none
+  .setBaseRequestDefaults((options) =>
+    options.method === "GET" ? { deduplicate: true } : {},
+  );
+```
 
 Test the client with `request.setMock()`: mocks replace the fetcher, so the rest of the pipeline runs as in production.
 
