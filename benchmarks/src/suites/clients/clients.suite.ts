@@ -7,6 +7,7 @@ import {
   type ClientLib,
   backendOf,
   backends,
+  callClientsOf,
   clientLibs,
   clientsOf,
   generateBackend,
@@ -15,9 +16,11 @@ import {
 
 /**
  * For a backend you already have, what HyperFetch's client costs next to the client that backend ships. Every chart
- * has one backend and its two clients, which import the same generated backend file.
- * - Types: the measurements of the `types` suite, as the API grows.
- * - One call: a read through each client, answered by the backend's own fetch handler in the same process.
+ * has one backend and its clients, which import the same generated backend file.
+ * - Types: the measurements of the `types` suite, as the API grows, for the shipped client and HyperFetch.
+ * - One call: a read through each client, answered by the backend's own fetch handler in the same process. Apps call
+ *   these clients through TanStack Query, so the shipped client inside its `QueryClient` is a row too. HyperFetch runs
+ *   in client mode there, the mode a browser gets, so it keeps a cache like that row; the bare client is the floor.
  */
 type CallTask = { hz: number; mean: number; p75: number; p99: number; rme: number; samples: number };
 type CallResult = { lib: ClientLib; call: CallTask };
@@ -26,6 +29,12 @@ const child = join(root, "src/suites/clients/clients.child.ts");
 
 /** The one call goes to a backend of this many resources: a router of 100 endpoints, the smallest of the type sizes */
 const CALL_RESOURCES = 20;
+
+/**
+ * The client a backend ships, called on its own, keeps no cache, while HyperFetch and the TanStack Query row do. In the
+ * one call chart it is the floor: drawn with that said under its name, and never the best other library.
+ */
+const bareClient = { detail: "no cache", compare: false } as const;
 
 const backendNames: Record<Backend, string> = { trpc: "tRPC", orpc: "oRPC", hono: "Hono", elysia: "Elysia" };
 
@@ -88,7 +97,7 @@ export const runClients = async (only: string[] = []) => {
   for (const backend of backends) {
     const dir = join(root, ".generated/clients", `call-${backend}`);
     generateBackend(dir, backend, CALL_RESOURCES);
-    for (const lib of clientsOf[backend]) generateClient(dir, lib, CALL_RESOURCES, true);
+    for (const lib of callClientsOf(backend)) generateClient(dir, lib, CALL_RESOURCES, true);
   }
   const calls: Record<string, CallResult[]> = {};
   for (let round_ = 0; round_ < rounds; round_ += 1) {
@@ -109,7 +118,7 @@ export const runClients = async (only: string[] = []) => {
 
   const metrics: Metric[] = [];
   for (const backend of backends) {
-    const ids = clientsOf[backend].filter((lib) => libs.includes(lib));
+    const ids: ClientLib[] = clientsOf[backend].filter((lib) => libs.includes(lib));
     if (ids.length < 2) continue;
     const eyebrow = (area: string) => `${backendNames[backend]} backend · ${area}`;
     /* One row per client, one bar per API size */
@@ -205,10 +214,14 @@ export const runClients = async (only: string[] = []) => {
       subtitle: `One read through the client, answered by the backend's own fetch handler in the same process`,
       unit: "µs",
       better: "lower",
-      entries: ids.map((lib) => {
-        const { value, spread } = summarize(calls[lib].map((r) => r.call.mean));
-        return { lib, value: round(value * 1000, 1), label: `${round(value * 1000, 1)} µs`, spread };
-      }),
+      entries: callClientsOf(backend)
+        .filter((lib) => libs.includes(lib))
+        .map((lib) => {
+          const { value, spread } = summarize(calls[lib].map((r) => r.call.mean));
+          const entry = { lib, value: round(value * 1000, 1), label: `${round(value * 1000, 1)} µs`, spread };
+          // The bare client keeps no cache, as `fetch` in the other suites: the floor, drawn but not the best other row
+          return lib === clientsOf[backend][0] ? { ...entry, ...bareClient } : entry;
+        }),
     });
   }
   return saveResult({ suite: "clients", metrics, raw: { types, calls } });

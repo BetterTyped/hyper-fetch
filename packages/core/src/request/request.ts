@@ -66,6 +66,51 @@ const changesOnlyValues = (configuration: object | undefined): boolean => {
   return hasValues;
 };
 
+/**
+ * The endpoint of a request split at its `:` segments. Kept by the options of the request, which all its clones share,
+ * so every clone maps its params without parsing the endpoint again.
+ */
+const endpointSegments = new WeakMap<object, { endpoint: string; segments: string[] }>();
+
+/**
+ * Puts the values of the params into the endpoint. Every `:` segment is replaced once, with the longest matching name.
+ * This way `:id` does not eat the beginning of `:idx`, and a value is never parsed again - neither as another param nor
+ * as a replacement pattern like `$&`.
+ */
+const mapEndpointParams = (requestOptions: { endpoint: unknown }, params: ParamsType | null | undefined): string => {
+  const stringEndpoint = String(requestOptions.endpoint);
+  if (!params) {
+    return stringEndpoint;
+  }
+  let parsed = endpointSegments.get(requestOptions);
+  // The options may be changed in place - the segments are of the endpoint they have now
+  if (parsed?.endpoint !== stringEndpoint) {
+    parsed = { endpoint: stringEndpoint, segments: stringEndpoint.split(":") };
+    endpointSegments.set(requestOptions, parsed);
+  }
+  const { segments } = parsed;
+  if (segments.length === 1) {
+    return stringEndpoint;
+  }
+  const names = Object.keys(params);
+  if (names.length === 0) {
+    return stringEndpoint;
+  }
+
+  let mapped = segments[0];
+  for (let index = 1; index < segments.length; index += 1) {
+    const segment = segments[index];
+    let name = "";
+    for (const current of names) {
+      if (current.length > name.length && segment.startsWith(current)) {
+        name = current;
+      }
+    }
+    mapped += name ? `${params[name]}${segment.slice(name.length)}` : `:${segment}`;
+  }
+  return mapped;
+};
+
 type ClientAdapterOptions<C extends ClientInstance> = ExtractAdapterOptionsType<ExtractClientAdapterType<C>>;
 type ClientAdapterMethod<C extends ClientInstance> = ExtractAdapterMethodType<ExtractClientAdapterType<C>>;
 type ClientRequestOptions<E, C extends ClientInstance> = RequestOptionsType<
@@ -251,8 +296,17 @@ export class Request<
     this.queued = initialRequestConfiguration?.queued ?? queued;
     this.offline = initialRequestConfiguration?.offline ?? offline;
     this.abortKey = initialRequestConfiguration?.abortKey ?? abortKey ?? this.client.unstable_abortKeyMapper(this);
-    this.cacheKey = initialRequestConfiguration?.cacheKey ?? cacheKey ?? this.client.unstable_cacheKeyMapper(this);
-    this.queryKey = initialRequestConfiguration?.queryKey ?? queryKey ?? this.client.unstable_queryKeyMapper(this);
+    const givenCacheKey = initialRequestConfiguration?.cacheKey ?? cacheKey;
+    this.cacheKey = givenCacheKey ?? this.client.unstable_cacheKeyMapper(this);
+    this.queryKey =
+      initialRequestConfiguration?.queryKey ??
+      queryKey ??
+      // The default mappers read only the method, the endpoint and the query params - one key serves both
+      (givenCacheKey === undefined &&
+      client.unstable_queryKeyMapper === getRequestKey &&
+      client.unstable_cacheKeyMapper === getRequestKey
+        ? this.cacheKey
+        : client.unstable_queryKeyMapper(this));
     this.used = initialRequestConfiguration?.used ?? false;
     this.deduplicate = initialRequestConfiguration?.deduplicate ?? deduplicate;
     this.deduplicateTime = initialRequestConfiguration?.deduplicateTime ?? deduplicateTime;
@@ -520,29 +574,6 @@ export class Request<
     >;
   };
 
-  private paramsMapper = (params: ParamsType | null | undefined): Endpoint => {
-    const { endpoint } = this.requestOptions;
-
-    const stringEndpoint = String(endpoint);
-    const names = params ? Object.keys(params) : [];
-    if (!params || names.length === 0) {
-      return stringEndpoint as Endpoint;
-    }
-
-    // Every `:` segment is replaced once, with the longest matching name. This way `:id` does not eat the beginning
-    // of `:idx`, and a value is never parsed again - neither as another param nor as a replacement pattern like `$&`.
-    const [start, ...segments] = stringEndpoint.split(":");
-    const mapped = segments.map((segment) => {
-      const name = names.reduce(
-        (longest, current) => (segment.startsWith(current) && current.length > longest.length ? current : longest),
-        "",
-      );
-      return name ? `${params[name]}${segment.slice(name.length)}` : `:${segment}`;
-    });
-
-    return [start, ...mapped].join("") as Endpoint;
-  };
-
   /** Serialize the request configuration into a plain JSON object for persistence or transfer. */
   public toJSON(): RequestJSON<this> {
     return {
@@ -621,7 +652,7 @@ export class Request<
       updatedAbortKey: !!configuration?.abortKey || this.updatedAbortKey,
       updatedCacheKey: !!configuration?.cacheKey || this.updatedCacheKey,
       updatedQueryKey: !!configuration?.queryKey || this.updatedQueryKey,
-      endpoint: this.paramsMapper(configuration?.params || this.params),
+      endpoint: mapEndpointParams(this.requestOptions, configuration?.params || this.params) as Endpoint,
       queryParams: configuration?.queryParams || this.queryParams,
       // Falsy payloads like `0`, `false` or an empty string are valid values, `null` removes the payload
       payload: configuration?.payload === null ? undefined : (configuration?.payload ?? this.payload),
@@ -955,7 +986,11 @@ export class Request<
       if ((isCacheKey ? client.unstable_cacheKeyMapper : client.unstable_queryKeyMapper) !== getRequestKey) {
         return undefined;
       }
-      mappedKey ??= getRequestKeyOfValues(method, this.paramsMapper(params), resolveQueryParams(client, queryParams));
+      mappedKey ??= getRequestKeyOfValues(
+        method,
+        mapEndpointParams(requestOptions, params),
+        resolveQueryParams(client, queryParams),
+      );
       return mappedKey;
     };
 

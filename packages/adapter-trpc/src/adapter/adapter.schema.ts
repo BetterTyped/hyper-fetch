@@ -1,12 +1,10 @@
 import type {
-  ExtractClientType,
-  ExtractEndpointType,
-  ExtractLocalErrorType,
-  ExtractQueryParamsType,
-  ExtractResponseType,
+  ClientInstance,
   Request,
-  RequestInstance,
-  RequestModel,
+  SdkReservedKey,
+  SdkReservedKeyError,
+  SdkSchemaBuilder,
+  SdkSchemaWithBuilder,
 } from "@hyper-fetch/core";
 import type {
   AnyTRPCProcedure,
@@ -18,60 +16,83 @@ import type {
 
 import type { TrpcRequestPayload } from "./adapter.schema.utils";
 
+/** `void` and `undefined` are left out, and the default is used when nothing else is left, like `RequestModel` does */
+type TrpcDefined<Type, Default> = [Exclude<Type, void>] extends [never] ? Default : Exclude<Type, void>;
+
 /**
- * `RequestModel` drops `undefined` from the payload, so the payload is set on the built request instead - an optional
- * input keeps `undefined` and stays optional in `send()`.
+ * The request is built directly, not through `RequestModel`: `RequestModel` drops `undefined` from the payload, while
+ * an optional input keeps `undefined` and stays optional in `send()`.
  */
-type TrpcRequestWithPayload<Model extends RequestInstance, Payload> = Request<
-  ExtractResponseType<Model>,
-  Payload,
-  ExtractQueryParamsType<Model>,
-  ExtractLocalErrorType<Model>,
-  ExtractEndpointType<Model>,
-  ExtractClientType<Model>,
+type TrpcProcedureModel<
+  Client extends ClientInstance,
+  Router extends AnyTRPCRouter,
+  Procedure extends AnyTRPCProcedure,
+  ErrorShape,
+  Endpoint extends string,
+> = Request<
+  TrpcDefined<inferTransformedProcedureOutput<Router, Procedure>, unknown>,
+  TrpcRequestPayload<inferProcedureInput<Procedure>>,
+  undefined,
+  ErrorShape,
+  Endpoint,
+  Client,
   false,
   false,
   false,
   undefined
 >;
 
-type TrpcProcedureModel<
-  Router extends AnyTRPCRouter,
-  Procedure extends AnyTRPCProcedure,
-  Endpoint extends string,
-> = TrpcRequestWithPayload<
-  RequestModel<{
-    response: inferTransformedProcedureOutput<Router, Procedure>;
-    error: Router["_def"]["_config"]["$types"]["errorShape"];
-    endpoint: Endpoint;
-  }>,
-  TrpcRequestPayload<inferProcedureInput<Procedure>>
->;
-
 type TrpcProcedureSchema<
+  Client extends ClientInstance,
   Router extends AnyTRPCRouter,
   Procedure extends AnyTRPCProcedure,
+  ErrorShape,
   Endpoint extends string,
 > = Procedure["_def"]["type"] extends "query"
-  ? { $query: TrpcProcedureModel<Router, Procedure, Endpoint> }
-  : { $mutation: TrpcProcedureModel<Router, Procedure, Endpoint> };
+  ? { $query: TrpcProcedureModel<Client, Router, Procedure, ErrorShape, Endpoint> }
+  : { $mutation: TrpcProcedureModel<Client, Router, Procedure, ErrorShape, Endpoint> };
 
-/** Subscriptions are not supported by the adapter, so they are not a part of the schema */
-type TrpcSupportedKeys<Record extends TRPCRouterRecord> = {
-  [Key in keyof Record]: Record[Key] extends AnyTRPCProcedure
-    ? Record[Key]["_def"]["type"] extends "subscription"
-      ? never
-      : Key
-    : Key;
-}[keyof Record];
-
-type TrpcRecordSchema<Router extends AnyTRPCRouter, Record extends TRPCRouterRecord, Path extends string> = {
-  [Key in TrpcSupportedKeys<Record> & string]: Record[Key] extends AnyTRPCProcedure
-    ? TrpcProcedureSchema<Router, Record[Key], `${Path}/${Key}`>
-    : Record[Key] extends TRPCRouterRecord
-      ? TrpcRecordSchema<Router, Record[Key], `${Path}/${Key}`>
-      : never;
+/**
+ * Subscriptions are not supported by the adapter, so they are not a part of the schema. For the SDK, keys below the top
+ * level that every request has are errors, like `createSdk` types them for other schemas.
+ */
+type TrpcRecordSchema<
+  Client extends ClientInstance,
+  Router extends AnyTRPCRouter,
+  Record extends TRPCRouterRecord,
+  ErrorShape,
+  Path extends string,
+  ForSdk extends boolean,
+> = {
+  [Key in keyof Record & string as Record[Key] extends { _def: { type: "subscription" } } ? never : Key]: [
+    ForSdk,
+    Path,
+    Key,
+  ] extends [true, `/${string}`, SdkReservedKey]
+    ? SdkReservedKeyError<Key>
+    : Record[Key] extends AnyTRPCProcedure
+      ? TrpcProcedureSchema<Client, Router, Record[Key], ErrorShape, `${Path}/${Key}`>
+      : Record[Key] extends TRPCRouterRecord
+        ? TrpcRecordSchema<Client, Router, Record[Key], ErrorShape, `${Path}/${Key}`, ForSdk>
+        : never;
 };
+
+type TrpcErrorShape<Router extends AnyTRPCRouter> = TrpcDefined<
+  Router["_def"]["_config"]["$types"]["errorShape"],
+  Error
+>;
+
+/** Builds the requests of the router with the client of the SDK, so `createSdk` doesn't rebuild each of them */
+interface TrpcSchemaBuilder<Router extends AnyTRPCRouter> extends SdkSchemaBuilder {
+  schema: TrpcRecordSchema<
+    Extract<this["client"], ClientInstance>,
+    Router,
+    Router["_def"]["record"],
+    TrpcErrorShape<Router>,
+    "",
+    true
+  >;
+}
 
 /**
  * Maps the type of a tRPC router to the schema understood by `createSdk`.
@@ -81,4 +102,12 @@ type TrpcRecordSchema<Router extends AnyTRPCRouter, Record extends TRPCRouterRec
  *
  * const { data } = await api.user.byId.$query.setPayload({ id: 1 }).send();
  */
-export type TrpcSchema<Router extends AnyTRPCRouter> = TrpcRecordSchema<Router, Router["_def"]["record"], "">;
+export type TrpcSchema<Router extends AnyTRPCRouter> = TrpcRecordSchema<
+  ClientInstance,
+  Router,
+  Router["_def"]["record"],
+  TrpcErrorShape<Router>,
+  "",
+  false
+> &
+  SdkSchemaWithBuilder<TrpcSchemaBuilder<Router>>;

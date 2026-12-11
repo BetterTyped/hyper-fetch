@@ -39,9 +39,15 @@ const otherBuilds: Plugin = {
   },
 };
 
+const defaultPage = join(root, "src/suites/react/page/libs/hyper-fetch.tsx");
+const pages: Record<string, string> = {
+  other: resolve(process.env.OTHER_PAGE ?? defaultPage),
+  current: resolve(process.env.CURRENT_PAGE ?? defaultPage),
+};
+
 const bundle = async (name: string, plugins: Plugin[]) => {
   await build({
-    entryPoints: [join(root, "src/suites/react/page/libs/hyper-fetch.tsx")],
+    entryPoints: [pages[name]],
     outfile: join(outDir, `${name}.js`),
     bundle: true,
     minify: true,
@@ -104,7 +110,7 @@ const phases = [
   "back to a cached screen",
 ] as const;
 type Phase = (typeof phases)[number];
-type Sample = Record<Phase, number> & { renders: number; calls: number };
+type Sample = Record<Phase, number> & { renders: number; calls: number; refetchRenders: number; pushRenders: number };
 
 /** The phases in the order the suite runs them: two pages per build, a fresh one for each kind of mount */
 const runBuild = async (browser: Browser, url: string): Promise<Sample> => {
@@ -132,6 +138,8 @@ const runBuild = async (browser: Browser, url: string): Promise<Sample> => {
     "back to a cached screen": remount.ms,
     renders: shared.rendersPerComponent ?? 0,
     calls: shared.calls ?? 0,
+    refetchRenders: refetchShared.rendersPerComponent ?? 0,
+    pushRenders: cacheWrite.rendersPerComponent ?? 0,
   };
 };
 
@@ -167,7 +175,9 @@ try {
     const cell = (value: number) => `${value.toFixed(2)} ms`.padStart(10);
     console.log(`  ${phase.padEnd(26)}${cell(before)}${cell(after)}${`${faster.toFixed(2)}×`.padStart(9)}`);
   }
-  const facts = (build: Sample[]) => `${build[0].renders} renders per component, ${build[0].calls} requests`;
+  const facts = (build: Sample[]) =>
+    `${build[0].renders} renders per component, ${build[0].calls} requests, ` +
+    `${build[0].refetchRenders} on a refetch, ${build[0].pushRenders} on a cache push`;
   console.log(`\n  mount, one user: other ${facts(samples[0])}; current ${facts(samples[1])}`);
 } finally {
   await browser.close();

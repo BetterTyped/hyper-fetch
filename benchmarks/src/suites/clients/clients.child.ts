@@ -19,7 +19,7 @@ const [lib, dir, mode] = process.argv.slice(2);
 /*
  * Every client sends through the global `fetch`, so it is replaced before any client is loaded: some capture it when
  * they are created. The request goes straight into the handler, without a socket, so what is timed is the client and
- * the backend, the same backend for both rows of a pair.
+ * the backend, the same backend for every row of a chart.
  */
 const { handle } = (await import(pathToFileURL(join(dir, "handler.ts")).href)) as {
   handle: (request: Request) => Promise<Response>;
@@ -32,7 +32,7 @@ const { get } = (await import(pathToFileURL(join(dir, lib, "call.ts")).href)) as
 };
 
 /*
- * Both rows of a pair must return the same row before either is timed. It is compared as JSON: Eden turns a string
+ * Every client of a backend must return the same row before it is timed. It is compared as JSON: Eden turns a string
  * that reads as a date into a `Date` by default, and that is part of what its row costs.
  */
 const ids = ["1", "7", "abc"];

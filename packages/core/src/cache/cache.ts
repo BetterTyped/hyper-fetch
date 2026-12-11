@@ -7,7 +7,7 @@ import type {
   CacheSetState,
   RequestCacheType,
 } from "cache";
-import { getCacheData, getCacheEvents, replaceEqualDeep } from "cache";
+import { getCacheEvents, replaceEqualDeep } from "cache";
 import type { ClientInstance } from "client";
 import type { ResponseDetailsType, LoggerMethods } from "managers";
 import type { RequestInstance } from "request";
@@ -15,20 +15,11 @@ import { Request, scopeKey } from "request";
 import type { ExtractAdapterType, ExtractErrorType, ExtractResponseType } from "types";
 import { EventEmitter } from "utils";
 
+import { CollectionSchedule } from "./cache.collector";
+import { getCacheDataValue, getCacheEventGroup } from "./cache.internals";
+
 /** Timers can't wait longer than 2^31-1 ms (~24.8 days) - a longer delay overflows and fires immediately */
 const MAX_TIMER_DELAY = 2_147_483_647;
-
-/**
- * In Node.js a pending timer keeps the process alive. The garbage collection is housekeeping, so its timers are
- * detached - a script which got its responses can exit without waiting for their cache time.
- */
-const detachTimer = (timer: ReturnType<typeof setTimeout>) => {
-  const handle: unknown = timer;
-  if (typeof handle === "object" && handle !== null && "unref" in handle && typeof handle.unref === "function") {
-    handle.unref();
-  }
-  return timer;
-};
 
 /**
  * Cache class handles the data exchange with the dispatchers.
@@ -38,15 +29,27 @@ const detachTimer = (timer: ReturnType<typeof setTimeout>) => {
  *
  */
 export class Cache<Adapter extends AdapterInstance> {
-  public emitter = new EventEmitter();
+  /** Counts the listeners of the cache events, so `events` emits nothing when it has none */
+  public emitter = new EventEmitter({ getGroup: getCacheEventGroup });
   public events: ReturnType<typeof getCacheEvents>;
 
   public storage: CacheStorageType;
   public lazyStorage?: CacheAsyncStorageType = undefined;
   public version: string;
-  public garbageCollectors = new Map<string, ReturnType<typeof setTimeout>>();
-  /** Time at which the timer of the key fires. A timer that fires early enough is kept when the element changes. */
-  private collectionTimes = new Map<string, number>();
+  /**
+   * Time at which each element is checked by the garbage collection, with one timer for all of them. A check which
+   * comes early enough is kept when the element changes.
+   */
+  private collectionTimes = new CollectionSchedule((cacheKey) => this.runGarbageCollector(cacheKey));
+  /**
+   * The elements scheduled for the garbage collection, with the timer which checks them. One timer, set to the
+   * earliest check, serves all the elements of the cache, so every value of this map is the same timer.
+   *
+   * `delete` and `clear` stop the collection of the elements they remove, until they are written again. Clearing the
+   * timer with `clearTimeout` pauses the collection of the whole cache until an element is written after the time the
+   * timer was set for - to stop the collection of one element, `delete` it from this map.
+   */
+  public garbageCollectors: Map<string, ReturnType<typeof setTimeout>> = this.collectionTimes;
   /** Number of consumers using each storage key - observed elements are never garbage collected */
   private observers = new Map<string, number>();
   /** Moments the last observer of an element stopped - the cache time of the element counts from there */
@@ -93,7 +96,9 @@ export class Cache<Adapter extends AdapterInstance> {
         ResponseDetailsType
     > & { hydrated?: boolean },
   ): void => {
-    this.logger.debug({ title: "Processing cache response", type: "system", extra: { request, response } });
+    if (this.client.debug) {
+      this.logger.debug({ title: "Processing cache response", type: "system", extra: { request, response } });
+    }
     const { cacheKey, cache, staleTime, cacheTime, scope } = request;
     const storageKey = scopeKey(cacheKey, scope);
     const previousCacheData = this.storage.get<
@@ -105,15 +110,17 @@ export class Cache<Adapter extends AdapterInstance> {
     // Once refresh error occurs we don't want to override already valid data in our cache with the thrown error
     // We need to check it against cache and return last valid data we have
     const processedResponse = typeof response === "function" ? response(previousCacheData || null) : response;
-    const data = getCacheData(previousCacheData, processedResponse);
+    let data = getCacheDataValue(previousCacheData, processedResponse);
 
     // Keep references of the unchanged data parts, so deeply equal responses don't produce new objects
     if (request.structuralSharing !== false && previousCacheData) {
-      data.data = replaceEqualDeep(previousCacheData.data, data.data);
+      data = replaceEqualDeep(previousCacheData.data, data);
     }
 
+    // The response is copied once, straight into the stored entry
     const newCacheData: CacheValueType<any, any, ExtractAdapterType<Request>> = {
-      ...data,
+      ...processedResponse,
+      data,
       scope,
       staleTime,
       version: this.version,
@@ -122,30 +129,53 @@ export class Cache<Adapter extends AdapterInstance> {
       cached: !!request.cache,
     };
 
+    // The response with the data it leaves in the cache, for the logs. Built only for them, once for all of them.
+    let logData: typeof processedResponse | undefined;
+    const getLogData = () => {
+      logData ??= { ...processedResponse, data };
+      return logData;
+    };
+
     const isServerMode = this.client.mode === "server";
     const isCachingAllowed = cache && (!isServerMode || !!(request as any).scope);
 
     // Only success data is valid for the cache store
     if (processedResponse.success && isCachingAllowed) {
-      this.logger.debug({ title: "Saving response to cache storage", type: "system", extra: { request, data } });
+      if (this.client.debug) {
+        this.logger.debug({
+          title: "Saving response to cache storage",
+          type: "system",
+          extra: { request, data: getLogData() },
+        });
+      }
       this.storage.set<Response, Error, ExtractAdapterType<Request>>(storageKey, newCacheData);
-      this.runLazyStorage("set", storageKey, (lazyStorage) =>
-        lazyStorage.set<Response, Error, ExtractAdapterType<Request>>(storageKey, newCacheData),
-      );
-      this.client.triggerPlugins("onCacheItemChange", {
-        cache: this,
-        cacheKey,
-        prevData: (previousCacheData || null) as CacheValueType<any, any, AdapterInstance>,
-        newData: newCacheData as CacheValueType<any, any, AdapterInstance>,
-      });
+      if (this.lazyStorage) {
+        this.runLazyStorage("set", storageKey, (lazyStorage) =>
+          lazyStorage.set<Response, Error, ExtractAdapterType<Request>>(storageKey, newCacheData),
+        );
+      }
+      if (this.client.unstable_hasPluginObservers()) {
+        this.client.triggerPlugins("onCacheItemChange", {
+          cache: this,
+          cacheKey,
+          prevData: (previousCacheData || null) as CacheValueType<any, any, AdapterInstance>,
+          newData: newCacheData as CacheValueType<any, any, AdapterInstance>,
+        });
+      }
 
       this.scheduleGarbageCollector(storageKey);
-    } else {
+    } else if (this.client.debug) {
       // If request should not use cache - just emit response data
-      this.logger.debug({ title: "Prevented saving response to cache", type: "system", extra: { request, data } });
+      this.logger.debug({
+        title: "Prevented saving response to cache",
+        type: "system",
+        extra: { request, data: getLogData() },
+      });
     }
 
-    this.logger.debug({ title: "Emitting cache response", type: "system", extra: { request, data } });
+    if (this.client.debug) {
+      this.logger.debug({ title: "Emitting cache response", type: "system", extra: { request, data: getLogData() } });
+    }
     this.events.emitCacheData<ExtractResponseType<Request>, ExtractErrorType<Request>, ExtractAdapterType<Request>>(
       newCacheData,
     );
@@ -231,7 +261,9 @@ export class Cache<Adapter extends AdapterInstance> {
     // Listeners are subscribed with the cache key of the request, scoped elements are stored under another key
     const listenersKey = this.storage.get(cacheKey)?.cacheKey ?? cacheKey;
     this.storage.delete(cacheKey);
-    this.runLazyStorage("delete", cacheKey, (lazyStorage) => lazyStorage.delete(cacheKey));
+    if (this.lazyStorage) {
+      this.runLazyStorage("delete", cacheKey, (lazyStorage) => lazyStorage.delete(cacheKey));
+    }
 
     this.client.triggerPlugins("onCacheItemDelete", {
       cache: this,
@@ -422,17 +454,15 @@ export class Cache<Adapter extends AdapterInstance> {
       // Longer delays are split into parts, as timers fire immediately when the delay is too big for them
       const delay = Math.min(timeLeft, MAX_TIMER_DELAY);
       const collectionTime = now + delay;
-      const scheduledTime = this.collectionTimes.get(cacheKey);
+      const scheduledTime = this.collectionTimes.getTime(cacheKey);
 
-      // Every write of the element moves its collection later. A timer which fires before the new time stays, as
-      // it reads the time left again when it fires - a write does not pay for stopping and starting a timer.
-      if (scheduledTime !== undefined && scheduledTime <= collectionTime && this.garbageCollectors.has(cacheKey)) {
+      // Every write of the element moves its collection later. A check which comes before the new time stays, as
+      // it reads the time left again - a write does not pay for scheduling it again.
+      if (scheduledTime !== undefined && scheduledTime <= collectionTime) {
         return;
       }
 
-      this.stopGarbageCollector(cacheKey);
-      this.collectionTimes.set(cacheKey, collectionTime);
-      this.garbageCollectors.set(cacheKey, detachTimer(setTimeout(() => this.runGarbageCollector(cacheKey), delay)));
+      this.collectionTimes.schedule(cacheKey, collectionTime);
       return;
     }
 
@@ -453,11 +483,8 @@ export class Cache<Adapter extends AdapterInstance> {
     }
   };
 
-  /** The timer of the key fired: the element is removed, or waits again when its time to live got longer */
+  /** The check of the key came: the element is removed, or waits again when its time to live got longer */
   private runGarbageCollector = (cacheKey: string) => {
-    this.garbageCollectors.delete(cacheKey);
-    this.collectionTimes.delete(cacheKey);
-
     const cacheData = this.storage.get(cacheKey);
     if (!cacheData) {
       return;
@@ -472,8 +499,6 @@ export class Cache<Adapter extends AdapterInstance> {
   };
 
   private stopGarbageCollector = (cacheKey: string) => {
-    clearTimeout(this.garbageCollectors.get(cacheKey));
-    this.garbageCollectors.delete(cacheKey);
     this.collectionTimes.delete(cacheKey);
   };
 
@@ -528,8 +553,6 @@ export class Cache<Adapter extends AdapterInstance> {
    * by the next read, for example for the next user after a logout.
    */
   clear = async (): Promise<void> => {
-    this.garbageCollectors.forEach((timeout) => clearTimeout(timeout));
-    this.garbageCollectors.clear();
     this.collectionTimes.clear();
     // Observers stay - the hooks using the elements are still mounted
     this.releaseTimestamps.clear();

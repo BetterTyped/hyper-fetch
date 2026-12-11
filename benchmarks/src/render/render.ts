@@ -147,6 +147,11 @@ const packageOf: Record<string, string> = {
   "orpc-client": "@orpc/client",
   "hono-client": "hono",
   eden: "@elysiajs/eden",
+  /* Both packages are in these rows: the version shown is TanStack Query's, the client's is on its own row */
+  "trpc-tanstack-query": "@tanstack/query-core",
+  "orpc-tanstack-query": "@tanstack/query-core",
+  "hono-tanstack-query": "@tanstack/query-core",
+  "eden-tanstack-query": "@tanstack/query-core",
   "tanstack-db": "@tanstack/db",
   "tanstack-db-indexed": "@tanstack/db",
 };
@@ -202,7 +207,8 @@ const LEAD = 1.3;
 /** "2.4× faster than the next best", only when HyperFetch leads */
 const callout = (metric: BarMetric, sorted: BarMetric["entries"]) => {
   if (sorted.length < 2 || !library(sorted[0].lib).ours) return undefined;
-  const next = sorted.find((e) => !library(e.lib).ours);
+  /* A row marked `compare: false` does a smaller job, so the lead is measured against the next one that does not */
+  const next = sorted.find((e) => !library(e.lib).ours && e.compare !== false);
   if (!next) return undefined;
   const ratio = metric.better === "lower" ? next.value / sorted[0].value : sorted[0].value / next.value;
   if (!Number.isFinite(ratio) || ratio < LEAD) return undefined;
@@ -422,61 +428,84 @@ const barChart = (metric: BarMetric, result: SuiteResult) => {
   const rows = sorted.map((entry, rank) => {
     const ours = library(entry.lib).ours;
     const broken = runaway && entry.value === values[0];
-    const width = Math.max(10, Math.round((trackWidth - labelRoom) * Math.min(1, entry.value / (max || 1))));
-    return h("div", { alignItems: "center", gap: 24, height: rowHeight }, [
-      nameBlock(entry.lib, result, entry.detail, entry.tag),
+    /* A bar longer than the chart fills the whole track and carries its labels inside its end */
+    const width = broken
+      ? trackWidth
+      : Math.max(10, Math.round((trackWidth - labelRoom) * Math.min(1, entry.value / (max || 1))));
+    const barHeight = Math.min(46, rowHeight - 18);
+    const labels = [
       h(
         "div",
-        { alignItems: "center", width: trackWidth, height: Math.min(46, rowHeight - 18), position: "relative" },
-        [
-          h("div", {
-            position: "absolute",
-            left: 0,
-            top: 0,
-            width: trackWidth,
-            height: "100%",
-            borderRadius: 12,
-            backgroundColor: theme.track,
-          }),
-          h("div", {
-            width,
-            height: "100%",
-            borderRadius: 12,
-            backgroundImage: ours ? theme.ours : theme.bar,
-            boxShadow: ours ? theme.oursGlow : "none",
-          }),
-          /* Two slanted cuts mark a bar that is longer than the chart */
-          ...(broken
-            ? [0, 16].map((offset) =>
-                h("div", {
-                  position: "absolute",
-                  left: width - 92 + offset,
-                  top: -6,
-                  width: 8,
-                  height: Math.min(46, rowHeight - 18) + 12,
-                  backgroundColor: theme.page,
-                  transform: "skewX(-20deg)",
-                }),
-              )
-            : []),
-          h(
-            "div",
-            {
-              marginLeft: LABEL_GAP,
-              fontFamily: "Mono",
-              fontWeight: 700,
-              fontSize: LABEL_SIZE,
-              color: ours ? theme.accent : rank === 0 ? theme.title : theme.text,
-            },
-            valueLabel(entry),
-          ),
-          h(
-            "div",
-            { marginLeft: NOTE_GAP, fontFamily: "Mono", fontWeight: 500, fontSize: NOTE_SIZE, color: theme.faint },
-            suffix(entry),
-          ),
-        ],
+        {
+          marginLeft: LABEL_GAP,
+          fontFamily: "Mono",
+          fontWeight: 700,
+          fontSize: LABEL_SIZE,
+          color: broken && ours ? theme.page : ours ? theme.accent : rank === 0 ? theme.title : theme.text,
+        },
+        valueLabel(entry),
       ),
+      h(
+        "div",
+        {
+          marginLeft: NOTE_GAP,
+          fontFamily: "Mono",
+          fontWeight: 500,
+          fontSize: NOTE_SIZE,
+          color: broken ? (ours ? theme.page : theme.muted) : theme.faint,
+        },
+        suffix(entry),
+      ),
+    ];
+    return h("div", { alignItems: "center", gap: 24, height: rowHeight }, [
+      nameBlock(entry.lib, result, entry.detail, entry.tag),
+      h("div", { alignItems: "center", width: trackWidth, height: barHeight, position: "relative" }, [
+        h("div", {
+          position: "absolute",
+          left: 0,
+          top: 0,
+          width: trackWidth,
+          height: "100%",
+          borderRadius: 12,
+          backgroundColor: theme.track,
+        }),
+        h("div", {
+          width,
+          height: "100%",
+          borderRadius: 12,
+          backgroundImage: ours ? theme.ours : theme.bar,
+          boxShadow: ours ? theme.oursGlow : "none",
+        }),
+        /* Two slanted cuts mark a bar that is longer than the chart, before the room of its labels */
+        ...(broken
+          ? [0, 16].map((offset) =>
+              h("div", {
+                position: "absolute",
+                left: trackWidth - labelRoom - 92 + offset,
+                top: -6,
+                width: 8,
+                height: barHeight + 12,
+                backgroundColor: theme.page,
+                transform: "skewX(-20deg)",
+              }),
+            )
+          : []),
+        ...(broken
+          ? [
+              h(
+                "div",
+                {
+                  position: "absolute",
+                  left: trackWidth - labelRoom,
+                  top: 0,
+                  height: "100%",
+                  alignItems: "center",
+                },
+                labels,
+              ),
+            ]
+          : labels),
+      ]),
     ]);
   });
   const side = lead
@@ -507,7 +536,7 @@ const groupedChart = (metric: GroupedMetric, result: SuiteResult) => {
   const trackWidth = WIDTH - PAD_X * 2 - 400 - 24 - groupWidth;
   const labelRoom = 150;
   const best = sorted[0];
-  const next = sorted.find((e) => !library(e.lib).ours);
+  const next = sorted.find((e) => !library(e.lib).ours && e.compare !== false);
   const ratio = next
     ? metric.better === "lower"
       ? next.values[last] / best.values[last]

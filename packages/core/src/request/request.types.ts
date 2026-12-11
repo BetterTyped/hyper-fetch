@@ -497,17 +497,48 @@ type IsNegativeType<T> = void extends T
       ? EmptyTypes
       : T;
 
-type HasRequiredSendFields<Opts> =
-  IsNegativeType<Opts extends { payload: infer P } ? P : void> extends EmptyTypes | void | never
-    ? IsNegativeType<Opts extends { params: infer P } ? P : void> extends EmptyTypes | void | never
-      ? IsNegativeType<Opts extends { queryParams: infer Q } ? Q : void> extends EmptyTypes | void | never
-        ? false
-        : true
-      : true
-    : true;
+/**
+ * The value `send()` has to be given for a payload or params, `void` when it can be left out - what `FetchPayloadType`
+ * and `FetchParamsType` make required, without building their options.
+ */
+type SendValueType<Value, HasValue> = Value extends EmptyTypes | void | never
+  ? void
+  : HasValue extends true
+    ? void
+    : Value;
+
+/** The query params `send()` has to be given, `void` when they can be left out, like `FetchQueryParamsType` */
+type SendQueryParamsType<QueryParams, HasQueryParams> = HasQueryParams extends true
+  ? void
+  : QueryParams extends EmptyTypes | void | never
+    ? void
+    : QueryParams;
+
+type IsRequiredSendValue<Value> = IsNegativeType<Value> extends EmptyTypes | void | never ? false : true;
+
+/**
+ * Whether `send()` needs its options: a payload, params or query params have to be given. It is checked on these
+ * values alone, which costs the type checker much less than checking the options. When one of them is `never`, so are
+ * the options, and they can be left out.
+ */
+type HasRequiredSendValues<Payload, Params, QueryParams> = [Payload] extends [never]
+  ? false
+  : [Params] extends [never]
+    ? false
+    : [QueryParams] extends [never]
+      ? false
+      : IsRequiredSendValue<Payload> extends true
+        ? true
+        : IsRequiredSendValue<Params> extends true
+          ? true
+          : IsRequiredSendValue<QueryParams>;
 
 export type RequestSendType<Request extends RequestInstance> =
-  HasRequiredSendFields<RequestSendOptionsType<Request>> extends true
+  HasRequiredSendValues<
+    SendValueType<ExtractPayloadType<Request>, ExtractHasPayloadType<Request>>,
+    SendValueType<ExtractParamsType<Request>, ExtractHasParamsType<Request>>,
+    SendQueryParamsType<ExtractQueryParamsType<Request>, ExtractHasQueryParamsType<Request>>
+  > extends true
     ? (options: RequestSendOptionsType<Request>) => Promise<RequestResponseType<Request>>
     : (options?: RequestSendOptionsType<Request>) => Promise<RequestResponseType<Request>>;
 

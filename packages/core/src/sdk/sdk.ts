@@ -19,20 +19,16 @@ export type RecursiveSchemaType = Record<
 >;
 
 /**
- * Recursively walks a schema and rebuilds every `Request` leaf with the SDK's actual client
- * type injected into the `Client` generic slot. Lets users omit `client` from their
- * `RequestModel<{...}>` declarations - the SDK fills it in from the client passed to
- * `createSdk(client)`.
- *
- * Non-Request leaves (primitive values, plain types) are passed through unchanged. Nested
- * schema objects are recursed into. Depth is guarded at 10 levels to keep the type checker
- * within reasonable bounds.
- */
-/**
  * Keys every request has at runtime - its public properties and the private ones. Below the top level, the SDK reads
- * such a key from the request instead of treating it as a path segment or procedure name.
+ * such a key from the request instead of treating it as a path segment or procedure name. A schema built by a
+ * {@link SdkSchemaBuilder} types such keys below its top level as {@link SdkReservedKeyError}.
  */
-type SdkReservedKey = keyof RequestInstance | "updatedAbortKey" | "updatedCacheKey" | "updatedQueryKey" | "paramsMapper";
+export type SdkReservedKey =
+  | keyof RequestInstance
+  | "updatedAbortKey"
+  | "updatedCacheKey"
+  | "updatedQueryKey"
+  | "paramsMapper";
 
 /**
  * Type of a schema key the SDK can't reach, because every request has a property with the same name - for example a
@@ -43,6 +39,56 @@ export type SdkReservedKeyError<Key extends PropertyKey> = {
   __sdkError: `"${Key & string}" is a property of every request, so the SDK can't reach a path or procedure with this name. Rename it in the schema.`;
 };
 
+/**
+ * Builds the requests of a schema with the client of the SDK. `createSdk` sets `client` to the type of its client and
+ * reads `schema`, so a schema generated from an API (a router, an app) builds every request with that client once,
+ * instead of {@link InjectClient} rebuilding each request of it. It is a type-level function: `schema` reads
+ * `this["client"]`.
+ *
+ * A schema hands its builder to the SDK with {@link SdkSchemaWithBuilder}. Below the top level of `schema`, keys in
+ * {@link SdkReservedKey} have to be typed as {@link SdkReservedKeyError}, like {@link InjectClient} does.
+ *
+ * @example
+ * interface ApiSchemaBuilder<Api> extends SdkSchemaBuilder {
+ *   schema: ApiRequests<Api, Extract<this["client"], ClientInstance>>;
+ * }
+ *
+ * export type ApiSchema<Api> = ApiRequests<Api, ClientInstance> & SdkSchemaWithBuilder<ApiSchemaBuilder<Api>>;
+ */
+export interface SdkSchemaBuilder {
+  /** Type of the client passed to `createSdk` */
+  client: unknown;
+  /** The schema with the requests built with `client` */
+  schema: unknown;
+}
+
+/** Key of the builder in a schema. It exists only in types, so it can't clash with a path or a procedure name. */
+declare const sdkSchemaBuilder: unique symbol;
+
+/** Hands a {@link SdkSchemaBuilder} to `createSdk`, so the SDK takes its requests from the builder */
+export type SdkSchemaWithBuilder<Builder extends SdkSchemaBuilder> = { readonly [sdkSchemaBuilder]?: Builder };
+
+/** The requests of a builder, built with the client of the SDK */
+type BuildSdkSchema<Builder extends SdkSchemaBuilder, TClient extends ClientInstance> = (Builder & {
+  client: TClient;
+})["schema"];
+
+/** A schema built by a builder below the top level of the SDK: its own top-level keys can clash with the requests */
+type CheckSdkReservedKeys<Schema> = {
+  [K in keyof Schema]: K extends SdkReservedKey ? SdkReservedKeyError<K> : Schema[K];
+};
+
+/**
+ * Recursively walks a schema and rebuilds every `Request` leaf with the SDK's actual client
+ * type injected into the `Client` generic slot. Lets users omit `client` from their
+ * `RequestModel<{...}>` declarations - the SDK fills it in from the client passed to
+ * `createSdk(client)`.
+ *
+ * Non-Request leaves (primitive values, plain types) are passed through unchanged. Nested
+ * schema objects are recursed into. Depth is guarded at 10 levels to keep the type checker
+ * within reasonable bounds. A schema with a {@link SdkSchemaBuilder} is not walked: its builder
+ * builds the requests with the client instead.
+ */
 export type InjectClient<T, TClient extends ClientInstance, Depth extends unknown[] = []> = Depth["length"] extends 10
   ? T
   : T extends RequestInstance
@@ -58,16 +104,26 @@ export type InjectClient<T, TClient extends ClientInstance, Depth extends unknow
         ExtractHasQueryParamsType<T> extends boolean ? ExtractHasQueryParamsType<T> : false,
         ExtractMutationContextType<T>
       >
-    : T extends Record<string, any>
-      ? {
-          // The top level is not a request, so only the nested keys can clash with the request properties
-          [K in keyof T]: Depth["length"] extends 0
-            ? InjectClient<T[K], TClient, [...Depth, unknown]>
-            : K extends SdkReservedKey
-              ? SdkReservedKeyError<K>
-              : InjectClient<T[K], TClient, [...Depth, unknown]>;
-        }
-      : T;
+    : // The builder is inferred without a constraint, as a constraint would be inferred for `{}` and `Record<string, any>`
+      T extends { readonly [sdkSchemaBuilder]?: infer Builder }
+      ? [Builder] extends [SdkSchemaBuilder]
+        ? Depth["length"] extends 0
+          ? BuildSdkSchema<Builder, TClient>
+          : CheckSdkReservedKeys<BuildSdkSchema<Builder, TClient>>
+        : InjectClientRecord<T, TClient, Depth>
+      : InjectClientRecord<T, TClient, Depth>;
+
+type InjectClientRecord<T, TClient extends ClientInstance, Depth extends unknown[]> =
+  T extends Record<string, any>
+    ? {
+        // The top level is not a request, so only the nested keys can clash with the request properties
+        [K in keyof T]: Depth["length"] extends 0
+          ? InjectClient<T[K], TClient, [...Depth, unknown]>
+          : K extends SdkReservedKey
+            ? SdkReservedKeyError<K>
+            : InjectClient<T[K], TClient, [...Depth, unknown]>;
+      }
+    : T;
 
 /**
  * Per-request defaults that can be applied via SDK configuration.
@@ -111,7 +167,8 @@ type ExtractSdkEndpoints<T, Depth extends unknown[] = []> = Depth["length"] exte
         : T[K] extends Record<string, any>
           ? ExtractSdkEndpoints<T[K], [...Depth, unknown]>
           : never;
-    }[keyof T];
+      // The builder of a schema is optional, so its key would add `undefined`
+    }[Exclude<keyof T, typeof sdkSchemaBuilder>];
 
 /**
  * Recursively extracts dot-path accessor keys from an SDK schema.

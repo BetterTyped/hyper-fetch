@@ -92,6 +92,32 @@ export const libraries: Record<string, Library> = {
     ours: true,
   },
   eden: { name: "Eden", tag: "treaty", logo: "integration-elysia.svg", color: "#a855f7" },
+  /* The one call of the clients suite: the shipped client inside TanStack Query, the way apps call it. The logo is
+     TanStack Query's, so the row reads apart from the bare client's next to it */
+  "trpc-tanstack-query": {
+    name: "tRPC + TanStack Query",
+    tag: "fetchQuery",
+    logo: "integration-tanstack-query.svg",
+    color: "#ef4444",
+  },
+  "orpc-tanstack-query": {
+    name: "oRPC + TanStack Query",
+    tag: "fetchQuery",
+    logo: "integration-tanstack-query.svg",
+    color: "#ef4444",
+  },
+  "hono-tanstack-query": {
+    name: "Hono + TanStack Query",
+    tag: "fetchQuery",
+    logo: "integration-tanstack-query.svg",
+    color: "#ef4444",
+  },
+  "eden-tanstack-query": {
+    name: "Eden + TanStack Query",
+    tag: "fetchQuery",
+    logo: "integration-tanstack-query.svg",
+    color: "#ef4444",
+  },
   /* The db suite: TanStack DB without indexes is how it is installed, and with them is how it can be set up */
   "hyper-fetch-db": { name: "HyperFetch DB", logo: "integration-hyper-fetch.svg", color: "#f5a623", ours: true },
   "tanstack-db": {

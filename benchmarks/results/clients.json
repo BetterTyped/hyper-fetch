@@ -19,26 +19,26 @@
           "lib": "trpc-client",
           "values": [
             430,
-            1370,
-            2870
+            1470,
+            2820
           ],
           "labels": [
             "430 ms",
-            "1.37 s",
-            "2.87 s"
+            "1.47 s",
+            "2.82 s"
           ]
         },
         {
           "lib": "hyper-fetch-trpc",
           "values": [
-            570,
-            1940,
-            3840
+            540,
+            1790,
+            2920
           ],
           "labels": [
-            "570 ms",
-            "1.94 s",
-            "3.84 s"
+            "540 ms",
+            "1.79 s",
+            "2.92 s"
           ]
         }
       ]
@@ -73,14 +73,14 @@
         {
           "lib": "hyper-fetch-trpc",
           "values": [
-            265954,
-            1161554,
-            2281054
+            215347,
+            912147,
+            1783147
           ],
           "labels": [
-            "266k",
-            "1.16M",
-            "2.28M"
+            "215k",
+            "912k",
+            "1.78M"
           ]
         }
       ]
@@ -102,27 +102,27 @@
         {
           "lib": "trpc-client",
           "values": [
-            223.63,
-            1057.47,
-            2285.51
+            235.41,
+            1077.99,
+            2262.38
           ],
           "labels": [
-            "224 ms",
-            "1.06 s",
-            "2.29 s"
+            "235 ms",
+            "1.08 s",
+            "2.26 s"
           ]
         },
         {
           "lib": "hyper-fetch-trpc",
           "values": [
-            282.19,
-            1140.83,
-            2452.18
+            294.3,
+            1178.74,
+            2047.44
           ],
           "labels": [
-            "282 ms",
-            "1.14 s",
-            "2.45 s"
+            "294 ms",
+            "1.18 s",
+            "2.05 s"
           ]
         }
       ]
@@ -144,27 +144,27 @@
         {
           "lib": "trpc-client",
           "values": [
-            265.27,
-            1253.07,
-            2690.84
+            280.55,
+            1281.97,
+            2629.81
           ],
           "labels": [
-            "265 ms",
-            "1.25 s",
-            "2.69 s"
+            "281 ms",
+            "1.28 s",
+            "2.63 s"
           ]
         },
         {
           "lib": "hyper-fetch-trpc",
           "values": [
-            398.57,
-            1703.5,
-            3694.74
+            370.55,
+            1532.84,
+            2676.46
           ],
           "labels": [
-            "399 ms",
-            "1.7 s",
-            "3.69 s"
+            "371 ms",
+            "1.53 s",
+            "2.68 s"
           ]
         }
       ]
@@ -180,13 +180,13 @@
       "entries": [
         {
           "lib": "trpc-client",
-          "value": 587.6,
-          "label": "588 MB"
+          "value": 551.06,
+          "label": "551 MB"
         },
         {
           "lib": "hyper-fetch-trpc",
-          "value": 701.6,
-          "label": "702 MB"
+          "value": 690.01,
+          "label": "690 MB"
         }
       ]
     },
@@ -201,13 +201,13 @@
       "entries": [
         {
           "lib": "trpc-client",
-          "value": 3422.93,
-          "label": "3.42 s"
+          "value": 3380.54,
+          "label": "3.38 s"
         },
         {
           "lib": "hyper-fetch-trpc",
-          "value": 4543.93,
-          "label": "4.54 s"
+          "value": 3482,
+          "label": "3.48 s"
         }
       ]
     },
@@ -222,13 +222,13 @@
       "entries": [
         {
           "lib": "trpc-client",
-          "value": 2292.87,
-          "label": "2.29 s"
+          "value": 2278.59,
+          "label": "2.28 s"
         },
         {
           "lib": "hyper-fetch-trpc",
-          "value": 2463.17,
-          "label": "2.46 s"
+          "value": 2051.06,
+          "label": "2.05 s"
         }
       ]
     },
@@ -243,14 +243,22 @@
       "entries": [
         {
           "lib": "trpc-client",
-          "value": 53.2,
-          "label": "53.2 µs",
-          "spread": 2.3
+          "value": 51.3,
+          "label": "51.3 µs",
+          "spread": 0.9,
+          "detail": "no cache",
+          "compare": false
         },
         {
           "lib": "hyper-fetch-trpc",
-          "value": 54.7,
-          "label": "54.7 µs",
+          "value": 55.1,
+          "label": "55.1 µs",
+          "spread": 2
+        },
+        {
+          "lib": "trpc-tanstack-query",
+          "value": 62.4,
+          "label": "62.4 µs",
           "spread": 1.1
         }
       ]
@@ -272,27 +280,27 @@
         {
           "lib": "orpc-client",
           "values": [
-            360,
-            1270,
-            2520
+            370,
+            1320,
+            2220
           ],
           "labels": [
-            "360 ms",
-            "1.27 s",
-            "2.52 s"
+            "370 ms",
+            "1.32 s",
+            "2.22 s"
           ]
         },
         {
           "lib": "hyper-fetch-orpc",
           "values": [
-            580,
-            1900,
-            3530
+            540,
+            1740,
+            2810
           ],
           "labels": [
-            "580 ms",
-            "1.9 s",
-            "3.53 s"
+            "540 ms",
+            "1.74 s",
+            "2.81 s"
           ]
         }
       ]
@@ -327,14 +335,14 @@
         {
           "lib": "hyper-fetch-orpc",
           "values": [
-            296414,
-            1317534,
-            2593934
+            244285,
+            1060925,
+            2081725
           ],
           "labels": [
-            "296k",
-            "1.32M",
-            "2.59M"
+            "244k",
+            "1.06M",
+            "2.08M"
           ]
         }
       ]
@@ -356,27 +364,27 @@
         {
           "lib": "orpc-client",
           "values": [
-            179.58,
-            842.33,
-            1843.35
+            185.65,
+            886.79,
+            1637.19
           ],
           "labels": [
-            "180 ms",
-            "842 ms",
-            "1.84 s"
+            "186 ms",
+            "887 ms",
+            "1.64 s"
           ]
         },
         {
           "lib": "hyper-fetch-orpc",
           "values": [
-            248.28,
-            972.08,
-            1943.76
+            256.75,
+            1005.54,
+            1719.42
           ],
           "labels": [
-            "248 ms",
-            "972 ms",
-            "1.94 s"
+            "257 ms",
+            "1.01 s",
+            "1.72 s"
           ]
         }
       ]
@@ -398,27 +406,27 @@
         {
           "lib": "orpc-client",
           "values": [
-            226.84,
-            1080.3,
-            2402.9
+            234.64,
+            1140.61,
+            2077.37
           ],
           "labels": [
-            "227 ms",
-            "1.08 s",
-            "2.4 s"
+            "235 ms",
+            "1.14 s",
+            "2.08 s"
           ]
         },
         {
           "lib": "hyper-fetch-orpc",
           "values": [
-            393.64,
-            1696.01,
-            3518.08
+            358.46,
+            1513.99,
+            2644.46
           ],
           "labels": [
-            "394 ms",
-            "1.7 s",
-            "3.52 s"
+            "358 ms",
+            "1.51 s",
+            "2.64 s"
           ]
         }
       ]
@@ -434,13 +442,13 @@
       "entries": [
         {
           "lib": "orpc-client",
-          "value": 586.83,
-          "label": "587 MB"
+          "value": 582.84,
+          "label": "583 MB"
         },
         {
           "lib": "hyper-fetch-orpc",
-          "value": 822.12,
-          "label": "822 MB"
+          "value": 703.33,
+          "label": "703 MB"
         }
       ]
     },
@@ -455,13 +463,13 @@
       "entries": [
         {
           "lib": "orpc-client",
-          "value": 3253.63,
-          "label": "3.25 s"
+          "value": 2868.71,
+          "label": "2.87 s"
         },
         {
           "lib": "hyper-fetch-orpc",
-          "value": 4485.04,
-          "label": "4.49 s"
+          "value": 3534.22,
+          "label": "3.53 s"
         }
       ]
     },
@@ -476,13 +484,13 @@
       "entries": [
         {
           "lib": "orpc-client",
-          "value": 1853.88,
-          "label": "1.85 s"
+          "value": 1624.47,
+          "label": "1.62 s"
         },
         {
           "lib": "hyper-fetch-orpc",
-          "value": 1946.21,
-          "label": "1.95 s"
+          "value": 1752.1,
+          "label": "1.75 s"
         }
       ]
     },
@@ -497,15 +505,23 @@
       "entries": [
         {
           "lib": "orpc-client",
-          "value": 38.2,
-          "label": "38.2 µs",
-          "spread": 0.6
+          "value": 38.7,
+          "label": "38.7 µs",
+          "spread": 1.5,
+          "detail": "no cache",
+          "compare": false
         },
         {
           "lib": "hyper-fetch-orpc",
-          "value": 50.5,
-          "label": "50.5 µs",
-          "spread": 1
+          "value": 50.1,
+          "label": "50.1 µs",
+          "spread": 2
+        },
+        {
+          "lib": "orpc-tanstack-query",
+          "value": 48.9,
+          "label": "48.9 µs",
+          "spread": 0.9
         }
       ]
     },
@@ -526,27 +542,27 @@
         {
           "lib": "hono-client",
           "values": [
-            620,
-            2490,
-            5510
+            650,
+            2770,
+            5220
           ],
           "labels": [
-            "620 ms",
-            "2.49 s",
-            "5.51 s"
+            "650 ms",
+            "2.77 s",
+            "5.22 s"
           ]
         },
         {
           "lib": "hyper-fetch-hono",
           "values": [
-            820,
-            3200,
-            6820
+            850,
+            3400,
+            6980
           ],
           "labels": [
-            "820 ms",
-            "3.2 s",
-            "6.82 s"
+            "850 ms",
+            "3.4 s",
+            "6.98 s"
           ]
         }
       ]
@@ -581,14 +597,14 @@
         {
           "lib": "hyper-fetch-hono",
           "values": [
-            640751,
-            2998311,
-            7268261
+            630592,
+            2661032,
+            5874082
           ],
           "labels": [
-            "641k",
-            "3M",
-            "7.27M"
+            "631k",
+            "2.66M",
+            "5.87M"
           ]
         }
       ]
@@ -610,27 +626,27 @@
         {
           "lib": "hono-client",
           "values": [
-            392.28,
-            2040.67,
-            4985.22
+            411.7,
+            2227.88,
+            4930.93
           ],
           "labels": [
-            "392 ms",
-            "2.04 s",
-            "4.99 s"
+            "412 ms",
+            "2.23 s",
+            "4.93 s"
           ]
         },
         {
           "lib": "hyper-fetch-hono",
           "values": [
-            504.39,
-            2475.14,
-            5976.41
+            523.98,
+            2511.69,
+            5752.97
           ],
           "labels": [
-            "504 ms",
-            "2.48 s",
-            "5.98 s"
+            "524 ms",
+            "2.51 s",
+            "5.75 s"
           ]
         }
       ]
@@ -652,27 +668,27 @@
         {
           "lib": "hono-client",
           "values": [
-            481.53,
-            2482.78,
-            5823.83
+            517.41,
+            2672.77,
+            5793.27
           ],
           "labels": [
-            "482 ms",
-            "2.48 s",
-            "5.82 s"
+            "517 ms",
+            "2.67 s",
+            "5.79 s"
           ]
         },
         {
           "lib": "hyper-fetch-hono",
           "values": [
-            666.09,
-            3281.16,
-            7546.87
+            683.72,
+            3362.29,
+            7154.69
           ],
           "labels": [
-            "666 ms",
-            "3.28 s",
-            "7.55 s"
+            "684 ms",
+            "3.36 s",
+            "7.15 s"
           ]
         }
       ]
@@ -688,13 +704,13 @@
       "entries": [
         {
           "lib": "hono-client",
-          "value": 1054.54,
-          "label": "1055 MB"
+          "value": 1059.5,
+          "label": "1060 MB"
         },
         {
           "lib": "hyper-fetch-hono",
-          "value": 1428.22,
-          "label": "1428 MB"
+          "value": 1258.93,
+          "label": "1259 MB"
         }
       ]
     },
@@ -709,13 +725,13 @@
       "entries": [
         {
           "lib": "hono-client",
-          "value": 6372.78,
-          "label": "6.37 s"
+          "value": 6292.22,
+          "label": "6.29 s"
         },
         {
           "lib": "hyper-fetch-hono",
-          "value": 8065.56,
-          "label": "8.07 s"
+          "value": 7838.7,
+          "label": "7.84 s"
         }
       ]
     },
@@ -730,13 +746,13 @@
       "entries": [
         {
           "lib": "hono-client",
-          "value": 4849.08,
-          "label": "4.85 s"
+          "value": 4781.07,
+          "label": "4.78 s"
         },
         {
           "lib": "hyper-fetch-hono",
-          "value": 6194.35,
-          "label": "6.19 s"
+          "value": 5577.41,
+          "label": "5.58 s"
         }
       ]
     },
@@ -751,15 +767,23 @@
       "entries": [
         {
           "lib": "hono-client",
-          "value": 10.8,
-          "label": "10.8 µs",
-          "spread": 2
+          "value": 10.7,
+          "label": "10.7 µs",
+          "spread": 2.9,
+          "detail": "no cache",
+          "compare": false
         },
         {
           "lib": "hyper-fetch-hono",
-          "value": 27.7,
-          "label": "27.7 µs",
-          "spread": 3.4
+          "value": 28.9,
+          "label": "28.9 µs",
+          "spread": 1.6
+        },
+        {
+          "lib": "hono-tanstack-query",
+          "value": 18.7,
+          "label": "18.7 µs",
+          "spread": 2
         }
       ]
     },
@@ -780,27 +804,27 @@
         {
           "lib": "eden",
           "values": [
-            470,
-            1720,
-            3200
+            490,
+            1730,
+            2940
           ],
           "labels": [
-            "470 ms",
-            "1.72 s",
-            "3.2 s"
+            "490 ms",
+            "1.73 s",
+            "2.94 s"
           ]
         },
         {
           "lib": "hyper-fetch-elysia",
           "values": [
-            670,
-            2430,
-            4370
+            690,
+            2330,
+            3800
           ],
           "labels": [
-            "670 ms",
-            "2.43 s",
-            "4.37 s"
+            "690 ms",
+            "2.33 s",
+            "3.8 s"
           ]
         }
       ]
@@ -835,14 +859,14 @@
         {
           "lib": "hyper-fetch-elysia",
           "values": [
-            359862,
-            1539898,
-            3039513
+            348273,
+            1485269,
+            2931084
           ],
           "labels": [
-            "360k",
-            "1.54M",
-            "3.04M"
+            "348k",
+            "1.49M",
+            "2.93M"
           ]
         }
       ]
@@ -864,27 +888,27 @@
         {
           "lib": "eden",
           "values": [
-            212.86,
-            928.27,
-            1829.4
+            218.12,
+            914.57,
+            1646.95
           ],
           "labels": [
-            "213 ms",
-            "928 ms",
-            "1.83 s"
+            "218 ms",
+            "915 ms",
+            "1.65 s"
           ]
         },
         {
           "lib": "hyper-fetch-elysia",
           "values": [
-            324.46,
-            1234.64,
-            2490.23
+            331.3,
+            1193.15,
+            2096.87
           ],
           "labels": [
-            "324 ms",
-            "1.23 s",
-            "2.49 s"
+            "331 ms",
+            "1.19 s",
+            "2.1 s"
           ]
         }
       ]
@@ -906,27 +930,27 @@
         {
           "lib": "eden",
           "values": [
-            341.91,
-            1639.22,
-            3162.83
+            358.99,
+            1614.58,
+            2834.04
           ],
           "labels": [
-            "342 ms",
-            "1.64 s",
-            "3.16 s"
+            "359 ms",
+            "1.61 s",
+            "2.83 s"
           ]
         },
         {
           "lib": "hyper-fetch-elysia",
           "values": [
-            517.03,
-            2308.3,
-            4610.97
+            524.2,
+            2167.22,
+            3768.88
           ],
           "labels": [
-            "517 ms",
-            "2.31 s",
-            "4.61 s"
+            "524 ms",
+            "2.17 s",
+            "3.77 s"
           ]
         }
       ]
@@ -942,13 +966,13 @@
       "entries": [
         {
           "lib": "eden",
-          "value": 606.06,
-          "label": "606 MB"
+          "value": 569.67,
+          "label": "570 MB"
         },
         {
           "lib": "hyper-fetch-elysia",
-          "value": 764.62,
-          "label": "765 MB"
+          "value": 766.25,
+          "label": "766 MB"
         }
       ]
     },
@@ -963,13 +987,13 @@
       "entries": [
         {
           "lib": "eden",
-          "value": 4317.78,
-          "label": "4.32 s"
+          "value": 3868.12,
+          "label": "3.87 s"
         },
         {
           "lib": "hyper-fetch-elysia",
-          "value": 5833.04,
-          "label": "5.83 s"
+          "value": 4846.08,
+          "label": "4.85 s"
         }
       ]
     },
@@ -984,13 +1008,13 @@
       "entries": [
         {
           "lib": "eden",
-          "value": 1815.36,
-          "label": "1.82 s"
+          "value": 1624.13,
+          "label": "1.62 s"
         },
         {
           "lib": "hyper-fetch-elysia",
-          "value": 2417.79,
-          "label": "2.42 s"
+          "value": 2095.31,
+          "label": "2.1 s"
         }
       ]
     },
@@ -1005,15 +1029,23 @@
       "entries": [
         {
           "lib": "eden",
-          "value": 15.7,
-          "label": "15.7 µs",
-          "spread": 1.4
+          "value": 15.3,
+          "label": "15.3 µs",
+          "spread": 1.8,
+          "detail": "no cache",
+          "compare": false
         },
         {
           "lib": "hyper-fetch-elysia",
-          "value": 27.2,
-          "label": "27.2 µs",
-          "spread": 2.6
+          "value": 27.8,
+          "label": "27.8 µs",
+          "spread": 1
+        },
+        {
+          "lib": "eden-tanstack-query",
+          "value": 23.3,
+          "label": "23.3 µs",
+          "spread": 0.9
         }
       ]
     }
@@ -1026,17 +1058,17 @@
         "endpoints": 100,
         "tsc": {
           "checkMs": 430,
-          "totalMs": 670,
+          "totalMs": 640,
           "instantiations": 161406,
           "types": 31137,
-          "memoryMb": 129.126953125,
+          "memoryMb": 128.8916015625,
           "errors": []
         },
         "editor": {
-          "loadMs": 933.803061999999,
-          "completionMs": 223.6323642500006,
-          "hoverMs": 222.90577074999874,
-          "diagnosticsMs": 265.2684787500016
+          "loadMs": 915.4406459997408,
+          "completionMs": 235.40631249989383,
+          "hoverMs": 230.83765624975786,
+          "diagnosticsMs": 280.55000000004657
         }
       },
       {
@@ -1044,18 +1076,18 @@
         "resources": 20,
         "endpoints": 100,
         "tsc": {
-          "checkMs": 570,
-          "totalMs": 830,
-          "instantiations": 265954,
-          "types": 38019,
-          "memoryMb": 161.6591796875,
+          "checkMs": 540,
+          "totalMs": 800,
+          "instantiations": 215347,
+          "types": 37298,
+          "memoryMb": 182.423828125,
           "errors": []
         },
         "editor": {
-          "loadMs": 1256.1176664999984,
-          "completionMs": 282.1883437500019,
-          "hoverMs": 288.0095102499963,
-          "diagnosticsMs": 398.5663435000006
+          "loadMs": 1171.5208749999292,
+          "completionMs": 294.2988854998257,
+          "hoverMs": 310.3264584999997,
+          "diagnosticsMs": 370.54738550051115
         }
       },
       {
@@ -1063,18 +1095,18 @@
         "resources": 20,
         "endpoints": 100,
         "tsc": {
-          "checkMs": 360,
-          "totalMs": 660,
+          "checkMs": 370,
+          "totalMs": 670,
           "instantiations": 155640,
           "types": 30235,
-          "memoryMb": 159.2705078125,
+          "memoryMb": 155.0625,
           "errors": []
         },
         "editor": {
-          "loadMs": 999.735208500002,
-          "completionMs": 179.58429124999748,
-          "hoverMs": 178.2845002499962,
-          "diagnosticsMs": 226.84332274999906
+          "loadMs": 995.9984790002927,
+          "completionMs": 185.6455412497744,
+          "hoverMs": 186.9103542501107,
+          "diagnosticsMs": 234.6406145002693
         }
       },
       {
@@ -1082,18 +1114,18 @@
         "resources": 20,
         "endpoints": 100,
         "tsc": {
-          "checkMs": 580,
-          "totalMs": 920,
-          "instantiations": 296414,
-          "types": 38755,
-          "memoryMb": 219.744140625,
+          "checkMs": 540,
+          "totalMs": 870,
+          "instantiations": 244285,
+          "types": 37670,
+          "memoryMb": 205.0966796875,
           "errors": []
         },
         "editor": {
-          "loadMs": 1396.8008125000124,
-          "completionMs": 248.27906249999796,
-          "hoverMs": 260.2920832499876,
-          "diagnosticsMs": 393.641906249999
+          "loadMs": 1269.9804165000096,
+          "completionMs": 256.7522189998999,
+          "hoverMs": 265.4749897501897,
+          "diagnosticsMs": 358.45974999992177
         }
       },
       {
@@ -1101,18 +1133,18 @@
         "resources": 20,
         "endpoints": 100,
         "tsc": {
-          "checkMs": 620,
-          "totalMs": 850,
+          "checkMs": 650,
+          "totalMs": 870,
           "instantiations": 488680,
           "types": 124795,
-          "memoryMb": 206.3271484375,
+          "memoryMb": 200.201171875,
           "errors": []
         },
         "editor": {
-          "loadMs": 1175.7180829999998,
-          "completionMs": 392.28495850000036,
-          "hoverMs": 388.37442675000784,
-          "diagnosticsMs": 481.5319789999994
+          "loadMs": 1207.1292079994455,
+          "completionMs": 411.6954792498145,
+          "hoverMs": 414.72299975017086,
+          "diagnosticsMs": 517.4148752500769
         }
       },
       {
@@ -1120,18 +1152,18 @@
         "resources": 20,
         "endpoints": 100,
         "tsc": {
-          "checkMs": 820,
-          "totalMs": 1080,
-          "instantiations": 640751,
-          "types": 131509,
-          "memoryMb": 257.9794921875,
+          "checkMs": 850,
+          "totalMs": 1110,
+          "instantiations": 630592,
+          "types": 131175,
+          "memoryMb": 241.173828125,
           "errors": []
         },
         "editor": {
-          "loadMs": 1439.3173329999845,
-          "completionMs": 504.3914999999979,
-          "hoverMs": 502.1525205000071,
-          "diagnosticsMs": 666.0914892499786
+          "loadMs": 1457.509083500132,
+          "completionMs": 523.9750832498539,
+          "hoverMs": 529.8697087499313,
+          "diagnosticsMs": 683.7198230002541
         }
       },
       {
@@ -1139,18 +1171,18 @@
         "resources": 20,
         "endpoints": 100,
         "tsc": {
-          "checkMs": 470,
-          "totalMs": 910,
+          "checkMs": 490,
+          "totalMs": 930,
           "instantiations": 226726,
           "types": 25228,
-          "memoryMb": 176.1220703125,
+          "memoryMb": 196.126953125,
           "errors": []
         },
         "editor": {
-          "loadMs": 1432.8977920000034,
-          "completionMs": 212.86234374999185,
-          "hoverMs": 213.3784792499937,
-          "diagnosticsMs": 341.91420825000387
+          "loadMs": 1361.2468750001863,
+          "completionMs": 218.12445850018412,
+          "hoverMs": 224.53169799991883,
+          "diagnosticsMs": 358.9861252501141
         }
       },
       {
@@ -1158,18 +1190,18 @@
         "resources": 20,
         "endpoints": 100,
         "tsc": {
-          "checkMs": 670,
-          "totalMs": 1140,
-          "instantiations": 359862,
-          "types": 35887,
-          "memoryMb": 208.4541015625,
+          "checkMs": 690,
+          "totalMs": 1150,
+          "instantiations": 348273,
+          "types": 35430,
+          "memoryMb": 229.615234375,
           "errors": []
         },
         "editor": {
-          "loadMs": 1744.308312499983,
-          "completionMs": 324.4569690000062,
-          "hoverMs": 330.7196564999904,
-          "diagnosticsMs": 517.0292499999923
+          "loadMs": 1660.607604500372,
+          "completionMs": 331.30165624967776,
+          "hoverMs": 342.60794800007716,
+          "diagnosticsMs": 524.2035520002246
         }
       },
       {
@@ -1177,18 +1209,18 @@
         "resources": 100,
         "endpoints": 500,
         "tsc": {
-          "checkMs": 1370,
-          "totalMs": 1610,
+          "checkMs": 1470,
+          "totalMs": 1720,
           "instantiations": 781166,
           "types": 139857,
-          "memoryMb": 285.484375,
+          "memoryMb": 280.7294921875,
           "errors": []
         },
         "editor": {
-          "loadMs": 1983.2145209999871,
-          "completionMs": 1057.4669999999896,
-          "hoverMs": 1055.1714064999978,
-          "diagnosticsMs": 1253.0715209999908
+          "loadMs": 2022.9904584996402,
+          "completionMs": 1077.9902917502914,
+          "hoverMs": 1071.6661875003483,
+          "diagnosticsMs": 1281.969208250055
         }
       },
       {
@@ -1196,18 +1228,18 @@
         "resources": 100,
         "endpoints": 500,
         "tsc": {
-          "checkMs": 1940,
-          "totalMs": 2250,
-          "instantiations": 1161554,
-          "types": 152739,
-          "memoryMb": 438.392578125,
+          "checkMs": 1790,
+          "totalMs": 2070,
+          "instantiations": 912147,
+          "types": 150018,
+          "memoryMb": 393.3388671875,
           "errors": []
         },
         "editor": {
-          "loadMs": 2632.7296044999966,
-          "completionMs": 1140.8276244999724,
-          "hoverMs": 1133.994833249948,
-          "diagnosticsMs": 1703.4954582499922
+          "loadMs": 2432.724541499745,
+          "completionMs": 1178.7440732500982,
+          "hoverMs": 1186.9441877501085,
+          "diagnosticsMs": 1532.8431559999008
         }
       },
       {
@@ -1215,18 +1247,18 @@
         "resources": 100,
         "endpoints": 500,
         "tsc": {
-          "checkMs": 1270,
-          "totalMs": 1590,
+          "checkMs": 1320,
+          "totalMs": 1640,
           "instantiations": 764840,
           "types": 141995,
-          "memoryMb": 321.2841796875,
+          "memoryMb": 354.515625,
           "errors": []
         },
         "editor": {
-          "loadMs": 1985.6089374999865,
-          "completionMs": 842.3334585000121,
-          "hoverMs": 847.0952812499891,
-          "diagnosticsMs": 1080.3006249999744
+          "loadMs": 2031.4896250003949,
+          "completionMs": 886.7863434997853,
+          "hoverMs": 883.4296145003755,
+          "diagnosticsMs": 1140.6127397499513
         }
       },
       {
@@ -1234,18 +1266,18 @@
         "resources": 100,
         "endpoints": 500,
         "tsc": {
-          "checkMs": 1900,
-          "totalMs": 2240,
-          "instantiations": 1317534,
-          "types": 159795,
-          "memoryMb": 429.4150390625,
+          "checkMs": 1740,
+          "totalMs": 2090,
+          "instantiations": 1060925,
+          "types": 155190,
+          "memoryMb": 407.73828125,
           "errors": []
         },
         "editor": {
-          "loadMs": 2792.109083499934,
-          "completionMs": 972.0831147499557,
-          "hoverMs": 953.7181042499724,
-          "diagnosticsMs": 1696.0095204999961
+          "loadMs": 2611.247082999442,
+          "completionMs": 1005.5407605001237,
+          "hoverMs": 997.220021000132,
+          "diagnosticsMs": 1513.9914377499372
         }
       },
       {
@@ -1253,18 +1285,18 @@
         "resources": 100,
         "endpoints": 500,
         "tsc": {
-          "checkMs": 2490,
-          "totalMs": 2750,
+          "checkMs": 2770,
+          "totalMs": 3040,
           "instantiations": 2136640,
           "types": 380155,
-          "memoryMb": 550.9970703125,
+          "memoryMb": 512.6474609375,
           "errors": []
         },
         "editor": {
-          "loadMs": 3230.1007499999832,
-          "completionMs": 2040.6669790000306,
-          "hoverMs": 2046.1889170000213,
-          "diagnosticsMs": 2482.7828020000015
+          "loadMs": 3457.934166500345,
+          "completionMs": 2227.878364500124,
+          "hoverMs": 2217.590541749727,
+          "diagnosticsMs": 2672.7704580000136
         }
       },
       {
@@ -1272,18 +1304,18 @@
         "resources": 100,
         "endpoints": 500,
         "tsc": {
-          "checkMs": 3200,
-          "totalMs": 3510,
-          "instantiations": 2998311,
-          "types": 399909,
-          "memoryMb": 683.142578125,
+          "checkMs": 3400,
+          "totalMs": 3700,
+          "instantiations": 2661032,
+          "types": 398295,
+          "memoryMb": 663.728515625,
           "errors": []
         },
         "editor": {
-          "loadMs": 4051.551479000016,
-          "completionMs": 2475.135323000024,
-          "hoverMs": 2547.300114249927,
-          "diagnosticsMs": 3281.1585417500464
+          "loadMs": 4213.459458500147,
+          "completionMs": 2511.688281000126,
+          "hoverMs": 2527.894145749742,
+          "diagnosticsMs": 3362.2851770001
         }
       },
       {
@@ -1291,18 +1323,18 @@
         "resources": 100,
         "endpoints": 500,
         "tsc": {
-          "checkMs": 1720,
-          "totalMs": 2210,
+          "checkMs": 1730,
+          "totalMs": 2200,
           "instantiations": 1064762,
           "types": 96473,
-          "memoryMb": 318.5615234375,
+          "memoryMb": 308.376953125,
           "errors": []
         },
         "editor": {
-          "loadMs": 2958.4007289999863,
-          "completionMs": 928.2713227500208,
-          "hoverMs": 927.4002919999766,
-          "diagnosticsMs": 1639.2187500000582
+          "loadMs": 2726.031542000361,
+          "completionMs": 914.5666979996022,
+          "hoverMs": 918.74380200007,
+          "diagnosticsMs": 1614.5847707497887
         }
       },
       {
@@ -1310,18 +1342,18 @@
         "resources": 100,
         "endpoints": 500,
         "tsc": {
-          "checkMs": 2430,
-          "totalMs": 2960,
-          "instantiations": 1539898,
-          "types": 120972,
-          "memoryMb": 415.8310546875,
+          "checkMs": 2330,
+          "totalMs": 2810,
+          "instantiations": 1485269,
+          "types": 119395,
+          "memoryMb": 409.203125,
           "errors": []
         },
         "editor": {
-          "loadMs": 3698.695666500018,
-          "completionMs": 1234.6360937499558,
-          "hoverMs": 1252.9776355000213,
-          "diagnosticsMs": 2308.300499999954
+          "loadMs": 3419.0483745001256,
+          "completionMs": 1193.1454684999771,
+          "hoverMs": 1208.7534477501176,
+          "diagnosticsMs": 2167.2204374999274
         }
       },
       {
@@ -1329,18 +1361,18 @@
         "resources": 200,
         "endpoints": 1000,
         "tsc": {
-          "checkMs": 2870,
-          "totalMs": 3150,
+          "checkMs": 2820,
+          "totalMs": 3090,
           "instantiations": 1555866,
           "types": 275757,
-          "memoryMb": 587.599609375,
+          "memoryMb": 551.056640625,
           "errors": []
         },
         "editor": {
-          "loadMs": 3422.925291500287,
-          "completionMs": 2285.513114499976,
-          "hoverMs": 2292.874385500094,
-          "diagnosticsMs": 2690.8402917500352
+          "loadMs": 3380.541583499871,
+          "completionMs": 2262.382270749891,
+          "hoverMs": 2278.5861352502834,
+          "diagnosticsMs": 2629.8079167499673
         }
       },
       {
@@ -1348,18 +1380,18 @@
         "resources": 200,
         "endpoints": 1000,
         "tsc": {
-          "checkMs": 3840,
-          "totalMs": 4150,
-          "instantiations": 2281054,
-          "types": 296139,
-          "memoryMb": 701.59765625,
+          "checkMs": 2920,
+          "totalMs": 3200,
+          "instantiations": 1783147,
+          "types": 290918,
+          "memoryMb": 690.0146484375,
           "errors": []
         },
         "editor": {
-          "loadMs": 4543.926999999909,
-          "completionMs": 2452.1812185000163,
-          "hoverMs": 2463.1722082500346,
-          "diagnosticsMs": 3694.7419999999693
+          "loadMs": 3482.0021454999223,
+          "completionMs": 2047.4398539999966,
+          "hoverMs": 2051.0599060000386,
+          "diagnosticsMs": 2676.4556769998744
         }
       },
       {
@@ -1367,18 +1399,18 @@
         "resources": 200,
         "endpoints": 1000,
         "tsc": {
-          "checkMs": 2520,
-          "totalMs": 2870,
+          "checkMs": 2220,
+          "totalMs": 2520,
           "instantiations": 1526340,
           "types": 281695,
-          "memoryMb": 586.833984375,
+          "memoryMb": 582.8427734375,
           "errors": []
         },
         "editor": {
-          "loadMs": 3253.632229000097,
-          "completionMs": 1843.3504482501885,
-          "hoverMs": 1853.8824687500019,
-          "diagnosticsMs": 2402.8990414999425
+          "loadMs": 2868.7137919990346,
+          "completionMs": 1637.1918122493662,
+          "hoverMs": 1624.4717604992911,
+          "diagnosticsMs": 2077.3650520006195
         }
       },
       {
@@ -1386,18 +1418,18 @@
         "resources": 200,
         "endpoints": 1000,
         "tsc": {
-          "checkMs": 3530,
-          "totalMs": 3890,
-          "instantiations": 2593934,
-          "types": 311095,
-          "memoryMb": 822.1220703125,
+          "checkMs": 2810,
+          "totalMs": 3160,
+          "instantiations": 2081725,
+          "types": 302090,
+          "memoryMb": 703.33203125,
           "errors": []
         },
         "editor": {
-          "loadMs": 4485.039374999935,
-          "completionMs": 1943.7582602498587,
-          "hoverMs": 1946.2076455000788,
-          "diagnosticsMs": 3518.076541749877
+          "loadMs": 3534.218854499981,
+          "completionMs": 1719.4210940003395,
+          "hoverMs": 1752.0962602496147,
+          "diagnosticsMs": 2644.4619582490996
         }
       },
       {
@@ -1405,18 +1437,18 @@
         "resources": 200,
         "endpoints": 1000,
         "tsc": {
-          "checkMs": 5510,
-          "totalMs": 5790,
+          "checkMs": 5220,
+          "totalMs": 5520,
           "instantiations": 4871590,
           "types": 699347,
-          "memoryMb": 1054.5419921875,
+          "memoryMb": 1059.501953125,
           "errors": []
         },
         "editor": {
-          "loadMs": 6372.778688000049,
-          "completionMs": 4985.218104250147,
-          "hoverMs": 4849.081083250116,
-          "diagnosticsMs": 5823.832822749857
+          "loadMs": 6292.218791499734,
+          "completionMs": 4930.932166750077,
+          "hoverMs": 4781.067510499619,
+          "diagnosticsMs": 5793.268426749855
         }
       },
       {
@@ -1424,18 +1456,18 @@
         "resources": 200,
         "endpoints": 1000,
         "tsc": {
-          "checkMs": 6820,
-          "totalMs": 7100,
-          "instantiations": 7268261,
-          "types": 735401,
-          "memoryMb": 1428.224609375,
+          "checkMs": 6980,
+          "totalMs": 7290,
+          "instantiations": 5874082,
+          "types": 732187,
+          "memoryMb": 1258.93359375,
           "errors": []
         },
         "editor": {
-          "loadMs": 8065.563208499923,
-          "completionMs": 5976.413521000184,
-          "hoverMs": 6194.348125250079,
-          "diagnosticsMs": 7546.8748749999795
+          "loadMs": 7838.697395999916,
+          "completionMs": 5752.967062250245,
+          "hoverMs": 5577.406989749987,
+          "diagnosticsMs": 7154.689021000173
         }
       },
       {
@@ -1443,18 +1475,18 @@
         "resources": 200,
         "endpoints": 1000,
         "tsc": {
-          "checkMs": 3200,
-          "totalMs": 3690,
+          "checkMs": 2940,
+          "totalMs": 3390,
           "instantiations": 2136877,
           "types": 185533,
-          "memoryMb": 606.0634765625,
+          "memoryMb": 569.671875,
           "errors": []
         },
         "editor": {
-          "loadMs": 4317.782333500218,
-          "completionMs": 1829.3970417499077,
-          "hoverMs": 1815.3555417500902,
-          "diagnosticsMs": 3162.833801999921
+          "loadMs": 3868.1195625001565,
+          "completionMs": 1646.9487605001777,
+          "hoverMs": 1624.1256769998,
+          "diagnosticsMs": 2834.041552249342
         }
       },
       {
@@ -1462,18 +1494,18 @@
         "resources": 200,
         "endpoints": 1000,
         "tsc": {
-          "checkMs": 4370,
-          "totalMs": 4910,
-          "instantiations": 3039513,
-          "types": 227332,
-          "memoryMb": 764.6240234375,
+          "checkMs": 3800,
+          "totalMs": 4260,
+          "instantiations": 2931084,
+          "types": 224355,
+          "memoryMb": 766.24609375,
           "errors": []
         },
         "editor": {
-          "loadMs": 5833.036270999815,
-          "completionMs": 2490.234531249851,
-          "hoverMs": 2417.7901147499215,
-          "diagnosticsMs": 4610.968208249891
+          "loadMs": 4846.082124999724,
+          "completionMs": 2096.869270749856,
+          "hoverMs": 2095.30849999981,
+          "diagnosticsMs": 3768.878500250168
         }
       }
     ],
@@ -1482,56 +1514,56 @@
         {
           "lib": "trpc-client",
           "call": {
-            "hz": 19701.195143706496,
-            "mean": 0.050758341953657964,
-            "p75": 0.04866600000002563,
-            "p99": 0.09370799999987867,
-            "rme": 1.769691496087554,
-            "samples": 39403
+            "hz": 19440.795317586744,
+            "mean": 0.05143822480839398,
+            "p75": 0.04779199999984485,
+            "p99": 0.13112499999988358,
+            "rme": 2.541734486536028,
+            "samples": 38882
           }
         },
         {
           "lib": "trpc-client",
           "call": {
-            "hz": 18373.623303974808,
-            "mean": 0.05442584641341089,
+            "hz": 19782.053802767685,
+            "mean": 0.05055086847757391,
+            "p75": 0.04804200000012315,
+            "p99": 0.08825000000001637,
+            "rme": 1.8479226327846265,
+            "samples": 39575
+          }
+        },
+        {
+          "lib": "trpc-client",
+          "call": {
+            "hz": 20060.89057787229,
+            "mean": 0.04984823560640061,
+            "p75": 0.04770800000005693,
+            "p99": 0.076041000000032,
+            "rme": 2.203246979799633,
+            "samples": 40122
+          }
+        },
+        {
+          "lib": "trpc-client",
+          "call": {
+            "hz": 19325.430041943524,
+            "mean": 0.051745290936844365,
             "p75": 0.049250000000029104,
-            "p99": 0.15170799999998508,
-            "rme": 4.506757105813717,
-            "samples": 36748
+            "p99": 0.08866699999998673,
+            "rme": 1.8976256673496623,
+            "samples": 38651
           }
         },
         {
           "lib": "trpc-client",
           "call": {
-            "hz": 19434.268518427638,
-            "mean": 0.05145549980704428,
-            "p75": 0.048792000000048574,
-            "p99": 0.09508299999993142,
-            "rme": 2.5202807270184744,
-            "samples": 38869
-          }
-        },
-        {
-          "lib": "trpc-client",
-          "call": {
-            "hz": 18793.955101241358,
-            "mean": 0.05320859790358599,
-            "p75": 0.0500000000001819,
-            "p99": 0.11945800000000872,
-            "rme": 1.9427782274699934,
-            "samples": 37588
-          }
-        },
-        {
-          "lib": "trpc-client",
-          "call": {
-            "hz": 18630.630712953473,
-            "mean": 0.05367504811872643,
-            "p75": 0.049958000000060565,
-            "p99": 0.12729200000012497,
-            "rme": 2.408263284965896,
-            "samples": 37262
+            "hz": 19506.649055876853,
+            "mean": 0.05126457123084017,
+            "p75": 0.04850000000010368,
+            "p99": 0.08645899999964968,
+            "rme": 2.5881318002140805,
+            "samples": 39014
           }
         }
       ],
@@ -1539,56 +1571,113 @@
         {
           "lib": "hyper-fetch-trpc",
           "call": {
-            "hz": 18480.69018046948,
-            "mean": 0.0541105332233104,
-            "p75": 0.04912500000000364,
-            "p99": 0.09654100000011567,
-            "rme": 2.969539858008116,
-            "samples": 36962
+            "hz": 18521.81823613715,
+            "mean": 0.053990379737608125,
+            "p75": 0.049291000000039276,
+            "p99": 0.09466699999995853,
+            "rme": 2.8744195280963654,
+            "samples": 37044
           }
         },
         {
           "lib": "hyper-fetch-trpc",
           "call": {
-            "hz": 18291.838948771354,
-            "mean": 0.05466918896457751,
-            "p75": 0.0494579999999587,
-            "p99": 0.09970800000019153,
-            "rme": 3.1191812686141085,
-            "samples": 36700
+            "hz": 17037.846642342345,
+            "mean": 0.05869286307078305,
+            "p75": 0.05266699999992852,
+            "p99": 0.13708300000007512,
+            "rme": 3.0046913027657194,
+            "samples": 34076
           }
         },
         {
           "lib": "hyper-fetch-trpc",
           "call": {
-            "hz": 18282.260886309974,
-            "mean": 0.05469783011076134,
-            "p75": 0.049875000000042746,
-            "p99": 0.10170800000003055,
-            "rme": 2.772122048422696,
-            "samples": 36565
+            "hz": 18332.992400974686,
+            "mean": 0.0545464689085255,
+            "p75": 0.05008300000008603,
+            "p99": 0.09675000000015643,
+            "rme": 2.7536444436501566,
+            "samples": 36666
           }
         },
         {
           "lib": "hyper-fetch-trpc",
           "call": {
-            "hz": 13879.465703840227,
-            "mean": 0.07204888295687895,
-            "p75": 0.05412500000011278,
-            "p99": 0.248833999999988,
-            "rme": 5.716799368071278,
-            "samples": 27759
+            "hz": 18146.199108799556,
+            "mean": 0.055107959193232615,
+            "p75": 0.0500409999999647,
+            "p99": 0.10262499999998909,
+            "rme": 2.8489788588240033,
+            "samples": 36293
           }
         },
         {
           "lib": "hyper-fetch-trpc",
           "call": {
-            "hz": 17160.075116539912,
-            "mean": 0.058274803181726155,
-            "p75": 0.051584000000048036,
-            "p99": 0.15525000000002365,
-            "rme": 3.0440138563277603,
-            "samples": 34321
+            "hz": 17615.261841659358,
+            "mean": 0.05676895461383616,
+            "p75": 0.05074999999987995,
+            "p99": 0.11162500000000364,
+            "rme": 2.891395421879343,
+            "samples": 35231
+          }
+        }
+      ],
+      "trpc-tanstack-query": [
+        {
+          "lib": "trpc-tanstack-query",
+          "call": {
+            "hz": 16285.422693098368,
+            "mean": 0.06140460820975755,
+            "p75": 0.05862499999989268,
+            "p99": 0.11016699999981938,
+            "rme": 2.143965889307434,
+            "samples": 32571
+          }
+        },
+        {
+          "lib": "trpc-tanstack-query",
+          "call": {
+            "hz": 15778.27778662516,
+            "mean": 0.06337827318819765,
+            "p75": 0.059791000000132044,
+            "p99": 0.1329169999999067,
+            "rme": 2.203225000333779,
+            "samples": 31557
+          }
+        },
+        {
+          "lib": "trpc-tanstack-query",
+          "call": {
+            "hz": 15857.591603585859,
+            "mean": 0.0630612784714339,
+            "p75": 0.058749999999918145,
+            "p99": 0.13645800000017516,
+            "rme": 2.54297472498149,
+            "samples": 31716
+          }
+        },
+        {
+          "lib": "trpc-tanstack-query",
+          "call": {
+            "hz": 16187.254657874671,
+            "mean": 0.06177699808494249,
+            "p75": 0.05841699999996308,
+            "p99": 0.11483300000008967,
+            "rme": 2.171755533827263,
+            "samples": 32375
+          }
+        },
+        {
+          "lib": "trpc-tanstack-query",
+          "call": {
+            "hz": 16025.872690467373,
+            "mean": 0.062399097965805464,
+            "p75": 0.0595419999999649,
+            "p99": 0.10120800000004238,
+            "rme": 2.080167841322875,
+            "samples": 32052
           }
         }
       ],
@@ -1596,56 +1685,56 @@
         {
           "lib": "orpc-client",
           "call": {
-            "hz": 26351.422401154596,
-            "mean": 0.037948615629803145,
-            "p75": 0.03537500000015825,
-            "p99": 0.06629100000009203,
-            "rme": 1.6328027108105745,
-            "samples": 52707
+            "hz": 26435.06487883219,
+            "mean": 0.03782854343590991,
+            "p75": 0.03600000000005821,
+            "p99": 0.056416999999783,
+            "rme": 1.595186167750166,
+            "samples": 52871
           }
         },
         {
           "lib": "orpc-client",
           "call": {
-            "hz": 26312.89003843282,
-            "mean": 0.03800418724584764,
-            "p75": 0.03545799999983501,
-            "p99": 0.06770899999992253,
-            "rme": 1.6812004272817598,
-            "samples": 52626
+            "hz": 25861.779205060175,
+            "mean": 0.038667099895599515,
+            "p75": 0.03587500000003274,
+            "p99": 0.07608299999992596,
+            "rme": 1.7246712158804116,
+            "samples": 51724
           }
         },
         {
           "lib": "orpc-client",
           "call": {
-            "hz": 26005.64611516715,
-            "mean": 0.03845318803353148,
-            "p75": 0.03558399999997164,
-            "p99": 0.07275000000004184,
-            "rme": 1.8002831550270266,
-            "samples": 52012
+            "hz": 25680.483538810236,
+            "mean": 0.038940076750841796,
+            "p75": 0.03616699999975026,
+            "p99": 0.0744579999995949,
+            "rme": 1.6694392417193546,
+            "samples": 51361
           }
         },
         {
           "lib": "orpc-client",
           "call": {
-            "hz": 26201.679134237394,
-            "mean": 0.038165492939470164,
-            "p75": 0.03579100000001745,
-            "p99": 0.06687499999998181,
-            "rme": 1.6775273006849851,
-            "samples": 52404
+            "hz": 26590.047171496484,
+            "mean": 0.037608056636769034,
+            "p75": 0.03554200000007768,
+            "p99": 0.056125000000065484,
+            "rme": 1.6512987377107762,
+            "samples": 53181
           }
         },
         {
           "lib": "orpc-client",
           "call": {
-            "hz": 25366.34076279627,
-            "mean": 0.039422319890406,
-            "p75": 0.03633300000001327,
-            "p99": 0.0782080000001315,
-            "rme": 1.826280150090416,
-            "samples": 50733
+            "hz": 25469.967131007288,
+            "mean": 0.03926192738515921,
+            "p75": 0.03666700000030687,
+            "p99": 0.05970800000000054,
+            "rme": 1.7524126480876807,
+            "samples": 50940
           }
         }
       ],
@@ -1653,56 +1742,113 @@
         {
           "lib": "hyper-fetch-orpc",
           "call": {
-            "hz": 19809.557932159427,
-            "mean": 0.05048068227593157,
-            "p75": 0.044916999999941254,
-            "p99": 0.10570899999993344,
-            "rme": 3.121378025828116,
-            "samples": 39720
+            "hz": 19971.320198204685,
+            "mean": 0.050071802468516564,
+            "p75": 0.044499999999970896,
+            "p99": 0.08666700000003402,
+            "rme": 2.967464424593214,
+            "samples": 39943
           }
         },
         {
           "lib": "hyper-fetch-orpc",
           "call": {
-            "hz": 20194.25718425171,
-            "mean": 0.049519028646413395,
-            "p75": 0.043791999999939435,
-            "p99": 0.10383299999989504,
-            "rme": 3.0121492101712994,
-            "samples": 40389
+            "hz": 20442.77877846966,
+            "mean": 0.048917028885192476,
+            "p75": 0.043791000000055647,
+            "p99": 0.07199999999988904,
+            "rme": 2.968025144397317,
+            "samples": 40886
           }
         },
         {
           "lib": "hyper-fetch-orpc",
           "call": {
-            "hz": 19833.988922717017,
-            "mean": 0.0504185014873454,
-            "p75": 0.044290999999930136,
-            "p99": 0.10620799999992414,
-            "rme": 3.1942971022239743,
-            "samples": 39668
+            "hz": 19565.88413083399,
+            "mean": 0.05110936941633494,
+            "p75": 0.04529100000036124,
+            "p99": 0.08516700000006949,
+            "rme": 3.0754939763017655,
+            "samples": 39132
           }
         },
         {
           "lib": "hyper-fetch-orpc",
           "call": {
-            "hz": 19618.738979570055,
-            "mean": 0.05097167565363648,
-            "p75": 0.044916000000057466,
-            "p99": 0.11950000000001637,
-            "rme": 3.042405116223912,
-            "samples": 39242
+            "hz": 19955.252519729707,
+            "mean": 0.05011211955405238,
+            "p75": 0.04470800000001418,
+            "p99": 0.08970900000008442,
+            "rme": 2.981305968540396,
+            "samples": 39915
           }
         },
         {
           "lib": "hyper-fetch-orpc",
           "call": {
-            "hz": 19292.05166236537,
-            "mean": 0.05183481868601794,
-            "p75": 0.04566599999998289,
-            "p99": 0.12041700000008859,
-            "rme": 2.978649220882267,
-            "samples": 38585
+            "hz": 18851.17136234401,
+            "mean": 0.05304710146540502,
+            "p75": 0.046333000000004176,
+            "p99": 0.1176660000000993,
+            "rme": 3.282919448865091,
+            "samples": 37737
+          }
+        }
+      ],
+      "orpc-tanstack-query": [
+        {
+          "lib": "orpc-tanstack-query",
+          "call": {
+            "hz": 21319.828769795404,
+            "mean": 0.04690469190900526,
+            "p75": 0.04433300000005147,
+            "p99": 0.07541599999990467,
+            "rme": 1.7841311200029262,
+            "samples": 42640
+          }
+        },
+        {
+          "lib": "orpc-tanstack-query",
+          "call": {
+            "hz": 20435.39019780662,
+            "mean": 0.0489347152327599,
+            "p75": 0.04595900000003894,
+            "p99": 0.08845799999994597,
+            "rme": 1.939481341401134,
+            "samples": 40879
+          }
+        },
+        {
+          "lib": "orpc-tanstack-query",
+          "call": {
+            "hz": 20253.942934516093,
+            "mean": 0.0493731024735847,
+            "p75": 0.04574999999999818,
+            "p99": 0.09758299999998599,
+            "rme": 2.08333736081307,
+            "samples": 40508
+          }
+        },
+        {
+          "lib": "orpc-tanstack-query",
+          "call": {
+            "hz": 20772.49219992887,
+            "mean": 0.048140588542544945,
+            "p75": 0.045166999999992186,
+            "p99": 0.07987500000001546,
+            "rme": 1.9369255598992319,
+            "samples": 41545
+          }
+        },
+        {
+          "lib": "orpc-tanstack-query",
+          "call": {
+            "hz": 20327.34965892206,
+            "mean": 0.04919480487024933,
+            "p75": 0.04616699999996854,
+            "p99": 0.08075000000008004,
+            "rme": 2.0068135789849904,
+            "samples": 40655
           }
         }
       ],
@@ -1710,56 +1856,56 @@
         {
           "lib": "hono-client",
           "call": {
-            "hz": 94251.33586130125,
-            "mean": 0.010609929194760528,
-            "p75": 0.010416999999961263,
-            "p99": 0.015959000000066226,
-            "rme": 0.23784597046373454,
-            "samples": 188503
+            "hz": 100074.92369287169,
+            "mean": 0.009992513240069847,
+            "p75": 0.009915999999975611,
+            "p99": 0.01375000000007276,
+            "rme": 0.16674062221012348,
+            "samples": 200150
           }
         },
         {
           "lib": "hono-client",
           "call": {
-            "hz": 92957.12673065602,
-            "mean": 0.010757647478686681,
-            "p75": 0.010541999999986729,
-            "p99": 0.015375000000176442,
-            "rme": 0.21351462970821528,
-            "samples": 185915
+            "hz": 89556.4580427974,
+            "mean": 0.011166140576061172,
+            "p75": 0.011041999999974905,
+            "p99": 0.01570800000035888,
+            "rme": 0.2659273104031046,
+            "samples": 179113
           }
         },
         {
           "lib": "hono-client",
           "call": {
-            "hz": 88938.6819108024,
-            "mean": 0.01124370159884887,
-            "p75": 0.010999999999967258,
-            "p99": 0.016750000000229193,
-            "rme": 0.5869799192461099,
-            "samples": 177878
+            "hz": 93894.41342935167,
+            "mean": 0.010650260899200603,
+            "p75": 0.010457999999971435,
+            "p99": 0.014542000000119515,
+            "rme": 0.3864734009535468,
+            "samples": 187789
           }
         },
         {
           "lib": "hono-client",
           "call": {
-            "hz": 80803.89261162904,
-            "mean": 0.012375641416266165,
-            "p75": 0.011292000000139524,
-            "p99": 0.03499999999985448,
-            "rme": 1.408261481384487,
-            "samples": 161608
+            "hz": 94959.41895214039,
+            "mean": 0.0105308142260643,
+            "p75": 0.010333000000173342,
+            "p99": 0.014749999999821739,
+            "rme": 0.1950758840034916,
+            "samples": 189919
           }
         },
         {
           "lib": "hono-client",
           "call": {
-            "hz": 92356.30531290635,
-            "mean": 0.010827631060077225,
-            "p75": 0.010625000000118234,
-            "p99": 0.0154579999998532,
-            "rme": 0.26147043661054015,
-            "samples": 184713
+            "hz": 91238.20780964033,
+            "mean": 0.01096032050614588,
+            "p75": 0.010874999999941792,
+            "p99": 0.015458000000080574,
+            "rme": 0.4355324597570197,
+            "samples": 182477
           }
         }
       ],
@@ -1767,56 +1913,113 @@
         {
           "lib": "hyper-fetch-hono",
           "call": {
-            "hz": 36252.17677593368,
-            "mean": 0.02758455047212113,
-            "p75": 0.02370799999994233,
-            "p99": 0.05400000000008731,
-            "rme": 3.37531142178696,
-            "samples": 72545
+            "hz": 34066.61795991289,
+            "mean": 0.029354249405583115,
+            "p75": 0.02425000000005184,
+            "p99": 0.05008399999996982,
+            "rme": 5.729637067176014,
+            "samples": 68134
           }
         },
         {
           "lib": "hyper-fetch-hono",
           "call": {
-            "hz": 37304.242399382136,
-            "mean": 0.026806602565304018,
-            "p75": 0.023083000000042375,
-            "p99": 0.04579100000000835,
-            "rme": 3.29769393584675,
-            "samples": 74611
+            "hz": 34378.450856004325,
+            "mean": 0.029087988990212057,
+            "p75": 0.024957999999969616,
+            "p99": 0.052541999999903055,
+            "rme": 4.162755166405512,
+            "samples": 68757
           }
         },
         {
           "lib": "hyper-fetch-hono",
           "call": {
-            "hz": 34465.45059377662,
-            "mean": 0.02901456336046187,
-            "p75": 0.023957999999993262,
-            "p99": 0.07225000000005366,
-            "rme": 3.90334880066621,
-            "samples": 68931
+            "hz": 34614.93829887263,
+            "mean": 0.028889261375126266,
+            "p75": 0.024624999999787178,
+            "p99": 0.04854199999999764,
+            "rme": 4.111546549905051,
+            "samples": 69230
           }
         },
         {
           "lib": "hyper-fetch-hono",
           "call": {
-            "hz": 31018.779921756253,
-            "mean": 0.032238534285438165,
-            "p75": 0.02500000000009095,
-            "p99": 0.08712499999978718,
-            "rme": 5.107352760758566,
-            "samples": 62038
+            "hz": 36158.1696951192,
+            "mean": 0.02765626712944446,
+            "p75": 0.023667000000045846,
+            "p99": 0.04404199999999037,
+            "rme": 3.938398620072503,
+            "samples": 72317
           }
         },
         {
           "lib": "hyper-fetch-hono",
           "call": {
-            "hz": 36052.35137418188,
-            "mean": 0.027737441855626887,
-            "p75": 0.023541999999906693,
-            "p99": 0.0527910000000702,
-            "rme": 3.5621528915712712,
-            "samples": 72105
+            "hz": 35264.700126622774,
+            "mean": 0.02835696876506427,
+            "p75": 0.02433300000006966,
+            "p99": 0.046291999999994005,
+            "rme": 4.044048885249907,
+            "samples": 70530
+          }
+        }
+      ],
+      "hono-tanstack-query": [
+        {
+          "lib": "hono-tanstack-query",
+          "call": {
+            "hz": 54670.6014786499,
+            "mean": 0.01829136634596059,
+            "p75": 0.017958000000135144,
+            "p99": 0.02412499999991269,
+            "rme": 1.3039562473325665,
+            "samples": 109342
+          }
+        },
+        {
+          "lib": "hono-tanstack-query",
+          "call": {
+            "hz": 52291.60357735398,
+            "mean": 0.019123529048420154,
+            "p75": 0.018875000000207365,
+            "p99": 0.030584000000089873,
+            "rme": 1.4194200411330435,
+            "samples": 104584
+          }
+        },
+        {
+          "lib": "hono-tanstack-query",
+          "call": {
+            "hz": 54120.37084173529,
+            "mean": 0.018477330891251826,
+            "p75": 0.017832999999882304,
+            "p99": 0.023541000000022905,
+            "rme": 1.3736201822996186,
+            "samples": 108241
+          }
+        },
+        {
+          "lib": "hono-tanstack-query",
+          "call": {
+            "hz": 53568.438262376134,
+            "mean": 0.018667708681407488,
+            "p75": 0.018042000000150438,
+            "p99": 0.023999999999887223,
+            "rme": 1.3333708875909585,
+            "samples": 107137
+          }
+        },
+        {
+          "lib": "hono-tanstack-query",
+          "call": {
+            "hz": 50475.660096905136,
+            "mean": 0.01981152892463736,
+            "p75": 0.01891699999987395,
+            "p99": 0.026375000000371074,
+            "rme": 1.598487214724809,
+            "samples": 100952
           }
         }
       ],
@@ -1824,56 +2027,56 @@
         {
           "lib": "eden",
           "call": {
-            "hz": 65508.09905768006,
-            "mean": 0.015265288023691502,
-            "p75": 0.01499999999987267,
-            "p99": 0.02333299999997962,
-            "rme": 0.2211148556854349,
-            "samples": 131017
+            "hz": 65314.582280589064,
+            "mean": 0.01531051665773558,
+            "p75": 0.016582999999968706,
+            "p99": 0.02154200000018136,
+            "rme": 0.18536428113979403,
+            "samples": 130630
           }
         },
         {
           "lib": "eden",
           "call": {
-            "hz": 64741.78955681255,
-            "mean": 0.015445974027679213,
-            "p75": 0.01516700000001947,
-            "p99": 0.021709000000100787,
-            "rme": 0.20874484733769258,
-            "samples": 129484
+            "hz": 66229.38489333043,
+            "mean": 0.015099038011761818,
+            "p75": 0.014749999999821739,
+            "p99": 0.01883300000008603,
+            "rme": 0.1547772853051372,
+            "samples": 132459
           }
         },
         {
           "lib": "eden",
           "call": {
-            "hz": 63807.820221464404,
-            "mean": 0.01567206020405017,
-            "p75": 0.015375000000062755,
-            "p99": 0.024292000000059488,
-            "rme": 0.2978614540474184,
-            "samples": 127616
+            "hz": 66855.99237841889,
+            "mean": 0.014957522346535386,
+            "p75": 0.014666999999917607,
+            "p99": 0.019874999999956344,
+            "rme": 0.18879722522656198,
+            "samples": 133712
           }
         },
         {
           "lib": "eden",
           "call": {
-            "hz": 57435.38713946561,
-            "mean": 0.01741086897476259,
-            "p75": 0.016000000000076398,
-            "p99": 0.044875000000047294,
-            "rme": 2.190280309642926,
-            "samples": 114871
+            "hz": 64155.35071049645,
+            "mean": 0.01558716442082188,
+            "p75": 0.015083000000004176,
+            "p99": 0.029708000000027823,
+            "rme": 0.9239078887156762,
+            "samples": 128311
           }
         },
         {
           "lib": "eden",
           "call": {
-            "hz": 63603.35625641509,
-            "mean": 0.015722440746185295,
-            "p75": 0.015499999999974534,
-            "p99": 0.02129200000013043,
-            "rme": 0.4125912947293159,
-            "samples": 127207
+            "hz": 63192.49153220641,
+            "mean": 0.01582466485738016,
+            "p75": 0.015208000000257016,
+            "p99": 0.03754099999991922,
+            "rme": 0.5069231523014831,
+            "samples": 126385
           }
         }
       ],
@@ -1881,69 +2084,126 @@
         {
           "lib": "hyper-fetch-elysia",
           "call": {
-            "hz": 36749.61569089414,
-            "mean": 0.027211168911564457,
-            "p75": 0.02345900000000256,
-            "p99": 0.04720899999983885,
-            "rme": 3.2974401903790773,
-            "samples": 73500
+            "hz": 35910.231840343455,
+            "mean": 0.027847216482644568,
+            "p75": 0.02408300000001873,
+            "p99": 0.041166999999973086,
+            "rme": 3.978714521047978,
+            "samples": 71821
           }
         },
         {
           "lib": "hyper-fetch-elysia",
           "call": {
-            "hz": 37722.221647727274,
-            "mean": 0.026509573305056093,
-            "p75": 0.022917000000006738,
-            "p99": 0.04608400000006441,
-            "rme": 3.256584012134066,
-            "samples": 75445
+            "hz": 36275.32420977914,
+            "mean": 0.027566948656806742,
+            "p75": 0.023958000000220636,
+            "p99": 0.040374999999812644,
+            "rme": 3.933481132949353,
+            "samples": 72551
           }
         },
         {
           "lib": "hyper-fetch-elysia",
           "call": {
-            "hz": 35519.38225324739,
-            "mean": 0.02815364278776481,
-            "p75": 0.023500000000012733,
-            "p99": 0.05695800000012241,
-            "rme": 3.9279809114350863,
-            "samples": 71039
+            "hz": 35634.62200001337,
+            "mean": 0.028062595977575537,
+            "p75": 0.02395799999976589,
+            "p99": 0.049250000000029104,
+            "rme": 3.8393751557530926,
+            "samples": 71350
           }
         },
         {
           "lib": "hyper-fetch-elysia",
           "call": {
-            "hz": 34269.40555351778,
-            "mean": 0.02918054701702724,
-            "p75": 0.024332999999842286,
-            "p99": 0.0737499999999045,
-            "rme": 3.7418466948970095,
-            "samples": 68539
+            "hz": 36589.20724975371,
+            "mean": 0.027330463684936253,
+            "p75": 0.023374999999987267,
+            "p99": 0.040541999999959444,
+            "rme": 3.9510168396725844,
+            "samples": 73179
           }
         },
         {
           "lib": "hyper-fetch-elysia",
           "call": {
-            "hz": 36831.35064887285,
-            "mean": 0.027150782753892926,
-            "p75": 0.023374999999759893,
-            "p99": 0.05208300000003874,
-            "rme": 3.3133882652311266,
-            "samples": 73663
+            "hz": 35049.48152892411,
+            "mean": 0.028531092512018002,
+            "p75": 0.024125000000140062,
+            "p99": 0.05291699999997945,
+            "rme": 4.038648328916077,
+            "samples": 70099
+          }
+        }
+      ],
+      "eden-tanstack-query": [
+        {
+          "lib": "eden-tanstack-query",
+          "call": {
+            "hz": 43342.96651755769,
+            "mean": 0.023071794119004584,
+            "p75": 0.022874999999885404,
+            "p99": 0.03079200000001947,
+            "rme": 1.414431509144363,
+            "samples": 86686
+          }
+        },
+        {
+          "lib": "eden-tanstack-query",
+          "call": {
+            "hz": 42938.90403154962,
+            "mean": 0.023288903677309604,
+            "p75": 0.02304099999992104,
+            "p99": 0.03291699999999764,
+            "rme": 1.2661366626930879,
+            "samples": 85878
+          }
+        },
+        {
+          "lib": "eden-tanstack-query",
+          "call": {
+            "hz": 43682.31273392473,
+            "mean": 0.022892560796658003,
+            "p75": 0.022165999999970154,
+            "p99": 0.0284999999998945,
+            "rme": 1.2774635973597017,
+            "samples": 87365
+          }
+        },
+        {
+          "lib": "eden-tanstack-query",
+          "call": {
+            "hz": 42809.18169233018,
+            "mean": 0.023359474777794292,
+            "p75": 0.022708999999849766,
+            "p99": 0.02941600000008293,
+            "rme": 1.2890499129088397,
+            "samples": 85619
+          }
+        },
+        {
+          "lib": "eden-tanstack-query",
+          "call": {
+            "hz": 42275.19437148127,
+            "mean": 0.023654533465009855,
+            "p75": 0.022832999999991443,
+            "p99": 0.0335419999998976,
+            "rme": 1.3210404153884223,
+            "samples": 84551
           }
         }
       ]
     }
   },
-  "date": "2026-12-09T17:22:15.655Z",
+  "date": "2026-12-10T19:08:07.132Z",
   "env": {
     "node": "v24.15.0",
     "cpu": "Apple M1 Pro",
     "cores": 10,
     "memoryGb": 16,
     "platform": "darwin arm64",
-    "load": 6.6,
+    "load": 3.8,
     "versions": {
       "@hyper-fetch/axios": "0.0.0",
       "@hyper-fetch/core": "0.0.0",

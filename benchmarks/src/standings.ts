@@ -31,6 +31,7 @@ for (const suite of order) {
         : metric.entries.map((entry) => ({
             lib: entry.lib,
             tag: entry.tag,
+            compare: entry.compare,
             value: entry.values.at(-1)!,
             label: entry.labels.at(-1)!,
           }));
@@ -39,10 +40,10 @@ for (const suite of order) {
 
     for (const ours of sorted.filter((entry) => isOurs(entry.lib))) {
       /*
-       * The comparison is with other libraries: plain fetch is the floor, and HyperFetch's own variants do not count.
-       * The place is the place among those rows.
+       * The comparison is with other libraries: plain fetch is the floor, HyperFetch's own variants do not count, and
+       * neither does a row marked `compare: false`, which does a smaller job. The place is the place among those rows.
        */
-      const others = sorted.filter((entry) => !isOurs(entry.lib) && entry.lib !== "fetch");
+      const others = sorted.filter((entry) => !isOurs(entry.lib) && entry.lib !== "fetch" && entry.compare !== false);
       if (!others.length) continue;
       const place =
         others.filter((entry) => (metric.better === "lower" ? entry.value < ours.value : entry.value > ours.value))

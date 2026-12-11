@@ -536,7 +536,9 @@ describe("Cache [ Timing ]", () => {
     it("should stop every collector", async () => {
       client.cache.set(request.setCacheKey("first"), createCacheResponse(1));
       client.cache.set(request.setCacheKey("second"), createCacheResponse(2));
-      expect(vi.getTimerCount()).toBe(2);
+      // One timer checks every element of the cache
+      expect(vi.getTimerCount()).toBe(1);
+      expect(client.cache.garbageCollectors.size).toBe(2);
 
       await client.cache.clear();
 
