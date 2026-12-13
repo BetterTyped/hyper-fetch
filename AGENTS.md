@@ -40,7 +40,7 @@ one; `pnpm test:examples` and `pnpm examples` check them. The other folders in `
 `benchmarks/` compares HyperFetch with the libraries people weigh it against (speed, memory, type checking cost, React
 hooks) and draws the charts, outside the pnpm workspace. `benchmarks/README.md` has the commands, and
 `benchmarks/OPTIMIZATION.md` the findings and the order to fix them in. For a `perf` change, run the suite named for it
-there before and after.
+there before and after. Every change to `packages/*/src` goes through the `impact-check` skill.
 
 ## Verification
 
@@ -124,6 +124,7 @@ Workflows in `.claude/skills/`:
 
 - `fix-bug`: reproduce a bug with a failing test, fix it, keep the test.
 - `fix-flaky-tests`: root-cause intermittent failures and prove the fix by repeated runs.
+- `impact-check`: check every change against the benchmarks and for security holes, and handle security reports.
 - `release-posts`: write major, area and minor release blog posts to the formula of the best release posts, and check
   them rendered.
 - `docs-quality`: write, review or redesign docs pages, then prove them with the audit, a production build, render

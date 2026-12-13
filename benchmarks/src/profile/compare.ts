@@ -6,6 +6,11 @@
  *   pnpm exec nx run core:build                      # after it, from the repo root
  *   pnpm exec tsx src/profile/compare.ts /tmp/core-before
  *
+ * A second path times that build as the current one instead of the linked `@hyper-fetch/core`, for a build made in
+ * another worktree:
+ *
+ *   pnpm exec tsx src/profile/compare.ts /tmp/core-before ../.claude/worktrees/<topic>/packages/core/dist
+ *
  * `fetch` answers from memory. Each row is the median of the rounds. The last column is how much faster the current
  * build is (above 1.00) or slower (below): the median of the ratio of each round, because the two builds of a round
  * run right after each other, while the load can change a lot from round to round.
@@ -21,8 +26,10 @@ import { installStubFetch } from "../shared/stub-fetch";
 type Core = typeof import("@hyper-fetch/core");
 type Scenario = { name: string; unit: string; run: () => Promise<number> };
 
-const [otherPath] = process.argv.slice(2);
-if (!otherPath) throw new Error("Usage: tsx src/profile/compare.ts <path to the dist of another build of core>");
+const [otherPath, currentPath] = process.argv.slice(2);
+if (!otherPath) {
+  throw new Error("Usage: tsx src/profile/compare.ts <dist of the build before> [dist of the current build]");
+}
 
 installStubFetch();
 
@@ -47,6 +54,32 @@ const scenarios = (core: Core): Scenario[] => {
   };
 
   return [
+    {
+      name: "setParams, number id",
+      unit: "ns",
+      run: async () => {
+        const COUNT = 200_000;
+        const start = performance.now();
+        for (let i = 0; i < COUNT; i += 1) {
+          getUser.setParams({ userId: nextId() });
+        }
+        return ((performance.now() - start) / COUNT) * 1e6;
+      },
+    },
+    {
+      name: "setParams, string id",
+      unit: "ns",
+      run: async () => {
+        const COUNT = 200_000;
+        const start = performance.now();
+        let endpoint = "";
+        for (let i = 0; i < COUNT; i += 1) {
+          endpoint = getUser.setParams({ userId: `user-${nextId()}` }).endpoint;
+        }
+        if (!endpoint.startsWith("/users/user-")) throw new Error(`setParams built ${endpoint}`);
+        return ((performance.now() - start) / COUNT) * 1e6;
+      },
+    },
     {
       name: "send(), one after another",
       unit: "µs",
@@ -155,7 +188,11 @@ const scenarios = (core: Core): Scenario[] => {
   ];
 };
 
-const current = scenarios(await import("@hyper-fetch/core"));
+const current = scenarios(
+  currentPath
+    ? ((await import(pathToFileURL(resolve(currentPath, "index.mjs")).href)) as Core)
+    : await import("@hyper-fetch/core"),
+);
 const other = scenarios((await import(pathToFileURL(resolve(otherPath, "index.mjs")).href)) as Core);
 
 const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
