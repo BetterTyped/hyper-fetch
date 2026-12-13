@@ -85,7 +85,8 @@ await updateUser.send({
 });
 ```
 
-- **Params** come from `:name` segments of the endpoint. A missing one is a compile error.
+- **Params** come from `:name` segments of the endpoint. A missing one is a compile error. The HTTP adapters encode
+  each value, so `a/b` or `../admin` stays one path segment.
 - **Query params** are serialized by the adapter. The fetch adapter's array format and encoding are set with
   `client.adapter.setQueryParamsMapperConfig`.
 - **Payload** can be JSON data or `FormData`. Falsy values like `0` or `""` are sent as they are, `null` removes the

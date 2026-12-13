@@ -1,7 +1,7 @@
 import type { Client, ClientInstance } from "client";
 import type { LoggerMethods } from "managers";
 import { mocker } from "mocker";
-import type { RequestInstance, RequestOptionsType } from "request";
+import type { ParamType, RequestInstance, RequestOptionsType } from "request";
 /* eslint-disable class-methods-use-this */
 import type { EmptyTypes, ExtendRequest } from "types";
 
@@ -138,6 +138,11 @@ export class Adapter<
   public unstable_endpointMapper: EndpointMapperType = defaultMapper as EndpointMapperType;
   /** Method to get request data and transform them to the required format.  */
   public unstable_queryParamsMapper: QueryParamsMapperType = defaultMapper as QueryParamsMapperType;
+  /**
+   * Encodes each param value before it goes into the endpoint. Unset by default, so adapters without it put values in as
+   * they are. See {@link Adapter.setParamsEncoder}.
+   */
+  public unstable_paramsEncoder?: (value: ParamType) => string = undefined;
   /**
    * Turns query params given as a callback into data, at the moment they are set on a request. Unset by default, so
    * adapters without it store query params as given. See {@link Adapter.setQueryParamsResolver}.
@@ -394,6 +399,23 @@ export class Adapter<
       PayloadMapperType,
       RequestOptions
     >;
+  };
+
+  /**
+   * Set how a param value is encoded before it replaces its `:name` segment in the endpoint. The HTTP adapters encode
+   * with `encodeParamValue`, so a value like `../admin`, `a/b` or `1?admin=true` stays one path segment and cannot
+   * change the route, the query string or the host.
+   *
+   * Opt-in: adapters without an encoder put values in as they are, for endpoints that are not URLs, such as Firebase
+   * paths. The encoder runs for every param on every `setParams` and `send`, so keep it cheap.
+   *
+   * @example
+   * // Send a value with slashes on purpose, for a route like `/files/:path` that takes a whole path
+   * client.adapter.setParamsEncoder((value) => String(value));
+   */
+  setParamsEncoder = (encoder: ((value: ParamType) => string) | undefined) => {
+    this.unstable_paramsEncoder = encoder;
+    return this;
   };
 
   /**

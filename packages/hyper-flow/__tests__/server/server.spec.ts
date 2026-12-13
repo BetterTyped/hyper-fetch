@@ -5,7 +5,7 @@ import { waitFor, configure } from "@testing-library/react";
 import type { StartServer } from "../../src/server";
 import { startServer } from "../../src/server";
 import { connectDevtoolsFrontend, connectDevtoolsClient } from "../helpers/helpers";
-import { startServerOnFreePort } from "../utils/ports";
+import { startServerOnFreePort, testAppToken } from "../utils/ports";
 
 configure({ asyncUtilTimeout: 10_000 });
 
@@ -120,7 +120,7 @@ describe("Devtools Socket Server", () => {
   });
   describe("If something already blocks the port", () => {
     it("should not crash but return message", async () => {
-      const secondServer = await startServer({ port });
+      const secondServer = await startServer({ port, appToken: testAppToken });
       expect(secondServer.errorMessage).toBe(`Port ${port} is already in use`);
     });
   });

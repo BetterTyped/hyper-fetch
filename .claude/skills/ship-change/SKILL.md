@@ -28,7 +28,8 @@ git worktree add -b <type>/<topic> .claude/worktrees/<topic> origin/main
 ## 2. Verify
 
 Run the verification commands from `AGENTS.md`. Changes limited to Markdown, MDX or agent rules can skip them. Report
-any check that was not run.
+any check that was not run. A change to `packages/*/src` also goes through the `impact-check` skill: benchmarks and
+security.
 
 ## 3. Decide the release impact
 

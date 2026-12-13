@@ -1,4 +1,4 @@
-import { Activity, BookOpen, Check, Copy, Link2, Loader2, Plug, RotateCcw, Settings2 } from "lucide-react";
+import { Activity, BookOpen, Check, Copy, Link2, Loader2, Plug, RotateCcw, Settings2, Wifi } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -8,6 +8,7 @@ import { SettingsBody, SettingsCard, SettingsGroup, SettingsRow, SettingsValue }
 import { Pill } from "@/components/module/status";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useClipboard } from "@/hooks/use-clipboard";
 import { useSettings } from "@/store/general/settings.store";
 
@@ -36,7 +37,7 @@ const CopyButton = ({ text, label }: { text: string; label: string }) => {
 export const Settings = () => {
   const [isPortDialogOpen, setIsPortDialogOpen] = useState(false);
   const [restarting, setRestarting] = useState(false);
-  const { serverStatus, settings } = useSettings();
+  const { serverStatus, settings, setSettings } = useSettings();
   const running = serverStatus === "running";
   const url = getServerUrl(settings.serverPort);
 
@@ -50,6 +51,20 @@ export const Settings = () => {
       }
       setRestarting(false);
     });
+  };
+
+  const setAllowNetworkConnections = (allow: boolean) => {
+    setSettings({ allowNetworkConnections: allow });
+    window.electron.server
+      .restart({ port: settings.serverPort, allowNetworkConnections: allow })
+      .then(({ success, message }) => {
+        if (success) {
+          toast.success(allow ? "Other devices can connect now" : "Only this computer can connect now");
+        } else {
+          setSettings({ allowNetworkConnections: !allow });
+          toast.error(message);
+        }
+      });
   };
 
   return (
@@ -98,6 +113,17 @@ export const Settings = () => {
             >
               <SettingsValue mono>{url}</SettingsValue>
               <CopyButton text={url} label="Copy address" />
+            </SettingsRow>
+            <SettingsRow
+              icon={Wifi}
+              label="Allow other devices"
+              description="Let apps on a phone, in Docker or on another computer connect. Off: only this computer can."
+            >
+              <Checkbox
+                aria-label="Allow other devices"
+                checked={!!settings.allowNetworkConnections}
+                onCheckedChange={(checked) => setAllowNetworkConnections(checked === true)}
+              />
             </SettingsRow>
             <SettingsRow icon={Plug} label="Port" description="Change it when another program already uses it">
               <SettingsValue mono>{settings.serverPort}</SettingsValue>

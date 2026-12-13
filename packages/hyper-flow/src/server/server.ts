@@ -1,5 +1,7 @@
-import type { BaseMessagePayload, MessageOrigin } from "@hyper-fetch/plugin-devtools";
+import type { BaseMessagePayload } from "@hyper-fetch/plugin-devtools";
+import { MessageOrigin } from "@hyper-fetch/plugin-devtools";
 import { serverLogger } from "@shared/utils/logger";
+import { timingSafeEqual } from "crypto";
 import type { IncomingMessage, Server } from "http";
 import { createServer } from "http";
 import type { RawData, WebSocket } from "ws";
@@ -15,7 +17,22 @@ const getConnectionInfo = (request: IncomingMessage) => {
   if (!connectionName || !origin) {
     return null;
   }
-  return { connectionName, origin };
+  return { connectionName, origin, token: searchParams.get("token") };
+};
+
+/** Whether a connection comes from this computer. IPv4 addresses can show up mapped into IPv6 */
+const isLoopback = (address: string | undefined) =>
+  !!address && (address === "::1" || address.startsWith("127.") || address.startsWith("::ffff:127."));
+
+/** Compares in constant time, so the time an answer takes tells nothing about how much of a guess was right */
+const isSameToken = (given: string | null, expected: string) => {
+  if (!given) {
+    return false;
+  }
+  const encoder = new TextEncoder();
+  const givenBytes = encoder.encode(given);
+  const expectedBytes = encoder.encode(expected);
+  return givenBytes.length === expectedBytes.length && timingSafeEqual(givenBytes, expectedBytes);
 };
 
 type StartServerResult = {
@@ -43,11 +60,34 @@ const parseMessage = (raw: RawData): { data: BaseMessagePayload } | null => {
   }
 };
 
-export const startServer = async (options: { port: number; onServerCrash?: () => void }): Promise<StartServer> => {
-  const { port, onServerCrash } = options;
+export type StartServerOptions = {
+  port: number;
+  /**
+   * The secret the HyperFlow window connects with. Only a socket that has it is the window and receives what the apps
+   * report - their requests with headers, cookies and cache - and can change their cache. The main process makes a new
+   * one on every start and hands it to the renderer over IPC.
+   */
+  appToken: string;
+  /**
+   * Accept apps on other devices: a phone, Docker or a virtual machine. Off by default, so only connections from this
+   * computer get through.
+   */
+  allowNetworkConnections?: boolean;
+  onServerCrash?: () => void;
+};
+
+export const startServer = async (options: StartServerOptions): Promise<StartServer> => {
+  const { port, appToken, allowNetworkConnections = false, onServerCrash } = options;
 
   const server = createServer();
-  const wss = new WebSocketServer({ server });
+  const wss = new WebSocketServer({
+    server,
+    // Refused before the handshake: apps on other devices reach HyperFlow only when the user allowed it. The server
+    // still listens on every interface, so a port another program holds is reported as taken, and `localhost` works
+    // over IPv4 and IPv6.
+    verifyClient: ({ req }: { req: IncomingMessage }) =>
+      allowNetworkConnections || isLoopback(req.socket.remoteAddress),
+  });
   const connectionHandler = new ConnectionHandler();
 
   wss.on("connection", (wsConn, request) => {
@@ -63,6 +103,16 @@ export const startServer = async (options: { port: number; onServerCrash?: () =>
         },
       });
       wsConn.close(1008, "Missing connectionName or origin");
+      return;
+    }
+
+    // Anyone who can reach the port can claim to be the window: a web page open in the browser, or another device
+    if (connectionInfo.origin === MessageOrigin.APP && !isSameToken(connectionInfo.token, appToken)) {
+      serverLogger.warning("Window connection without a valid token rejected", {
+        context: "WebSocketServer",
+        details: { connectionName: connectionInfo.connectionName, origin: request.headers.origin },
+      });
+      wsConn.close(1008, "Unauthorized");
       return;
     }
 
@@ -94,7 +144,7 @@ export const startServer = async (options: { port: number; onServerCrash?: () =>
       }
       // A listener that throws would surface as an uncaught exception in the Electron main process
       try {
-        connectionHandler.handleMessage(message);
+        connectionHandler.handleMessage(message, connectionInfo);
       } catch (error) {
         serverLogger.error("Failed to handle WebSocket message", {
           context: "WebSocketServer",

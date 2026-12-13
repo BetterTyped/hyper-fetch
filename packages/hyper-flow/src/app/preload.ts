@@ -25,7 +25,12 @@ type StoreAPI = {
 
 type ServerAPI = {
   status(): boolean;
-  restart(options?: { port?: number }): Promise<{ running: boolean; port: number; success: boolean; message: string }>;
+  /** The secret the window connects to the server with, so no other page or device can pose as it */
+  token(): string;
+  restart(options?: {
+    port?: number;
+    allowNetworkConnections?: boolean;
+  }): Promise<{ running: boolean; port: number; success: boolean; message: string }>;
   onStatusChange(callback: (isRunning: boolean) => void): () => void;
 };
 
@@ -56,6 +61,9 @@ const api = {
   server: {
     status() {
       return ipcRenderer.sendSync("application-server-status");
+    },
+    token() {
+      return ipcRenderer.sendSync("application-server-token");
     },
     restart(options) {
       return ipcRenderer.invoke("application-server-restart", options);

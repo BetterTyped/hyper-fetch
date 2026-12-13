@@ -1,4 +1,4 @@
-import { Adapter, stringifyQueryParams } from "@hyper-fetch/core";
+import { Adapter, encodeParamValue, stringifyQueryParams } from "@hyper-fetch/core";
 import type { Method as AxiosMethods, AxiosRequestConfig } from "axios";
 import axios, { AxiosHeaders } from "axios";
 
@@ -20,6 +20,8 @@ export const AxiosAdapter = new Adapter<
   systemErrorExtra: { headers: {} },
 })
   .setQueryParamsMapper(stringifyQueryParams)
+  // A param value stays one path segment: `../admin` or `1?admin=true` cannot change the route
+  .setParamsEncoder(encodeParamValue)
   .setFetcher(
     async ({
       url,

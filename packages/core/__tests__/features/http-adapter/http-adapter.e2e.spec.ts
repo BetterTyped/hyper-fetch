@@ -205,6 +205,21 @@ describe("E2E [ Fetch adapter ]", () => {
     });
 
     it.each([
+      ["../../echo", "/files/..%2F..%2Fecho/raw"],
+      ["a/b", "/files/a%2Fb/raw"],
+      ["x?admin=1#top", "/files/x%3Fadmin%3D1%23top/raw"],
+      ["%2E%2E%2Fecho", "/files/%252E%252E%252Fecho/raw"],
+      ["a b", "/files/a%20b/raw"],
+      ["żółć", `/files/${encodeURIComponent("żółć")}/raw`],
+    ])("should keep the param value %s inside its path segment", async (name, path) => {
+      const request = createClient().createRequest()({ endpoint: "/files/:name/raw" });
+
+      await request.send({ params: { name } });
+
+      expect(hits).toEqual([path]);
+    });
+
+    it.each([
       [{ page: 1, search: "john" }, "/echo?page=1&search=john"],
       [{ search: "a b&c=d/e?f#g" }, `/echo?search=${encodeURIComponent("a b&c=d/e?f#g")}`],
       [{ ids: [1, 2, 3] }, "/echo?ids[]=1&ids[]=2&ids[]=3"],

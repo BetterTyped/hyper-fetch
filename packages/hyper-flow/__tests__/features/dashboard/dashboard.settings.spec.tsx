@@ -184,6 +184,56 @@ describe("Dashboard [ Settings ]", () => {
     expect(dialog.getByLabelText("Port")).toBeInTheDocument();
   });
 
+  describe("When other devices are allowed or not", () => {
+    it("should be off at first", async () => {
+      env.renderApp({ url: "/settings" });
+
+      expect(await screen.findByRole("checkbox", { name: "Allow other devices" })).not.toBeChecked();
+    });
+
+    it("should restart the server open to the network and keep the choice", async () => {
+      const port = env.getPort();
+      restart.mockResolvedValue({ running: true, port, success: true, message: "Server restarted" });
+      const view = env.renderApp({ url: "/settings" });
+
+      await view.user.click(await screen.findByRole("checkbox", { name: "Allow other devices" }));
+
+      expect(restart).toHaveBeenCalledWith({ port, allowNetworkConnections: true });
+      expect(await screen.findByText("Other devices can connect now")).toBeInTheDocument();
+      expect(screen.getByRole("checkbox", { name: "Allow other devices" })).toBeChecked();
+      await waitFor(() => {
+        expect(
+          JSON.parse(String(window.electron.store.get("settings"))).state.settings.allowNetworkConnections,
+        ).toBeTrue();
+      });
+    });
+
+    it("should close the server to the network again", async () => {
+      const port = env.getPort();
+      useSettings.getState().setSettings({ allowNetworkConnections: true });
+      restart.mockResolvedValue({ running: true, port, success: true, message: "Server restarted" });
+      const view = env.renderApp({ url: "/settings" });
+
+      await view.user.click(await screen.findByRole("checkbox", { name: "Allow other devices" }));
+
+      expect(restart).toHaveBeenCalledWith({ port, allowNetworkConnections: false });
+      expect(await screen.findByText("Only this computer can connect now")).toBeInTheDocument();
+      expect(useSettings.getState().settings.allowNetworkConnections).toBeFalse();
+    });
+
+    it("should keep the previous choice when the restart fails", async () => {
+      const port = env.getPort();
+      restart.mockResolvedValue({ running: false, port, success: false, message: `Port ${port} is already in use` });
+      const view = env.renderApp({ url: "/settings" });
+
+      await view.user.click(await screen.findByRole("checkbox", { name: "Allow other devices" }));
+
+      expect(await screen.findByText(`Port ${port} is already in use`)).toBeInTheDocument();
+      expect(useSettings.getState().settings.allowNetworkConnections).toBeFalse();
+      expect(screen.getByRole("checkbox", { name: "Allow other devices" })).not.toBeChecked();
+    });
+  });
+
   it("should reject a port out of range without restarting the server", async () => {
     const port = env.getPort();
     const view = env.renderApp({ url: "/settings" });

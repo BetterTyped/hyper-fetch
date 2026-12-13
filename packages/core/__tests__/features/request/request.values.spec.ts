@@ -1,4 +1,6 @@
+import { Adapter } from "adapter";
 import { Client } from "client";
+import { encodeParamValue } from "http-adapter";
 import { Request } from "request";
 
 describe("Request [ Values ]", () => {
@@ -30,11 +32,48 @@ describe("Request [ Values ]", () => {
     });
 
     it("should not treat a value as another param", () => {
-      expect(withParams("/:first/:second", { first: ":second", second: "value" })).toBe("/:second/value");
+      expect(withParams("/:first/:second", { first: ":second", second: "value" })).toBe("/%3Asecond/value");
     });
 
-    it.each(["$&", "$1", "$$", "$`", "$'", "a$b"])("should keep the %s value as it is", (value) => {
-      expect(withParams("/files/:name/raw", { name: value })).toBe(`/files/${value}/raw`);
+    it.each(["$&", "$1", "$$", "$`", "$'", "a$b"])("should not read the %s value as a replacement pattern", (value) => {
+      expect(withParams("/files/:name/raw", { name: value })).toBe(`/files/${encodeURIComponent(value)}/raw`);
+    });
+
+    it.each([
+      { value: "../../admin", expected: "/users/..%2F..%2Fadmin/posts" },
+      { value: "1/delete", expected: "/users/1%2Fdelete/posts" },
+      { value: "1?admin=true", expected: "/users/1%3Fadmin%3Dtrue/posts" },
+      { value: "1#fragment", expected: "/users/1%23fragment/posts" },
+      { value: "%2F", expected: "/users/%252F/posts" },
+      { value: "a b", expected: "/users/a%20b/posts" },
+      { value: "john@example.com", expected: "/users/john%40example.com/posts" },
+    ])("should encode $value so it stays one path segment", ({ value, expected }) => {
+      expect(withParams("/users/:userId/posts", { userId: value })).toBe(expected);
+    });
+
+    it("should not let a value turn the endpoint into another url", () => {
+      expect(withParams(":resource/users", { resource: "https://evil.test/x" })).toBe(
+        "https%3A%2F%2Fevil.test%2Fx/users",
+      );
+      expect(withParams(":resource/users", { resource: "@evil.test" })).toBe("%40evil.test/users");
+    });
+
+    it("should encode the values given to send and used in the keys", async () => {
+      const request = client.createRequest<{ response: null }>()({ endpoint: "/users/:userId" });
+      const endpoints: string[] = [];
+      request.setMock(
+        ({ request: sent }) => {
+          endpoints.push(sent.endpoint);
+          return { data: null, status: 200 };
+        },
+        { requestTime: 0, responseTime: 0 },
+      );
+
+      await request.send({ params: { userId: "a/b" } });
+
+      expect(endpoints).toEqual(["/users/a%2Fb"]);
+      expect(request.setParams({ userId: "a/b" }).cacheKey).toContain("/users/a%2Fb");
+      expect(request.setParams({ userId: "a/b" }).queryKey).toContain("/users/a%2Fb");
     });
 
     it("should leave the params without a value in the endpoint", () => {
@@ -82,6 +121,66 @@ describe("Request [ Values ]", () => {
       await request.setParams({ userId: 6 }).send();
 
       expect(endpoints).toEqual(["/users/5", "/users/6"]);
+    });
+  });
+
+  describe("When a param value is encoded for a URL path", () => {
+    it.each([
+      [1, "1"],
+      [0, "0"],
+      [-1.5, "-1.5"],
+      ["john", "john"],
+      ["user_1.v2~x-y", "user_1.v2~x-y"],
+      ["", ""],
+    ])("should keep %s as it is", (value, expected) => {
+      expect(encodeParamValue(value)).toBe(expected);
+    });
+
+    it.each(["a/b", "../x", "?", "#", "%", "a b", "@", ":", "+", "żółć", "🎉", "\\"])(
+      "should encode %s like encodeURIComponent",
+      (value) => {
+        expect(encodeParamValue(value)).toBe(encodeURIComponent(value));
+      },
+    );
+  });
+
+  describe("When the adapter has no params encoder", () => {
+    const createRawClient = () =>
+      new Client({ url: "values" }).setAdapter(
+        new Adapter({
+          name: "paths",
+          defaultMethod: "GET",
+          defaultExtra: {},
+          systemErrorStatus: 0,
+          systemErrorExtra: {},
+        }),
+      );
+
+    it("should put the values in as they are", () => {
+      const request = createRawClient().createRequest()({ endpoint: "users/:userId" });
+
+      expect(request.setParams({ userId: "john@example.com" }).endpoint).toBe("users/john@example.com");
+      expect(request.setParams({ userId: 7 }).endpoint).toBe("users/7");
+    });
+
+    it("should use the encoder set on the adapter", () => {
+      const rawClient = createRawClient();
+      const encoder = vi.fn((value: string | number) => `[${value}]`);
+      rawClient.adapter.setParamsEncoder(encoder);
+      const request = rawClient.createRequest()({ endpoint: "users/:userId/posts/:postId" });
+
+      expect(request.setParams({ userId: "a", postId: 2 }).endpoint).toBe("users/[a]/posts/[2]");
+      expect(encoder.mock.calls).toEqual([["a"], [2]]);
+    });
+  });
+
+  describe("When the HTTP adapter's encoder is replaced", () => {
+    it("should let the app send a value with slashes", () => {
+      const pathClient = new Client({ url: "http://values" });
+      pathClient.adapter.setParamsEncoder((value) => String(value));
+      const request = pathClient.createRequest()({ endpoint: "/files/:path" });
+
+      expect(request.setParams({ path: "docs/readme.md" }).endpoint).toBe("/files/docs/readme.md");
     });
   });
 

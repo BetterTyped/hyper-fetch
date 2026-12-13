@@ -90,14 +90,50 @@ export class ConnectionHandler {
    * Handlers
    * -----------------------------------------------------------------------------------------------*/
 
-  handleMessage = (message: { data: BaseMessagePayload }) => {
-    switch (message.data.messageType) {
+  /**
+   * Handles a message from a socket. Who sent it comes from how the socket connected - the window proved it with its
+   * token - and never from the message itself, so a plugin cannot write as the window or as another plugin.
+   */
+  handleMessage = (
+    message: { data: BaseMessagePayload },
+    sender: { connectionName: string; origin: MessageOrigin },
+  ) => {
+    let trusted: { data: BaseMessagePayload };
+    if (sender.origin === MessageOrigin.PLUGIN) {
+      trusted = {
+        ...message,
+        data: { ...message.data, origin: MessageOrigin.PLUGIN, connectionName: sender.connectionName },
+      };
+    } else if (sender.origin === MessageOrigin.APP) {
+      // The window addresses the plugin by its name
+      trusted = { ...message, data: { ...message.data, origin: MessageOrigin.APP } };
+    } else {
+      return;
+    }
+
+    switch (trusted.data.messageType) {
       case MessageType.INTERNAL: {
-        this.internalConnectionHandler.handleInternalMessage(message as PluginInternalMessage | AppInternalMessage);
+        // Each side sends only its own handshake: a plugin confirming the window's would fake a connection
+        const othersHandshake =
+          trusted.data.origin === MessageOrigin.PLUGIN
+            ? InternalEvents.APP_INITIALIZED
+            : InternalEvents.PLUGIN_INITIALIZED;
+        if (trusted.data.eventType === othersHandshake) {
+          serverLogger.warning("Handshake from the wrong side dropped", {
+            context: "ConnectionHandler",
+            details: {
+              eventType: trusted.data.eventType,
+              origin: trusted.data.origin,
+              connectionName: sender.connectionName,
+            },
+          });
+          return;
+        }
+        this.internalConnectionHandler.handleInternalMessage(trusted as PluginInternalMessage | AppInternalMessage);
         break;
       }
       case MessageType.EVENT: {
-        this.handleEventMessage(message);
+        this.handleEventMessage(trusted);
         break;
       }
       default: {

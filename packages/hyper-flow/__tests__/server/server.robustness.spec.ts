@@ -8,13 +8,16 @@ import { connect } from "node:net";
 import type { MockInstance } from "vitest";
 import { WebSocket } from "ws";
 
-import { startServerOnFreePort } from "../utils/ports";
+import { startServerOnFreePort, testAppToken } from "../utils/ports";
 import { ConnectionName } from "@/constants/connection.name";
 
+/** Opens a socket by hand. One that connects as the window brings the token, like HyperFlow's renderer */
 const openSocket = async (port: number, connectionName: string, origin: string) => {
-  const ws = new WebSocket(
-    `ws://localhost:${port}?connectionName=${encodeURIComponent(connectionName)}&origin=${encodeURIComponent(origin)}`,
-  );
+  const query = new URLSearchParams({ connectionName, origin });
+  if (origin === MessageOrigin.APP) {
+    query.set("token", testAppToken);
+  }
+  const ws = new WebSocket(`ws://localhost:${port}?${query}`);
   await once(ws, "open");
   return ws;
 };
@@ -241,7 +244,7 @@ describe("Devtools Socket Server [ Start ]", () => {
   it("should report a port out of range instead of throwing", async () => {
     const listeners = process.listenerCount("unhandledRejection");
 
-    const result = await startServer({ port: 70_000, onServerCrash: vi.fn() });
+    const result = await startServer({ port: 70_000, appToken: testAppToken, onServerCrash: vi.fn() });
 
     expect(result.server).toBeNull();
     expect(result.wss).toBeNull();

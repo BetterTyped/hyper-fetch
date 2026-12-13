@@ -4,6 +4,7 @@ import { configure } from "@testing-library/react";
 import * as matchers from "jest-extended";
 import { expect, vi } from "vitest";
 
+import { testAppToken } from "./utils/ports";
 import { configureImmer } from "@/lib/immer";
 
 expect.extend(matchers);
@@ -15,7 +16,7 @@ configureImmer();
  * `findBy*` measured that instead of the code. 5s still fails a wait well before the 10s hook and 15s test limits, so
  * a wait that never resolves reports what it waited for.
  */
-configure({ asyncUtilTimeout: 5000});
+configure({ asyncUtilTimeout: 5000 });
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -48,6 +49,7 @@ function setupRendererEnvironment() {
     // The devtools server runs in the main process; specs start their own and see it as running
     server: {
       status: vi.fn(() => true),
+      token: vi.fn(() => testAppToken),
       restart: vi.fn(async (options?: { port?: number }) => ({
         running: true,
         port: options?.port ?? 2137,

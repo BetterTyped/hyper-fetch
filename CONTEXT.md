@@ -26,6 +26,8 @@ one line here in the same change.
 - **Error policy**: what a GraphQL response with both `data` and `errors` resolves to (`errorPolicy`): a failure
   (`"none"`) or a success with partial data and the errors in `extra.errors` (`"all"`).
 - **Mapper**: a function that transforms a request before sending or a response after receiving.
+- **Params encoder**: the adapter's function that encodes each param value before it replaces its `:name` segment, set
+  with `adapter.setParamsEncoder()`. The HTTP adapters use `encodeParamValue`, so a value stays one path segment.
 - **Mock**: a handler attached with `request.setMock()` that replaces the adapter for that request instance.
 - **SDK schema**: the nested type `createSdk` reads, with `$method` keys holding a `Request`. `HonoSchema` in
   `@hyper-fetch/hono` derives one from a Hono app type, and `ElysiaSchema` in `@hyper-fetch/elysia` from an

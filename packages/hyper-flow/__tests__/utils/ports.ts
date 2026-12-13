@@ -5,15 +5,18 @@ import { createServer } from "node:net";
 
 type RunningServer = Extract<StartServer, { errorMessage?: undefined }>;
 
+/** The token the specs' HyperFlow window connects with. The `window.electron` mock hands the renderer the same one. */
+export const testAppToken = "test-app-token";
+
 /**
  * Starts the devtools server on a port the system picks, so it can't be taken. A port number picked at random can be:
  * spec files run in parallel processes and each of them starts servers, so now and then two pick the same one. The
  * second server then fails to listen and its spec connects to nothing, or to the server of the other spec.
  */
 export const startServerOnFreePort = async (
-  options: { onServerCrash?: () => void } = {},
+  options: { onServerCrash?: () => void; allowNetworkConnections?: boolean } = {},
 ): Promise<{ server: RunningServer; port: number }> => {
-  const server = await startServer({ ...options, port: 0 });
+  const server = await startServer({ appToken: testAppToken, ...options, port: 0 });
   if (!server.server) {
     throw new Error(`The devtools server did not start: ${server.errorMessage}`);
   }

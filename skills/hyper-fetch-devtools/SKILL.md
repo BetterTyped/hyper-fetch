@@ -120,6 +120,8 @@ DevtoolsPlugin({ appName: "Mobile", url: "ws://192.168.1.20:2137", environment: 
 - If you change the server port in HyperFlow settings, pass the same port in `url`.
 - `localhost` only works when the app runs on the same machine as HyperFlow. A physical device needs the computer's LAN
   IP; the Android emulator reaches the host machine at `10.0.2.2`.
+- HyperFlow accepts only apps on the same computer (simulators and emulators included) until **Allow other devices** is
+  checked in its Settings. A phone, another computer or a virtual machine needs it.
 - In React Native gate with `__DEV__`.
 
 ## What HyperFlow shows and controls

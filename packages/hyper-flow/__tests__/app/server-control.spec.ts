@@ -1,6 +1,7 @@
 import { MessageOrigin } from "@hyper-fetch/plugin-devtools";
 // @vitest-environment node
 import { createServer } from "node:net";
+import { networkInterfaces } from "node:os";
 import { WebSocket } from "ws";
 
 import { getFreePort } from "../utils/ports";
@@ -18,6 +19,40 @@ type RestartResult = { running: boolean; port: number; success: boolean; message
 const canConnect = (port: number) =>
   new Promise<boolean>((resolve) => {
     const ws = new WebSocket(`ws://localhost:${port}?connectionName=probe&origin=${MessageOrigin.PLUGIN}`);
+    ws.once("open", () => {
+      ws.terminate();
+      resolve(true);
+    });
+    ws.once("error", () => resolve(false));
+  });
+
+/** Resolves with the code the server closes a window socket with, or `"open"` when it keeps it */
+const connectAsWindow = (port: number, token?: string) =>
+  new Promise<number | "open">((resolve) => {
+    const query = new URLSearchParams({ connectionName: "HF_DEVTOOLS_FRONTEND", origin: MessageOrigin.APP });
+    if (token) query.set("token", token);
+    const ws = new WebSocket(`ws://127.0.0.1:${port}?${query}`);
+    ws.once("close", (code) => resolve(code));
+    // The server closes a rejected window right after the handshake, so one that is still open a moment later is in
+    ws.once("open", () => {
+      setTimeout(() => {
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.terminate();
+          resolve("open");
+        }
+      }, 200);
+    });
+  });
+
+/** An IPv4 address of this machine that is not the loopback, the one a phone on the same network would use */
+const getLanAddress = () =>
+  Object.values(networkInterfaces())
+    .flat()
+    .find((address) => address?.family === "IPv4" && !address.internal)?.address;
+
+const canConnectFrom = (address: string, port: number) =>
+  new Promise<boolean>((resolve) => {
+    const ws = new WebSocket(`ws://${address}:${port}?connectionName=probe&origin=${MessageOrigin.PLUGIN}`);
     ws.once("open", () => {
       ws.terminate();
       resolve(true);
@@ -132,6 +167,69 @@ describe("Server control [ Electron main ]", () => {
     await electron.invoke("application-server-restart", { port: await getFreePort() });
 
     expect(second.webContents.send).toHaveBeenCalledWith("application-server-status-change", true);
+  });
+
+  it("should let only the window that has the token connect as the window", async () => {
+    await setupServerControl();
+    const token = (await electron.send("application-server-token")) as string;
+
+    expect(token).toMatch(/^[\w-]{43}$/);
+    expect(await connectAsWindow(port, token)).toBe("open");
+    expect(await connectAsWindow(port)).toBe(1008);
+    expect(await connectAsWindow(port, "a".repeat(43))).toBe(1008);
+  });
+
+  it("should keep the token across restarts, so the window stays connected", async () => {
+    await setupServerControl();
+    const token = (await electron.send("application-server-token")) as string;
+    const nextPort = await getFreePort();
+
+    await electron.invoke("application-server-restart", { port: nextPort });
+
+    expect(await electron.send("application-server-token")).toBe(token);
+    expect(await connectAsWindow(nextPort, token)).toBe("open");
+  });
+
+  describe("When other devices connect", () => {
+    const lanAddress = getLanAddress();
+
+    it("should have a network address to test with", () => {
+      expect(lanAddress).toBeDefined();
+    });
+
+    it("should be reachable only from this computer by default", async () => {
+      await setupServerControl();
+
+      expect(await canConnect(port)).toBeTrue();
+      expect(await canConnectFrom(lanAddress!, port)).toBeFalse();
+    });
+
+    it("should be reachable from the network when the settings allow it", async () => {
+      FakeStore.data.set(
+        "settings",
+        JSON.stringify({ state: { settings: { serverPort: port, allowNetworkConnections: true } }, version: 0 }),
+      );
+
+      await setupServerControl();
+
+      expect(await canConnectFrom(lanAddress!, port)).toBeTrue();
+    });
+
+    it("should switch with a restart that turns it on and off", async () => {
+      await setupServerControl();
+
+      const opened = (await electron.invoke("application-server-restart", {
+        allowNetworkConnections: true,
+      })) as RestartResult;
+
+      expect(opened).toMatchObject({ success: true, running: true, port });
+      expect(await canConnectFrom(lanAddress!, port)).toBeTrue();
+
+      await electron.invoke("application-server-restart", { allowNetworkConnections: false });
+
+      expect(await canConnectFrom(lanAddress!, port)).toBeFalse();
+      expect(await canConnect(port)).toBeTrue();
+    });
   });
 
   it("should close a previous server first while developing", async () => {

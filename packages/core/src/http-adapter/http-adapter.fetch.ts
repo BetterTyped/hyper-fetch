@@ -5,7 +5,7 @@ import type { HttpMethodsType, HttpStatusType } from "types";
 import { Adapter } from "../adapter/adapter";
 import { defaultTimeout, httpExtra } from "./http-adapter.constants";
 import type { HttpAdapterExtraType, FetchAdapterOptionsType, FetchResponseType } from "./http-adapter.types";
-import { parseErrorResponse, parseResponse, stringifyQueryParams } from "./http-adapter.utils";
+import { encodeParamValue, parseErrorResponse, parseResponse, stringifyQueryParams } from "./http-adapter.utils";
 
 const defaultExtra = httpExtra;
 
@@ -91,6 +91,8 @@ export const getAdapter = () =>
     systemErrorExtra: defaultExtra,
   })
     .setQueryParamsMapper(stringifyQueryParams)
+    // A param value stays one path segment: `../admin` or `1?admin=true` cannot change the route
+    .setParamsEncoder(encodeParamValue)
     // Safe reads (GET, QUERY) deduplicate by default: concurrent identical requests collapse
     // into one network call. Explicit `deduplicate` in request options still wins.
     .setBaseRequestDefaults((options) => {
