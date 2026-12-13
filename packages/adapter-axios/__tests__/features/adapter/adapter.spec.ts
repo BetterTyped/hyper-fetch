@@ -25,6 +25,17 @@ describe("Axios Adapter [ Base ]", () => {
     stopServer();
   });
 
+  it("should keep a param value inside its path segment", async () => {
+    const getUser = client.createRequest<{ response: { id: string } }>()({ endpoint: "/users/:userId/posts" });
+    const request = getUser.setParams({ userId: "../../admin?role=owner" });
+    mockRequest(request, { data: { id: "posts" } });
+
+    const { data } = await request.send();
+
+    expect(request.endpoint).toBe("/users/..%2F..%2Fadmin%3Frole%3Downer/posts");
+    expect(data).toStrictEqual({ id: "posts" });
+  });
+
   it("should make a request and return success data with status", async () => {
     const response = mockRequest(request);
     const { data, status, error, extra } = await request.send();

@@ -89,6 +89,9 @@ if (success && data) {
    `setMockingEnabled` mutate the instance.
 4. **Define requests once at module level** and derive variants with setters or pass dynamic values to
    `send({ params, queryParams, payload })`. Do not call `createRequest` inside loops, handlers or render functions.
+   Pass param values as they are: the HTTP and Axios adapters encode them (`encodeParamValue`), so `a/b` stays one path
+   segment. Do not wrap them in `encodeURIComponent`, that encodes twice. For a route that takes a whole path, use
+   `client.adapter.setParamsEncoder((value) => String(value))`.
 5. **Keys are derived, not configured.** `cacheKey` and `queryKey` default to
    `method + endpoint with params + serialized queryParams`; `abortKey` to `method + endpoint template + cancelable`.
    Two equal requests share cache and dedup automatically. Override keys only for deliberate grouping.

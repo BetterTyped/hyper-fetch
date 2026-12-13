@@ -23,6 +23,7 @@ import { createRequestHooks } from "./request.hooks";
 /* eslint-disable max-lines */
 import type {
   RequestSendOptionsType,
+  ParamType,
   ParamsType,
   RequestSendType,
   PayloadType,
@@ -77,9 +78,13 @@ const endpointSegments = new WeakMap<object, { endpoint: string; segments: strin
 /**
  * Puts the values of the params into the endpoint. Every `:` segment is replaced once, with the longest matching name.
  * This way `:id` does not eat the beginning of `:idx`, and a value is never parsed again - neither as another param nor
- * as a replacement pattern like `$&`.
+ * as a replacement pattern like `$&`. Each value goes through the adapter's params encoder when it has one.
  */
-const mapEndpointParams = (requestOptions: { endpoint: unknown }, params: ParamsType | null | undefined): string => {
+const mapEndpointParams = (
+  requestOptions: { endpoint: unknown },
+  params: ParamsType | null | undefined,
+  encode: ((value: ParamType) => string) | undefined,
+): string => {
   const stringEndpoint = String(requestOptions.endpoint);
   if (!params) {
     return stringEndpoint;
@@ -108,7 +113,12 @@ const mapEndpointParams = (requestOptions: { endpoint: unknown }, params: Params
         name = current;
       }
     }
-    mapped += name ? `${params[name]}${segment.slice(name.length)}` : `:${segment}`;
+    if (!name) {
+      mapped += `:${segment}`;
+    } else {
+      const value = params[name];
+      mapped += `${encode ? encode(value) : value}${segment.slice(name.length)}`;
+    }
   }
   return mapped;
 };
@@ -898,7 +908,11 @@ export class Request<
       updatedAbortKey: !!configuration?.abortKey || this.updatedAbortKey,
       updatedCacheKey: !!configuration?.cacheKey || this.updatedCacheKey,
       updatedQueryKey: !!configuration?.queryKey || this.updatedQueryKey,
-      endpoint: mapEndpointParams(this.requestOptions, configuration?.params || this.params) as Endpoint,
+      endpoint: mapEndpointParams(
+        this.requestOptions,
+        configuration?.params || this.params,
+        this.client.adapter.unstable_paramsEncoder,
+      ) as Endpoint,
       queryParams: configuration?.queryParams || this.queryParams,
       // Falsy payloads like `0`, `false` or an empty string are valid values, `null` removes the payload
       payload: configuration?.payload === null ? undefined : (configuration?.payload ?? this.payload),
@@ -1097,7 +1111,7 @@ export class Request<
       }
       mappedKey ??= getRequestKeyOfValues(
         method,
-        mapEndpointParams(requestOptions, params),
+        mapEndpointParams(requestOptions, params, client.adapter.unstable_paramsEncoder),
         resolveQueryParams(client, queryParams),
       );
       return mappedKey;

@@ -118,13 +118,14 @@ const reader = data?.getReader();
 
 ## Map requests before sending
 
-| Method                       | Called with                         | Default                                        |
-| ---------------------------- | ----------------------------------- | ---------------------------------------------- |
-| `setHeaderMapper`            | The request                         | Adds `Content-Type: application/json` for JSON |
-| `setPayloadMapper`           | The raw payload and its config      | JSON as a string, `FormData` and binary as is   |
-| `setEndpointMapper`          | The endpoint                        | Returns it unchanged                           |
-| `setQueryParamsMapper`       | The query params                    | Encodes them into a query string               |
-| `setQueryParamsMapperConfig` | Config for the query params mapper  | Encoding, array format, skipping empty values  |
+| Method                       | Called with                        | Default                                          |
+| ---------------------------- | ---------------------------------- | ------------------------------------------------ |
+| `setHeaderMapper`            | The request                        | Adds `Content-Type: application/json` for JSON   |
+| `setPayloadMapper`           | The raw payload and its config     | JSON as a string, `FormData` and binary as is    |
+| `setParamsEncoder`           | Each param value                   | HTTP adapters: `encodeParamValue`, others: none  |
+| `setEndpointMapper`          | The endpoint                       | Returns it unchanged                             |
+| `setQueryParamsMapper`       | The query params                   | Encodes them into a query string                 |
+| `setQueryParamsMapperConfig` | Config for the query params mapper | Encoding, array format, skipping empty values    |
 
 The payload mapper gets the raw payload, typed `unknown` because one adapter serves every request, and the value set
 with `setPayloadMapperConfig`. A request with its own `request.setPayloadMapper` skips the adapter's mapper.
@@ -135,7 +136,14 @@ client.adapter.setQueryParamsMapperConfig({ arrayFormat: "bracket" });
 
 // Prefix every endpoint
 client.adapter.setEndpointMapper((endpoint) => `/v2${endpoint}`);
+
+// Put param values into the endpoint as they are, for a route that takes a whole path
+client.adapter.setParamsEncoder((value) => String(value));
 ```
+
+The params encoder runs for every `:name` segment when params are set, before the endpoint mapper. The HTTP and Axios
+adapters encode with `encodeParamValue`, so a value can't change the route, the query string or the host. A custom
+adapter for URLs should set it too.
 
 An adapter can also accept query params as a callback, such as a typed query builder, with `setQueryParamsResolver`.
 The resolver runs when the request gets the callback and stores the result, so keys and `toJSON()` keep working with

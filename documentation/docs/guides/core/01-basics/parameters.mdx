@@ -95,17 +95,30 @@ To send the same request with another value, start from the original request: `g
 
 ## How values reach the URL
 
-Each `:name` segment is replaced with `String(value)`, as it is. Values are **not URL-encoded**, so encode those that may
-contain `/`, `?`, `#` or spaces:
+The HTTP and Axios adapters encode each value with `encodeParamValue`, so a value stays one segment of the path. A `/`,
+`?`, `#` or `@` in it cannot change the route, add query params or point the request at another host:
 
 ```ts title="src/app.ts"
-const getFile = client.createRequest()({ endpoint: "/files/:path" });
+const getFile = client.createRequest()({ endpoint: "/files/:name" });
 
-await getFile.send({
-  params: { path: encodeURIComponent("docs/report 2024.pdf") },
-});
-// GET /files/docs%2Freport%202024.pdf
+await getFile.send({ params: { name: "report 2024/final.pdf" } });
+// GET /files/report%202024%2Ffinal.pdf
 ```
+
+Pass values as they are. A value you encode yourself is encoded again, so `%2F` reaches the server as `%252F`. Numbers
+and plain ids like `user_1` are not changed.
+
+A value of `.` or `..` is still a dot segment, which the URL resolves even when encoded. Check ids that come from users
+before you send them.
+
+When a route takes a whole path, such as `/files/:path` with `docs/readme.md`, replace the encoder:
+
+```ts title="src/api/client.ts"
+client.adapter.setParamsEncoder((value) => String(value));
+```
+
+The adapter is shared by every request of the client. Adapters whose endpoints are not URLs, like Firebase paths, put
+values in as they are.
 
 The filled endpoint is part of the request's `cacheKey` and `queryKey`, so `GET /users/1` and `GET /users/2` are cached
 and queued separately.

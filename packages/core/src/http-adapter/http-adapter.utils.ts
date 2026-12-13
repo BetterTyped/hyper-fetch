@@ -148,6 +148,25 @@ const encodeArray = (key: string, array: QueryParamValuesType[], options: QueryS
     .join("&");
 };
 
+/** Characters that never need encoding in a path segment: letters, digits and `-`, `.`, `_`, `~` */
+const unreservedValue = /^[\w.~-]*$/;
+
+/**
+ * Encodes a param value so it stays one segment of the URL path. The HTTP adapters set it with
+ * `adapter.setParamsEncoder`, so a value like `../admin`, `a/b` or `1?admin=true` cannot change the route, the query
+ * string or the host. Numbers and plain ids are returned without running `encodeURIComponent`, which keeps
+ * `setParams` as fast as before.
+ *
+ * A value of `.` or `..` is a dot segment, which the URL parser resolves even when encoded, so validate ids that come
+ * from users before sending them.
+ */
+export const encodeParamValue = (value: string | number): string => {
+  if (typeof value === "number") {
+    return `${value}`;
+  }
+  return unreservedValue.test(value) ? value : encodeURIComponent(value);
+};
+
 export const stringifyQueryParams = (
   queryParams: QueryParamsType | string | EmptyTypes,
   options?: QueryStringifyOptionsType,
