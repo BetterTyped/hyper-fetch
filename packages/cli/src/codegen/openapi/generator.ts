@@ -21,11 +21,18 @@ interface RefError {
   message: string;
 }
 
+/** A key that can stay unquoted in an object type */
+const identifierKey = /^[A-Za-z_$][\w$]*$/;
+
+/**
+ * Writes the SDK schema tree as an object type. Its keys come from the paths of the schema, which can hold any
+ * character, so a key that is not a plain identifier is written as a string literal.
+ */
 const formatSchema = (obj: any, indent = 1): string => {
   const indentation = "  ".repeat(indent);
   const entries = Object.entries(obj)
     .map(([key, value]) => {
-      const formattedKey = key.includes("-") ? `"${key}"` : key;
+      const formattedKey = identifierKey.test(key) ? key : JSON.stringify(key);
       if (typeof value === "string") {
         return `${indentation}${formattedKey}: ${value};`;
       }
@@ -195,7 +202,8 @@ export const createSdk = <Client extends ClientInstance>(client: Client, options
     if (LocalError) {
       fields.push(`error: ${LocalError}`);
     }
-    fields.push(`endpoint: "${endpoint}"`);
+    // The path comes from the schema: written as a string literal, quotes and line breaks in it stay part of the path
+    fields.push(`endpoint: ${JSON.stringify(endpoint)}`);
 
     return `RequestModel<{ ${fields.join("; ")} }>`;
   }
@@ -248,7 +256,7 @@ export const createSdk = <Client extends ClientInstance>(client: Client, options
 
     return `export const ${getVariableName(
       createTypeBaseName(id),
-    )} = client.createRequest${genericType}()({method: "${method}", endpoint: "${relPath}"})`;
+    )} = client.createRequest${genericType}()({method: ${JSON.stringify(method)}, endpoint: ${JSON.stringify(relPath)}})`;
   }
 
   static generateTypes({
