@@ -23,7 +23,12 @@ export const Bridge = memo(({ port, address = "localhost" }: { port: number; add
       adapterOptions: { autoConnect: false },
       reconnect: Infinity,
       reconnectTime: 4000,
-    }).setQueryParams({ connectionName: ConnectionName.HF_DEVTOOLS_FRONTEND, origin: MessageOrigin.APP });
+    }).setQueryParams({
+      connectionName: ConnectionName.HF_DEVTOOLS_FRONTEND,
+      origin: MessageOrigin.APP,
+      // Only the window has it, so the server sends the apps' requests and cache to no one else
+      token: window.electron.server.token(),
+    });
 
     // Plugins report themselves again once the server sees the renderer, so nothing is marked online here
     const unmountDisconnected = socket.events.onDisconnected(() => {

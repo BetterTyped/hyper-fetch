@@ -26,7 +26,9 @@ Work through these checks in order. Each one rules out a cause.
    [Node.js backends](/docs/hyper-flow/connecting#nodejs-backends-and-other-runtimes).
 5. **The app can reach `localhost`.** An app inside Docker, a virtual machine or a phone does not see your computer as
    `localhost`. Use your computer's address in `url`, such as `ws://host.docker.internal:2137` from Docker or
-   `ws://192.168.1.20:2137` from a phone on the same network, and make sure your firewall allows the port.
+   `ws://192.168.1.20:2137` from a phone on the same network, check
+   [Allow other devices](/docs/hyper-flow/features/settings#other-devices) in **Settings**, and make sure your firewall
+   allows the port.
 6. **The plugin did not give up.** It retries 100 times with a growing delay. If HyperFlow started long after your app,
    reload the app.
 
@@ -106,7 +108,8 @@ No. Events go from the plugin to HyperFlow's server on your machine and stay in 
 <summary>Can I connect React Native, Electron or a Next.js server?</summary>
 
 Yes. The plugin works wherever the HyperFetch client runs and a `WebSocket` is available. For a device or emulator, set
-`url` to your computer's address, because `localhost` on the device is the device itself.
+`url` to your computer's address, because `localhost` on the device is the device itself. A physical device also needs
+[Allow other devices](/docs/hyper-flow/features/settings#other-devices) in **Settings**.
 
 </details>
 

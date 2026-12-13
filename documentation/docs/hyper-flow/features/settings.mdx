@@ -1,7 +1,7 @@
 ---
 sidebar_position: 7
 title: HyperFlow Settings, Server Port and Simulated Errors
-description: "Configure HyperFlow. Change the port of its local server, give each app a logo and a color, limit the network history of an app, and define the errors you use to simulate failed responses in the cache."
+description: "Configure HyperFlow. Change the port of its local server, let apps on other devices connect, give each app a logo and a color, limit the network history of an app, and define the errors you use to simulate failed responses in the cache."
 sidebar_label: Settings
 ---
 
@@ -52,6 +52,18 @@ a **Restart server** button, the **Settings** item in the home screen's sidebar 
 
 **Connect an app** on the same page has the plugin setup code to copy and a link to the
 [connection guide](/docs/hyper-flow/connecting).
+
+---
+
+## Other devices
+
+By default only apps on your computer reach HyperFlow, including the iOS simulator and the Android emulator. To connect
+an app on a phone, another computer or a virtual machine, check **Allow other devices** in the **Server** group.
+HyperFlow restarts its server and accepts connections from your network until you uncheck it. If an app in Docker does
+not appear, turn it on too.
+
+The requests, headers and cache your apps report go only to the HyperFlow window. A web page or another device that
+connects to the port can't read them, with this setting on or off.
 
 ---
 

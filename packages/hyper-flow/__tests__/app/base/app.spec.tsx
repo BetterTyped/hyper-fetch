@@ -8,6 +8,7 @@ import { render, act, waitFor } from "@testing-library/react";
 import { connectDevtoolsClient, connectDevtoolsFrontend } from "@testing/helpers/helpers";
 import { TestApplicationPage } from "@testing/pages/application.page";
 import { TestDashboardPage } from "@testing/pages/dashboard.page";
+import { testAppToken } from "@testing/utils/ports";
 
 import { App } from "@/app";
 
@@ -16,7 +17,7 @@ describe("App", () => {
   let client: ClientInstance;
 
   beforeEach(async () => {
-    serverObject = await startServer({ port: 2137 });
+    serverObject = await startServer({ port: 2137, appToken: testAppToken });
     client = createClient({
       url: "http://localhost:2137",
     });

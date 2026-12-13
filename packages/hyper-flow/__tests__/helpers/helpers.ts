@@ -3,6 +3,7 @@ import { createClient } from "@hyper-fetch/core";
 import { DevtoolsPlugin, MessageOrigin } from "@hyper-fetch/plugin-devtools";
 import { Socket } from "@hyper-fetch/sockets";
 
+import { testAppToken } from "../utils/ports";
 import { ConnectionName } from "@/constants/connection.name";
 
 export const connectDevtoolsClient = ({
@@ -31,16 +32,18 @@ export const connectDevtoolsClient = ({
 export const connectDevtoolsFrontend = async ({
   socketAddress = "localhost",
   socketPort = 2137,
+  token = testAppToken,
 }: {
   socketAddress?: string;
   socketPort?: number;
+  token?: string;
 }) => {
   const initSocket = new Socket({
     url: `ws://${socketAddress}:${socketPort}`,
     adapterOptions: { autoConnect: false },
   })
     .setDebug(true)
-    .setQueryParams({ connectionName: ConnectionName.HF_DEVTOOLS_FRONTEND, origin: MessageOrigin.APP });
+    .setQueryParams({ connectionName: ConnectionName.HF_DEVTOOLS_FRONTEND, origin: MessageOrigin.APP, token });
 
   await initSocket.connect();
   return initSocket;

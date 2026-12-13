@@ -3,6 +3,8 @@ import { persist, createJSONStorage } from "zustand/middleware";
 
 export type Settings = {
   serverPort: number;
+  /** Listen on every network interface, so apps on a phone or in Docker can connect. Off: only this computer. */
+  allowNetworkConnections: boolean;
 };
 
 type SettingsStore = {
@@ -19,6 +21,7 @@ export const useSettings = create<SettingsStore>()(
       firstOpen: false,
       settings: {
         serverPort: 2137,
+        allowNetworkConnections: false,
       },
       serverStatus: "running",
       setSettings: (newSettings: Partial<Settings>) =>

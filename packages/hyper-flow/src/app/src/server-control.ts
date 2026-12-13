@@ -1,4 +1,5 @@
 import { parseResponse } from "@hyper-fetch/core";
+import { randomBytes } from "crypto";
 import { ipcMain, BrowserWindow } from "electron";
 
 import type { StartServer } from "../../server";
@@ -12,15 +13,29 @@ let serverInstance: StartServer | null = null;
 /** The port the running server listens on */
 let serverPort: number | null = null;
 const defaultPort = 2137;
+/**
+ * The secret only the HyperFlow window gets, over IPC. The server lets a socket be the window - and receive the
+ * requests, headers and cache the apps report - only when it brings this token. New on every start of the app.
+ */
+const appToken = randomBytes(32).toString("base64url");
+
+const getStoredSettings = () => {
+  const storeData = store.get("settings");
+  const parsed = parseResponse(storeData) as { state?: { settings: Partial<Settings> } } | undefined;
+  return parsed?.state?.settings;
+};
+
+/** Other devices reach the server only when the user turned it on in the settings */
+const getAllowNetworkConnections = (options?: { allowNetworkConnections?: boolean }) =>
+  options?.allowNetworkConnections ?? getStoredSettings()?.allowNetworkConnections ?? false;
 
 const getPort = (options?: { port?: number }) => {
-  const storeData = store.get("settings");
-  const parsed = parseResponse(storeData) as { state?: { settings: Settings } } | undefined;
-  const port = options?.port || parsed?.state?.settings?.serverPort || defaultPort;
+  const settings = getStoredSettings();
+  const port = options?.port || settings?.serverPort || defaultPort;
   appLogger.info(`Setting Application Server port: ${port}`, {
     details: {
       passedPort: options?.port,
-      settingsPort: parsed?.state?.settings?.serverPort,
+      settingsPort: settings?.serverPort,
       defaultPort,
     },
   });
@@ -68,7 +83,12 @@ const onServerCrash = async () => {
 };
 
 const start = async (port: number) => {
-  serverInstance = await startServer({ port, onServerCrash });
+  serverInstance = await startServer({
+    port,
+    appToken,
+    allowNetworkConnections: getAllowNetworkConnections(),
+    onServerCrash,
+  });
   serverPort = serverInstance.server ? port : null;
 };
 
@@ -93,28 +113,37 @@ export async function setupServerControl() {
     event.returnValue = !!serverInstance?.server;
   });
 
-  ipcMain.handle("application-server-restart", async (_, options: { port?: number }) => {
-    appLogger.info("Server restart requested", { details: options });
-    const port = getPort(options);
-
-    // Its own server holds the current port, so it has to stop first. On another port the running server stays
-    // until the new one listens, so a taken or invalid port leaves the app connected.
-    if (port === serverPort) {
-      await closeServer();
-    }
-    const next = await startServer({ port, onServerCrash });
-
-    if (!next.server) {
-      appLogger.warning("Cannot restart server", { details: { port, reason: next.errorMessage } });
-      notifyStatusChange(!!serverInstance?.server);
-      return { port, running: false, success: false, message: next.errorMessage };
-    }
-
-    await closeServer();
-    serverInstance = next;
-    serverPort = port;
-    notifyStatusChange(true);
-
-    return { running: true, port, success: true, message: `Server restarted on port ${port}` };
+  ipcMain.on("application-server-token", (event) => {
+    // eslint-disable-next-line no-param-reassign
+    event.returnValue = appToken;
   });
+
+  ipcMain.handle(
+    "application-server-restart",
+    async (_, options: { port?: number; allowNetworkConnections?: boolean } | undefined) => {
+      appLogger.info("Server restart requested", { details: options });
+      const port = getPort(options);
+      const allowNetworkConnections = getAllowNetworkConnections(options);
+
+      // Its own server holds the current port, so it has to stop first. On another port the running server stays
+      // until the new one listens, so a taken or invalid port leaves the app connected.
+      if (port === serverPort) {
+        await closeServer();
+      }
+      const next = await startServer({ port, appToken, allowNetworkConnections, onServerCrash });
+
+      if (!next.server) {
+        appLogger.warning("Cannot restart server", { details: { port, reason: next.errorMessage } });
+        notifyStatusChange(!!serverInstance?.server);
+        return { port, running: false, success: false, message: next.errorMessage };
+      }
+
+      await closeServer();
+      serverInstance = next;
+      serverPort = port;
+      notifyStatusChange(true);
+
+      return { running: true, port, success: true, message: `Server restarted on port ${port}` };
+    },
+  );
 }
