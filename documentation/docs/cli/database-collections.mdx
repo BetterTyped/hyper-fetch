@@ -264,6 +264,7 @@ Table and enum names become PascalCase type names: `post_titles` gives `PostTitl
 | `include` | Tables to write collections for, by name or glob (`*` and `?`). Every table by default       |
 | `exclude` | Tables to leave out, by name or glob                                                        |
 | `tables`  | Options per table, by table name                                                            |
+| `types`   | `{ supabase: "<file>" }`: type the collections with Supabase's `Database` type               |
 
 The table name and key come from the schema. Everything else comes from `tables`, because a wrong guess fails without
 an error: a wrong `version` column drops writes, and a wrong `stable` column misses changes.
@@ -294,6 +295,37 @@ const db = createDb({
   }),
 });
 ```
+
+### Reuse Supabase's `Database` type
+
+If your project already has the file `supabase gen types` writes, point `types.supabase` at it, relative to the config
+file. The collections take their types from its `Database` type, and the entry writes no `<name>.types.ts`, so your
+project keeps one source of row types:
+
+```ts
+emit: {
+  collections: { preset: "supabase", types: { supabase: "./src/database.types.ts" } },
+},
+```
+
+```ts
+// src/db/app.db.ts
+import type { Database } from "../database.types";
+
+export const createCollections = ({ client, socket }: { client: ClientInstance; socket: SocketInstance }) => ({
+  posts: supabaseCollection(
+    rowType<Database["public"]["Tables"]["posts"]["Row"], Database["public"]["Tables"]["posts"]["Insert"]>(),
+    { client, socket, table: "posts", key: "id" },
+  ),
+});
+```
+
+- The schema is the entry's `schema`. A `postgrest` entry takes the one its `Accept-Profile` header names, and
+  `public` without one.
+- A view with a key in `tables` is typed with its `Row` alone, since `supabase gen types` prints no `Insert` for a view
+  Postgres cannot update.
+- Keys still come from the catalog, because `Database` has none.
+- Run `supabase gen types` again after a migration, as well as `hyper-fetch generate`.
 
 ### Tables without a collection
 
@@ -338,6 +370,7 @@ PostgREST request.
 | `names a table the schema does not have`      | A key of `tables` is not a table of the schema. Check for renames           |
 | `would both be typed as`                      | Two tables or enums give the same type name. Rename one                     |
 | `Expected 1 type arguments` on `rowType`      | Update `@hyper-fetch/db` to a version with `rowType<Row, Insert>`           |
+| `Cannot find the Supabase types at ...`       | Set `types.supabase` to the file `supabase gen types` wrote, relative to the config |
 
 ---
 

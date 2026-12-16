@@ -264,6 +264,10 @@ schema document:
   `createCollections({ client, socket })` (supabase) returning
   `{ [table]: preset(rowType<Row, Insert>(), { table, key, ...config }) }`. Use it as
   `createDb(createCollections({ client, socket }))`. Rows are not validated.
+- `collections.types: { supabase: "./src/database.types.ts" }` (postgres and postgrest entries, path relative to the
+  config) types the collections with `Database[schema]["Tables"][table]["Row"]` and `["Insert"]` (views: `Row` alone)
+  and writes no `<name>.types.ts`. `schema` is the entry's, or the postgrest `Accept-Profile`, else `public`. A missing
+  file fails with `Cannot find the Supabase types at <path>`.
 - Table and key come from the schema. `version`, `stable` (supabase only), `select` and `gcTime` come only from
   `tables.<name>` and are never inferred. `compare` cannot be written by the config: spread `createCollections(...)` and
   declare that table by hand with the generated types.
