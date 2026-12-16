@@ -154,6 +154,19 @@ describe("cli commands [ Generate ] in a project", () => {
       expect(succeeded()).toStrictEqual(["src/api/petstore.sdk.ts unchanged"]);
     });
 
+    it("should generate the mocks of an SDK whose entry asks for them", async () => {
+      writeConfig(`export default {
+        sdks: [{ name: "petstore", source: "./openapi.json", output: "src/api", emit: { mocks: true } }],
+      };`);
+
+      await run();
+
+      expect(fs.readFileSync(path.join(cwd, "src/api/petstore.mocks.ts"), "utf8")).toContain(
+        "export const mocks = createMocks();",
+      );
+      expect(succeeded()).toStrictEqual(["src/api/petstore.sdk.ts written, src/api/petstore.mocks.ts written"]);
+    });
+
     it("should report an invalid config with the file and the problem", async () => {
       writeConfig(`export default { sdks: [{ name: "pet store", source: "./openapi.json", output: "src/api" }] };`);
 
