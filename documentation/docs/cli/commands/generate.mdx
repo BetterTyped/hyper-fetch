@@ -223,15 +223,15 @@ npx hyper-fetch generate
 
 This writes `src/api/pets.sdk.ts` and `src/api/billing.sdk.ts`.
 
-| Field         | Description                                                                                                                                  |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`        | Names the file `<name>.sdk.ts`. Letters, digits, `.`, `_` and `-`                                                                            |
-| `source`      | A URL, or a path relative to the config file. OpenAPI 3 or Swagger 2.0, JSON or YAML                                                         |
-| `output`      | The folder the file is written to, relative to the config file                                                                               |
-| `headers`     | Headers sent when `source` is a URL, for a schema behind auth                                                                                |
-| `integrity`   | Optional `sha256-<base64>` hash of the schema. Generation stops when the schema differs |
-| `emit`        | Files written next to the SDK. `mocks: true` adds [`<name>.mocks.ts`](/docs/cli/mocks), `collections: true` adds [`<name>.db.ts`](/docs/cli/collections) |
-| `collections` | The key, version and list of each generated collection, where the schema cannot tell. See [Collections](/docs/cli/collections#set-what-the-schema-cannot-tell) |
+| Field         | Description                                                                                                                                                                                                 |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`        | Names the file `<name>.sdk.ts`. Letters, digits, `.`, `_` and `-`                                                                                                                                           |
+| `source`      | A URL, or a path relative to the config file. OpenAPI 3 or Swagger 2.0, JSON or YAML                                                                                                                        |
+| `output`      | The folder the file is written to, relative to the config file                                                                                                                                              |
+| `headers`     | Headers sent when `source` is a URL, for a schema behind auth                                                                                                                                               |
+| `integrity`   | Optional `sha256-<base64>` hash of the schema. Generation stops when the schema differs                                                                                                                     |
+| `emit`        | Files written next to the SDK. `mocks: true` adds [`<name>.mocks.ts`](/docs/cli/mocks), `collections: true` adds [`<name>.db.ts`](/docs/cli/collections)                                                    |
+| `collections` | `validate: false` types rows without [schemas](/docs/cli/collections#validate-rows). `resources` sets what the schema cannot tell, see [Collections](/docs/cli/collections#set-what-the-schema-cannot-tell) |
 
 - The command looks for `hyper-fetch.config.ts`, `.mts`, `.js` and `.mjs` in `--cwd`, in that order.
 - It runs when you pass none of `--url`, `--fileName` and `--template`. Pass any of them to generate one schema instead.

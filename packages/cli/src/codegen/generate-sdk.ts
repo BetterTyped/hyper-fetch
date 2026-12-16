@@ -3,7 +3,7 @@ import * as path from "node:path";
 
 import { loadDocument } from "./document/document";
 import type { SchemaFormat } from "./document/document.types";
-import type { CollectionOverrides } from "./emitters/collections/collections";
+import type { ResourceCollectionsConfig } from "./emitters/collections/collections";
 import { emitCollections } from "./emitters/collections/collections";
 import { emitMocks } from "./emitters/mocks/mocks";
 import { dereferenceDocument } from "./emitters/operations";
@@ -14,12 +14,15 @@ import type { Document } from "./openapi/openapi.types";
 export type EmitOptions = {
   /** Writes `<name>.mocks.ts`: `mockData`, `mockErrors`, `createMocks` and `mocks` for the SDK's `$configure` */
   mocks?: boolean;
-  /** Writes `<name>.db.ts`: `createCollections(sdk)`, a `@hyper-fetch/db` collection for every resource */
+  /**
+   * Writes `<name>.db.ts`: `createCollections(sdk)`, a `@hyper-fetch/db` collection for every resource, and
+   * `<name>.schemas.ts` with the schemas that validate their rows unless `collections.validate` is false
+   */
   collections?: boolean;
 };
 
 export type GenerateSdkOptions = {
-  /** Names the files: `<name>.sdk.ts`, `<name>.mocks.ts`, `<name>.db.ts` */
+  /** Names the files: `<name>.sdk.ts`, `<name>.mocks.ts`, `<name>.db.ts`, `<name>.schemas.ts` */
   name: string;
   /** A URL, or a path to a file relative to `cwd`. OpenAPI 3 or Swagger 2.0, in JSON or YAML. */
   source: string;
@@ -33,14 +36,14 @@ export type GenerateSdkOptions = {
   integrity?: string;
   /** The files to generate next to the SDK. By default only the SDK is generated. */
   emit?: EmitOptions;
-  /** What cannot be read from the schema for each collection of `<name>.db.ts`, by collection name */
-  collections?: Record<string, CollectionOverrides>;
+  /** Whether the collections of `<name>.db.ts` validate rows, and what the schema does not tell about each */
+  collections?: ResourceCollectionsConfig;
 };
 
 /** One generated file */
 export type GeneratedFile = {
   /** What the file holds */
-  emitter: "sdk" | "mocks" | "collections";
+  emitter: "sdk" | "mocks" | "collections" | "schemas";
   /** The absolute path of the file */
   path: string;
   /** False when the file already held the same code, so it was not written */
@@ -110,9 +113,17 @@ export const generateSdk = async ({
     });
   }
   if (emit.collections) {
-    const result = await emitCollections({ document: dereferenced, sdkImport, collections });
+    const result = await emitCollections({
+      document: dereferenced,
+      sdkImport,
+      schemasImport: `./${name}.schemas`,
+      collections,
+    });
     skipped.push(...result.skipped);
     codes.push({ emitter: "collections", path: path.join(directory, `${name}.db.ts`), code: result.code });
+    if (result.schemas) {
+      codes.push({ emitter: "schemas", path: path.join(directory, `${name}.schemas.ts`), code: result.schemas });
+    }
   }
 
   const files: GeneratedFile[] = [];
