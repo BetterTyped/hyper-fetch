@@ -2,15 +2,16 @@
 name: hyper-fetch-cli
 description:
   Using @hyper-fetch/cli (the hyper-fetch binary) to generate a fully typed HyperFetch SDK from an OpenAPI 3 or Swagger
-  2.0 schema in JSON or YAML. Covers hyper-fetch.config.ts (defineConfig, sdks with name, source, output and headers),
-  the init command and api.json config (aliases, tsx, tsconfig paths), the generate command and its exact flags (--url
+  2.0 schema in JSON or YAML. Covers hyper-fetch.config.ts (defineConfig, sdks with name, source, output, headers and
+  integrity), the add command that sets up a public API from the HyperFetch registry, the init command and api.json config (aliases, tsx, tsconfig paths), the generate command and its exact flags (--url
   remote URL or local path, --fileName, --overwrite, --cwd, --template kept for compatibility), the generateSdk
   function, non-interactive and CI usage, regenerating and keeping types in sync with the backend, what the generated
   file contains (Components and Paths namespaces, per-operation ResponseType, RequestBody, QueryParams, PathParams and
   ErrorType aliases, the SdkSchema of RequestModel entries, a createSdk factory), how it plugs into createSdk generics,
   $configure, send(), useFetch and useSubmit, and type tests for generated SDKs. Use when a user wants to generate a
   HyperFetch client or SDK from OpenAPI/Swagger, asks about npx @hyper-fetch/cli, hyper-fetch.config.ts, api.json, YAML
-  schemas, protected schema URLs, sdk.$get / $post paths, regenerating an API client, or codegen in CI.
+  schemas, protected schema URLs, sdk.$get / $post paths, regenerating an API client, adding a public API SDK with
+  hyper-fetch add, or codegen in CI.
 ---
 
 # @hyper-fetch/cli: OpenAPI to typed SDK
@@ -65,6 +66,7 @@ npx hyper-fetch generate   # writes src/api/pets.sdk.ts and src/api/billing.sdk.
 | `source`  | URL or path relative to the config file; OpenAPI 3 or Swagger 2.0, JSON or YAML |
 | `output`  | Folder relative to the config file                                              |
 | `headers` | Optional headers sent when `source` is a URL (protected schemas)                |
+| `integrity` | Optional `sha256-<base64>` hash of the schema text; a mismatch throws and writes nothing |
 
 - Looked up in `--cwd` as `hyper-fetch.config.ts`, `.mts`, `.js`, `.mjs`, in that order. TypeScript is transpiled.
 - Used only when none of `--url`, `--fileName`, `--template` is passed; any of them switches to single-schema mode.
@@ -73,8 +75,33 @@ npx hyper-fetch generate   # writes src/api/pets.sdk.ts and src/api/billing.sdk.
 - SDKs run in list order; the first failure stops the run with a non-zero exit code.
 - A wrong config fails with `Invalid config in <file>:` and one line per field to fix.
 
-The same generation is available as a function: `generateSdk({ name, source, output, cwd, headers })` from
+The same generation is available as a function: `generateSdk({ name, source, output, cwd, headers, integrity })` from
 `@hyper-fetch/cli` resolves to `{ path, format: "openapi" | "swagger", changed }`.
+
+## `add`
+
+Sets up a public API from the HyperFetch registry: resolves the name in the registry index, downloads the pinned
+document, checks its `integrity`, adds the entry to `hyper-fetch.config.ts` (creating it when missing) and generates
+`<name>.sdk.ts`. Then it prints a client setup snippet with the base URL and auth header.
+
+```bash
+npx @hyper-fetch/cli@latest add github --yes
+```
+
+| Flag                       | Meaning                                                                            |
+| -------------------------- | ---------------------------------------------------------------------------------- |
+| `[names...]`               | Registry names or manifest URLs; without them a checkbox prompt lists the index    |
+| `-o`, `--output <dir>`     | SDK folder; default is the one folder the config's SDKs share, else `src/api`      |
+| `-r`, `--registry <src>`   | `latest` (the `main` branch), a registry folder URL or a local folder              |
+| `-y`, `--yes`              | Skip the confirmation                                                              |
+| `-c`, `--cwd <dir>`        | Project folder with the config                                                     |
+
+- The registry is the repo's `registry/` folder over jsDelivr, pinned by default to the CLI's own release tag `v<version>`.
+- Unknown names fail before any download. A hash mismatch or a non-OpenAPI document fails before anything is written.
+- The registry holds manifests, never generated code: the SDK always comes from the user's own CLI.
+- A config whose `sdks` is not a plain array literal is not edited; the entries are printed to paste, and the SDK is
+  still generated. A name already used for another source fails, so `add` never replaces a user's SDK.
+- The printed snippet is a starting point: the user's client owns the base URL and auth.
 
 ## `init`
 

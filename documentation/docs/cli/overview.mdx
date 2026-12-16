@@ -60,6 +60,9 @@ const { data, error } = await sdk.pet.$petId.$get.send({
   <Tile title="init" icon="wrench" meta="command" to="/docs/cli/commands/init">
     Creates `api.json` and the folder generated files go to.
   </Tile>
+  <Tile title="add" icon="boxes" meta="command" to="/docs/cli/commands/add">
+    Adds a public API from the registry: a pinned document, a config entry and its SDK.
+  </Tile>
 </Tiles>
 
 `generate` runs `init` with its defaults when `api.json` is missing, so one command is enough to start. Run the CLI
