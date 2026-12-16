@@ -42,6 +42,20 @@ export const PostWithAuthorSchema = PostSchema.extend({ author: UserSchema.nulla
 
 export type Post = z.infer<typeof PostSchema>;
 
+/** The spec tables as `supabase gen types` types them: columns with defaults are optional in `Insert` */
+export type Database = {
+  public: {
+    Tables: {
+      posts: {
+        Row: { id: number; team_id: number; title: string; likes: number; author_id: number | null };
+        Insert: { id?: number; team_id: number; title: string; likes?: number; author_id?: number | null };
+        Update: { id?: number; team_id?: number; title?: string; likes?: number; author_id?: number | null };
+        Relationships: [];
+      };
+    };
+  };
+};
+
 /** Waits for Realtime, which takes a few hundred milliseconds to stream a change from the local stack */
 export const eventually = (assertion: () => void) =>
   vi.waitFor(assertion, { timeout: isRealBackend ? 10_000 : 1000, interval: 20 });

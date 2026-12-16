@@ -1,4 +1,4 @@
-import { and, createDb, eq, gt } from "@hyper-fetch/db";
+import { and, createDb, eq, gt, rowType } from "@hyper-fetch/db";
 import type { ExtractQueryData } from "@hyper-fetch/db";
 import { Socket } from "@hyper-fetch/sockets";
 import type { ExtractListenerResponseType } from "@hyper-fetch/sockets";
@@ -14,7 +14,7 @@ import type {
 } from "../../../src";
 import { SupabaseSocketAdapter } from "../../../src";
 import { supabaseCollection } from "../../../src/db";
-import type { Post } from "../../utils/backend";
+import type { Database, Post } from "../../utils/backend";
 import { PostSchema, createRestClient } from "../../utils/backend";
 
 declare const supabase: SupabaseClient;
@@ -62,6 +62,30 @@ describe("@hyper-fetch/supabase [ Types ]", () => {
     expectTypeOf(db.post.update).parameter(1).toEqualTypeOf<Partial<Post>>();
     const query = db.post.where((post) => and(eq(post.team_id, 1), gt(post.likes, 3))).orderBy((post) => post.title);
     expectTypeOf<ExtractQueryData<typeof query>>().toEqualTypeOf<Post[]>();
+  });
+
+  it("types rows and inserts from the Row and Insert types supabase gen types writes", () => {
+    type Posts = Database["public"]["Tables"]["posts"];
+    const Post = supabaseCollection(rowType<Posts["Row"], Posts["Insert"]>(), {
+      client,
+      socket,
+      table: "posts",
+      key: "id",
+      stable: ["team_id"],
+    });
+    expectTypeOf(Post.__types!.row).toEqualTypeOf<Posts["Row"]>();
+    expectTypeOf(Post.__types!.key).toEqualTypeOf<"id">();
+
+    const db = createDb({ post: Post });
+    expectTypeOf(db.post.insert).parameter(0).toEqualTypeOf<Posts["Insert"]>();
+    expectTypeOf(db.post.update).parameter(1).toEqualTypeOf<Partial<Posts["Row"]>>();
+    const query = db.post.where((post) => eq(post.team_id, 1));
+    expectTypeOf<ExtractQueryData<typeof query>>().toEqualTypeOf<Posts["Row"][]>();
+    db.post.insert({ team_id: 1, title: "New" });
+    // @ts-expect-error `title` is required on insert
+    db.post.insert({ team_id: 1 });
+    // @ts-expect-error `missing` is not a row field
+    supabaseCollection(rowType<Posts["Row"]>(), { client, socket, table: "posts", key: "id", stable: ["missing"] });
   });
 
   it("accepts only row fields as stable fields", () => {

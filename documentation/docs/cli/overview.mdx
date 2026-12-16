@@ -63,6 +63,9 @@ const { data, error } = await sdk.pet.$petId.$get.send({
   <Tile title="add" icon="boxes" meta="command" to="/docs/cli/commands/add">
     Adds a public API from the registry: a pinned document, a config entry and its SDK.
   </Tile>
+  <Tile title="Vite plugin" icon="plug" meta="@hyper-fetch/cli/vite" to="/docs/cli/vite-plugin">
+    Generates the SDKs whenever Vite starts, and again when a local schema changes.
+  </Tile>
 </Tiles>
 
 `generate` runs `init` with its defaults when `api.json` is missing, so one command is enough to start. Run the CLI

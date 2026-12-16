@@ -62,6 +62,8 @@ postgrestCollection(rowType<PostRow, PostInsert>(), { client, table: "posts", ke
   validated. Firestore collections validate incoming data by default, so their docs say what is given up.
 - This is useful without any generator. Convex users write `rowType<Doc<"messages">>()` instead of repeating the table
   in Zod, and Drizzle users write `rowType<typeof posts.$inferSelect, typeof posts.$inferInsert>()`.
+- `rowType` is the choice of someone who already has trusted types. Generated collections validate by default (see
+  "Generated schemas or `rowType`" below).
 
 ### The `postgres` reader
 
@@ -102,9 +104,10 @@ export default defineConfig({
 emit: { collections: { preset: "supabase", types: { supabase: "./database.types" } } }
 ```
 
-- With `types.supabase`, the emitter imports `Database` from that file and writes
-  `rowType<Database["public"]["Tables"]["posts"]["Row"], Database["public"]["Tables"]["posts"]["Insert"]>()` instead of
-  printing its own types. The project keeps one source of row types.
+- With `types.supabase`, the emitter imports `Database` from that file and types each table with
+  `Database["public"]["Tables"]["posts"]["Row"]` and `["Insert"]` instead of printing its own types: the generated
+  schema's output and input types, or `rowType<Row, Insert>()` with `validate: false`. The project keeps one source of
+  row types.
 - Keys still come from the catalog, because `Database` has none.
 
 ### The `trailbase` reader
@@ -113,22 +116,21 @@ emit: { collections: { preset: "supabase", types: { supabase: "./database.types"
   `/api/records/v1/{name}/schema`.
 - The key is the record API's primary key column, which TrailBase requires to be an `INTEGER` or a UUID. Where the JSON
   Schema does not mark it, the spike decides between reading the SQLite table and taking it from the config.
-- `rowType` is used as for Postgres. The record API's insert schema, if it has one, gives `Insert`.
+- Rows are validated or typed as for Postgres. The record API's insert schema, if it has one, gives `Insert`.
 
 ### The preset emitter
 
 `app.db.ts` holds one collection per table, made with the backend's preset:
 
 ```ts
-import { rowType } from "@hyper-fetch/db";
 import { supabaseCollection } from "@hyper-fetch/supabase/db";
 import type { ClientInstance } from "@hyper-fetch/core";
 import type { SocketInstance } from "@hyper-fetch/sockets";
-import type { PostsRow, PostsInsert, TeamsRow, TeamsInsert } from "./app.types";
+import { postsSchema, teamsSchema } from "./app.schemas";
 
 export const createCollections = ({ client, socket }: { client: ClientInstance; socket: SocketInstance }) => ({
-  posts: supabaseCollection(rowType<PostsRow, PostsInsert>(), { client, socket, table: "posts", key: "id" }),
-  teams: supabaseCollection(rowType<TeamsRow, TeamsInsert>(), { client, socket, table: "teams", key: "id" }),
+  posts: supabaseCollection(postsSchema, { client, socket, table: "posts", key: "id" }),
+  teams: supabaseCollection(teamsSchema, { client, socket, table: "teams", key: "id" }),
 });
 ```
 
@@ -147,6 +149,22 @@ collections: { preset: "supabase", tables: { posts: { version: "updated_at", sta
 - `include` and `exclude` take table names or globs. By default every table with a key in the listed schemas is emitted.
 - Names on the returned object are the table names, as in the database, so `db.posts` matches `posts` in SQL.
 - The emitter writes only what the preset accepts. When a preset gains an option, the config and the emitter follow.
+
+### Generated schemas or `rowType`
+
+Amended 2026-12-16: the user chooses per entry whether generated collections validate rows.
+
+```ts
+collections: { preset: "supabase", validate: true } // default: app.schemas.ts with one generated schema per table
+collections: { preset: "supabase", validate: false } // rowType<Row, Insert>() per table, no runtime checks
+```
+
+- With `validate: true` (the default) the emitter writes a generated schema per table with ADR 0005's shared schema
+  emitter: the table model becomes a JSON Schema (column types, nullability, enums, defaults), and the printed
+  `validate` checks it. Its output type is `Row` and its input type `Insert`.
+- With `validate: false` it writes `rowType<Row, Insert>()`. The database still enforces column types on the server, so
+  this is a reasonable choice for Postgres and TrailBase, and the docs say what it gives up.
+- Neither choice adds a dependency to the generated project.
 
 ### PostgREST's document as a second source
 
@@ -186,14 +204,15 @@ collections: { preset: "supabase", tables: { posts: { version: "updated_at", sta
 
 - The CLI needs a Postgres driver. Dynamic imports are not allowed in `packages/*/src`, so it is a regular dependency of
   the CLI.
-- Generated collections do not validate rows. Apps that want validation keep writing schemas.
+- Generated schemas are code the CLI prints, so the CLI owns their checks and error messages, and the files are larger
+  than with `rowType`.
 - The CLI connects to a database, so its docs have to say which role to use: a read-only role is enough for the catalog.
 - Type mapping has to keep up with `supabase gen types`, or the two tools give different types for one table.
 
 ## Rejected alternatives
 
-- **Emitting Zod schemas.** It would add a validation library to every generated project, and ADR 0005 already decided
-  against generated validators.
+- **Emitting Zod schemas.** It would add a validation library to every generated project. Generated schemas are
+  dependency-free Standard Schema objects instead (ADR 0005, "Generated schemas").
 - **Reading the `Database` type alone.** It has no keys, and reading TypeScript to find tables is more fragile than
   reading the catalog.
 - **Inferring `version` from a column named `updated_at`, or `stable` from foreign keys.** A wrong guess loses writes or

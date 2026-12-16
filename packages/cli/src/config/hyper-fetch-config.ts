@@ -21,6 +21,12 @@ const sdkEntrySchema = z.object({
     .regex(INTEGRITY_PATTERN, "Use `sha256-` followed by the base64 hash")
     .optional()
     .describe("The `sha256-<base64>` hash the schema must match, checked before every generation"),
+  emit: z
+    .object({
+      mocks: z.boolean().optional().describe("Writes `<name>.mocks.ts` with a mock of every operation"),
+    })
+    .optional()
+    .describe("The files to generate next to `<name>.sdk.ts`, which is always generated"),
 });
 
 const hyperFetchConfigSchema = z.object({
@@ -40,7 +46,7 @@ export type HyperFetchConfig = z.infer<typeof hyperFetchConfigSchema>;
  * import { defineConfig } from "@hyper-fetch/cli";
  *
  * export default defineConfig({
- *   sdks: [{ name: "petstore", source: "./openapi.yaml", output: "src/api" }],
+ *   sdks: [{ name: "petstore", source: "./openapi.yaml", output: "src/api", emit: { mocks: true } }],
  * });
  */
 export const defineConfig = (config: HyperFetchConfig): HyperFetchConfig => config;

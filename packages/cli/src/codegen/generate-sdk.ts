@@ -3,14 +3,22 @@ import * as path from "node:path";
 
 import { loadDocument } from "./document/document";
 import type { SchemaFormat } from "./document/document.types";
+import { emitMocks } from "./emitters/mocks/mocks";
+import { dereferenceDocument } from "./emitters/operations";
 import { OpenapiRequestGenerator } from "./openapi/generator";
 
+/** The files generated next to the SDK. The SDK is always generated, the other files import it. */
+export type EmitOptions = {
+  /** Writes `<name>.mocks.ts`: `mockData`, `mockErrors`, `createMocks` and `mocks` for the SDK's `$configure` */
+  mocks?: boolean;
+};
+
 export type GenerateSdkOptions = {
-  /** Names the file: `<name>.sdk.ts` */
+  /** Names the files: `<name>.sdk.ts`, `<name>.mocks.ts` */
   name: string;
   /** A URL, or a path to a file relative to `cwd`. OpenAPI 3 or Swagger 2.0, in JSON or YAML. */
   source: string;
-  /** The directory the file is written to, relative to `cwd` */
+  /** The directory the files are written to, relative to `cwd` */
   output: string;
   /** The directory `source` and `output` are relative to */
   cwd: string;
@@ -18,6 +26,18 @@ export type GenerateSdkOptions = {
   headers?: Record<string, string>;
   /** The `sha256-<base64>` hash the schema text must match. A mismatch throws and writes nothing. */
   integrity?: string;
+  /** The files to generate next to the SDK. By default only the SDK is generated. */
+  emit?: EmitOptions;
+};
+
+/** One generated file */
+export type GeneratedFile = {
+  /** What the file holds */
+  emitter: "sdk" | "mocks";
+  /** The absolute path of the file */
+  path: string;
+  /** False when the file already held the same code, so it was not written */
+  changed: boolean;
 };
 
 export type GenerateSdkResult = {
@@ -25,13 +45,26 @@ export type GenerateSdkResult = {
   path: string;
   /** The format the schema was written in */
   format: SchemaFormat;
-  /** False when the file already held the same code, so it was not written */
+  /** False when the SDK file already held the same code, so it was not written */
   changed: boolean;
+  /** Every generated file, the SDK first */
+  files: GeneratedFile[];
+};
+
+/** Writes a file only when its code changed, and tells whether it did */
+const writeIfChanged = async (filePath: string, code: string) => {
+  const changed = !fs.existsSync(filePath) || fs.readFileSync(filePath, "utf8") !== code;
+  if (changed) {
+    await fs.mkdirp(path.dirname(filePath));
+    await fs.writeFile(filePath, code);
+  }
+  return changed;
 };
 
 /**
- * Generates one SDK file from a schema. The file is written only when its code changed, so watchers and bundlers are
- * not woken for nothing.
+ * Generates the SDK file of a schema, and the files `emit` asks for next to it. A file is written only when its code
+ * changed, so watchers and bundlers are not woken for nothing. Every file is generated before any is written, so a
+ * schema that fails leaves the files on disk as they were.
  */
 export const generateSdk = async ({
   name,
@@ -40,16 +73,36 @@ export const generateSdk = async ({
   cwd,
   headers,
   integrity,
+  emit = {},
 }: GenerateSdkOptions): Promise<GenerateSdkResult> => {
   const { format, document } = await loadDocument({ source, cwd, headers, integrity });
-  const code = await new OpenapiRequestGenerator(document).generateSource();
-  const filePath = path.resolve(cwd, output, `${name}.sdk.ts`);
+  const directory = path.resolve(cwd, output);
+  const sdkImport = `./${name}.sdk`;
 
-  const changed = !fs.existsSync(filePath) || fs.readFileSync(filePath, "utf8") !== code;
-  if (changed) {
-    await fs.mkdirp(path.dirname(filePath));
-    await fs.writeFile(filePath, code);
+  const codes: { emitter: GeneratedFile["emitter"]; path: string; code: string }[] = [
+    {
+      emitter: "sdk",
+      path: path.join(directory, `${name}.sdk.ts`),
+      code: await new OpenapiRequestGenerator(document).generateSource(),
+    },
+  ];
+
+  if (emit.mocks) {
+    const dereferenced = await dereferenceDocument(document);
+    codes.push({
+      emitter: "mocks",
+      path: path.join(directory, `${name}.mocks.ts`),
+      code: await emitMocks({ document: dereferenced, sdkImport }),
+    });
   }
 
-  return { path: filePath, format, changed };
+  const files: GeneratedFile[] = [];
+  // One after another, so the files are written in a stable order
+  for (const file of codes) {
+    // eslint-disable-next-line no-await-in-loop
+    files.push({ emitter: file.emitter, path: file.path, changed: await writeIfChanged(file.path, file.code) });
+  }
+
+  const [sdk] = files;
+  return { path: sdk.path, format, changed: sdk.changed, files };
 };
