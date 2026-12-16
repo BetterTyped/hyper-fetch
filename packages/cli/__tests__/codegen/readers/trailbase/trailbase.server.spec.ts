@@ -4,7 +4,13 @@ import * as fs from "fs-extra";
 import { spawnSync } from "node:child_process";
 import * as path from "node:path";
 
-import { recordedAnswers, startTrailbase, trailbaseFixtures } from "../../../shared/trailbase-server";
+import {
+  createdRecords,
+  recordedAnswers,
+  recordedRecords,
+  startTrailbase,
+  trailbaseFixtures,
+} from "../../../shared/trailbase-server";
 
 /**
  * The `trailbase` reader against a TrailBase server with the depot in `__tests__/trailbase/traildepot`: `kitchen` and
@@ -135,6 +141,43 @@ describe("TrailBase reader", () => {
     expect(checked.status).toBe(0);
   });
 
+  it("should accept the records the server returns and reject a wrong type on insert", async () => {
+    await Promise.all(
+      createdRecords.map(async (record) => {
+        const response = await fetch(`${url}/api/records/v1/kitchen`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(record),
+        });
+        expect(response.status).toBe(200);
+      }),
+    );
+    const response = await fetch(`${url}/api/records/v1/kitchen?order=id`);
+    const listed = (await response.json()) as { records: unknown[] };
+    // Record them again from `pnpm test:trailbase` when TrailBase or the depot changes
+    expect(listed.records).toStrictEqual(recordedRecords);
+
+    await generateDatabase({
+      ...getOptions(),
+      emit: { collections: { preset: "trailbase", tables: { kitchen: { key: "id" } } } },
+    });
+    const typed = typecheck({});
+    expect(typed.stdout).toBe("");
+    expect(typed.status).toBe(0);
+    const { kitchenSchema } = (await import(path.join(temp, "trail.schemas.ts"))) as {
+      kitchenSchema: { "~standard": { validate: (value: unknown) => { issues?: unknown[] } } };
+    };
+    const check = (value: unknown) => kitchenSchema["~standard"].validate(value).issues ?? [];
+
+    expect(listed.records.map(check)).toStrictEqual([[], [], []]);
+    expect(createdRecords.map(check)).toStrictEqual([[], [], []]);
+    // Columns are in name order
+    expect(check({ title: 1, score: "high" })).toStrictEqual([
+      { message: "Expected a number", path: ["score"] },
+      { message: "Expected a string", path: ["title"] },
+    ]);
+  });
+
   it("should write collections for the record APIs whose key the config names", async () => {
     const result = await generateDatabase({
       ...getOptions(),
@@ -151,7 +194,7 @@ describe("TrailBase reader", () => {
     const code = flatten(fs.readFileSync(path.join(temp, "trail.db.ts"), "utf8"));
     // `kitchen` enables subscriptions, so its collection gets the socket
     expect(code).toContain(
-      `kitchen: trailbaseCollection(rowType<KitchenRow, KitchenInsert>(), { client, socket, api: "kitchen", key: "id", pageSize: 50 })`,
+      `kitchen: trailbaseCollection(kitchenSchema, { client, socket, api: "kitchen", key: "id", pageSize: 50 })`,
     );
     expect(code).toContain(
       "export const createCollections = ({ client, socket }: { client: ClientInstance; socket?: SocketInstance }) => ({",
@@ -165,9 +208,7 @@ describe("TrailBase reader", () => {
     });
 
     const code = flatten(fs.readFileSync(path.join(temp, "trail.db.ts"), "utf8"));
-    expect(code).toContain(
-      `notes: trailbaseCollection(rowType<NotesRow, NotesInsert>(), { client, api: "notes", key: "id" })`,
-    );
+    expect(code).toContain(`notes: trailbaseCollection(notesSchema, { client, api: "notes", key: "id" })`);
     expect(code).toContain("export const createCollections = ({ client }: { client: ClientInstance }) => ({");
     expect(code).not.toContain("SocketInstance");
   });

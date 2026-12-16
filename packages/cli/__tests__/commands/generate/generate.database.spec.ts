@@ -6,8 +6,8 @@ import ora from "ora";
 
 import { captureOutput, mockExit } from "../../shared/cli";
 import { startDatabase } from "../../shared/database";
-import { postgrestHeaders, recordedDocument, startPostgrest } from "../../shared/postgrest-server";
 import { createSpinnerMock } from "../../shared/ora.mock";
+import { postgrestHeaders, recordedDocument, startPostgrest } from "../../shared/postgrest-server";
 
 vi.mock("ora", () => ({ default: vi.fn(() => createSpinnerMock()) }));
 
@@ -125,9 +125,14 @@ describe("cli commands [ Generate ] from a database", () => {
 
     expect(exit).toHaveBeenCalledWith(0);
     expect(fs.existsSync(path.join(cwd, "src/db/app.types.ts"))).toBeFalse();
-    const code = fs.readFileSync(path.join(cwd, "src/db/app.db.ts"), "utf8");
+    expect(fs.readFileSync(path.join(cwd, "src/db/app.db.ts"), "utf8")).toContain(
+      "kitchen: supabaseCollection(kitchenSchema, {",
+    );
+    const code = fs.readFileSync(path.join(cwd, "src/db/app.schemas.ts"), "utf8");
     expect(code).toContain(`import type { Database } from "./database.types";`);
-    expect(code).toContain(`rowType<Database["${schema}"]["Tables"]["kitchen"]["Row"]`);
+    expect(code).toContain(`export const kitchenSchema: StandardSchemaV1<`);
+    expect(code).toContain(`Database["${schema}"]["Tables"]["kitchen"]["Insert"]`);
+    expect(code).toContain(`Database["${schema}"]["Tables"]["kitchen"]["Row"]`);
   });
 
   it("should leave the files of a schema that did not change", async () => {

@@ -1,0 +1,38 @@
+[
+  {
+    "id": 1,
+    "title": "Full",
+    "body": "Body",
+    "score": 1.5,
+    "count": 2,
+    "flag": 1,
+    "data": "AQI=",
+    "meta": "{\"a\":[1,null]}",
+    "doc": null,
+    "anything": "text"
+  },
+  {
+    "id": 2,
+    "title": "Minimal",
+    "body": null,
+    "score": 0.0,
+    "count": null,
+    "flag": 0,
+    "data": null,
+    "meta": null,
+    "doc": null,
+    "anything": null
+  },
+  {
+    "id": 3,
+    "title": "Any number",
+    "body": null,
+    "score": 0.0,
+    "count": null,
+    "flag": 0,
+    "data": null,
+    "meta": null,
+    "doc": null,
+    "anything": 3.5
+  }
+]

@@ -92,6 +92,7 @@
     "@hyper-fetch/postgrest": "workspace:*",
     "@hyper-fetch/sockets": "workspace:*",
     "@hyper-fetch/supabase": "workspace:*",
+    "@hyper-fetch/trailbase": "workspace:*",
     "@types/fs-extra": "^11.0.4",
     "abortcontroller-polyfill": "^1.7.5"
   },
