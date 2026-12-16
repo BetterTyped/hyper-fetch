@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./.github/assets/readme.png" alt="Hyper Fetch. Fetch anything. Type everything. Cache, retries, dedupe, offline and realtime, built in. Works with OpenAPI, GraphQL, tRPC, oRPC, Hono, Elysia, NestJS, Express, Fastify, FastAPI, Django, Spring Boot, Node.js, Bun, Deno, Firebase, Axios, WebSockets, React, Next.js, Astro, TanStack Query, SWR, React Router, TanStack Start and Electron." />
+  <img src="./.github/assets/readme.png" alt="Hyper Fetch. Fetch anything. Type everything. Cache, retries, dedupe, offline and realtime, built in. Works with OpenAPI, GraphQL, tRPC, oRPC, Hono, Elysia, NestJS, Express, Fastify, FastAPI, Django, Spring Boot, Node.js, Bun, Deno, Firebase, PostgREST, Supabase, Convex, TrailBase, Axios, WebSockets, React, Next.js, Astro, TanStack Query, SWR, React Router, TanStack Start, Electron, Auth.js, Better Auth, Clerk, Supabase Auth, Auth0 and Firebase Auth." />
 </p>
 
 <p align="center">

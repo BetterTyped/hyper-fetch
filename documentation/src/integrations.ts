@@ -29,8 +29,6 @@ const FirebaseIcon = isBrowser() ? require("../static/img/integration-firebase.s
 const OpenApiIcon = isBrowser() ? require("../static/img/integration-openapi.svg").default : () => null;
 const EslintIcon = isBrowser() ? require("../static/img/integration-eslint.svg").default : () => null;
 const HFIcon = isBrowser() ? require("../static/img/integration-hyper-fetch.svg").default : () => null;
-// Stands in for the Convex logo until it is added with its attribution
-const ConvexIcon = isBrowser() ? require("../static/img/integration-db.svg").default : () => null;
 // Third-party logos, see static/img/ATTRIBUTION.md
 const NestIcon = isBrowser() ? require("../static/img/integration-nest.svg").default : () => null;
 const ExpressIcon = isBrowser() ? require("../static/img/integration-express.svg").default : () => null;
@@ -59,6 +57,7 @@ const Auth0Icon = isBrowser() ? require("../static/img/integration-auth0.svg").d
 const AuthJsIcon = isBrowser() ? require("../static/img/integration-authjs.svg").default : () => null;
 const BetterAuthIcon = isBrowser() ? require("../static/img/integration-better-auth.svg").default : () => null;
 const SupabaseIcon = isBrowser() ? require("../static/img/integration-supabase.svg").default : () => null;
+const ConvexIcon = isBrowser() ? require("../static/img/integration-convex.svg").default : () => null;
 
 /**
  * Colors of the sections that are not packages. The class names are written out in full so Tailwind finds them.

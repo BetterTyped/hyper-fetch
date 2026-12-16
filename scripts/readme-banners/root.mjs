@@ -93,6 +93,10 @@ const html = `<!doctype html>
   .gold { background-image: linear-gradient(to bottom, #ffe08a, #f5a623); padding-bottom: 0.08em; }
   .error { position: relative; isolation: isolate; display: inline-block; }
   .error svg { position: absolute; z-index: -1; bottom: 0.04em; left: -0.06em; width: calc(100% + 0.12em); height: 0.14em; overflow: visible; }
+  /* The word is a translucent gradient, so the squiggle behind it would show through the letters. A copy of the word in
+     the background color sits between them, with an outline of the same color that keeps the line clear of each letter */
+  .error .mask { position: absolute; inset: 0; z-index: 0; color: #1c1c1d; -webkit-text-stroke: 0.06em #1c1c1d; paint-order: stroke fill; }
+  .error .clip { position: relative; z-index: 1; }
   p { position: relative; margin-top: 30px; max-width: 560px; text-align: center; font-size: 20px; line-height: 1.6; color: #a1a1aa; }
   code { padding: 2px 6px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.05); font-family: "JetBrains Mono", monospace; font-size: 0.85em; color: #e4e4e7; }
   .logos { position: relative; margin-top: 40px; max-width: 1380px; display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 24px; }
@@ -110,7 +114,7 @@ const html = `<!doctype html>
   <img class="mark" src="${dataUri(join(img, "brand/HF.svg"))}" />
   <h1>
     <span><span class="clip zinc200">Fetch </span><span class="clip gold">anything.</span></span>
-    <span><span class="clip zinc300">Type </span><span class="error"><span class="clip zinc300">everything.</span><svg viewBox="0 0 299.2 12" preserveAspectRatio="none"><path d="${SQUIGGLE}" fill="none" stroke="#f43f5e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="filter: drop-shadow(0 0 6px rgba(244,63,94,0.45))" /></svg></span></span>
+    <span><span class="clip zinc300">Type </span><span class="error"><span class="mask" aria-hidden="true">everything.</span><span class="clip zinc300">everything.</span><svg viewBox="0 0 299.2 12" preserveAspectRatio="none"><path d="${SQUIGGLE}" fill="none" stroke="#f43f5e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="filter: drop-shadow(0 0 6px rgba(244,63,94,0.45))" /></svg></span></span>
   </h1>
   <p>Cache, retries, dedupe, offline and realtime, built in. Every protocol through one typed <code>createRequest()</code>.</p>
   <div class="logos">${logos

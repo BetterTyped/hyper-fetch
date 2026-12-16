@@ -93,6 +93,26 @@ export const backends: {
     src: "/img/integration-firebase.svg",
   },
   {
+    name: "PostgREST",
+    to: "/docs/integrations/adapter-postgrest/overview",
+    src: "/img/integration-rest.svg",
+  },
+  {
+    name: "Supabase",
+    to: "/docs/integrations/adapter-supabase/overview",
+    src: "/img/integration-supabase.svg",
+  },
+  {
+    name: "Convex",
+    to: "/docs/integrations/adapter-convex/overview",
+    src: "/img/integration-convex.svg",
+  },
+  {
+    name: "TrailBase",
+    to: "/docs/db/trailbase",
+    src: "/img/integration-trailbase.svg",
+  },
+  {
     name: "Axios",
     to: "/docs/integrations/adapter-axios/overview",
     src: "/img/integration-axios.svg",
@@ -158,7 +178,7 @@ export const backends: {
     src: "/img/integration-clerk.svg",
   },
   {
-    name: "Supabase",
+    name: "Supabase Auth",
     to: "/docs/integrations/supabase-auth/overview",
     src: "/img/integration-supabase.svg",
   },
