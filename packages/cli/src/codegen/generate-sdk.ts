@@ -8,6 +8,7 @@ import { emitCollections } from "./emitters/collections/collections";
 import { emitMocks } from "./emitters/mocks/mocks";
 import { dereferenceDocument } from "./emitters/operations";
 import { OpenapiRequestGenerator } from "./openapi/generator";
+import type { Document } from "./openapi/openapi.types";
 
 /** The files generated next to the SDK. The SDK is always generated, the other files import it. */
 export type EmitOptions = {
@@ -28,6 +29,8 @@ export type GenerateSdkOptions = {
   cwd: string;
   /** Headers sent when `source` is a URL */
   headers?: Record<string, string>;
+  /** The `sha256-<base64>` hash the schema text must match. A mismatch throws and writes nothing. */
+  integrity?: string;
   /** The files to generate next to the SDK. By default only the SDK is generated. */
   emit?: EmitOptions;
   /** What cannot be read from the schema for each collection of `<name>.db.ts`, by collection name */
@@ -51,6 +54,8 @@ export type GenerateSdkResult = {
   format: SchemaFormat;
   /** False when the SDK file already held the same code, so it was not written */
   changed: boolean;
+  /** The schema as it was read, as an OpenAPI 3 document. Swagger 2.0 is converted. */
+  document: Document;
   /** Every generated file, the SDK first */
   files: GeneratedFile[];
   /** Resources and lists that got no collection, with the reason, one line each */
@@ -78,10 +83,11 @@ export const generateSdk = async ({
   output,
   cwd,
   headers,
+  integrity,
   emit = {},
   collections,
 }: GenerateSdkOptions): Promise<GenerateSdkResult> => {
-  const { format, document } = await loadDocument({ source, cwd, headers });
+  const { format, document } = await loadDocument({ source, cwd, headers, integrity });
   const directory = path.resolve(cwd, output);
   const sdkImport = `./${name}.sdk`;
 
@@ -89,7 +95,8 @@ export const generateSdk = async ({
     {
       emitter: "sdk",
       path: path.join(directory, `${name}.sdk.ts`),
-      code: await new OpenapiRequestGenerator(document).generateSource(),
+      // The generator adds `$id`s to the schemas it reads, the copy keeps `document` as it was read
+      code: await new OpenapiRequestGenerator(structuredClone(document)).generateSource(),
     },
   ];
 
@@ -116,5 +123,5 @@ export const generateSdk = async ({
   }
 
   const [sdk] = files;
-  return { path: sdk.path, format, changed: sdk.changed, files, skipped };
+  return { path: sdk.path, format, changed: sdk.changed, files, skipped, document };
 };

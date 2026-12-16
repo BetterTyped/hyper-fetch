@@ -94,7 +94,8 @@ await db.post.delete(id);
 - Inserts send `POST`, updates `PATCH /posts?id=eq.<id>` and deletes `DELETE /posts?id=eq.<id>`.
 - Inserts and updates send `Prefer: return=representation`, and the row PostgREST returns replaces the optimistic one.
 - An insert without a key gets a temporary key until the response brings the database's. Let the schema's input leave
-  out the key and columns with defaults, for example with `z.number().optional()`.
+  out the key and columns with defaults, for example with `z.number().optional()`, or give
+  [`rowType`](#without-a-schema) an insert type.
 - A write PostgREST rejects, such as a duplicate key or a row level security violation, rolls back and resolves with
   `{ success: false, error }`.
 
@@ -119,6 +120,33 @@ const Post = postgrestCollection(PostWithAuthorSchema, {
 - Without embedding, a [join](/docs/db/related-data) loads related rows through their collection's key reads, in one
   `in.(...)` request per list.
 
+## Without a schema
+
+When the row types already exist, such as a Drizzle table's, `rowType<Row, Insert>()` from `@hyper-fetch/db` takes the
+place of the schema:
+
+```ts title="db.ts"
+import { rowType } from "@hyper-fetch/db";
+import { posts } from "./schema"; // a Drizzle table
+
+type Row = typeof posts.$inferSelect;
+type Insert = typeof posts.$inferInsert;
+
+const Post = postgrestCollection(rowType<Row, Insert>(), {
+  client,
+  table: "posts",
+  key: "id",
+});
+
+// The database fills in id and likes
+await db.post.insert({ team_id: 1, title: "New" });
+```
+
+- Queries, updates and the rows the db stores use `Row`. `insert` takes `Insert`, so the key and columns with defaults
+  can be left out. `Insert` defaults to `Row`.
+- Nothing is validated: not writes, and not rows from the server, even with a `select`. Use a schema when rows need
+  checking.
+
 :::note When to use it
 
 - Use it when several views read the same Postgres tables and should share rows, optimistic writes and the outbox.
@@ -132,7 +160,7 @@ const Post = postgrestCollection(PostWithAuthorSchema, {
 :::secondary Summary
 
 - `postgrestCollection(schema, { client, table, key })` declares loads, key reads and writes on a `PostgrestAdapter`
-  client.
+  client. `rowType<Row, Insert>()` replaces the schema when the row types come from elsewhere.
 - Operators, orders and limits are sent as PostgREST filters, with nulls ordered as on the client.
 - Writes return the database's rows, and `select` embeds related rows that `normalize` stores.
 

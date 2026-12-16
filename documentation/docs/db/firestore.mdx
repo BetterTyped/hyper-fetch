@@ -89,6 +89,39 @@ await db.post.delete(id);
 - Inserts need the key, because Firestore stores the document under it.
 - Like every db write, they resolve with `{ success, data, error }` and never reject.
 
+---
+
+## Without a schema
+
+`rowType<Row, Insert>()` from `@hyper-fetch/db` takes the place of the schema when you write the document types
+yourself:
+
+```ts title="db.ts"
+import { rowType } from "@hyper-fetch/db";
+
+type Post = { id: string; teamId: number; title: string; likes: number };
+type NewPost = Omit<Post, "likes"> & { likes?: number };
+
+const Post = firestoreCollection(rowType<Post, NewPost>(), {
+  client,
+  socket,
+  path: "posts",
+  key: "id",
+});
+```
+
+- Queries, updates and the rows the db stores use `Row`, and `insert` takes `Insert`. `Insert` defaults to `Row`.
+- `key` must still be a string field of `Row`.
+
+:::caution A row type gives up validation
+
+Firestore has no schema, so a schema collection checks every document it reads and leaves out the ones that do not
+match. A `rowType` collection checks nothing: a document another client, an older app version or the console wrote
+reaches your queries as it is stored, with missing fields or values of other types. Use it when security rules or
+your own writes keep the documents' shape.
+
+:::
+
 :::note When to use it
 
 - Use it when components read Firestore data in several views and every view has to stay live.
@@ -100,7 +133,8 @@ await db.post.delete(id);
 
 :::secondary Summary
 
-- `firestoreCollection(schema, { client, socket, path, key })` declares loaders, live updates and writes.
+- `firestoreCollection(schema, { client, socket, path, key })` declares loaders, live updates and writes. With
+  `rowType<Row, Insert>()` in place of the schema, documents are not validated.
 - Operators and orders are sent as Firestore constraints, and snapshots keep queries live.
 - Writes go through Firestore's own local writes and offline queue.
 

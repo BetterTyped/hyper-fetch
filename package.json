@@ -131,6 +131,7 @@
       "@hyper-fetch/cli": "workspace:*",
       "eslint-plugin-hyper-fetch": "workspace:*",
       "@hyper-fetch/orpc": "workspace:*",
+      "@hyper-fetch/mcp": "workspace:*",
       "@hyper-fetch/postgrest": "workspace:*",
       "@hyper-fetch/trailbase": "workspace:*",
       "@hyper-fetch/supabase": "workspace:*",

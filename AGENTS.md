@@ -19,6 +19,7 @@ dependents.
 | `packages/adapter-axios`          | `@hyper-fetch/axios`           | `axios`           |
 | `packages/adapter-graphql`        | `@hyper-fetch/graphql`         | `graphql`         |
 | `packages/adapter-orpc`           | `@hyper-fetch/orpc`            | `orpc`            |
+| `packages/adapter-mcp`            | `@hyper-fetch/mcp`             | `mcp`             |
 | `packages/adapter-convex`         | `@hyper-fetch/convex`          | `convex`          |
 | `packages/adapter-postgrest`      | `@hyper-fetch/postgrest`       | `postgrest`       |
 | `packages/adapter-supabase`       | `@hyper-fetch/supabase`        | `supabase`        |

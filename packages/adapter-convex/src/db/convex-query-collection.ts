@@ -2,34 +2,20 @@ import type {
   Collection,
   CollectionOptions,
   DescribeSnapshot,
-  InferSchemaInput,
-  InferSchemaOutput,
+  InferInsert,
+  InferRow,
   Inferred,
   IsExactRow,
   KeyFieldOf,
   OptionsMismatch,
   RowMismatch,
-  RowType,
   RowsContext,
+  SchemaOrRowType,
   SnapshotRows,
-  StandardSchemaV1,
   SyncMessage,
 } from "@hyper-fetch/db";
 import { collection } from "@hyper-fetch/db";
 import type { ExtractListenerPayloadType, ListenerInstance } from "@hyper-fetch/sockets";
-
-/** What a collection is declared with: a Standard Schema, or `rowType<Row>()` for rows that are not validated */
-type SchemaOrRowType = StandardSchemaV1<any, any> | RowType<any>;
-
-const isRowType = (schema: SchemaOrRowType): schema is RowType<any> => !("~standard" in schema);
-
-/** The rows a schema or row type declares */
-type RowOf<Schema> =
-  Schema extends RowType<infer Row> ? Row : Schema extends StandardSchemaV1 ? InferSchemaOutput<Schema> : never;
-
-/** The values a schema or row type accepts on insert */
-type InputOf<Schema> =
-  Schema extends RowType<infer Row> ? Row : Schema extends StandardSchemaV1 ? InferSchemaInput<Schema> : never;
 
 /** The arguments of the query function behind a listener */
 type ArgsOf<Listener> = NonNullable<ExtractListenerPayloadType<Listener>>;
@@ -96,6 +82,9 @@ export type ConvexQueryCollection<Row, Input, KeyField extends KeyFieldOf<Row>, 
  * offline queue, so the db's optimistic layer and outbox apply. A mutation that returns the written row needs nothing
  * else, and one that does not sets `onSuccess: "sync"`, so the write is confirmed by the query's next result.
  *
+ * Rows are declared with a Standard Schema, or with `rowType<Doc<"messages">>()` from `@hyper-fetch/db`, which reuses
+ * the types Convex generates and validates nothing. Its second type argument types what `insert` accepts.
+ *
  * Import it from `@hyper-fetch/convex/db`. The main entry never loads `@hyper-fetch/db`.
  *
  * @example
@@ -118,14 +107,14 @@ export type ConvexQueryCollection<Row, Input, KeyField extends KeyFieldOf<Row>, 
  */
 export const convexQueryCollection = <
   Schema extends SchemaOrRowType,
-  KeyField extends KeyFieldOf<RowOf<Schema>>,
+  KeyField extends KeyFieldOf<InferRow<Schema>>,
   Listener extends ListenerInstance,
-  Where extends Partial<Record<keyof RowOf<Schema> & string, string>> = {},
+  Where extends Partial<Record<keyof InferRow<Schema> & string, string>> = {},
   Mapped = unknown,
 >(
   schema: Schema,
-  options: ConvexQueryCollectionOptions<RowOf<Schema>, KeyField, Listener, Where, Mapped>,
-): ConvexQueryCollection<RowOf<Schema>, InputOf<Schema>, KeyField, Listener, Where, Mapped> => {
+  options: ConvexQueryCollectionOptions<InferRow<Schema>, KeyField, Listener, Where, Mapped>,
+): ConvexQueryCollection<InferRow<Schema>, InferInsert<Schema>, KeyField, Listener, Where, Mapped> => {
   const { query, where, rows, ...collectionOptions } = options;
   const syncWhere = Object.fromEntries(
     Object.entries(where ?? {}).map(([field, arg]) => [
@@ -136,7 +125,7 @@ export const convexQueryCollection = <
   // The return type checks the options. Inside, the collection is erased, as its row type is still a parameter.
   const declared: SchemaOrRowType = schema;
   const erased = collectionOptions as CollectionOptions<any, string>;
-  const base = (isRowType(declared) ? collection(declared, erased) : collection(declared, erased)) as Collection<
+  const base = ("~standard" in declared ? collection(declared, erased) : collection(declared, erased)) as Collection<
     any,
     any,
     any

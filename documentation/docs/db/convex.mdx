@@ -61,8 +61,8 @@ export const db = createDb({ message: Message });
   the collection does not compile.
 - Convex assigns `_id` and `_creationTime`, so the schema marks them optional and inserts leave them out. Type `_id` as
   `Id<"messages">`, the type the mutation functions take.
-- `rowType<Doc<"messages">>()` from `@hyper-fetch/db` works in place of a schema, for rows that are not validated and
-  inserts that carry their key.
+- `rowType<Doc<"messages">>()` from `@hyper-fetch/db` works in place of the schema, as
+  [Without a schema](#without-a-schema) shows.
 
 ---
 
@@ -129,6 +129,33 @@ const Message = convexQueryCollection(MessageSchema, {
 - Inserts without a key need a connection. For offline inserts, add a key field the client generates, such as
   `clientId: crypto.randomUUID()`, and use it as `key`.
 - Like every db write, they resolve with `{ success, data, error }` and never reject.
+
+---
+
+## Without a schema
+
+Convex already types every table in `convex/_generated/dataModel`. `rowType` from `@hyper-fetch/db` takes that type in
+place of a schema, so the table is not described twice:
+
+```ts title="db.ts"
+import { rowType } from "@hyper-fetch/db";
+import type { WithoutSystemFields } from "convex/server";
+import type { Doc } from "../convex/_generated/dataModel";
+
+type Row = Doc<"messages">;
+type Insert = WithoutSystemFields<Row>;
+
+const Message = convexQueryCollection(rowType<Row, Insert>(), {
+  query: sdk.messages.list.$listener,
+  where: { channel: "channel" },
+  key: "_id",
+});
+```
+
+- `_id` is the key, and queries and the rows the db stores use `Doc<"messages">`.
+- The second type is what `insert` takes. `WithoutSystemFields` leaves out `_id` and `_creationTime`, which Convex
+  assigns. Without it, inserts take the whole `Doc`.
+- The types still check the function's rows against `Doc<"messages">`, but nothing is validated at runtime.
 
 :::note When to use it
 

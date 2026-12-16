@@ -9,6 +9,7 @@ import { generateSdk } from "codegen/generate-sdk";
 import { execa } from "execa";
 import * as fs from "fs-extra";
 import * as path from "node:path";
+import type { OpenAPIV3 } from "openapi-types";
 
 const schemas = path.resolve(__dirname, "../../openapi/schemas");
 const temp = path.resolve(__dirname, "../../__temp__/collections");
@@ -276,13 +277,15 @@ describe("Codegen [ Collections emitter ]", () => {
 
   describe("When the row is an allOf of objects", () => {
     it("should read the key and required fields of every part, and skip allOf with a part that is not an object", async () => {
-      const part = (properties: Record<string, unknown>, required: string[]) => ({
+      const part = (properties: OpenAPIV3.SchemaObject["properties"], required: string[]): OpenAPIV3.SchemaObject => ({
         type: "object",
         properties,
         required,
       });
       const row = { allOf: [part({ userId: { type: "string" } }, ["userId"]), part({ name: { type: "string" } }, [])] };
-      const ok = (schema: unknown) => ({ "200": { description: "ok", content: { "application/json": { schema } } } });
+      const ok = (schema: OpenAPIV3.SchemaObject) => ({
+        "200": { description: "ok", content: { "application/json": { schema } } },
+      });
 
       // emitCollections reads allOf itself, for documents whose allOf the SDK generator did not merge
       const { code, skipped } = await emitCollections({
