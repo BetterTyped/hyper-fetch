@@ -26,6 +26,7 @@ describe("Codegen [ Generate SDK ]", () => {
       path: sdkFile(),
       format: "openapi",
       changed: true,
+      document: fs.readJsonSync(path.join(cwd, "openapi.json")),
       files: [{ emitter: "sdk", path: sdkFile(), changed: true }],
     });
     expect(fs.readFileSync(sdkFile(), "utf8")).toContain("export const createSdk = ");

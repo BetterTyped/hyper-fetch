@@ -36,6 +36,7 @@ one plain TypeScript file you own, so there is no runtime to adopt and nothing t
 - 🧪 **Mocks from the schema** - `emit: { mocks: true }` writes a mock of every operation, from the schema's examples
 - 🧭 **Interactive or scripted** - Run it bare for prompts, or use the config file in CI
 - ⚡ **Vite plugin** - `@hyper-fetch/cli/vite` regenerates the SDK when Vite starts and when the schema changes
+- 🚨 **Breaking change reports** - `hyper-fetch diff` names every change that breaks SDK calls, for PRs and CI
 - 🔓 **No lock-in** - The output is standard `@hyper-fetch/core` code you can read, edit and extend
 - ⚡ **Every HyperFetch feature** - Cache, retries, deduplication, offline replay and React hooks on every endpoint
 
@@ -95,6 +96,21 @@ npx @hyper-fetch/cli generate --url <schema> [options]
 
 Without flags the CLI generates every SDK of `hyper-fetch.config.ts` when the project has one, and otherwise prompts
 for every option. `--template` still parses, and the format is read from the schema.
+
+### `diff`
+
+Compares two versions of a schema by SDK path and reports the changes that break SDK calls, such as a removed
+operation or a new required field.
+
+```bash
+npx @hyper-fetch/cli diff openapi.previous.yaml openapi.yaml --fail-on breaking
+```
+
+| Flag                   | Description                                                            |
+| ---------------------- | ---------------------------------------------------------------------- |
+| `--format <format>`    | `text` (default), `md` for a pull request comment, or `json`           |
+| `--fail-on breaking`   | Exit with code 1 when a change breaks SDK calls                        |
+| `-c`, `--cwd <path>`   | Working directory the schema paths are relative to                     |
 
 ### `add`
 
@@ -182,7 +198,8 @@ export default defineConfig({
 | `refresh` | Fetch remote schemas again at this interval in dev, such as `"30s"`. Off by default             |
 | `offline` | `"use-existing"` builds with the SDK on disk when a remote schema cannot be read. Default `"fail"` |
 
-In dev a schema that cannot be read logs a warning and keeps the file on disk. `vite` is an optional peer dependency.
+In dev a schema that cannot be read logs a warning and keeps the file on disk, and a regeneration that breaks SDK calls
+prints the breaking changes in the terminal and the browser console. `vite` is an optional peer dependency.
 
 ### Collections from Postgres
 
@@ -282,6 +299,7 @@ export const createSdk = <Client extends ClientInstance>(
 
 - **[CLI Overview](https://hyperfetch.bettertyped.com/docs/cli/overview)** - What the CLI does and when to use it
 - **[`generate`](https://hyperfetch.bettertyped.com/docs/cli/commands/generate)** - Every flag and the generated output
+- **[`diff`](https://hyperfetch.bettertyped.com/docs/cli/commands/diff)** - Breaking change rules and a GitHub Actions recipe
 - **[Vite plugin](https://hyperfetch.bettertyped.com/docs/cli/vite-plugin)** - Generate the SDKs whenever Vite starts
 - **[`init`](https://hyperfetch.bettertyped.com/docs/cli/commands/init)** - Project setup and path aliases
 - **[SDK](https://hyperfetch.bettertyped.com/docs/core/sdk)** - How `createSdk` turns a schema into requests

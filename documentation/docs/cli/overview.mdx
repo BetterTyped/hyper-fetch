@@ -60,6 +60,9 @@ const { data, error } = await sdk.pet.$petId.$get.send({
   <Tile title="init" icon="wrench" meta="command" to="/docs/cli/commands/init">
     Creates `api.json` and the folder generated files go to.
   </Tile>
+  <Tile title="diff" icon="terminal" meta="command" to="/docs/cli/commands/diff">
+    Reports which schema changes break SDK calls, for pull requests and CI.
+  </Tile>
   <Tile title="Collections from Postgres" icon="database" meta="guide" to="/docs/cli/database-collections">
     Writes table types and db collections from your database's catalog.
   </Tile>

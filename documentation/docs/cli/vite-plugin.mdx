@@ -24,6 +24,7 @@ export default defineConfig({
 2.  **Real files**: the plugin writes `<name>.sdk.ts` to disk, so editors, `tsc` and specs see the types without Vite.
 3.  **Quiet**: a file is written only when its code changed, so HMR runs only for real changes.
 4.  **Safe offline**: dev keeps the files on disk when a remote schema is down, and CI can build with them.
+5.  **Breaking changes in sight**: a schema change that breaks SDK calls is printed in the terminal and the browser.
 
 :::
 
@@ -76,6 +77,24 @@ export default defineConfig({
 - Saves that arrive while an SDK is generated are batched into one more run, so the last save always wins.
 - Generation never stops the dev server. A broken schema logs a warning that names the file and the error, and the next
   save that fixes it generates again.
+
+---
+
+## See breaking changes as they land
+
+When a regeneration in dev breaks SDK calls, the plugin prints the breaking changes by SDK path, in the terminal and in
+the browser console:
+
+```txt title="terminal and browser console"
+[hyper-fetch] src/api/petstore.sdk.ts has 1 breaking change from ./openapi.yaml:
+  sdk.pet.$petId.$get (GET /pet/{petId})
+    - the operation was removed
+```
+
+- It compares the schema with the one the SDK was generated from in the same dev session, by the rules of
+  [`hyper-fetch diff`](/docs/cli/commands/diff). Non-breaking changes are not printed.
+- The first generation after the server starts has nothing to compare with and prints nothing.
+- The browser console gets the report through Vite's HMR connection, in apps served from an `index.html`.
 
 ---
 
@@ -152,6 +171,7 @@ The plugin looks for `hyper-fetch.config.ts`, `.mts`, `.js` and `.mjs` in the Vi
 :::secondary Summary
 
 - `hyperFetch()` from `@hyper-fetch/cli/vite` generates the SDKs of `hyper-fetch.config.ts` on every dev start and build.
+- A regeneration that breaks SDK calls prints the breaking changes in the terminal and the browser console.
 - Local schemas are watched in dev. Remote ones are fetched once, or every `refresh`.
 - Files are real and written only when they change, so commit them and review them like code.
 - Dev keeps the files when a schema fails. Build fails, unless `offline: "use-existing"` finds a file to use.

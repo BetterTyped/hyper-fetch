@@ -6,6 +6,7 @@ import type { SchemaFormat } from "./document/document.types";
 import { emitMocks } from "./emitters/mocks/mocks";
 import { dereferenceDocument } from "./emitters/operations";
 import { OpenapiRequestGenerator } from "./openapi/generator";
+import type { Document } from "./openapi/openapi.types";
 
 /** The files generated next to the SDK. The SDK is always generated, the other files import it. */
 export type EmitOptions = {
@@ -47,6 +48,8 @@ export type GenerateSdkResult = {
   format: SchemaFormat;
   /** False when the SDK file already held the same code, so it was not written */
   changed: boolean;
+  /** The schema as it was read, as an OpenAPI 3 document. Swagger 2.0 is converted. */
+  document: Document;
   /** Every generated file, the SDK first */
   files: GeneratedFile[];
 };
@@ -83,7 +86,8 @@ export const generateSdk = async ({
     {
       emitter: "sdk",
       path: path.join(directory, `${name}.sdk.ts`),
-      code: await new OpenapiRequestGenerator(document).generateSource(),
+      // The generator adds `$id`s to the schemas it reads, the copy keeps `document` as it was read
+      code: await new OpenapiRequestGenerator(structuredClone(document)).generateSource(),
     },
   ];
 
@@ -104,5 +108,5 @@ export const generateSdk = async ({
   }
 
   const [sdk] = files;
-  return { path: sdk.path, format, changed: sdk.changed, files };
+  return { path: sdk.path, format, changed: sdk.changed, files, document };
 };

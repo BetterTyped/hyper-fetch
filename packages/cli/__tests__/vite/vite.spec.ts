@@ -14,11 +14,17 @@ import type { HyperFetchPluginOptions } from "../../src/vite";
 const fixture = path.resolve(__dirname, "../codegen/openapi/schemas/v3/petstore-expanded.json");
 const LOGOUT = 'endpoint: "/user/logout"';
 
-/** The petstore schema, without `/user/logout` when `removeLogout` is set, so a regenerated file is easy to tell apart */
-const petstore = ({ removeLogout = false } = {}) => {
+/**
+ * The petstore schema. `removeLogout` removes `/user/logout`, so a regenerated file is easy to tell apart and the
+ * change is breaking. `addHealth` adds `/health`, a change that breaks nothing.
+ */
+const petstore = ({ removeLogout = false, addHealth = false } = {}) => {
   const schema = fs.readJsonSync(fixture);
   if (removeLogout) {
     delete schema.paths["/user/logout"];
+  }
+  if (addHealth) {
+    schema.paths["/health"] = { get: { operationId: "health", responses: { "200": { description: "Up" } } } };
   }
   return JSON.stringify(schema);
 };
@@ -315,6 +321,103 @@ describe("Vite plugin [ hyperFetch ]", () => {
       await server.close();
 
       expect(readSdk()).not.toContain(LOGOUT);
+    });
+  });
+
+  describe("when a regeneration in dev breaks SDK calls", () => {
+    const BREAKING =
+      /^\[hyper-fetch\] src\/api\/petstore\.sdk\.ts has 1 breaking change from openapi\.json:\n {2}sdk\.user\.logout\.\$get \(GET \/user\/logout\)\n {4}- the operation was removed$/;
+
+    it("should print the breaking changes in the terminal and send them to the browser", async () => {
+      let send: MockInstance | undefined;
+      const server = await startDev(
+        { sdks: local },
+        {
+          plugins: [
+            spyPlugin((devServer) => {
+              send = vi.spyOn(devServer.ws, "send");
+            }),
+          ],
+        },
+      );
+
+      fs.writeFileSync(path.join(root, "openapi.json"), petstore({ removeLogout: true }));
+      server.watcher.emit("change", path.join(root, "openapi.json"));
+
+      await vi.waitFor(() => expect(messages(warn)).toStrictEqual([expect.stringMatching(BREAKING)]));
+      expect(send).toHaveBeenCalledWith({
+        type: "custom",
+        event: "hyper-fetch:breaking-changes",
+        data: { message: expect.stringMatching(BREAKING) },
+      });
+    });
+
+    it("should stay quiet when nothing breaks", async () => {
+      const server = await startDev({ sdks: local });
+
+      fs.writeFileSync(path.join(root, "openapi.json"), petstore({ addHealth: true }));
+      server.watcher.emit("change", path.join(root, "openapi.json"));
+
+      await vi.waitFor(() => expect(readSdk()).toContain('endpoint: "/health"'));
+      await server.close();
+      expect(messages(warn)).toStrictEqual([]);
+    });
+
+    it("should not compare with the files on disk when the server starts", async () => {
+      await startDev({ sdks: local });
+      fs.writeFileSync(path.join(root, "openapi.json"), petstore({ removeLogout: true }));
+
+      await startDev({ sdks: local });
+
+      expect(readSdk()).not.toContain(LOGOUT);
+      expect(messages(warn)).toStrictEqual([]);
+    });
+
+    it("should add the browser listener to index.html", async () => {
+      const server = await startDev({ sdks: local });
+
+      const html = await server.transformIndexHtml("/index.html", "<html><head></head><body></body></html>");
+
+      expect(html).toContain('import { createHotContext } from "/@vite/client";');
+      expect(html).toContain('.on("hyper-fetch:breaking-changes", ({ message }) => console.warn(message));');
+    });
+
+    it("should count every breaking change", async () => {
+      const server = await startDev({ sdks: local });
+      const schema = JSON.parse(petstore({ removeLogout: true }));
+      delete schema.paths["/user/login"];
+
+      fs.writeFileSync(path.join(root, "openapi.json"), JSON.stringify(schema));
+      server.watcher.emit("change", path.join(root, "openapi.json"));
+
+      await vi.waitFor(() =>
+        expect(messages(warn)).toStrictEqual([
+          expect.stringMatching(
+            /^\[hyper-fetch\] src\/api\/petstore\.sdk\.ts has 2 breaking changes from openapi\.json:/,
+          ),
+        ]),
+      );
+    });
+
+    it("should leave the pages of a build without the browser listener", async () => {
+      fs.writeFileSync(
+        path.join(root, "index.html"),
+        `<html><head></head><body><script type="module">console.log("app");</script></body></html>`,
+      );
+
+      const output = await build({
+        root,
+        configFile: false,
+        customLogger: logger,
+        logLevel: "silent",
+        plugins: [hyperFetch({ sdks: local })],
+        build: { write: false },
+      });
+      const files = [output].flat().flatMap((result) => ("output" in result ? result.output : []));
+      const page = files.find((file) => file.fileName === "index.html");
+
+      expect(page).toMatchObject({ type: "asset" });
+      expect(page?.type === "asset" && String(page.source)).not.toContain("hyper-fetch:breaking-changes");
     });
   });
 
