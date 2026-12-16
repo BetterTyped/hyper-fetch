@@ -48,6 +48,7 @@ export default defineConfig({
       thresholds: {
         "src/codegen/emitters/*.ts": { 100: true },
         "src/codegen/emitters/mocks/**": { 100: true },
+        "src/codegen/emitters/collections/**": { 100: true },
       },
     },
     environment: "node",
