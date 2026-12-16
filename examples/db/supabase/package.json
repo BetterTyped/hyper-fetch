@@ -1,0 +1,33 @@
+{
+  "name": "@hyper-fetch-examples/db-supabase",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Live tasks on a Supabase table: PostgREST loads and writes the rows, and Realtime brings every change from other tabs and users.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@hyper-fetch/core": "latest",
+    "@hyper-fetch/db": "latest",
+    "@hyper-fetch/postgrest": "latest",
+    "@hyper-fetch/react": "latest",
+    "@hyper-fetch/sockets": "latest",
+    "@hyper-fetch/supabase": "latest",
+    "@picocss/pico": "^2.1.1",
+    "@supabase/supabase-js": "^2.120.0",
+    "react": "^19.2.5",
+    "react-dom": "^19.2.5",
+    "zod": "^4.4.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^6.0.1",
+    "typescript": "^5.9.3",
+    "vite": "^8.0.8"
+  }
+}

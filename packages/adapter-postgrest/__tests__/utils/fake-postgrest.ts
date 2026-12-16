@@ -29,6 +29,21 @@ const columns: Record<string, string[]> = {
 
 const tables: Record<string, Row[]> = { users: seedUsers(), posts: seedPosts() };
 
+/** A row the fake wrote, for fakes of change streams that read its writes, such as Supabase Realtime */
+export type FakeWrite = { table: string; type: "INSERT" | "UPDATE" | "DELETE"; old: Row | null; new: Row | null };
+
+const writeListeners = new Set<(write: FakeWrite) => void>();
+
+/** Calls `listener` with every row the fake inserts, updates or deletes, until the returned function is called */
+export const onFakeWrite = (listener: (write: FakeWrite) => void) => {
+  writeListeners.add(listener);
+  return () => {
+    writeListeners.delete(listener);
+  };
+};
+
+const notifyWrite = (write: FakeWrite) => writeListeners.forEach((listener) => listener(write));
+
 export const resetFakePostgrest = () => {
   tables.users = seedUsers();
   tables.posts = seedPosts();
@@ -247,17 +262,24 @@ const handle = async (table: string, request: Request) => {
           throw new PostgrestError(409, { code: "23505", message: "duplicate key value violates unique constraint" });
         }
         tables[table].push(row);
+        notifyWrite({ table, type: "INSERT", old: null, new: { ...row } });
         return row;
       });
       return respond({ table, rows: inserted, url, request, status: 201 });
     }
     if (request.method === "PATCH") {
       const changes = (await request.json()) as Row;
-      const updated = filterRows(table, url).map((row) => Object.assign(row, changes));
+      const updated = filterRows(table, url).map((row) => {
+        const old = { ...row };
+        Object.assign(row, changes);
+        notifyWrite({ table, type: "UPDATE", old, new: { ...row } });
+        return row;
+      });
       return respond({ table, rows: updated, url, request, status: 200 });
     }
     const removed = new Set(filterRows(table, url));
     tables[table] = tables[table].filter((row) => !removed.has(row));
+    removed.forEach((row) => notifyWrite({ table, type: "DELETE", old: { ...row }, new: null }));
     return respond({ table, rows: [...removed], url, request, status: 200 });
   } catch (error) {
     if (error instanceof PostgrestError) {

@@ -1,0 +1,92 @@
+{
+  "name": "@hyper-fetch/supabase",
+  "version": "0.0.0",
+  "description": "Supabase for HyperFetch: Realtime database changes as socket listeners, and live @hyper-fetch/db collections over PostgREST",
+  "author": "Maciej Pyrc <maciekpyrc@gmail.com>, Kacper Skawina <kacper.skawina@gmail.com>",
+  "homepage": "https://hyperfetch.bettertyped.com/docs/db/supabase/",
+  "license": "Apache-2.0",
+  "main": "dist/index.mjs",
+  "module": "dist/index.mjs",
+  "types": "dist/index.d.ts",
+  "source": "src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.mjs"
+    },
+    "./db": {
+      "types": "./dist/db/index.d.ts",
+      "default": "./dist/db.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "typesVersions": {
+    "*": {
+      "db": [
+        "./dist/db/index.d.ts"
+      ]
+    }
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:backend": "pnpm supabase:start && SUPABASE_URL=http://127.0.0.1:55421 vitest run; status=$?; pnpm supabase:stop; exit $status",
+    "supabase:start": "npx -y supabase@3.6.0 start --workdir . -x gotrue,storage-api,imgproxy,studio,postgres-meta,edge-runtime,logflare,vector,mailpit,supavisor",
+    "supabase:stop": "npx -y supabase@3.6.0 stop --workdir . --no-backup",
+    "start": "pnpm build && npx run-when-changed --watch 'src/**/*.ts' --exec 'pnpm build'",
+    "build": "vite build",
+    "lint": "oxlint .",
+    "format": "oxfmt --write .",
+    "typecheck": "tsgo --noEmit --emitDeclarationOnly false && tsgo --noEmit -p __tests__/tsconfig.json",
+    "tests": "pnpm lint-staged"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/BetterTyped/hyper-fetch.git",
+    "directory": "packages/adapter-supabase"
+  },
+  "bugs": {
+    "url": "https://github.com/BetterTyped/hyper-fetch/issues"
+  },
+  "peerDependencies": {
+    "@hyper-fetch/core": "*",
+    "@hyper-fetch/db": "*",
+    "@hyper-fetch/postgrest": "*",
+    "@hyper-fetch/sockets": "*",
+    "@supabase/supabase-js": "^2.50.0"
+  },
+  "peerDependenciesMeta": {
+    "@hyper-fetch/db": {
+      "optional": true
+    },
+    "@hyper-fetch/postgrest": {
+      "optional": true
+    },
+    "@supabase/supabase-js": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@hyper-fetch/db": "workspace:*",
+    "@hyper-fetch/postgrest": "workspace:*",
+    "@supabase/supabase-js": "2.120.0",
+    "zod": "^4.4.1"
+  },
+  "lint-staged": {
+    "*.{js,jsx,ts,tsx}": [
+      "vitest related --run --passWithNoTests"
+    ]
+  },
+  "keywords": [
+    "supabase",
+    "realtime",
+    "postgres",
+    "postgrest",
+    "live-queries",
+    "typescript",
+    "hyperfetch"
+  ]
+}
