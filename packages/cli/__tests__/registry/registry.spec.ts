@@ -133,6 +133,24 @@ describe("Registry [ Reader ]", () => {
       );
     });
 
+    it("should name a registry which answers with an error", async () => {
+      server.setFiles({
+        "/registry/index.json": (response) => response.writeHead(500, { "Content-Type": "text/plain" }).end("Down"),
+      });
+
+      await expect(readRegistryIndex(location)).rejects.toThrow(
+        new Error(`Cannot read ${baseUrl}/registry/index.json`),
+      );
+    });
+
+    it("should name the network error of a dropped connection", async () => {
+      server.setFiles({ "/registry/index.json": (response) => response.socket?.destroy() });
+
+      await expect(readRegistryIndex(location)).rejects.toThrow(
+        new Error(`Cannot read ${baseUrl}/registry/index.json: fetch failed`),
+      );
+    });
+
     it("should list every problem of an invalid index", async () => {
       server.setFiles({ "/registry/index.json": JSON.stringify({ entries: [{ name: "Petstore" }] }) });
 

@@ -4,6 +4,8 @@ import { loadConfigFile } from "config/hyper-fetch-config";
 import * as fs from "fs-extra";
 import * as os from "node:os";
 import * as path from "node:path";
+import ora from "ora";
+import type { Mock } from "vitest";
 
 import { captureOutput, mockExit } from "../../shared/cli";
 import { createFileServer } from "../../shared/file-server";
@@ -32,6 +34,13 @@ describe("cli commands [ Add ]", () => {
     process.argv = ["node", "hyper-fetch", "add", ...argv];
     await add.parseAsync(argv, { from: "user" });
   };
+
+  /** What every spinner ended with, `succeed` and `fail` alike */
+  const spinnerResults = () =>
+    vi
+      .mocked(ora)
+      .mock.results.map(({ value }) => value as Record<"succeed" | "fail", Mock<(text?: string) => unknown>>)
+      .flatMap((spinner) => [...spinner.succeed.mock.calls, ...spinner.fail.mock.calls].map(([text]) => text));
 
   const manifests = () => [
     createManifest(baseUrl),
@@ -160,6 +169,16 @@ describe("cli commands [ Add ]", () => {
       expect(fs.existsSync(sdkFile("petstore"))).toBeTrue();
     });
 
+    it("should leave an SDK whose code did not change", async () => {
+      await run("petstore", "--yes");
+      const written = fs.statSync(sdkFile("petstore")).mtimeMs;
+
+      await run("petstore", "--yes");
+
+      expect(spinnerResults()).toContain("src/api/petstore.sdk.ts unchanged");
+      expect(fs.statSync(sdkFile("petstore")).mtimeMs).toBe(written);
+    });
+
     it("should print the entries and still generate when the config cannot be edited", async () => {
       const code = `const sdks = [{ name: "local", source: "./openapi.json", output: "src/api" }];\nexport default { sdks };\n`;
       fs.writeFileSync(configFile(), code);
@@ -279,6 +298,25 @@ describe("cli commands [ Add ]", () => {
       expect(exit).toHaveBeenCalledWith(1);
     });
 
+    it("should not generate from a document which changed after it was checked", async () => {
+      let downloads = 0;
+      server.setFiles({
+        ...createRegistryFiles([createManifest(baseUrl)]),
+        "/documents/petstore.json": (response) => {
+          downloads += 1;
+          response.writeHead(200, { "Content-Type": "application/json" });
+          response.end(downloads === 1 ? petstoreText : `${petstoreText}\n`);
+        },
+      });
+
+      await run("petstore", "--yes");
+
+      expect(spinnerResults()).toContain("petstore.sdk.ts could not be generated");
+      expect(output.getOutput()).toContain("does not match its integrity hash");
+      expect(fs.existsSync(path.join(cwd, "src"))).toBeFalse();
+      expect(exit).toHaveBeenCalledWith(1);
+    });
+
     it("should stop, writing nothing, when a document is not OpenAPI", async () => {
       const document = JSON.stringify({ asyncapi: "3.0.0" });
       server.setFiles(createRegistryFiles([createManifest(baseUrl, { document })], { petstore: document }));
@@ -300,6 +338,19 @@ describe("cli commands [ Add ]", () => {
       expect(fs.readFileSync(configFile(), "utf8")).toBe(code);
       expect(fs.existsSync(path.join(cwd, "src"))).toBeFalse();
       expect(server.requests).not.toContain("/documents/petstore.json");
+      expect(exit).toHaveBeenCalledWith(1);
+    });
+
+    it("should name a local registry folder which lacks the name", async () => {
+      Object.entries(createRegistryFiles([createManifest(baseUrl)])).forEach(([file, content]) => {
+        fs.outputFileSync(path.join(cwd, file), content);
+      });
+
+      await run("stripe", "--yes", "--registry", "./registry");
+
+      expect(output.getOutput()).toContain(
+        `Unknown SDK: stripe. The registry at ${path.join(cwd, "registry")} has petstore.`,
+      );
       expect(exit).toHaveBeenCalledWith(1);
     });
 

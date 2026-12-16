@@ -43,6 +43,8 @@ export default defineConfig({
       exclude: ["**/*.spec.*", "**/types.*", "**/constants.*", "**/index.ts"],
       include: ["src/**/*.{ts,tsx}"],
       provider: "v8",
+      // CI runs the specs with --coverage, so a change below 100% fails the build
+      thresholds: { 100: true },
     },
     environment: "node",
     globals: true,

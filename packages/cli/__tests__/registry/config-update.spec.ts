@@ -105,6 +105,26 @@ describe("Registry [ Config update ]", () => {
         ].join("\n"),
       ],
       [
+        "escaped quotes in strings",
+        [
+          String.raw`const note = "an \"]\" in a string";`,
+          "export default {",
+          "  sdks: [",
+          "    { name: 'pets', source: './openapi.yaml', output: 'src/api', headers: { Note: note } },",
+          "  ],",
+          "};",
+          "",
+        ].join("\n"),
+      ],
+      [
+        "an array inside an entry",
+        `export default {\n  sdks: [\n    { name: "pets", source: "./openapi.yaml", output: ["src", "api"].join("/") },\n  ],\n};\n`,
+      ],
+      [
+        "a line comment at the end of the file",
+        `export default {\n  sdks: [\n    { name: "pets", source: "./openapi.yaml", output: "src/api" },\n  ],\n}; // sdks`,
+      ],
+      [
         "defineConfig, types and tabs",
         [
           "type Config = { sdks: { name: string; source: string; output: string }[] };",
@@ -123,7 +143,8 @@ describe("Registry [ Config update ]", () => {
       const update = await add([stripe, github]);
 
       expect(update).toStrictEqual({ status: "updated", file: configFile() });
-      await expect(loadConfigFile(configFile())).resolves.toStrictEqual({ sdks: [pets, stripe, github] });
+      const { sdks } = await loadConfigFile(configFile());
+      expect(sdks.map(({ headers: _headers, ...sdk }) => sdk)).toStrictEqual([pets, stripe, github]);
     });
 
     it("should keep the rest of the file as it was", async () => {
@@ -220,6 +241,19 @@ describe("Registry [ Config update ]", () => {
         snippet: formatEntries([stripe]),
       });
       expect(fs.readFileSync(configFile(), "utf8")).toBe(code);
+    });
+
+    it("should print the entries for a config which throws something other than an error", async () => {
+      writeConfig(`throw "the config is broken";\n`);
+
+      const update = await add([stripe]);
+
+      expect(update).toStrictEqual({
+        status: "manual",
+        file: configFile(),
+        reason: "the config is broken",
+        snippet: formatEntries([stripe]),
+      });
     });
 
     it("should print the entries for a config which does not load", async () => {

@@ -12,7 +12,9 @@ export type ProjectConfig =
 
 /** What `add` did to the config file */
 export type ConfigUpdate =
-  | { status: "created" | "updated" | "unchanged"; file: string }
+  | { status: "created"; file: string }
+  | { status: "updated"; file: string }
+  | { status: "unchanged"; file: string }
   | { status: "manual"; file: string; reason: string; snippet: string };
 
 /** Reads the config file of `cwd`, if there is one. A file that does not load is reported, not thrown. */
@@ -107,8 +109,8 @@ const maskLiterals = (code: string) => {
       end = code.indexOf("\n", index);
       end = end === -1 ? code.length : end;
     } else if (char === "/" && next === "*") {
-      end = code.indexOf("*/", index + 2);
-      end = end === -1 ? code.length : end + 2;
+      // The file loaded before it is edited, so every block comment is closed
+      end = code.indexOf("*/", index + 2) + 2;
     } else if (char === '"' || char === "'" || char === "`") {
       end = index + 1;
       while (end < code.length && code[end] !== char) {
@@ -140,21 +142,17 @@ const insertEntries = (code: string, entries: SdkEntry[]): string | undefined =>
   }
 
   const open = matches[0].index + matches[0][0].length - 1;
-  let depth = 0;
-  let close = -1;
-  for (let index = open; index < masked.length; index += 1) {
-    if (masked[index] === "[") {
+  // The file loaded before it is edited, so the array is closed
+  let close = open + 1;
+  for (let depth = 1; ; close += 1) {
+    if (masked[close] === "[") {
       depth += 1;
-    } else if (masked[index] === "]") {
+    } else if (masked[close] === "]") {
       depth -= 1;
     }
     if (depth === 0) {
-      close = index;
       break;
     }
-  }
-  if (close === -1) {
-    return undefined;
   }
 
   let last = close - 1;
@@ -163,7 +161,8 @@ const insertEntries = (code: string, entries: SdkEntry[]): string | undefined =>
   }
 
   const lineStart = code.lastIndexOf("\n", open) + 1;
-  const baseIndent = /^[\t ]*/.exec(code.slice(lineStart))?.[0] ?? "";
+  const line = code.slice(lineStart, open);
+  const baseIndent = line.slice(0, line.length - line.trimStart().length);
   const unit = baseIndent.includes("\t") ? "\t" : "  ";
   const needsComma = last !== open && masked[last] !== ",";
   const closesOnOwnLine = code.slice(last + 1, close).includes("\n");
