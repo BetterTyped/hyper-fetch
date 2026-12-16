@@ -1,8 +1,9 @@
 import { Client } from "@hyper-fetch/core";
-import { and, collection, createDb, eq, gt, gte, inArray, lt } from "@hyper-fetch/db";
+import { and, collection, createDb, eq, gt, gte, inArray, lt, rowType } from "@hyper-fetch/db";
 import type { DbErrorEvent } from "@hyper-fetch/db";
 
 import { postgrestCollection } from "../../../src/db";
+import type { Post as PostRow } from "../../utils/backend";
 import {
   PostSchema,
   PostWithAuthorSchema,
@@ -257,6 +258,38 @@ describe("postgrestCollection", () => {
     const query = db.post.where((post) => eq(post.team_id, 2));
     unsubscribes.push(query.subscribe(() => {}));
     await vi.waitFor(() => expect(errors.some((event) => event.type === "validation")).toBe(true));
+    db.destroy();
+  });
+
+  it("inserts through rowType with the insert type, and takes the row the database stored", async () => {
+    const { client } = context;
+    type PostInsert = Omit<PostRow, "id" | "likes" | "author_id"> & { id?: number; likes?: number };
+    const Post = postgrestCollection(rowType<PostRow, PostInsert>(), { client, table: "posts", key: "id" });
+    const db = createDb({ post: Post });
+    const team = db.post.where((post) => eq(post.team_id, 2)).orderBy((post) => post.id, "asc");
+    expect(ids(await load(team))).toStrictEqual([4, 5]);
+
+    expect(await db.post.insert({ team_id: 2, title: "Zeta" })).toMatchObject({ success: true });
+    expect(team.getSnapshot().data?.[2]).toStrictEqual({ id: 6, team_id: 2, title: "Zeta", likes: 0, author_id: null });
+    db.destroy();
+  });
+
+  it("does not validate rows from the server with rowType, even with a select", async () => {
+    const { client } = context;
+    // The row type says `likes` is a string, and the server sends numbers: a schema would refuse them
+    const Post = postgrestCollection(rowType<Omit<PostRow, "likes"> & { likes: string }>(), {
+      client,
+      table: "posts",
+      key: "id",
+      select: "*",
+    });
+    const db = createDb({ post: Post });
+    const errors: DbErrorEvent[] = [];
+    db.onError((event) => errors.push(event));
+    const query = db.post.where((post) => eq(post.team_id, 2)).orderBy((post) => post.id, "asc");
+    const state = await load(query);
+    expect(state.data?.map((post) => post.likes)).toStrictEqual([8, 1]);
+    expect(errors).toStrictEqual([]);
     db.destroy();
   });
 

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { select } from "@inquirer/prompts";
 import { Command } from "commander";
+import { add } from "commands/add";
 import { diff } from "commands/diff";
 import { generate } from "commands/generate";
 import { init } from "commands/init";
@@ -14,7 +15,7 @@ program.name("hyper-fetch").description("CLI for Hyper Fetch").version(pkg.versi
 
 const commands = {
   init,
-  // add,
+  add,
   generate,
   diff,
 };

@@ -2,17 +2,19 @@
 name: hyper-fetch-cli
 description:
   Using @hyper-fetch/cli (the hyper-fetch binary) to generate a fully typed HyperFetch SDK from an OpenAPI 3 or Swagger
-  2.0 schema in JSON or YAML. Covers hyper-fetch.config.ts (defineConfig, sdks with name, source, output and headers),
-  the Vite plugin from @hyper-fetch/cli/vite (hyperFetch with sdks, refresh and offline), the init command and api.json
-  config (aliases, tsx, tsconfig paths), the generate command and its exact flags (--url remote URL or local path,
-  --fileName, --overwrite, --cwd, --template kept for compatibility), the generateSdk function, non-interactive and CI
-  usage, regenerating and keeping types in sync with the backend, what the generated file contains (Components and Paths
-  namespaces, per-operation ResponseType, RequestBody, QueryParams, PathParams and ErrorType aliases, the SdkSchema of
-  RequestModel entries, a createSdk factory), how it plugs into createSdk generics, $configure, send(), useFetch and
-  useSubmit, and type tests for generated SDKs. Use when a user wants to generate a HyperFetch client or SDK from
-  OpenAPI/Swagger, asks about npx @hyper-fetch/cli, hyper-fetch.config.ts, api.json, YAML schemas, protected schema
-  URLs, sdk.$get / $post paths, regenerating an API client, codegen in CI, generating the SDK from vite.config.ts, or
-  finding breaking API changes with hyper-fetch diff.
+  2.0 schema in JSON or YAML. Covers hyper-fetch.config.ts (defineConfig, sdks with name, source, output, headers and
+  emit, integrity), generated mocks (<name>.mocks.ts with mockData, mockErrors, createMocks and mocks), the Vite
+  plugin from @hyper-fetch/cli/vite (hyperFetch with sdks, refresh and offline), the add command that sets up a public
+  API from the HyperFetch registry, the init command and api.json config (aliases, tsx, tsconfig paths), the generate
+  command and its exact flags (--url remote URL or local path, --fileName, --overwrite, --cwd, --template kept for
+  compatibility), the generateSdk function, non-interactive and CI usage, regenerating and keeping types in sync with
+  the backend, what the generated file contains (Components and Paths namespaces, per-operation ResponseType,
+  RequestBody, QueryParams, PathParams and ErrorType aliases, the SdkSchema of RequestModel entries, a createSdk
+  factory), how it plugs into createSdk generics, $configure, send(), useFetch and useSubmit, and type tests for
+  generated SDKs. Use when a user wants to generate a HyperFetch client or SDK from OpenAPI/Swagger, asks about npx
+  @hyper-fetch/cli, hyper-fetch.config.ts, api.json, YAML schemas, protected schema URLs, sdk.$get / $post paths,
+  regenerating an API client, adding a public API SDK with hyper-fetch add, codegen in CI, generating the SDK from
+  vite.config.ts, or finding breaking API changes with hyper-fetch diff.
 ---
 
 # @hyper-fetch/cli: OpenAPI to typed SDK
@@ -67,6 +69,8 @@ npx hyper-fetch generate   # writes src/api/pets.sdk.ts and src/api/billing.sdk.
 | `source`  | URL or path relative to the config file; OpenAPI 3 or Swagger 2.0, JSON or YAML |
 | `output`  | Folder relative to the config file                                              |
 | `headers` | Optional headers sent when `source` is a URL (protected schemas)                |
+| `integrity` | Optional `sha256-<base64>` hash of the schema text; a mismatch throws and writes nothing |
+| `emit`    | Optional files next to the SDK: `{ mocks: true }` writes `<name>.mocks.ts`      |
 
 - Looked up in `--cwd` as `hyper-fetch.config.ts`, `.mts`, `.js`, `.mjs`, in that order. TypeScript is transpiled.
 - Used only when none of `--url`, `--fileName`, `--template` is passed; any of them switches to single-schema mode.
@@ -75,8 +79,36 @@ npx hyper-fetch generate   # writes src/api/pets.sdk.ts and src/api/billing.sdk.
 - SDKs run in list order; the first failure stops the run with a non-zero exit code.
 - A wrong config fails with `Invalid config in <file>:` and one line per field to fix.
 
-The same generation is available as a function: `generateSdk({ name, source, output, cwd, headers })` from
-`@hyper-fetch/cli` resolves to `{ path, format: "openapi" | "swagger", changed }`.
+The same generation is available as a function: `generateSdk({ name, source, output, cwd, headers, integrity, emit })` from
+`@hyper-fetch/cli` resolves to `{ path, format: "openapi" | "swagger", changed, files }`, where `files` lists every
+written file as `{ emitter: "sdk" | "mocks", path, changed }`.
+
+## Generated mocks
+
+`emit: { mocks: true }` writes `<name>.mocks.ts` next to `<name>.sdk.ts`. It imports `SdkSchema` from the SDK file and
+only types from `@hyper-fetch/core`, so it costs nothing until imported.
+
+```ts
+import { createMocks, mockData, mockErrors, mocks } from "./api/pets.mocks";
+
+// Every operation answers its success mock through request.setMock()
+const sdk = createSdk(client).$configure(mocks);
+
+// getPet answers its documented 404, every mock waits 300 ms on each side
+const failing = createSdk(client).$configure(
+  createMocks({ "pets.$petId.$get": 404 }, { requestTime: 300, responseTime: 300 }),
+);
+
+mockData["pets.$petId.$get"]; // typed as the operation's response, the same object the mock returns
+mockErrors["pets.$petId.$get"][404]; // typed as the operation's error
+```
+
+- Keys are SDK paths (`"pets.$petId.$get"`), the keys `$configure` accepts.
+- The success mock uses the first 2xx with a body, else the first 2xx, else `default` as 200. No body is `null`.
+- `mockErrors` holds only 4xx/5xx statuses that have a schema; `createMocks` accepts only those statuses.
+- Data: media `example` / first `examples`, then the schema's `const`, `example`, `examples[0]`, `default`, first
+  `enum`, then generated values (formats, limits, two array items), seeded by the operation id. Two runs give the same
+  file; never edit it by hand, change the schema's examples instead.
 
 ## Vite plugin: `@hyper-fetch/cli/vite`
 
@@ -136,6 +168,70 @@ npx hyper-fetch diff old.yaml new.yaml --format json --fail-on breaking       # 
   circular schemas are fine. Not compared: response headers, security, servers.
 - CI: fetch the base branch's schema (`git show FETCH_HEAD:openapi.yaml > "$RUNNER_TEMP/base.yaml"`), append
   `--format md` output to `$GITHUB_STEP_SUMMARY`, then run with `--fail-on breaking`.
+
+## `add`
+
+Sets up a public API from the HyperFetch registry: resolves the name in the registry index, downloads the pinned
+document, checks its `integrity`, adds the entry to `hyper-fetch.config.ts` (creating it when missing) and generates
+`<name>.sdk.ts`. Then it prints a client setup snippet with the base URL and auth header.
+
+```bash
+npx @hyper-fetch/cli@latest add github --yes
+```
+
+| Flag                       | Meaning                                                                            |
+| -------------------------- | ---------------------------------------------------------------------------------- |
+| `[names...]`               | Registry names or manifest URLs; without them a checkbox prompt lists the index    |
+| `-o`, `--output <dir>`     | SDK folder; default is the one folder the config's SDKs share, else `src/api`      |
+| `-r`, `--registry <src>`   | `latest` (the `main` branch), a registry folder URL or a local folder              |
+| `-y`, `--yes`              | Skip the confirmation                                                              |
+| `-c`, `--cwd <dir>`        | Project folder with the config                                                     |
+
+- The registry is the repo's `registry/` folder over jsDelivr, pinned by default to the CLI's own release tag `v<version>`.
+- Unknown names fail before any download. A hash mismatch or a non-OpenAPI document fails before anything is written.
+- The registry holds manifests, never generated code: the SDK always comes from the user's own CLI.
+- A config whose `sdks` is not a plain array literal is not edited; the entries are printed to paste, and the SDK is
+  still generated. A name already used for another source fails, so `add` never replaces a user's SDK.
+- The printed snippet is a starting point: the user's client owns the base URL and auth.
+
+## Collections from a Postgres database
+
+An entry with `reader: "postgres"` reads tables from the Postgres catalog (PostgREST, Supabase, Neon) instead of a
+schema document:
+
+```ts
+{
+  name: "app",
+  reader: "postgres",
+  source: process.env.DATABASE_URL, // connection string; undefined fails with "Set it to a connection string"
+  schema: "public", // default
+  output: "src/db",
+  emit: {
+    collections: {
+      preset: "supabase", // or "postgrest"
+      include: ["*"], exclude: ["audit_*"], // names or globs (* and ?)
+      tables: { posts: { version: "updated_at", stable: ["team_id"] }, post_titles: { key: "id" } },
+    },
+  },
+}
+```
+
+- Writes `<name>.types.ts`: `Json`, one union per enum, and `<Table>Row`, `<Table>Insert`, `<Table>Update` per table
+  and view (PascalCase: `post_titles` -> `PostTitlesRow`). Types match `supabase gen types`: `int8`/`numeric` ->
+  `number`, `json`/`jsonb` -> `Json`, unknown types such as `inet` -> `unknown`; inserts make columns with a default,
+  identity or `NULL` optional; generated and `GENERATED ALWAYS` columns are `?: never`. View columns are all nullable
+  (unlike `supabase gen types`).
+- With `emit.collections`, writes `<name>.db.ts`: `createCollections({ client })` (postgrest) or
+  `createCollections({ client, socket })` (supabase) returning `{ [table]: preset(rowType<Row, Insert>(), { table, key, ...config }) }`.
+  Use it as `createDb(createCollections({ client, socket }))`. Rows are not validated.
+- Table and key come from the schema. `version`, `stable` (supabase only), `select` and `gcTime` come only from
+  `tables.<name>` and are never inferred. `compare` cannot be written by the config: spread `createCollections(...)`
+  and declare that table by hand with the generated types.
+- Views, tables without a primary key, composite keys and non-string/number keys get types but no collection; the
+  command prints `<table>: no collection, <reason>`. `tables.<name>.key` fills the key in.
+- Unknown tables or columns in `tables`, and options the preset does not take, fail the run with the option's path.
+- Connect with a role that can only log in: the reader reads `pg_catalog` only, never rows. It uses no prepared
+  statements, so Supabase's poolers work. The password is never printed.
 
 ## `init`
 

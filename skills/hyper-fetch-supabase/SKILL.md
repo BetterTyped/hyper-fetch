@@ -91,6 +91,10 @@ Options: every `postgrestCollection` option (`client` on `PostgrestAdapter`, `ta
 `compare?`, `gcTime?`), plus `socket` (its adapter must be `SupabaseSocketAdapter`, or the preset throws a `TypeError`)
 and `stable?`, the columns that never change after insert.
 
+- Without a schema, use the types `supabase gen types` writes:
+  `supabaseCollection(rowType<Posts["Row"], Posts["Insert"]>(), { ... })` with
+  `type Posts = Database["public"]["Tables"]["posts"]`. `insert` takes `Insert`, where columns with defaults are
+  optional. `Database` has no primary keys, so `key` stays in the options. Rows are not validated.
 - INSERT writes the new row. UPDATE changes the fields it carries; an update of a row the collection does not hold (a
   row that moved into a list) loads that row by key. DELETE removes the row.
 - A list whose query sets a `stable` column with `eq` or `inArray` (up to 100 plain values) listens through a channel

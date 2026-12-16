@@ -1,4 +1,4 @@
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFile, execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import { builtinModules, createRequire } from "node:module";
 import os from "node:os";
@@ -6,6 +6,8 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 import pkg from "../../package.json";
+import { createFileServer } from "../shared/file-server";
+import { createManifest, createRegistryFiles } from "../shared/registry";
 
 /**
  * Unit tests run the sources, users run the bundle. This suite builds the package the same way
@@ -104,8 +106,9 @@ describe("cli bundle", () => {
       expect(stdout).toInclude("Init");
       expect(stdout).toInclude("Generate");
       expect(stdout).toInclude("Diff");
+      expect(stdout).toInclude("Add");
     });
-    it.each(["init", "generate", "diff"])("should print help for %s command", (command) => {
+    it.each(["init", "generate", "add", "diff"])("should print help for %s command", (command) => {
       const { status, stdout, stderr } = run([command, "--help"]);
 
       expect(stderr).not.toInclude("Error");
@@ -127,6 +130,30 @@ describe("cli bundle", () => {
 
       expect(stderr).not.toInclude("TypeError");
       expect(status).toBe(0);
+      expect(hasConfig).toBeTrue();
+    });
+    it("should add an SDK from a registry", async () => {
+      const server = createFileServer();
+      const baseUrl = await server.start();
+      server.setFiles(createRegistryFiles([createManifest(baseUrl)]));
+      const project = fs.mkdtempSync(path.join(os.tmpdir(), "hyper-fetch-cli-"));
+      fs.writeFileSync(path.join(project, "package.json"), JSON.stringify({ name: "project" }));
+
+      // Not spawnSync: the file server answers from this process, so it must not be blocked
+      const args = [cliFile, "add", "petstore", "--yes", "--registry", `${baseUrl}/registry`, "--cwd", project];
+      const { error, stdout } = await new Promise<{ error: Error | null; stdout: string }>((resolve) => {
+        execFile(process.execPath, args, { encoding: "utf-8", timeout: 20_000 }, (failure, out) => {
+          resolve({ error: failure, stdout: out });
+        });
+      });
+      const hasSdk = fs.existsSync(path.join(project, "src/api/petstore.sdk.ts"));
+      const hasConfig = fs.existsSync(path.join(project, "hyper-fetch.config.ts"));
+      fs.rmSync(project, { recursive: true, force: true });
+      await server.stop();
+
+      expect(error).toBeNull();
+      expect(stdout).toInclude("export const petstore = createSdk(petstoreClient);");
+      expect(hasSdk).toBeTrue();
       expect(hasConfig).toBeTrue();
     });
     it("should fail with a message instead of a crash on unknown option", () => {

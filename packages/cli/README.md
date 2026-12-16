@@ -33,6 +33,7 @@ one plain TypeScript file you own, so there is no runtime to adopt and nothing t
 - 🧭 **Paths become properties** - `GET /users/{userId}` is `sdk.users.$userId.$get` with typed `setParams()`
 - 📡 **Remote or local schemas** - A URL or a local file, JSON or YAML, OpenAPI 3 or Swagger 2.0
 - 🗂️ **Every SDK in one config** - List them in `hyper-fetch.config.ts` and run `hyper-fetch generate`
+- 🧪 **Mocks from the schema** - `emit: { mocks: true }` writes a mock of every operation, from the schema's examples
 - 🧭 **Interactive or scripted** - Run it bare for prompts, or use the config file in CI
 - ⚡ **Vite plugin** - `@hyper-fetch/cli/vite` regenerates the SDK when Vite starts and when the schema changes
 - 🚨 **Breaking change reports** - `hyper-fetch diff` names every change that breaks SDK calls, for PRs and CI
@@ -111,6 +112,26 @@ npx @hyper-fetch/cli diff openapi.previous.yaml openapi.yaml --fail-on breaking
 | `--fail-on breaking`   | Exit with code 1 when a change breaks SDK calls                        |
 | `-c`, `--cwd <path>`   | Working directory the schema paths are relative to                     |
 
+### `add`
+
+Adds a public API from the HyperFetch registry. It downloads the API's pinned OpenAPI document, checks its sha256
+hash, adds it to `hyper-fetch.config.ts` (or creates the file) and generates the SDK, then prints a client setup.
+
+```bash
+npx @hyper-fetch/cli add github
+```
+
+| Flag                      | Description                                                                      |
+| ------------------------- | -------------------------------------------------------------------------------- |
+| `[names...]`              | Registry names or manifest URLs. Without them, pick from a list                  |
+| `-o`, `--output <dir>`    | Folder for the SDKs (default: the folder the config uses, or `src/api`)          |
+| `-r`, `--registry <src>`  | `latest`, a registry URL or a local folder (default: the registry of this version) |
+| `-y`, `--yes`             | Skip the confirmation                                                            |
+| `-c`, `--cwd <path>`      | Working directory (default: the current directory)                               |
+
+A document that does not match its hash stops the command before anything is written. An existing config is edited
+only when its `sdks` is a plain array, otherwise the entries are printed for you to paste.
+
 ## ⚙️ Configuration
 
 ### `hyper-fetch.config.ts`
@@ -140,6 +161,21 @@ export default defineConfig({
 | `source`  | A URL, or a path relative to the config file. OpenAPI 3 or Swagger 2.0, JSON or YAML |
 | `output`  | The folder the file is written to, relative to the config file                       |
 | `headers` | Headers sent when `source` is a URL                                                  |
+| `integrity` | Optional `sha256-<base64>` hash. Generation stops when the schema does not match   |
+| `emit`    | Files written next to the SDK. `{ mocks: true }` adds `<name>.mocks.ts`              |
+
+### Mocks
+
+With `emit: { mocks: true }`, `generate` also writes `<name>.mocks.ts`: `mockData`, `mockErrors`, `createMocks` and
+`mocks`. Data comes from the schema's examples first and is generated with a seed where there are none, so the file
+only changes with the schema.
+
+```ts
+import { createMocks, mocks } from "./api/pets.mocks";
+
+const sdk = createSdk(client).$configure(mocks);
+const failing = createSdk(client).$configure(createMocks({ "pets.$petId.$get": 404 }, { responseTime: 500 }));
+```
 
 ### Vite plugin
 
@@ -164,6 +200,30 @@ export default defineConfig({
 
 In dev a schema that cannot be read logs a warning and keeps the file on disk, and a regeneration that breaks SDK calls
 prints the breaking changes in the terminal and the browser console. `vite` is an optional peer dependency.
+
+### Collections from Postgres
+
+An entry with `reader: "postgres"` reads the tables of a database from its catalog, over a connection string. It writes
+`<name>.types.ts` with `Row`, `Insert` and `Update` per table, typed like `supabase gen types`, and with
+`emit.collections`, `<name>.db.ts` with one `@hyper-fetch/db` collection per table.
+
+```ts
+export default defineConfig({
+  sdks: [
+    {
+      name: "app",
+      reader: "postgres",
+      source: process.env.DATABASE_URL,
+      output: "src/db",
+      emit: { collections: { preset: "supabase", tables: { posts: { version: "updated_at" } } } },
+    },
+  ],
+});
+```
+
+The reader reads the system catalog only, never a row, so connect with a role that can only log in. Options such as
+`version` and `stable` are never inferred, and tables without a single-column primary key are listed with the reason.
+See [Collections from Postgres](https://hyperfetch.bettertyped.com/docs/cli/database-collections).
 
 ### `api.json`
 
@@ -325,6 +385,7 @@ One typed client for every backend. Swap the adapter and keep the same `createRe
   </tr>
   <tr>
     <td align="center" width="110"><a href="https://github.com/BetterTyped/hyper-fetch/tree/main/packages/adapter-orpc"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/BetterTyped/hyper-fetch/main/documentation/static/img/integration-orpc-dark.svg" /><img src="https://raw.githubusercontent.com/BetterTyped/hyper-fetch/main/documentation/static/img/integration-orpc.svg" width="36" height="36" alt="" /></picture><br /><sub><b>oRPC</b></sub></a></td>
+    <td align="center" width="110"><a href="https://github.com/BetterTyped/hyper-fetch/tree/main/packages/adapter-mcp"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/BetterTyped/hyper-fetch/main/documentation/static/img/integration-mcp-dark.svg" /><img src="https://raw.githubusercontent.com/BetterTyped/hyper-fetch/main/documentation/static/img/integration-mcp.svg" width="36" height="36" alt="" /></picture><br /><sub><b>MCP</b></sub></a></td>
     <td align="center" width="110"><a href="https://github.com/BetterTyped/hyper-fetch/tree/main/packages/hono"><img src="https://raw.githubusercontent.com/BetterTyped/hyper-fetch/main/documentation/static/img/integration-hono.svg" width="36" height="36" alt="" /><br /><sub><b>Hono</b></sub></a></td>
     <td align="center" width="110"><a href="https://github.com/BetterTyped/hyper-fetch/tree/main/packages/elysia"><img src="https://raw.githubusercontent.com/BetterTyped/hyper-fetch/main/documentation/static/img/integration-elysia.svg" width="36" height="36" alt="" /><br /><sub><b>Elysia</b></sub></a></td>
     <td align="center" width="110"><a href="https://github.com/BetterTyped/hyper-fetch/tree/main/packages/adapter-firebase"><img src="https://raw.githubusercontent.com/BetterTyped/hyper-fetch/main/documentation/static/img/integration-firebase.svg" width="36" height="36" alt="" /><br /><sub><b>Firebase</b></sub></a></td>

@@ -14,6 +14,8 @@ const OxlintIcon = isBrowser() ? require("../static/img/integration-oxlint.svg")
 const HonoIcon = isBrowser() ? require("../static/img/integration-hono.svg").default : () => null;
 const ElysiaIcon = isBrowser() ? require("../static/img/integration-elysia.svg").default : () => null;
 const OrpcIcon = isBrowser() ? require("../static/img/integration-orpc.svg").default : () => null;
+// Model Context Protocol mark, see static/img/ATTRIBUTION.md
+const McpIcon = isBrowser() ? require("../static/img/integration-mcp.svg").default : () => null;
 const TrpcIcon = isBrowser() ? require("../static/img/integration-trpc.svg").default : () => null;
 const RestIcon = isBrowser() ? require("../static/img/integration-rest.svg").default : () => null;
 // const StrapiIcon = isBrowser() ? require("../static/img/integration-strapi.svg").default : () => null;
@@ -357,6 +359,19 @@ export const integrations: Section[] = [
     ...palette.pink,
     category: "Adapter",
     package: "orpc",
+    isNew: true,
+  },
+  {
+    label: "MCP",
+    description:
+      "Call the tools and read the resources of MCP servers, typed from their schemas, with caching and hooks.",
+    dir: "adapter-mcp",
+    isPackage: true,
+    paths: ["adapter-mcp"],
+    img: McpIcon,
+    ...palette.zinc,
+    category: "Adapter",
+    package: "mcp",
     isNew: true,
   },
   {

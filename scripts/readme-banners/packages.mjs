@@ -246,6 +246,32 @@ if (error?.defined && error.code === "NOT_FOUND") {
 }`,
   },
   {
+    id: "mcp",
+    pkg: "@hyper-fetch/mcp",
+    logo: "integration-mcp-dark.svg",
+    accent: "#a1a1aa",
+    accentTo: "#fbc646",
+    headline: ["MCP tools.", "Called from your app."],
+    description:
+      "Tools and resources of MCP servers as typed requests. Cached by their arguments, with progress, cancellation and typed failures.",
+    chips: [
+      ["wrench", "Tools"],
+      ["file-text", "Resources"],
+      ["database", "Cache per argument"],
+      ["shield-check", "Typed failures"],
+    ],
+    file: "search.ts",
+    language: "typescript",
+    code: `const { data, error } = await api.tools.searchDocs.$query
+  .setPayload({ query: "offline queue" })
+  .send();
+
+if (error && "kind" in error && error.kind === "tool") {
+  // the tool ran and failed, its content says why
+  notify(error.content);
+}`,
+  },
+  {
     id: "trailbase",
     pkg: "@hyper-fetch/trailbase",
     logo: "integration-trailbase.svg",

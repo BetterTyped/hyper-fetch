@@ -65,7 +65,9 @@ collection<Draft>(/* ... */);
 collection(rowType<Draft>(), { key: "id" });
 ```
 
-`rowType` gives the row type without a schema, so writes are not validated. Prefer a schema when you have one.
+`rowType` gives the row type without a schema, so rows are not validated. A second type, as in
+`rowType<Draft, NewDraft>()`, is what `insert` accepts, so fields the backend fills in can be optional. Prefer a schema
+when rows need checking.
 
 ### Expecting a link to create rows
 

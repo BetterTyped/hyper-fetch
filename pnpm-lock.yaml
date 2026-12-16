@@ -42,6 +42,7 @@ overrides:
   '@hyper-fetch/cli': workspace:*
   eslint-plugin-hyper-fetch: workspace:*
   '@hyper-fetch/orpc': workspace:*
+  '@hyper-fetch/mcp': workspace:*
   '@hyper-fetch/postgrest': workspace:*
   '@hyper-fetch/supabase': workspace:*
   '@hyper-fetch/trailbase': workspace:*
@@ -1117,6 +1118,58 @@ importers:
       '@hyper-fetch/hono':
         specifier: workspace:*
         version: link:../../../packages/hono
+      '@types/react':
+        specifier: 19.2.14
+        version: 19.2.14
+      '@types/react-dom':
+        specifier: 19.2.3
+        version: 19.2.3(@types/react@19.2.14)
+      '@vitejs/plugin-react':
+        specifier: ^6.0.1
+        version: 6.0.1(vite@8.0.8(@types/node@22.19.17)(esbuild@0.28.2)(jiti@2.6.1)(less@4.5.1)(sass-embedded@1.99.0)(sass@1.99.0)(terser@5.46.2)(tsx@4.23.15)(yaml@2.9.1))
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      vite:
+        specifier: ^8.0.8
+        version: 8.0.8(@types/node@22.19.17)(esbuild@0.28.2)(jiti@2.6.1)(less@4.5.1)(sass-embedded@1.99.0)(sass@1.99.0)(terser@5.46.2)(tsx@4.23.15)(yaml@2.9.1)
+
+  examples/mcp/notes:
+    dependencies:
+      '@hyper-fetch/core':
+        specifier: workspace:*
+        version: link:../../../packages/core
+      '@hyper-fetch/mcp':
+        specifier: workspace:*
+        version: link:../../../packages/adapter-mcp
+      '@hyper-fetch/react':
+        specifier: workspace:*
+        version: link:../../../packages/react
+      '@hyper-fetch/sockets':
+        specifier: workspace:*
+        version: link:../../../packages/sockets
+      '@modelcontextprotocol/server':
+        specifier: ^2.5.0
+        version: 2.5.0
+      '@picocss/pico':
+        specifier: ^2.1.1
+        version: 2.1.1
+      hono:
+        specifier: ^4.13.19
+        version: 4.13.19
+      react:
+        specifier: 19.2.5
+        version: 19.2.5
+      react-dom:
+        specifier: 19.2.5
+        version: 19.2.5(react@19.2.5)
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@hono/vite-dev-server':
+        specifier: ^0.26.1
+        version: 0.26.1(hono@4.13.19)
       '@types/react':
         specifier: 19.2.14
         version: 19.2.14
@@ -4262,6 +4315,22 @@ importers:
         specifier: ^8.18.0
         version: 8.23.0(bufferutil@4.1.0)(utf-8-validate@6.0.6)
 
+  packages/adapter-mcp:
+    dependencies:
+      '@hyper-fetch/core':
+        specifier: workspace:*
+        version: link:../core
+      '@hyper-fetch/sockets':
+        specifier: workspace:*
+        version: link:../sockets
+    devDependencies:
+      '@modelcontextprotocol/server':
+        specifier: ^2.5.0
+        version: 2.5.0
+      zod:
+        specifier: ^4.4.1
+        version: 4.6.7
+
   packages/adapter-orpc:
     dependencies:
       '@hyper-fetch/core':
@@ -4410,6 +4479,9 @@ importers:
       ora:
         specifier: ^8.2.0
         version: 8.2.0
+      postgres:
+        specifier: ^3.4.11
+        version: 3.4.11
       react:
         specifier: 19.2.5
         version: 19.2.5
@@ -4426,6 +4498,21 @@ importers:
         specifier: ^4.0.2
         version: 4.4.1
     devDependencies:
+      '@electric-sql/pglite':
+        specifier: ^0.6.3
+        version: 0.6.3
+      '@hyper-fetch/db':
+        specifier: workspace:*
+        version: link:../db
+      '@hyper-fetch/postgrest':
+        specifier: workspace:*
+        version: link:../adapter-postgrest
+      '@hyper-fetch/sockets':
+        specifier: workspace:*
+        version: link:../sockets
+      '@hyper-fetch/supabase':
+        specifier: workspace:*
+        version: link:../adapter-supabase
       '@types/fs-extra':
         specifier: ^11.0.4
         version: 11.0.4
@@ -6805,6 +6892,9 @@ packages:
     resolution: {integrity: sha512-3ojeJry9xBYdJO6qoyyzqeJFSJBVx2mXhyDzSdjwL2+URFQMf+h25gG38iswGImicK0ELjTd1EL2xzk8hf3QPw==}
     engines: {node: '>=20.0'}
 
+  '@electric-sql/pglite@0.6.3':
+    resolution: {integrity: sha512-iTCYXXUbH81ZxLZ2A79/pOSpVfPlP2lzxmWSCKTfvI6C6MoXuouHPl/PJwSPbvdq9YzJX+Vqp0SmsmykrUAYOQ==}
+
   '@electron-forge/cli@7.11.1':
     resolution: {integrity: sha512-pk8AoLsr7t7LBAt0cFD06XFA6uxtPdvtLx06xeal7O9o7GHGCbj29WGwFoJ8Br/ENM0Ho868S3PrAn1PtBXt5g==}
     engines: {node: '>= 16.4.0'}
@@ -8802,6 +8892,14 @@ packages:
 
   '@microsoft/tsdoc@0.16.0':
     resolution: {integrity: sha512-xgAyonlVVS+q7Vc7qLW0UrJU7rSFcETRWsqdXZtjzRU8dF+6CkozTK4V4y1LwOX7j8r/vHphjDeMeGI4tNGeGA==}
+
+  '@modelcontextprotocol/core@2.5.0':
+    resolution: {integrity: sha512-rnEcZtyZm/TLb0jmeeHpq4vRGFqUWjwx/6Jrlp3Bd41xAIDD6V27h8E+551bI6NjRIBybN74dUA5rWdKlKeD4A==}
+    engines: {node: '>=20'}
+
+  '@modelcontextprotocol/server@2.5.0':
+    resolution: {integrity: sha512-+dFfxiExDbgLF9rvHgEHbgXUwtl2aGjHNcnPZpnlakm8CSqGj6a47tOJhHAvyk2dwiwZurvtszEtmfrfn3iI5g==}
+    engines: {node: '>=20'}
 
   '@module-federation/bridge-react-webpack-plugin@2.4.0':
     resolution: {integrity: sha512-yxDv/FJoLiKo2eqIcEWvSnSpJgyYkCzJvNaFsQ2QE3rNv68IeAarlSzCo+d0QyQoPJnTETyHsOh1SSBazIzecw==}
@@ -20792,6 +20890,10 @@ packages:
     resolution: {integrity: sha512-9ZhXKM/rw350N1ovuWHbGxnGh/SNJ4cnxHiM0rxE4VN41wsg8P8zWn9hv/buK00RP4WvlOyr/RBDiptyxVbkZQ==}
     engines: {node: '>=0.10.0'}
 
+  postgres@3.4.11:
+    resolution: {integrity: sha512-Nq+91BoO4YpEuINyPO+Vq61gyZSqLnhYxxlmTM4yFnJNljC8awbwLlIfUyWlLFLb05Vkx3pPfv6FSvCu/CA2CA==}
+    engines: {node: '>=12'}
+
   posthog-js@1.372.5:
     resolution: {integrity: sha512-0Wq4yRTX8rg2/SOTo3T/0tt2EIE0usBDJKxWPY6eRTGxWAajNmPWZwK4vREn2ANZGdPhUHQ+hg4kLEUdQnzs/Q==}
 
@@ -27885,6 +27987,8 @@ snapshots:
       - uglify-js
       - webpack-cli
 
+  '@electric-sql/pglite@0.6.3': {}
+
   '@electron-forge/cli@7.11.1(@swc/core@1.15.32(@swc/helpers@0.5.23))(encoding@0.1.13)(esbuild@0.28.2)':
     dependencies:
       '@electron-forge/core': 7.11.1(@swc/core@1.15.32(@swc/helpers@0.5.23))(encoding@0.1.13)(esbuild@0.28.2)
@@ -30404,6 +30508,16 @@ snapshots:
       resolve: 1.22.12
 
   '@microsoft/tsdoc@0.16.0': {}
+
+  '@modelcontextprotocol/core@2.5.0':
+    dependencies:
+      zod: 4.6.7
+
+  '@modelcontextprotocol/server@2.5.0':
+    dependencies:
+      '@modelcontextprotocol/core': 2.5.0
+      '@opentelemetry/api': 1.9.1
+      zod: 4.6.7
 
   '@module-federation/bridge-react-webpack-plugin@2.4.0(node-fetch@2.7.0(encoding@0.1.13))':
     dependencies:
@@ -44989,6 +45103,8 @@ snapshots:
   postgres-interval@1.2.0:
     dependencies:
       xtend: 4.0.2
+
+  postgres@3.4.11: {}
 
   posthog-js@1.372.5:
     dependencies:

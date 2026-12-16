@@ -1,0 +1,102 @@
+---
+title: MCP notes
+sidebar_label: MCP
+sidebar_position: 15
+description:
+  Call the tools and read the resources of a local MCP server from React, and refetch a note when the server says it
+  changed.
+sidebar_custom_props:
+  path: mcp/notes
+  level: intermediate
+  tags: [createSdk, useFetch, useSubmit, useListener, invalidation, realtime]
+---
+
+import { Example } from "@site/src/components";
+import mcp from "!!raw-loader!@examples/mcp/notes/server/mcp.ts";
+import api from "!!raw-loader!@examples/mcp/notes/src/api.ts";
+import app from "!!raw-loader!@examples/mcp/notes/src/App.tsx";
+
+A notes app on a local MCP server. The list comes from a tool, each note is a resource, and saving calls another tool.
+Open the app in two tabs: save a note in one, and the other shows the new text, because the server notifies every
+client that listens to that note.
+
+<Example
+  files={{
+    "server/mcp.ts": mcp,
+    "src/api.ts": api,
+    "src/App.tsx": app,
+  }}
+/>
+
+:::tip What it shows
+
+1. **`McpAdapter`** calls `tools/call` and `resources/read` on an MCP `2026-07-28` server, one `POST` per call.
+2. **`McpSchema`** types the SDK: `api.tools.listNotes.$query`, `api.tools.saveNote.$mutation` and
+   `api.resources.note.$read`.
+3. **`McpSocketAdapter`** listens to `resources/updated` and `resources/list_changed` with `subscriptions/listen`.
+4. **Invalidation**: a `resources/updated` listener invalidates the note's `$read`, and the hook refetches it.
+
+:::
+
+---
+
+## How it works
+
+1. `server/mcp.ts` builds the server with the official `@modelcontextprotocol/server` SDK: the tools `list_notes` and
+   `save_note`, and the resource template `notes://{slug}`. It declares `resources: { subscribe: true }`, so clients can
+   listen to notes.
+2. `save_note` stores the text and calls `handler.notify.resourceUpdated("notes://<slug>")`. Every open
+   `subscriptions/listen` stream that watches that URI gets the notification. A new note also sends
+   `resources/list_changed`.
+3. `server/app.ts` mounts `handler.fetch` on `/mcp` in Hono, and `vite.config.ts` runs that app for `/mcp` requests, so
+   one `npm run dev` starts both sides.
+4. `src/api.ts` sets `McpAdapter()` on the client and describes the server with `McpSchema`. `pathSegments` maps each
+   key to its tool name or URI, with `{slug}` written as `:slug`:
+
+   ```ts
+   // highlight-next-line
+   mcpSdkOptions({ pathSegments: { listNotes: "list_notes", saveNote: "save_note", note: "notes://:slug" } });
+   ```
+
+   A socket with `McpSocketAdapter()` on the same URL gives the listeners `onNoteUpdated` and `onNotesChanged`.
+
+5. `Note` reads the selected note with `useFetch(api.resources.note.$read.setParams({ slug }))`, and listens to its URI:
+
+   ```ts
+   // highlight-next-line
+   const { onEvent } = useListener(onNoteUpdated.setPayload({ uri: `notes://${slug}` }));
+   onEvent(() => client.cache.invalidate([read, api.tools.listNotes.$query]));
+   ```
+
+   Invalidating marks both cache entries as stale, so `useFetch` reads the note again and the list gets the new
+   preview. The tab that saved refetches the same way: there is no `refetch()` after the save.
+
+6. `App` lists the notes with `useFetch(api.tools.listNotes.$query)` and refetches when `resources/list_changed` arrives.
+   All listeners share one `subscriptions/listen` request, which follows the selected note.
+7. `getErrorMessage` reads each kind of `McpErrorType`. A failed tool, like `save_note` with an invalid slug, reports its
+   message in its content blocks.
+
+:::note When to use it
+
+- Your app shows data that an MCP server owns, and other clients or agents change it.
+- You want the cache of `$read` to follow the server, without polling.
+- For one call from a server route instead, see [server routes](/docs/integrations/adapter-mcp/server-route).
+
+:::
+
+---
+
+## Related
+
+- [MCP adapter](/docs/integrations/adapter-mcp/overview)
+- [MCP notifications](/docs/integrations/adapter-mcp/notifications)
+- [`useListener`](/docs/react/sockets/use-listener)
+- [Cache invalidation](/docs/core/cache)
+
+:::secondary Summary
+
+`McpAdapter` turns the tools and resources of an MCP server into typed requests, and `McpSocketAdapter` brings its
+notifications into listeners. Invalidating a resource's `$read` on `resources/updated` keeps every tab on the server's
+latest text.
+
+:::
