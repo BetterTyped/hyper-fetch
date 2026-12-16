@@ -17,6 +17,9 @@ one line here in the same change.
   the options of a request win over both.
 - **Procedure**: a typed remote function of an RPC router such as oRPC. Its path is the endpoint and its input is the
   payload.
+- **Convex function**: a query, mutation or action of a Convex deployment. Its path in Convex's generated `api` is the
+  endpoint or listener topic, its kind is the request method and its arguments are the payload. A query function is
+  also a listener, whose events are its whole result each time it changes.
 - **Response**: the object `send()` resolves with: `data`, `error`, `status`, `success`, `extra`, `requestTimestamp` and
   `responseTimestamp`.
 - **Typed endpoint**: an endpoint that carries its response and payload types in the `__apiType` decoration, like a

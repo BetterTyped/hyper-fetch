@@ -2,7 +2,8 @@
 
 `@hyper-fetch/sockets` ships two adapters: `WebsocketAdapter` (default) and `ServerSentEventsAdapter`. Firebase
 Firestore and Realtime Database adapters live in `@hyper-fetch/firebase` / `@hyper-fetch/firebase-admin` (see the
-`hyper-fetch-firebase` and `hyper-fetch-firebase-admin` skills). Anything else is a custom `SocketAdapter`.
+`hyper-fetch-firebase` and `hyper-fetch-firebase-admin` skills), and the Convex live query adapter in
+`@hyper-fetch/convex` (see the `hyper-fetch-convex` skill). Anything else is a custom `SocketAdapter`.
 
 Pass an adapter instance (or a factory) to the socket; the socket type follows it:
 
