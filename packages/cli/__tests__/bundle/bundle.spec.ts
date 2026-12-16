@@ -3,6 +3,7 @@ import fs from "node:fs";
 import { builtinModules, createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 import pkg from "../../package.json";
 import { createFileServer } from "../shared/file-server";
@@ -104,9 +105,10 @@ describe("cli bundle", () => {
       expect(status).toBe(0);
       expect(stdout).toInclude("Init");
       expect(stdout).toInclude("Generate");
+      expect(stdout).toInclude("Diff");
       expect(stdout).toInclude("Add");
     });
-    it.each(["init", "generate", "add"])("should print help for %s command", (command) => {
+    it.each(["init", "generate", "add", "diff"])("should print help for %s command", (command) => {
       const { status, stdout, stderr } = run([command, "--help"]);
 
       expect(stderr).not.toInclude("Error");
@@ -172,6 +174,18 @@ describe("cli bundle", () => {
       );
 
       expect(output).toBe("function");
+    });
+  });
+
+  describe("when importing the vite entry", () => {
+    it("should expose hyperFetch to ESM, the way vite.config.ts imports it", () => {
+      const viteFile = path.join(outDir, path.basename(pkg.exports["./vite"].default));
+      const script = `import { hyperFetch } from ${JSON.stringify(pathToFileURL(viteFile).href)};
+        process.stdout.write(hyperFetch().name);`;
+
+      const output = execFileSync(process.execPath, ["--input-type=module", "-e", script], { encoding: "utf8" });
+
+      expect(output).toBe("hyper-fetch");
     });
   });
 });

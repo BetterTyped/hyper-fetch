@@ -105,6 +105,9 @@ Options: `client` (must use `PostgrestAdapter`, or the preset throws), `table`, 
 - Server-generated keys: let the schema's input leave out the key and columns with defaults, for example
   `PostSchema.partial({ id: true, likes: true })`. The insert gets a temporary key until the response arrives. Such
   inserts cannot be made offline.
+- Without a schema, pass `rowType<Row, Insert>()` from `@hyper-fetch/db`: queries and updates use `Row`, `insert` takes
+  `Insert`. With Drizzle: `postgrestCollection(rowType<typeof posts.$inferSelect, typeof posts.$inferInsert>(), {
+  client, table: "posts", key: "id" })`. A `rowType` collection validates nothing, even with `select`.
 - A write PostgREST rejects (duplicate key, row level security, constraint) rolls back and resolves with
   `{ success: false, error }`.
 - PostgREST has no change stream: rows other clients change show on the next load (`query.refetch()`).

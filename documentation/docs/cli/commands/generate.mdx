@@ -223,22 +223,30 @@ npx hyper-fetch generate
 
 This writes `src/api/pets.sdk.ts` and `src/api/billing.sdk.ts`.
 
-| Field     | Description                                                                          |
-| --------- | ------------------------------------------------------------------------------------ |
-| `name`    | Names the file `<name>.sdk.ts`. Letters, digits, `.`, `_` and `-`                    |
-| `source`  | A URL, or a path relative to the config file. OpenAPI 3 or Swagger 2.0, JSON or YAML |
-| `output`  | The folder the file is written to, relative to the config file                       |
-| `headers` | Headers sent when `source` is a URL, for a schema behind auth                        |
-| `integrity` | Optional `sha256-<base64>` hash of the schema. Generation stops when the schema differs |
+| Field         | Description                                                                                                                                  |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`        | Names the file `<name>.sdk.ts`. Letters, digits, `.`, `_` and `-`                                                                            |
+| `source`      | A URL, or a path relative to the config file. OpenAPI 3 or Swagger 2.0, JSON or YAML                                                         |
+| `output`      | The folder the file is written to, relative to the config file                                                                               |
+| `headers`     | Headers sent when `source` is a URL, for a schema behind auth                                                                                |
+| `integrity`   | Optional `sha256-<base64>` hash of the schema. Generation stops when the schema differs |
+| `emit`        | Files written next to the SDK. `mocks: true` adds [`<name>.mocks.ts`](/docs/cli/mocks), `collections: true` adds [`<name>.db.ts`](/docs/cli/collections) |
+| `collections` | The key, version and list of each generated collection, where the schema cannot tell. See [Collections](/docs/cli/collections#set-what-the-schema-cannot-tell) |
 
 - The command looks for `hyper-fetch.config.ts`, `.mts`, `.js` and `.mjs` in `--cwd`, in that order.
 - It runs when you pass none of `--url`, `--fileName` and `--template`. Pass any of them to generate one schema instead.
 - It needs no `api.json`, since `output` sets the folder.
 - A file whose code did not change is not written again, so watchers and bundlers stay quiet. The command reports
-  `written` or `unchanged` for each SDK.
+  `written` or `unchanged` for each file.
+- Resources that get no collection, or no list, are printed under the files with the reason.
 - The SDKs are generated in the order of the list. The first one that fails stops the run with a non-zero exit code.
+- An entry with `reader: "postgres"` reads the tables of a database instead of a schema, and writes their types and db
+  collections. See [Collections from Postgres](/docs/cli/database-collections).
 - An SDK with `integrity` is generated only from that exact schema, so a changed upstream file never changes your
   code unnoticed. [`add`](/docs/cli/commands/add) writes it for registry SDKs.
+
+To generate them every time Vite starts, and again when a local schema changes, add the
+[Vite plugin](/docs/cli/vite-plugin). It reads the same file.
 
 ---
 

@@ -119,6 +119,33 @@ change belongs in the query, not in `stable`, and the lists that filter on it he
 - A filter holds one condition: the first `eq` on a stable column, or else the first `inArray` of up to 100 values.
   Values must be numbers, booleans or strings without spaces, commas, quotes or brackets; others listen to the table.
 
+---
+
+## Without a schema
+
+`supabase gen types` writes a `Database` type with the `Row` and `Insert` types of every table. `rowType<Row, Insert>()`
+from `@hyper-fetch/db` takes them in place of a schema, so the project keeps one source of row types:
+
+```ts title="db.ts"
+import { rowType } from "@hyper-fetch/db";
+import type { Database } from "./database.types";
+
+type Posts = Database["public"]["Tables"]["posts"];
+
+const Post = supabaseCollection(rowType<Posts["Row"], Posts["Insert"]>(), {
+  client,
+  socket,
+  table: "posts",
+  key: "id",
+  stable: ["team_id"],
+});
+```
+
+- Queries, updates, Realtime changes and the rows the db stores use `Row`. `insert` takes `Insert`, where columns with
+  defaults are optional.
+- `Database` has no primary keys, so `key` stays in the options.
+- Nothing is validated. Use a schema when rows need checking.
+
 :::note When to use it
 
 - Use it when several screens show rows of the same Supabase tables, and changes from other users should show without a

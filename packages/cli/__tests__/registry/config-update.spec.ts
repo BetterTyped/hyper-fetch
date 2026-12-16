@@ -144,7 +144,9 @@ describe("Registry [ Config update ]", () => {
 
       expect(update).toStrictEqual({ status: "updated", file: configFile() });
       const { sdks } = await loadConfigFile(configFile());
-      expect(sdks.map(({ headers: _headers, ...sdk }) => sdk)).toStrictEqual([pets, stripe, github]);
+      expect(sdks.map((sdk) => ({ ...sdk, headers: undefined }))).toStrictEqual(
+        [pets, stripe, github].map((sdk) => ({ ...sdk, headers: undefined })),
+      );
     });
 
     it("should keep the rest of the file as it was", async () => {
@@ -188,6 +190,26 @@ describe("Registry [ Config update ]", () => {
       await add([stripe, github]);
 
       await expect(loadConfigFile(configFile())).resolves.toStrictEqual({ sdks: [stripe, github] });
+    });
+
+    it("should keep a database entry and add the SDKs next to it", async () => {
+      const database = { name: "app", reader: "postgres", source: "postgres://localhost/app", output: "src/db" };
+      writeConfig(`export default {\n  sdks: [\n    ${JSON.stringify(database)},\n  ],\n};\n`);
+
+      const update = await add([stripe]);
+
+      expect(update).toStrictEqual({ status: "updated", file: configFile() });
+      await expect(loadConfigFile(configFile())).resolves.toStrictEqual({
+        sdks: [{ ...database, schema: "public" }, stripe],
+      });
+    });
+
+    it("should stop, writing nothing, when the name is taken by a database", async () => {
+      writeConfig(
+        `export default { sdks: [{ name: "stripe", reader: "postgres", source: "${stripe.source}", output: "src/api" }] };\n`,
+      );
+
+      await expect(add([stripe])).rejects.toThrow('already has an SDK named "stripe" with another source or output.');
     });
 
     it.each([

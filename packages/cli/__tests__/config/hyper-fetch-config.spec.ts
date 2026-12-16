@@ -52,6 +52,39 @@ describe("Config [ hyper-fetch.config ]", () => {
       });
     });
 
+    it("should read the files an entry emits", async () => {
+      const file = path.join(cwd, "hyper-fetch.config.ts");
+      fs.writeFileSync(
+        file,
+        `export default { sdks: [{ name: "a", source: "a.json", output: "src", emit: { mocks: true } }] };`,
+      );
+
+      await expect(loadConfigFile(file)).resolves.toStrictEqual({
+        sdks: [{ name: "a", source: "a.json", output: "src", emit: { mocks: true } }],
+      });
+    });
+
+    it("should read the overrides of the collections", async () => {
+      const file = path.join(cwd, "hyper-fetch.config.ts");
+      const entry = {
+        name: "a",
+        source: "a.json",
+        output: "src",
+        emit: { collections: true },
+        collections: {
+          post: {
+            key: "id",
+            version: "updatedAt",
+            list: { rows: "items", cursor: "meta.next", cursorParam: "cursor" },
+          },
+          comment: { list: false },
+        },
+      };
+      fs.writeFileSync(file, `export default { sdks: [${JSON.stringify(entry)}] };`);
+
+      await expect(loadConfigFile(file)).resolves.toStrictEqual({ sdks: [entry] });
+    });
+
     it("should read the file again after it changed", async () => {
       const file = path.join(cwd, "hyper-fetch.config.ts");
       fs.writeFileSync(file, `export default { sdks: [{ name: "a", source: "a.json", output: "src" }] };`);
@@ -111,6 +144,16 @@ describe("Config [ hyper-fetch.config ]", () => {
         "an integrity which is not sha256",
         '{ sdks: [{ name: "pets", source: "a.json", output: "src", integrity: "md5-abc" }] }',
         "Use `sha256-` followed by the base64 hash",
+      ],
+      [
+        "an emitter that is not on or off",
+        '{ sdks: [{ name: "pets", source: "a.json", output: "src", emit: { mocks: "yes" } }] }',
+        "emit.mocks",
+      ],
+      [
+        "a list that is neither false nor options",
+        '{ sdks: [{ name: "pets", source: "a.json", output: "src", collections: { pet: { list: true } } }] }',
+        "collections.pet.list",
       ],
       ["no default export", "undefined", "Invalid config"],
     ])("should name the file and the problem for %s", async (_, value, problem) => {
