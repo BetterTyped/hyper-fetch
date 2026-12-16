@@ -189,6 +189,30 @@ one line here in the same change.
 - **Realtime channel**: one Supabase Realtime subscription to a table's database changes, with one event and at most one
   filter. Listeners with the same table, schema, event and filter share one.
 
+## Codegen (proposed, ADRs 0005 to 0007)
+
+- **API model**: the plain data every schema reader produces and every emitter reads: operations, channels and models as
+  JSON Schema 2020-12.
+- **Reader**: turns one kind of document into the API model, such as `openapi`, `swagger`, `asyncapi` or `mcp`.
+- **Emitter**: turns the API model into one generated file, such as the SDK, the mocks or the db collections.
+- **Resource** (codegen): a path whose `GET P/{param}` returns one object, from which a collection is generated with
+  `.resource()`.
+- **Perspective**: which side an AsyncAPI document describes. By default the server, so its `send` operations become
+  client listeners.
+- **Breaking change**: a schema change `hyper-fetch diff` reports because existing SDK calls stop compiling or stop
+  matching the server, such as a removed operation or a new required field.
+- **Registry manifest**: a registry entry for `hyper-fetch add`: a pinned, integrity-checked document URL and generator
+  overrides, never generated code.
+- **MCP tool**: a named operation of an MCP server, called as a request whose payload is its `arguments`.
+- **MCP snapshot**: the committed `<name>.mcp.json` copy of a server's tool and resource lists that an MCP SDK was
+  generated from.
+- **Table model** (ADR 0008): a database table in the API model: its name, its key, and its `Row`, `Insert` and
+  `Update` types, read by the `postgres` or `trailbase` reader.
+- **Preset emitter** (ADR 0008): the emitter that writes one collection per table with a backend's collection preset,
+  such as `supabaseCollection`, taking the table and key from the schema and every other option from the config.
+- **Insert type**: the type a collection's `insert` accepts, the second type of `rowType<Row, Insert>()`. Columns with
+  defaults are optional in it.
+
 ## Tooling
 
 - **HyperFlow**: the desktop devtools app in `packages/hyper-flow`.
