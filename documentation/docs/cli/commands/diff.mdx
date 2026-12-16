@@ -1,0 +1,194 @@
+---
+sidebar_position: 4
+title: Find breaking API changes with diff
+description: The diff command compares two versions of an OpenAPI or Swagger schema by SDK path and reports which changes break existing SDK calls, as text, Markdown or JSON, with an exit code for CI.
+sidebar_label: Diff
+---
+
+The `diff` command compares two versions of a schema and lists every change by the SDK path you call it with, such as
+`sdk.pet.$petId.$get`, split into breaking and non-breaking. Run it in CI to catch an API change that breaks the app
+before it is merged.
+
+```bash
+npx hyper-fetch diff openapi.previous.yaml openapi.yaml --fail-on breaking
+```
+
+:::tip Purpose
+
+1.  **By SDK path**: changes are named the way your code calls them, not as JSON pointers into the schema.
+2.  **Breaking or not**: each change is sorted by whether SDK calls written for the old version still work.
+3.  **Three formats**: text for the terminal, Markdown for a pull request, JSON for scripts.
+4.  **For CI**: `--fail-on breaking` exits with code 1 when anything breaks.
+
+:::
+
+---
+
+## Compare two schemas
+
+Both arguments are a URL or a path relative to `--cwd`, OpenAPI 3 or Swagger 2.0, in JSON or YAML. They do not have to
+be in the same format, so a Swagger 2.0 document can be compared with its OpenAPI 3 successor.
+
+For a Petstore schema that removed `GET /user/logout`, made `status` of `Pet` required and added an optional query param
+to `GET /store/inventory`, the report is:
+
+```txt title="terminal"
+3 breaking changes, 6 non-breaking changes
+
+Breaking:
+  sdk.pet.$put (PUT /pet)
+    - payload field `status` is required now
+  sdk.pet.$post (POST /pet)
+    - payload field `status` is required now
+  sdk.user.logout.$get (GET /user/logout)
+    - the operation was removed
+
+Non-breaking:
+  sdk.pet.$put (PUT /pet)
+    - response 200 field `status` is required now
+  sdk.pet.$post (POST /pet)
+    - response 200 field `status` is required now
+  sdk.pet.findByStatus.$get (GET /pet/findByStatus)
+    - response 200 field `[].status` is required now
+  sdk.pet.findByTags.$get (GET /pet/findByTags)
+    - response 200 field `[].status` is required now
+  sdk.pet.$petId.$get (GET /pet/{petId})
+    - response 200 field `status` is required now
+  sdk.store.inventory.$get (GET /store/inventory)
+    - query param `warehouse` was added, optional
+```
+
+`Pet` is both a payload and a response, so one change is reported once per operation that uses it. A field that must
+be sent breaks `PUT` and `POST`, and the same field always being returned breaks nothing. `[].status` is a field of
+the items of an array.
+
+---
+
+## What breaks
+
+A change is breaking when SDK calls written for the old schema stop compiling or stop matching the server. Requests
+and responses are judged in their own direction: the app writes requests and reads responses.
+
+| Change                                         | Request (params, payload) | Response   |
+| ---------------------------------------------- | ------------------------- | ---------- |
+| Operation removed                              | breaking                  | -          |
+| Operation added or deprecated                  | non-breaking              | -          |
+| Param or field added, required                 | breaking                  | non-breaking |
+| Param or field added, optional                 | non-breaking              | non-breaking |
+| Param or field removed                         | breaking                  | breaking   |
+| Became required                                | breaking                  | non-breaking |
+| Became optional                                | non-breaking              | breaking   |
+| Type changed                                   | breaking, unless it only accepts more types | breaking, unless it only returns fewer types |
+| Enum value removed                             | breaking                  | breaking   |
+| Enum value added                               | non-breaking              | non-breaking |
+| `oneOf` or `anyOf` variants changed            | breaking                  | breaking   |
+| Payload added and required, or removed         | breaking                  | -          |
+| 2xx or `default` response removed              | -                         | breaking   |
+| Error response removed, any response added     | -                         | non-breaking |
+| Deprecated param or field                      | non-breaking              | non-breaking |
+
+- A renamed path param changes the SDK path (`$petId` to `$id`), so it shows as a removed and an added operation.
+- `allOf` members are compared as one object. Circular schemas are compared until they repeat.
+- A response field that became optional is breaking because reading it may now give `undefined`.
+
+---
+
+## Flags
+
+| Flag        | Alias | Default           | Description                                                     |
+| ----------- | ----- | ----------------- | --------------------------------------------------------------- |
+| `--format`  |       | `text`            | `text` for the terminal, `md` for a pull request, `json` for scripts |
+| `--fail-on` |       | off               | `breaking` exits with code 1 when there is a breaking change    |
+| `--cwd`     | `-c`  | current directory | The directory paths are relative to                              |
+| `--help`    | `-h`  |                   | Print the flags                                                 |
+
+The report is printed to stdout, so `--format json > report.json` writes valid JSON. Each change in it has `severity`,
+`kind` (such as `operation-removed` or `field-required`), `sdkPath`, `method`, `path` and `message`. Without
+`--fail-on` the exit code is 0 whatever the report says. A schema that cannot be read exits with code 1.
+
+---
+
+## Check pull requests with GitHub Actions
+
+This workflow compares the schema of a pull request with the one on its base branch. It writes the report to the
+job summary and fails the check when an SDK call would break:
+
+```yaml title=".github/workflows/api-changes.yml"
+name: API changes
+
+on:
+  pull_request:
+    paths: ["openapi.yaml"]
+
+jobs:
+  diff:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      # The schema as it is on the base branch
+      - run: |
+          git fetch --depth=1 origin "$BASE_REF"
+          git show FETCH_HEAD:openapi.yaml > "$RUNNER_TEMP/openapi.base.yaml"
+        env:
+          BASE_REF: ${{ github.base_ref }}
+      # The report, on the summary page of the run
+      - run: npx hyper-fetch diff "$RUNNER_TEMP/openapi.base.yaml" openapi.yaml --format md >> "$GITHUB_STEP_SUMMARY"
+      # A failed check when the change breaks SDK calls
+      - run: npx hyper-fetch diff "$RUNNER_TEMP/openapi.base.yaml" openapi.yaml --fail-on breaking
+```
+
+- Change `openapi.yaml` to the path of your schema, in `paths` and in both commands.
+- The base branch's name comes in through `env`, not straight into the script, so a branch name cannot inject a command.
+- To check a frontend against a backend it does not own, compare the committed copy with the live schema instead:
+  `npx hyper-fetch diff openapi.yaml https://api.example.com/openapi.json --fail-on breaking`.
+
+---
+
+## In the Vite plugin
+
+The [Vite plugin](/docs/cli/vite-plugin) runs the same comparison each time it regenerates an SDK in dev, and prints
+the breaking changes in the terminal and the browser console. You see them the moment the schema changes, before
+`tsc` runs.
+
+---
+
+## Troubleshooting
+
+| Problem                                       | Cause and fix                                                                   |
+| --------------------------------------------- | ------------------------------------------------------------------------------- |
+| `Pass the schema before and after the change` | Give two schemas: `hyper-fetch diff <old> <new>`                                |
+| `format: Invalid input`                       | Use `text`, `md` or `json`                                                      |
+| Every operation shows as removed and added    | A path or path param was renamed, so every SDK path changed. That is breaking   |
+| `ENOENT` in CI                                | The base schema was not fetched. Fetch the base branch before `git show`        |
+| A change you expected is missing              | Only params, payloads, responses and operations are compared. Headers of responses, security and servers are not |
+
+---
+
+:::secondary Summary
+
+- `hyper-fetch diff <old> <new>` reports changes by SDK path, split into breaking and non-breaking.
+- Requests break when they must send more or different values, responses when they may return less or other values.
+- `--format md` writes a pull request report, `--format json` a report for scripts.
+- `--fail-on breaking` fails CI when an existing SDK call would break.
+
+:::
+
+## Next steps
+
+<LinkCard
+  type="docs"
+  title="Vite plugin"
+  description="Regenerate the SDK on every schema change and see breaking changes in the browser console."
+  to="/docs/cli/vite-plugin"
+/>
+
+<LinkCard
+  type="docs"
+  title="Generate"
+  description="The generate command, the config file and the generated output."
+  to="/docs/cli/commands/generate"
+/>

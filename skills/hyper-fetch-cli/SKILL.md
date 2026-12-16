@@ -11,7 +11,8 @@ description:
   RequestModel entries, a createSdk factory), how it plugs into createSdk generics, $configure, send(), useFetch and
   useSubmit, and type tests for generated SDKs. Use when a user wants to generate a HyperFetch client or SDK from
   OpenAPI/Swagger, asks about npx @hyper-fetch/cli, hyper-fetch.config.ts, api.json, YAML schemas, protected schema
-  URLs, sdk.$get / $post paths, regenerating an API client, codegen in CI, or generating the SDK from vite.config.ts.
+  URLs, sdk.$get / $post paths, regenerating an API client, codegen in CI, generating the SDK from vite.config.ts, or
+  finding breaking API changes with hyper-fetch diff.
 ---
 
 # @hyper-fetch/cli: OpenAPI to typed SDK
@@ -108,6 +109,33 @@ export default defineConfig({
 - Missing config and no `sdks` option fails with `No hyper-fetch.config.ts in <root>`. A `refresh` without a unit
   (`"30"`) throws when the plugin is created.
 - `vite` (5+) is an optional peer dependency of `@hyper-fetch/cli`; the main entry and the binary never load it.
+- After a regeneration in dev, the plugin diffs the new API against the one generated earlier in the same session and
+  prints only **breaking** changes (`[hyper-fetch] <file> has N breaking changes from <source>:` then SDK paths) in the
+  terminal and, through HMR, in the browser console (apps with an `index.html`). Nothing is compared on server start.
+
+## `diff`
+
+```bash
+npx hyper-fetch diff openapi.previous.yaml openapi.yaml                       # text report, exit 0
+npx hyper-fetch diff old.json https://api.example.com/openapi.json --format md # Markdown for a PR / job summary
+npx hyper-fetch diff old.yaml new.yaml --format json --fail-on breaking       # JSON, exit 1 if anything breaks
+```
+
+- Positional `<old> <new>`: URL or path relative to `--cwd`, OpenAPI 3 or Swagger 2.0, JSON or YAML (formats may
+  differ). Flags: `--format text|md|json` (default text), `--fail-on breaking`, `-c/--cwd`, `-h/--help`.
+- Changes are keyed by SDK path (`sdk.pet.$petId.$get`), never JSON pointers. JSON changes have `severity`, `kind`
+  (`operation-removed`, `parameter-added`, `field-required`, `type-changed`, `enum-narrowed`, ...), `sdkPath`, `method`,
+  `path`, `message`. Report goes to stdout; exit code is 0 unless `--fail-on breaking` finds a breaking change or a
+  schema cannot be read (1).
+- Breaking: removed operation; new required param, field or payload; removed param, field, payload or 2xx/`default`
+  response; request field/param that became required; **response** field that became optional; retyped value (a request
+  may accept more types, a response may return fewer); narrowed enum; changed `oneOf`/`anyOf`.
+- Non-breaking: additions (optional request fields, any response field, responses, operations), newly optional request
+  fields, response fields that became required, widened enums, removed error responses, deprecations.
+- A renamed path param (`{petId}` to `{id}`) changes the SDK path: reported as removed plus added. `allOf` is merged;
+  circular schemas are fine. Not compared: response headers, security, servers.
+- CI: fetch the base branch's schema (`git show FETCH_HEAD:openapi.yaml > "$RUNNER_TEMP/base.yaml"`), append
+  `--format md` output to `$GITHUB_STEP_SUMMARY`, then run with `--fail-on breaking`.
 
 ## `init`
 
@@ -380,5 +408,6 @@ it("matches the API contract", () => {
 - `hyper-fetch-react`: `useFetch`, `useSubmit` with SDK requests.
 
 Docs: https://hyperfetch.bettertyped.com/docs/cli/overview, https://hyperfetch.bettertyped.com/docs/cli/commands/init,
-https://hyperfetch.bettertyped.com/docs/cli/commands/generate, https://hyperfetch.bettertyped.com/docs/cli/vite-plugin,
+https://hyperfetch.bettertyped.com/docs/cli/commands/generate,
+https://hyperfetch.bettertyped.com/docs/cli/commands/diff, https://hyperfetch.bettertyped.com/docs/cli/vite-plugin,
 https://hyperfetch.bettertyped.com/docs/core/sdk
