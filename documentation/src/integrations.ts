@@ -29,6 +29,8 @@ const FirebaseIcon = isBrowser() ? require("../static/img/integration-firebase.s
 const OpenApiIcon = isBrowser() ? require("../static/img/integration-openapi.svg").default : () => null;
 const EslintIcon = isBrowser() ? require("../static/img/integration-eslint.svg").default : () => null;
 const HFIcon = isBrowser() ? require("../static/img/integration-hyper-fetch.svg").default : () => null;
+// Stands in for the Convex logo until it is added with its attribution
+const ConvexIcon = isBrowser() ? require("../static/img/integration-db.svg").default : () => null;
 // Third-party logos, see static/img/ATTRIBUTION.md
 const NestIcon = isBrowser() ? require("../static/img/integration-nest.svg").default : () => null;
 const ExpressIcon = isBrowser() ? require("../static/img/integration-express.svg").default : () => null;
@@ -426,6 +428,18 @@ export const integrations: Section[] = [
     borderHover: "hover:border-red-500 hover:dark:border-red-400",
     category: "Adapter",
     package: "firebase-admin",
+  },
+  {
+    label: "Convex",
+    description: "Run Convex queries, mutations and actions as typed requests, and keep query results live.",
+    dir: "adapter-convex",
+    isPackage: true,
+    paths: ["adapter-convex"],
+    img: ConvexIcon,
+    ...palette.orange,
+    category: "Adapter",
+    package: "convex",
+    isNew: true,
   },
   guideSection({
     label: "Next.js",

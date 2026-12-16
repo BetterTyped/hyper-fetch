@@ -1,0 +1,203 @@
+---
+sidebar_position: 1
+title: Convex Client for React with Caching and Hooks
+description:
+  Run Convex queries, mutations and actions as typed HyperFetch requests, keep query results live with listeners, and
+  use them in React hooks.
+sidebar_label: Overview
+---
+
+# Convex client for React with caching and hooks
+
+`@hyper-fetch/convex` runs the query, mutation and action functions of a [Convex](https://docs.convex.dev) deployment as
+HyperFetch requests, and keeps query results live through [listeners](/docs/sockets/listener). Both are typed from
+Convex's generated `api`, so `useFetch`, `useSubmit` and `useListener` work on Convex functions as they do on REST
+endpoints.
+
+:::tip Purpose
+
+1. **Typed from your `api`**: `createConvexSdk` reads arguments, return values and function kinds from
+   `convex/_generated/api`.
+2. **Live queries**: every query function is also a listener, a `ConvexClient.onUpdate` subscription.
+3. **One request API**: Convex calls get caching, deduplication, retries and the React hooks.
+4. **Live collections**: [`convexQueryCollection`](/docs/db/convex) turns a query function into a `@hyper-fetch/db`
+   collection with optimistic writes.
+
+:::
+
+---
+
+## Install
+
+`convex` is a peer dependency: the adapters run on the `ConvexClient` your app creates, so the connection and the
+authentication stay yours.
+
+```bash npm2yarn2pnpm
+npm install @hyper-fetch/core @hyper-fetch/sockets @hyper-fetch/convex convex
+```
+
+---
+
+## Setup
+
+1. Create one `ConvexClient` and pass it to both adapters. `npx convex dev` writes the deployment's URL to `.env.local`.
+
+```ts title="src/api.ts"
+import { createClient } from "@hyper-fetch/core";
+import { Socket } from "@hyper-fetch/sockets";
+import { ConvexAdapter, ConvexSocketAdapter } from "@hyper-fetch/convex";
+import { createConvexSdk } from "@hyper-fetch/convex";
+import { ConvexClient } from "convex/browser";
+
+import { api } from "../convex/_generated/api";
+
+const url = import.meta.env.VITE_CONVEX_URL;
+const convex = new ConvexClient(url);
+
+const client = createClient({ url }).setAdapter(ConvexAdapter(convex));
+const socket = new Socket({ url, adapter: ConvexSocketAdapter(convex) });
+
+export const sdk = createConvexSdk(api, { client, socket });
+```
+
+2. Every function is a leaf at its path in `api`: `$query`, `$mutation` or `$action` by its kind, and `$listener` for
+   queries when you pass a `socket`. The payload is the function's arguments.
+
+```tsx title="src/channel.tsx"
+import { useListener, useSubmit } from "@hyper-fetch/react";
+
+import { sdk } from "./api";
+
+export const Channel = ({ channel }: { channel: string }) => {
+  const listener = sdk.messages.list.$listener.setPayload({ channel });
+  const { data } = useListener(listener);
+  const { submit, submitting } = useSubmit(sdk.messages.send.$mutation);
+  const payload = { channel, author: "Ada", body: "Hi" };
+
+  return (
+    <div>
+      {data?.map((message) => (
+        <p key={message._id}>{message.body}</p>
+      ))}
+      <button disabled={submitting} onClick={() => submit({ payload })}>
+        Say hi
+      </button>
+    </div>
+  );
+};
+```
+
+3. Read a query once with `send()` or `useFetch`, without a subscription:
+
+```ts title="src/count.ts"
+const { data, error } = await sdk.messages.list.$query.send({
+  payload: { channel: "general" },
+});
+```
+
+---
+
+## How it maps
+
+| Convex                                 | HyperFetch                                                              |
+| -------------------------------------- | ----------------------------------------------------------------------- |
+| Function `messages:list`               | `endpoint` `/messages/list`, or `sdk.messages.list` in the SDK          |
+| Function in a folder, `folder/file:fn` | `endpoint` `/folder/file/fn`                                            |
+| Query, mutation, action                | `method` `QUERY` (default), `MUTATION`, `ACTION`, from `ConvexMethods`  |
+| Arguments                              | `payload`. A function without required arguments needs none             |
+| Return value                           | `data`. A function that returns nothing gives `null`                    |
+| Thrown error, `ConvexError`            | `error`, the error Convex rejected with, and `status` `"error"`         |
+| `ConvexClient.onUpdate`                | a listener: the topic is the function's path, the payload its arguments |
+
+Each function and set of arguments has its own cache and query key, so `{ channel: "general" }` and
+`{ channel: "help" }` are cached and deduplicated separately. Queries are deduplicated by default, mutations and actions
+are not.
+
+Without the SDK, create the requests yourself:
+
+```ts title="src/messages.ts"
+import { ConvexMethods } from "@hyper-fetch/convex";
+
+export const sendMessage = client.createRequest<{
+  response: Message;
+  payload: { channel: string; author: string; body: string };
+}>()({ endpoint: "/messages/send", method: ConvexMethods.MUTATION });
+
+export const onMessages = socket.createListener<Message[]>()({
+  topic: "messages/list",
+});
+```
+
+---
+
+## Errors
+
+A function that throws resolves the request with the error, and `send()` never rejects. Errors thrown on purpose with
+`ConvexError` keep their data.
+
+```ts title="src/send.ts"
+import { ConvexError } from "convex/values";
+
+const { error } = await sdk.messages.send.$mutation.send({ payload });
+
+if (error instanceof ConvexError) {
+  // what the function threw, such as { reason: "muted" }
+  console.log(error.data);
+}
+```
+
+A query function that throws ends its listener with the error. Listening again starts a new subscription.
+
+---
+
+## Live queries
+
+A listener receives the query's whole result first, and again every time it changes. The socket is connected from the
+start, as `ConvexClient` is, and Convex reconnects and catches its queries up on its own, so a dropped connection does
+not end listeners. `socket.disconnect()` stops every subscription and `socket.connect()` starts them again.
+
+---
+
+## Limits
+
+- Convex cannot cancel a call it has sent. `request.abort()` resolves the request with an abort error, but an aborted
+  mutation can still be applied. Send an id of your own as an argument to make a mutation idempotent.
+- Listeners only receive. `emit` fails, because writes are mutation requests.
+- Paginated queries (`usePaginatedQuery`) are not supported.
+- HTTP actions are plain HTTP endpoints: call them with the default adapter.
+
+---
+
+:::secondary Summary
+
+- `ConvexAdapter` runs query, mutation and action functions as requests, on your `ConvexClient`.
+- `ConvexSocketAdapter` keeps query results live as listeners.
+- `createConvexSdk(api, { client, socket })` types both from Convex's generated `api`.
+- Errors resolve the request, `ConvexError` data included.
+
+:::
+
+## Next steps
+
+Runnable example: [Convex chat](/examples/db/convex), live channels with optimistic sends on a db collection.
+
+<LinkCard
+  type="docs"
+  title="DB Convex"
+  description="A live @hyper-fetch/db collection from one query function, with optimistic writes."
+  to="/docs/db/convex"
+/>
+
+<LinkCard
+  type="docs"
+  title="Listeners"
+  description="How listeners receive events, and how useListener reads them in React."
+  to="/docs/sockets/listener"
+/>
+
+<LinkCard
+  type="api"
+  title="ConvexAdapter API reference"
+  description="The adapters, the SDK and their types."
+  to="/docs/api/adapter-convex/Functions/ConvexAdapter"
+/>

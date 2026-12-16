@@ -9,11 +9,11 @@ description:
   (insert/update/delete, onSuccess keep/refetch/sync), db.transaction with named mutationFn, dependsOn, offline outbox,
   persistence with codecs, tabs, dehydrate/state for server rendering, inspect/onChange for devtools, relayConnection
   for GraphQL, firestoreCollection from @hyper-fetch/firebase/db, postgrestCollection from @hyper-fetch/postgrest/db for
-  Supabase, Neon and PostgREST, and useLiveQuery, useLiveInfiniteQuery, DbProvider and useDb from @hyper-fetch/react.
-  Use when code imports @hyper-fetch/db or calls collection, createDb, useLiveQuery, or when the task is normalized or
-  shared client data, a list and detail that must stay in step, related records or joins, live updates from sockets or
-  Firestore into lists, a collection loaded from WebSocket snapshots with no REST endpoint, optimistic updates without
-  rollback code, or offline writes.
+  Supabase, Neon and PostgREST, convexQueryCollection from @hyper-fetch/convex/db, and useLiveQuery,
+  useLiveInfiniteQuery, DbProvider and useDb from @hyper-fetch/react. Use when code imports @hyper-fetch/db or calls
+  collection, createDb, useLiveQuery, or when the task is normalized or shared client data, a list and detail that must
+  stay in step, related records or joins, live updates from sockets, Firestore or Convex into lists, a collection loaded
+  from WebSocket snapshots with no REST endpoint, optimistic updates without rollback code, or offline writes.
 ---
 
 # HyperFetch DB
@@ -358,6 +358,28 @@ const Post = postgrestCollection(PostSchema, { client, table: "posts", key: "id"
 PostgREST filter, reads by key batch into `in.(...)`, and writes return the stored row (`Prefer: return=representation`)
 with the optimistic layer and outbox on. No syncs: PostgREST has no change stream. See the `hyper-fetch-postgrest`
 skill.
+
+### Convex
+
+```ts
+import { convexQueryCollection } from "@hyper-fetch/convex/db";
+
+const Message = convexQueryCollection(MessageSchema, {
+  query: sdk.messages.list.$listener, // from createConvexSdk(api, { client, socket })
+  where: { channel: "channel" }, // row field: query function argument
+  key: "_id",
+}).mutate({
+  insert: {
+    request: sdk.messages.send.$mutation, // returns the stored document
+    map: ({ channel, author, body }) => ({ payload: { channel, author, body } }),
+  },
+});
+```
+
+A snapshot sync over one Convex query function: each result replaces the rows of its arguments, so there is no loader.
+Every required argument must be a `where` field, and queries set each with `eq`. Writes go through mutation functions on
+the db's optimistic layer and outbox; one that does not return the written document needs `onSuccess: "sync"`. Convex
+assigns `_id`, so the schema marks it optional and keyless inserts get a temporary key. See `hyper-fetch-convex`.
 
 ### REST resources and GraphQL
 

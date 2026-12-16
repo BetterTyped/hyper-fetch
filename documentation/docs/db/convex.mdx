@@ -1,0 +1,161 @@
+---
+sidebar_position: 4.5
+title: DB Convex
+description:
+  "convexQueryCollection makes a Convex query function a live @hyper-fetch/db collection: its arguments are filters, its
+  results keep queries current, and writes go through mutation functions."
+sidebar_label: Convex
+---
+
+# Convex
+
+`convexQueryCollection` from `@hyper-fetch/convex/db` makes one Convex query function a db collection. Each result the
+function pushes replaces the rows of its arguments, so queries stay live with no loader, and writes go through mutation
+functions with the db's optimistic layer. It builds on the [Convex adapter](/docs/integrations/adapter-convex/overview).
+
+:::tip Purpose
+
+1. **Live from one function**: a query's rows come from the function's `onUpdate` subscription.
+2. **Arguments as filters**: the function's arguments are `where` fields, so each set of values is its own subscription.
+3. **Optimistic writes**: inserts, updates and deletes show at once and revert when the mutation function fails.
+4. **Checked types**: the rows the function returns must match the schema, and each `where` field must match its
+   argument.
+
+:::
+
+---
+
+## Setup
+
+```ts title="src/db.ts"
+import { createDb } from "@hyper-fetch/db";
+import { convexQueryCollection } from "@hyper-fetch/convex/db";
+import { z } from "zod";
+
+import type { Id } from "../convex/_generated/dataModel";
+import { sdk } from "./api";
+
+const messageId = z.custom<Id<"messages">>((id) => typeof id === "string");
+
+const MessageSchema = z.object({
+  _id: messageId.optional(),
+  _creationTime: z.number().optional(),
+  channel: z.string(),
+  author: z.string(),
+  body: z.string(),
+  likes: z.number(),
+});
+
+const Message = convexQueryCollection(MessageSchema, {
+  query: sdk.messages.list.$listener,
+  where: { channel: "channel" },
+  key: "_id",
+});
+
+export const db = createDb({ message: Message });
+```
+
+- `query` is the function's listener from [`createConvexSdk`](/docs/integrations/adapter-convex/overview), and `sdk`
+  needs a `socket` for it.
+- `where` maps row fields to the function's arguments by name. Every argument the function requires must be mapped, or
+  the collection does not compile.
+- Convex assigns `_id` and `_creationTime`, so the schema marks them optional and inserts leave them out. Type `_id` as
+  `Id<"messages">`, the type the mutation functions take.
+- `rowType<Doc<"messages">>()` from `@hyper-fetch/db` works in place of a schema, for rows that are not validated and
+  inserts that carry their key.
+
+---
+
+## Queries
+
+```ts title="Query a channel"
+const query = db.message
+  .where((message) => and(eq(message.channel, "general"), gt(message.likes, 2)))
+  .orderBy((message) => message.likes, "desc");
+
+// { kind: "list", sent: [{ op: "eq", field: "channel", ... }], ... }
+query.explain();
+```
+
+- A query must set every `where` field with `eq`. The values become the function's arguments, and other conditions and
+  orders run on the rows the db holds.
+- Each set of arguments is its own subscription.
+- For a function that returns more than a list of rows, `rows` reads them from the result. Its second argument holds the
+  `where` values, for rows that come without them:
+
+```ts title="Read wrapped rows"
+const Page = convexQueryCollection(MessageSchema, {
+  query: sdk.messages.page.$listener,
+  where: { channel: "channel" },
+  rows: (result) => result.messages,
+  key: "_id",
+});
+```
+
+---
+
+## Writes
+
+```ts title="Declare writes"
+const Message = convexQueryCollection(MessageSchema, {
+  query: sdk.messages.list.$listener,
+  where: { channel: "channel" },
+  key: "_id",
+}).mutate({
+  insert: {
+    request: sdk.messages.send.$mutation,
+    map: ({ channel, author, body }) => ({
+      payload: { channel, author, body },
+    }),
+  },
+  update: {
+    request: sdk.messages.like.$mutation,
+    map: (id, { likes = 0 }) => ({ payload: { id, likes } }),
+  },
+  delete: {
+    request: sdk.messages.remove.$mutation,
+    map: (id) => ({ payload: { id } }),
+    onSuccess: "sync",
+  },
+});
+```
+
+- Writes show at once and revert when the mutation function fails. Convex's client has no optimistic layer or durable
+  queue of its own, so the db's layer and [outbox](/docs/guides/db/patterns/offline-first) apply.
+- A mutation that returns the written document needs nothing else. One that returns less, such as an id or nothing, sets
+  `onSuccess: "sync"`, so the query's next result confirms the write.
+- An insert without `_id` gets a temporary key until the stored document arrives, so every row the db holds has one. Use
+  `db.message.renderKey(message._id!)` for React keys, so the row does not remount when its key changes.
+- Inserts without a key need a connection. For offline inserts, add a key field the client generates, such as
+  `clientId: crypto.randomUUID()`, and use it as `key`.
+- Like every db write, they resolve with `{ success, data, error }` and never reject.
+
+:::note When to use it
+
+- Use it when several views show the same Convex data and writes should show at once.
+- Use the adapter's `$listener` with `useListener` when one view reads one query as it is.
+
+:::
+
+---
+
+:::secondary Summary
+
+- `convexQueryCollection(schema, { query, where, key })` makes a query function a live collection.
+- The function's arguments are `where` fields, and each set of values is its own subscription.
+- Writes go through mutation functions on the db's optimistic layer and outbox.
+
+:::
+
+## Next steps
+
+<LinkCard
+  type="integrations"
+  title="Convex adapter"
+  description="Convex functions as requests and listeners, without the db."
+  to="/docs/integrations/adapter-convex/overview"
+/>
+
+- Runnable example: [Convex chat](/examples/db/convex), live channels with optimistic sends, likes and deletes.
+- Related: [`useLiveQuery`](/docs/react/db/use-live-query),
+  [Optimistic writes](/docs/guides/db/basics/optimistic-writes), [DB overview](/docs/db/overview).
