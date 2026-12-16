@@ -2,6 +2,7 @@ import { generate } from "commands/generate";
 import * as fs from "fs-extra";
 import * as os from "node:os";
 import * as path from "node:path";
+import ora from "ora";
 
 import { captureOutput, mockExit } from "../../shared/cli";
 import { startDatabase } from "../../shared/database";
@@ -73,6 +74,19 @@ describe("cli commands [ Generate ] from a database", () => {
     expect(fs.readFileSync(path.join(cwd, "src/db/app.db.ts"), "utf8")).toContain("kitchen: postgrestCollection(");
     expect(output.getOutput()).toContain("warn   pair: no collection, its primary key has 2 columns");
     expect(output.getOutput()).not.toContain("postgres:postgres@");
+  });
+
+  it("should leave the files of a schema that did not change", async () => {
+    writeConfig({ name: "app", reader: "postgres", source: connectionString, schema: "codegen", output: "src/db" });
+    await run();
+    vi.clearAllMocks();
+
+    await run();
+
+    const succeeded = vi
+      .mocked(ora)
+      .mock.results.flatMap(({ value }) => (value as ReturnType<typeof createSpinnerMock>).succeed.mock.calls);
+    expect(succeeded).toStrictEqual([["src/db/app.types.ts unchanged"]]);
   });
 
   it("should fail with the reason when the database cannot be read", async () => {
