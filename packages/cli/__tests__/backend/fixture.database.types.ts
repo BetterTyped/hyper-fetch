@@ -187,6 +187,22 @@ export type Database = {
         };
         Relationships: [];
       };
+      tasks: {
+        Row: {
+          id: number;
+          priority: Database["codegen"]["Enums"]["priority"];
+        };
+        ComputedFields: never;
+        Insert: {
+          id: number;
+          priority?: Database["codegen"]["Enums"]["priority"];
+        };
+        Update: {
+          id?: number;
+          priority?: Database["codegen"]["Enums"]["priority"];
+        };
+        Relationships: [];
+      };
     };
     Views: {
       kitchen_titles: {
@@ -211,6 +227,7 @@ export type Database = {
     };
     Enums: {
       post_status: "draft" | "published" | "archived";
+      priority: "low" | "high";
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -248,9 +265,7 @@ export type Tables<
     : never;
 
 export type TablesInsert<
-  DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
+  DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
   TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
@@ -271,9 +286,7 @@ export type TablesInsert<
     : never;
 
 export type TablesUpdate<
-  DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
+  DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
   TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
@@ -294,9 +307,7 @@ export type TablesUpdate<
     : never;
 
 export type Enums<
-  DefaultSchemaEnumNameOrOptions extends
-    | keyof DefaultSchema["Enums"]
-    | { schema: keyof DatabaseWithoutInternals },
+  DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
   EnumName extends DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
@@ -327,6 +338,7 @@ export const Constants = {
   codegen: {
     Enums: {
       post_status: ["draft", "published", "archived"],
+      priority: ["low", "high"],
     },
   },
 } as const;

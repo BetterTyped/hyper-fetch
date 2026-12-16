@@ -64,4 +64,12 @@ create table codegen.json_key (
   doc jsonb primary key
 );
 
+-- A second enum, so enums are sorted by name
+create type codegen.priority as enum ('low', 'high');
+
+create table codegen.tasks (
+  id integer primary key,
+  priority codegen.priority not null default 'low'
+);
+
 create view codegen.kitchen_titles as select id, title from codegen.kitchen;

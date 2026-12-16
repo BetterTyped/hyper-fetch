@@ -3,18 +3,30 @@ import * as fs from "fs-extra";
 import * as os from "node:os";
 import * as path from "node:path";
 
-import { captureOutput, mockExit } from "../shared/cli";
-import { createSpinnerMock } from "../shared/ora.mock";
+import { captureOutput, mockExit } from "../../shared/cli";
+import { startDatabase } from "../../shared/database";
+import { createSpinnerMock } from "../../shared/ora.mock";
 
 vi.mock("ora", () => ({ default: vi.fn(() => createSpinnerMock()) }));
 
-/** `hyper-fetch generate` with a database entry in the config, against the Postgres `pnpm test:backend` starts */
-const connectionString = process.env.POSTGRES_URL;
-if (!connectionString) {
-  throw new Error("POSTGRES_URL is not set. Run the backend specs with `pnpm test:backend`.");
-}
-
+/**
+ * `hyper-fetch generate` with a database entry in the config, against the tables of `fixture.sql`: in Postgres
+ * compiled to WebAssembly, and in the Docker Postgres under `pnpm test:backend`
+ */
 describe("cli commands [ Generate ] from a database", () => {
+  let connectionString = "";
+  let closeDatabase = async () => {};
+
+  beforeAll(async () => {
+    const database = await startDatabase();
+    connectionString = database.url;
+    closeDatabase = database.close;
+  });
+
+  afterAll(async () => {
+    await closeDatabase();
+  });
+
   const originalArgv = process.argv;
   let cwd = "";
   let output: ReturnType<typeof captureOutput>;
