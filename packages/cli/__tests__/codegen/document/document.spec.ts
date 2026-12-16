@@ -162,9 +162,11 @@ describe("Codegen [ Document ]", () => {
         const loading = loadSchema({ source: url, cwd });
         await waitForRequest();
 
+        // Handled before the timeout fires, so the rejection is never unhandled while the timers run
+        const rejected = expect(loading).rejects.toHaveProperty("message", "Request timeout");
         await vi.advanceTimersByTimeAsync(SCHEMA_DOWNLOAD_TIMEOUT);
 
-        await expect(loading).rejects.toHaveProperty("message", "Request timeout");
+        await rejected;
       });
     });
 
