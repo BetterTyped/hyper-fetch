@@ -446,7 +446,8 @@ collection(PostSchema, { key: "id" }).load(getPosts, {
 ## Generated collections
 
 For a Postgres database (PostgREST, Supabase), `@hyper-fetch/cli` can write the row types and one preset collection per
-table from the catalog: `reader: "postgres"` with `emit.collections` in `hyper-fetch.config.ts`. The output is
+table from the catalog: `reader: "postgres"` with `emit.collections` in `hyper-fetch.config.ts`. For TrailBase,
+`reader: "trailbase"` does the same from the record APIs' schemas. The output is
 `createCollections({ client, socket })`, used as `createDb(createCollections({ client, socket }))`. See the
 `hyper-fetch-cli` skill.
 

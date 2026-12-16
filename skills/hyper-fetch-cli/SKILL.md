@@ -115,6 +115,32 @@ schema document:
 - Connect with a role that can only log in: the reader reads `pg_catalog` only, never rows. It uses no prepared
   statements, so Supabase's poolers work. The password is never printed.
 
+## Collections from a TrailBase server
+
+An entry with `reader: "trailbase"` reads the record APIs of a running TrailBase server:
+
+```ts
+{
+  name: "trail",
+  reader: "trailbase",
+  source: "http://localhost:4000", // undefined fails with "Set it to the server's URL"
+  config: "traildepot/config.textproto", // default; its record_apis are the APIs read
+  headers: { Authorization: "Bearer <token>" }, // optional, for SCHEMA granted in acl_authenticated
+  output: "src/db",
+  emit: { collections: { preset: "trailbase", tables: { todos: { key: "id", version: "updated_at", pageSize: 100 } } } },
+}
+```
+
+- Each record API needs `SCHEMA` in `acl_world` (or `acl_authenticated` plus `headers`). One that refuses gets no
+  types; the command prints `<api>: not read, <reason>`. The run fails only when none can be read.
+- Writes `<Api>Row`, `<Api>Insert`, `<Api>Update` per record API, columns sorted by name: `INTEGER`/`REAL` ->
+  `number`, `TEXT`/`BLOB`/UUID -> `string`, `jsonschema(...)` columns -> `Json`, `ANY` -> `unknown`. Inserts make
+  columns optional unless the Insert schema requires them (defaults, nullable columns and the `INTEGER` key are optional).
+- The schema does not mark the key: `tables.<api>.key` is required for a collection, otherwise
+  `<api>: no collection, the backend does not say which column is its primary key`.
+- `<name>.db.ts` exports `createCollections({ client, socket })`, `socket` optional; only record APIs with
+  `enable_subscriptions: true` get it. Options: `key`, `version`, `pageSize`.
+
 ## `init`
 
 ```bash
