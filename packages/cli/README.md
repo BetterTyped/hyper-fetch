@@ -100,7 +100,7 @@ Adds a public API from the HyperFetch registry. It downloads the API's pinned Op
 hash, adds it to `hyper-fetch.config.ts` (or creates the file) and generates the SDK, then prints a client setup.
 
 ```bash
-npx @hyper-fetch/cli add github
+npx @hyper-fetch/cli add stripe
 ```
 
 | Flag                      | Description                                                                      |

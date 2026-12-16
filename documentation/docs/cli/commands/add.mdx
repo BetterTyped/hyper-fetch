@@ -10,7 +10,7 @@ registry, downloads the OpenAPI document the entry pins, checks its hash, lists 
 generates the SDK with your own CLI.
 
 ```bash
-npx @hyper-fetch/cli@latest add github
+npx @hyper-fetch/cli@latest add stripe
 ```
 
 :::tip Purpose
@@ -56,15 +56,15 @@ Run `add` without names to pick APIs from a list. The [registry page](/docs/cli/
 
 ## The config entry
 
-For `add github`, the config gets one entry with the pinned document and its hash:
+For `add stripe`, the config gets one entry with the pinned document and its hash:
 
 ```ts title="hyper-fetch.config.ts"
 export default {
   sdks: [
     {
-      name: "github",
-      // One commit of github/rest-api-description
-      source: "https://raw.githubusercontent.com/github/.../<commit>/api.json",
+      name: "stripe",
+      // One commit of stripe/openapi
+      source: "https://raw.githubusercontent.com/stripe/openapi/<commit>/...",
       integrity: "sha256-...",
       output: "src/api",
     },
@@ -87,20 +87,20 @@ export default {
 
 `add` prints a setup snippet for each SDK, with the base URL and the auth header of the API. Save it next to the SDK:
 
-```ts title="src/api/github.client.ts"
+```ts title="src/api/stripe.client.ts"
 import { createClient } from "@hyper-fetch/core";
-import { createSdk } from "./github.sdk";
+import { createSdk } from "./stripe.sdk";
 
-export const githubClient = createClient({ url: "https://api.github.com" });
+export const stripeClient = createClient({ url: "https://api.stripe.com" });
 
-githubClient.onAuth((request) =>
+stripeClient.onAuth((request) =>
   request.setHeaders({
     ...request.headers,
-    Authorization: `Bearer ${process.env.GITHUB_TOKEN}`,
+    Authorization: `Bearer ${process.env.STRIPE_TOKEN}`,
   }),
 );
 
-export const github = createSdk(githubClient);
+export const stripe = createSdk(stripeClient);
 ```
 
 The snippet is a starting point. Your client owns the base URL and auth, so change them as your app needs, for example
@@ -130,7 +130,7 @@ registry as it was at its own release, so the same CLI always installs the same 
 
 ```bash
 # The entries added since your CLI version was released
-npx @hyper-fetch/cli@latest add github --registry latest
+npx @hyper-fetch/cli@latest add stripe --registry latest
 ```
 
 `--registry` also takes the URL of a folder with an `index.json`, or a local folder, for a registry of your own. A
