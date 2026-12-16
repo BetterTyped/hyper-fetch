@@ -91,6 +91,17 @@ export const createAppDb = (userId: string) =>
   cleared on start. The outbox is never cleared with them: it holds the only copy of unsent writes.
 - **`offline: true`** sends every write through the outbox, online or not, so there is one path for every write.
 
+A collection whose backend already keeps its rows on the device, such as a local database that syncs itself, opts out
+with `persist: false`, so its rows are never stored twice:
+
+```ts
+const Todo = collection(TodoSchema, { key: "id", persist: false });
+```
+
+Its rows and loaded subsets are never stored or restored, its queries wait for their loader without
+`networkTimeout`, and `db.clear()` drops its rows from memory but leaves the backend's own copy to the backend. Writes
+that go through the outbox are still persisted with the outbox.
+
 :::caution Always send the id
 
 Each write's id reaches `map` as `context.id`. A write is marked as sent **before** its request goes out, and a write

@@ -60,6 +60,11 @@ export class CollectionRuntime {
     config.ingests.forEach((ingest) => this.listenToIngest(ingest));
   }
 
+  /** Whether persistence stores this collection: the db persists and the collection did not opt out */
+  get persisted(): boolean {
+    return this.db.persistence !== undefined && this.config.persist !== false;
+  }
+
   /** The stable key for rendering a row, which survives swapping a temporary key for the server's */
   getRenderKey = (key: RowKey): string => this.renderKeys.get(key) ?? String(key);
 

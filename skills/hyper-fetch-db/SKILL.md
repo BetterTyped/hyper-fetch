@@ -265,6 +265,10 @@ const post = db.post.insert(draft);
 db.comment.insert(comment, { dependsOn: [post] });
 ```
 
+`collection(schema, { key: "id", persist: false })` leaves a collection out of `persistence`, for a backend that keeps
+its own copy on the device: its rows and subsets are never stored or restored, and `db.clear()` only drops them from
+memory. The outbox still persists its writes.
+
 ### Infinite lists
 
 ```tsx
