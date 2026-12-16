@@ -3,18 +3,21 @@ import { readTrailbase } from "codegen/readers/trailbase/trailbase.reader";
 import * as fs from "fs-extra";
 import { spawnSync } from "node:child_process";
 import * as path from "node:path";
-import { inject } from "vitest";
+
+import { recordedAnswers, startTrailbase, trailbaseFixtures } from "../../../shared/trailbase-server";
 
 /**
- * The `trailbase` reader against a TrailBase server started by `global-setup.ts` with the depot in `traildepot`:
- * `kitchen` and `notes` grant `SCHEMA`, `secret` does not.
+ * The `trailbase` reader against a TrailBase server with the depot in `__tests__/trailbase/traildepot`: `kitchen` and
+ * `notes` grant `SCHEMA`, `secret` does not. `pnpm test:trailbase` runs it against TrailBase in Docker, and `vitest
+ * run` against the answers recorded from it.
  */
-const url = inject("trailbaseUrl");
-const configPath = path.join(__dirname, "traildepot/config.textproto");
+let url = "";
+let closeServer = async () => {};
+const configPath = path.join(trailbaseFixtures, "traildepot/config.textproto");
 const config = fs.readFileSync(configPath, "utf8");
 
-const temp = path.join(__dirname, "__temp__");
-const tsgo = path.resolve(__dirname, "../../../../node_modules/.bin/tsgo");
+const temp = path.join(trailbaseFixtures, "__temp__");
+const tsgo = path.resolve(trailbaseFixtures, "../../../../node_modules/.bin/tsgo");
 
 /** Type-checks files in `__temp__` on their own, the way a project that imports the generated files would */
 const typecheck = (files: Record<string, string>) => {
@@ -35,23 +38,44 @@ const unreadSecret = {
     "the server refused to hand out its schema. Add SCHEMA to its acl_world in traildepot/config.textproto, or to its acl_authenticated and send a user's Authorization in headers.",
 };
 
-const options = {
-  name: "trail",
-  reader: "trailbase",
-  source: url,
-  config: "traildepot/config.textproto",
-  output: "__temp__",
-  cwd: __dirname,
-} as const;
+const getOptions = () =>
+  ({
+    name: "trail",
+    reader: "trailbase",
+    source: url,
+    config: "traildepot/config.textproto",
+    output: "__temp__",
+    cwd: trailbaseFixtures,
+  }) as const;
 
-describe("TrailBase reader [ Backend ]", () => {
+describe("TrailBase reader", () => {
+  beforeAll(async () => {
+    const server = await startTrailbase();
+    url = server.url;
+    closeServer = server.close;
+  });
+
   beforeEach(() => {
     fs.removeSync(temp);
     fs.mkdirpSync(temp);
   });
 
-  afterAll(() => {
+  afterAll(async () => {
     fs.removeSync(temp);
+    await closeServer();
+  });
+
+  it("should get the answers recorded in schemas.json from the server", async () => {
+    const answers = await Promise.all(
+      Object.keys(recordedAnswers).map(async (request) => {
+        const response = await fetch(`${url}${request}`);
+        const text = await response.text();
+        return [request, { status: response.status, body: text ? JSON.parse(text) : null }] as const;
+      }),
+    );
+
+    // Record them again from `pnpm test:trailbase` when TrailBase or the depot changes
+    expect(Object.fromEntries(answers)).toStrictEqual(recordedAnswers);
   });
 
   it("should read the columns of every record API that hands out its schema", async () => {
@@ -91,7 +115,7 @@ describe("TrailBase reader [ Backend ]", () => {
   });
 
   it("should print row, insert and update types of each record API", async () => {
-    const result = await generateDatabase(options);
+    const result = await generateDatabase(getOptions());
 
     expect(result.unread).toStrictEqual([unreadSecret]);
     const checked = typecheck({
@@ -113,7 +137,7 @@ describe("TrailBase reader [ Backend ]", () => {
 
   it("should write collections for the record APIs whose key the config names", async () => {
     const result = await generateDatabase({
-      ...options,
+      ...getOptions(),
       emit: { collections: { preset: "trailbase", tables: { kitchen: { key: "id", pageSize: 50 } } } },
     });
 
@@ -136,7 +160,7 @@ describe("TrailBase reader [ Backend ]", () => {
 
   it("should pass no socket to record APIs without subscriptions", async () => {
     await generateDatabase({
-      ...options,
+      ...getOptions(),
       emit: { collections: { preset: "trailbase", tables: { notes: { key: "id" } } } },
     });
 
@@ -168,8 +192,8 @@ describe("TrailBase reader [ Backend ]", () => {
   });
 
   it("should fail when the config is missing", async () => {
-    await expect(generateDatabase({ ...options, config: "missing/config.textproto" })).rejects.toThrow(
-      `Cannot find the TrailBase config at ${path.join(__dirname, "missing/config.textproto")}.`,
+    await expect(generateDatabase({ ...getOptions(), config: "missing/config.textproto" })).rejects.toThrow(
+      `Cannot find the TrailBase config at ${path.join(trailbaseFixtures, "missing/config.textproto")}.`,
     );
   });
 });

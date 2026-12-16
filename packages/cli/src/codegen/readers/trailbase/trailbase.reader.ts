@@ -130,9 +130,10 @@ export const readTrailbase = async ({
       });
       return;
     }
-    const message = failed.error?.message ?? (typeof failed.error === "string" ? failed.error : undefined);
+    // A JSON error body is an object, a text one a string, and a failed connection an error without a status
+    const message = typeof failed.error === "string" ? failed.error : failed.error?.message;
     throw new Error(
-      `Cannot read the schema of record API "${api.name}" from ${server}: ${failed.status ? `status ${failed.status}` : "no answer"}${message ? `, ${message}` : ""}.`,
+      `Cannot read the schema of record API "${api.name}" from ${server}: ${failed.status ? `status ${failed.status}` : "no answer"}, ${message}.`,
     );
   });
 

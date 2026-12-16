@@ -2,21 +2,34 @@ import { generate } from "commands/generate";
 import * as fs from "fs-extra";
 import * as os from "node:os";
 import * as path from "node:path";
-import { inject } from "vitest";
 
-import { captureOutput, mockExit } from "../shared/cli";
-import { createSpinnerMock } from "../shared/ora.mock";
+import { captureOutput, mockExit } from "../../shared/cli";
+import { createSpinnerMock } from "../../shared/ora.mock";
+import { startTrailbase, trailbaseFixtures } from "../../shared/trailbase-server";
 
 vi.mock("ora", () => ({ default: vi.fn(() => createSpinnerMock()) }));
 
-/** `hyper-fetch generate` with a trailbase entry in the config, against the server `global-setup.ts` starts */
-const url = inject("trailbaseUrl");
-
+/**
+ * `hyper-fetch generate` with a trailbase entry in the config: against TrailBase in Docker under `pnpm test:trailbase`,
+ * and against the answers recorded from it in `vitest run`
+ */
 describe("cli commands [ Generate ] from a TrailBase server", () => {
   const originalArgv = process.argv;
   let cwd = "";
   let output: ReturnType<typeof captureOutput>;
   let exit: ReturnType<typeof mockExit>;
+  let url = "";
+  let closeServer = async () => {};
+
+  beforeAll(async () => {
+    const server = await startTrailbase();
+    url = server.url;
+    closeServer = server.close;
+  });
+
+  afterAll(async () => {
+    await closeServer();
+  });
 
   const run = async () => {
     process.argv = ["node", "hyper-fetch", "generate", "--cwd", cwd];
@@ -32,7 +45,10 @@ describe("cli commands [ Generate ] from a TrailBase server", () => {
       generate.setOptionValue(option.attributeName(), option.defaultValue);
     });
     cwd = fs.mkdtempSync(path.join(os.tmpdir(), "hyper-fetch-cli-trailbase-"));
-    fs.copySync(path.join(__dirname, "traildepot/config.textproto"), path.join(cwd, "traildepot/config.textproto"));
+    fs.copySync(
+      path.join(trailbaseFixtures, "traildepot/config.textproto"),
+      path.join(cwd, "traildepot/config.textproto"),
+    );
     output = captureOutput();
     exit = mockExit();
   });

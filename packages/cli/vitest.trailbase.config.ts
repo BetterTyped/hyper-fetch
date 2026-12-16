@@ -17,7 +17,11 @@ export default defineConfig({
     globals: true,
     fileParallelism: false,
     globalSetup: ["./__tests__/trailbase/global-setup.ts"],
-    include: ["__tests__/trailbase/**/*.spec.ts"],
+    // The same specs run in `vitest run`, against the answers recorded from the server
+    include: [
+      "__tests__/codegen/readers/trailbase/trailbase.server.spec.ts",
+      "__tests__/commands/generate/generate.trailbase.spec.ts",
+    ],
     setupFiles: ["./__tests__/vitest.setup.ts"],
   },
 });

@@ -1,0 +1,582 @@
+{
+  "/api/records/v1/kitchen/schema?mode=Select": {
+    "status": 200,
+    "body": {
+      "$defs": {
+        "FileUploadData": {
+          "properties": {
+            "content_type": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "data": {
+              "anyOf": [
+                {
+                  "contentEncoding": "base64",
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "format": "uint8",
+                    "maximum": 255,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "type": "array"
+                }
+              ]
+            },
+            "filename": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "name": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "data"
+          ],
+          "type": "object"
+        },
+        "FileUploadRequest": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FileUploadData"
+            },
+            {
+              "properties": {
+                "token": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "token"
+              ],
+              "type": "object"
+            }
+          ]
+        },
+        "FileUploadResponse": {
+          "properties": {
+            "content_type": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "filename": {
+              "type": "string"
+            },
+            "original_filename": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "token": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "filename"
+          ],
+          "type": "object"
+        },
+        "doc": {
+          "$defs": {
+            "FileUploadData": {
+              "properties": {
+                "content_type": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "data": {
+                  "anyOf": [
+                    {
+                      "contentEncoding": "base64",
+                      "type": "string"
+                    },
+                    {
+                      "items": {
+                        "format": "uint8",
+                        "maximum": 255,
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "type": "array"
+                    }
+                  ]
+                },
+                "filename": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "data"
+              ],
+              "type": "object"
+            },
+            "FileUploadRequest": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/FileUploadData"
+                },
+                {
+                  "properties": {
+                    "token": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "token"
+                  ],
+                  "type": "object"
+                }
+              ]
+            },
+            "FileUploadResponse": {
+              "properties": {
+                "content_type": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "filename": {
+                  "type": "string"
+                },
+                "original_filename": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "token": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "filename"
+              ],
+              "type": "object"
+            }
+          },
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/FileUploadRequest"
+            },
+            {
+              "$ref": "#/$defs/FileUploadResponse"
+            }
+          ],
+          "title": "FileUploadRequestOrResponse"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "anything": {
+          "type": [
+            "number",
+            "string",
+            "boolean",
+            "object",
+            "array",
+            "null"
+          ]
+        },
+        "body": {
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "count": {
+          "type": [
+            "null",
+            "integer"
+          ]
+        },
+        "data": {
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "doc": {
+          "$ref": "#/$defs/doc"
+        },
+        "flag": {
+          "type": "integer"
+        },
+        "id": {
+          "type": "integer"
+        },
+        "meta": {
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "score": {
+          "type": "number"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "score",
+        "flag"
+      ],
+      "title": "kitchen",
+      "type": "object"
+    }
+  },
+  "/api/records/v1/kitchen/schema?mode=Insert": {
+    "status": 200,
+    "body": {
+      "$defs": {
+        "FileUploadData": {
+          "properties": {
+            "content_type": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "data": {
+              "anyOf": [
+                {
+                  "contentEncoding": "base64",
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "format": "uint8",
+                    "maximum": 255,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "type": "array"
+                }
+              ]
+            },
+            "filename": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "name": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "data"
+          ],
+          "type": "object"
+        },
+        "FileUploadRequest": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FileUploadData"
+            },
+            {
+              "properties": {
+                "token": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "token"
+              ],
+              "type": "object"
+            }
+          ]
+        },
+        "FileUploadResponse": {
+          "properties": {
+            "content_type": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "filename": {
+              "type": "string"
+            },
+            "original_filename": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "token": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "filename"
+          ],
+          "type": "object"
+        },
+        "doc": {
+          "$defs": {
+            "FileUploadData": {
+              "properties": {
+                "content_type": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "data": {
+                  "anyOf": [
+                    {
+                      "contentEncoding": "base64",
+                      "type": "string"
+                    },
+                    {
+                      "items": {
+                        "format": "uint8",
+                        "maximum": 255,
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "type": "array"
+                    }
+                  ]
+                },
+                "filename": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "data"
+              ],
+              "type": "object"
+            },
+            "FileUploadRequest": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/FileUploadData"
+                },
+                {
+                  "properties": {
+                    "token": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "token"
+                  ],
+                  "type": "object"
+                }
+              ]
+            },
+            "FileUploadResponse": {
+              "properties": {
+                "content_type": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "filename": {
+                  "type": "string"
+                },
+                "original_filename": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "token": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "filename"
+              ],
+              "type": "object"
+            }
+          },
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/FileUploadRequest"
+            },
+            {
+              "$ref": "#/$defs/FileUploadResponse"
+            }
+          ],
+          "title": "FileUploadRequestOrResponse"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "anything": {
+          "type": [
+            "number",
+            "string",
+            "boolean",
+            "object",
+            "array",
+            "null"
+          ]
+        },
+        "body": {
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "count": {
+          "type": [
+            "null",
+            "integer"
+          ]
+        },
+        "data": {
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "doc": {
+          "$ref": "#/$defs/doc"
+        },
+        "flag": {
+          "type": "integer"
+        },
+        "id": {
+          "type": "integer"
+        },
+        "meta": {
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "score": {
+          "type": "number"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "title"
+      ],
+      "title": "kitchen",
+      "type": "object"
+    }
+  },
+  "/api/records/v1/notes/schema?mode=Select": {
+    "status": 200,
+    "body": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "body": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "body"
+      ],
+      "title": "notes",
+      "type": "object"
+    }
+  },
+  "/api/records/v1/notes/schema?mode=Insert": {
+    "status": 200,
+    "body": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "body": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "body"
+      ],
+      "title": "notes",
+      "type": "object"
+    }
+  },
+  "/api/records/v1/secret/schema?mode=Select": {
+    "status": 403,
+    "body": null
+  },
+  "/api/records/v1/secret/schema?mode=Insert": {
+    "status": 403,
+    "body": null
+  },
+  "/api/records/v1/missing/schema?mode=Select": {
+    "status": 405,
+    "body": null
+  },
+  "/api/records/v1/missing/schema?mode=Insert": {
+    "status": 405,
+    "body": null
+  }
+}
