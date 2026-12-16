@@ -4,7 +4,7 @@
 import { createClient } from "@hyper-fetch/core";
 import { createDb } from "@hyper-fetch/db";
 import { emitCollections } from "codegen/emitters/collections/collections";
-import type { CollectionOverrides } from "codegen/emitters/collections/collections";
+import type { CollectionsConfig } from "codegen/emitters/collections/collections";
 import { generateSdk } from "codegen/generate-sdk";
 import { execa } from "execa";
 import * as fs from "fs-extra";
@@ -22,14 +22,16 @@ const fixtures = {
 };
 
 /** The config the resources fixture needs for what its schema cannot tell */
-const resourcesConfig: Record<string, CollectionOverrides> = {
-  feed: { version: "updatedAt", list: { rows: "data.entries", cursor: "meta.next", cursorParam: "cursor" } },
+const resourcesConfig: CollectionsConfig = {
+  resources: {
+    feed: { version: "updatedAt", list: { rows: "data.entries", cursor: "meta.next", cursorParam: "cursor" } },
+  },
 };
 
 type FixtureName = keyof typeof fixtures;
 const fixtureNames = Object.keys(fixtures) as FixtureName[];
 
-const generate = (name: FixtureName, output: string, collections?: Record<string, CollectionOverrides>) =>
+const generate = (name: FixtureName, output: string, collections?: CollectionsConfig) =>
   generateSdk({
     name,
     source: fixtures[name],
@@ -62,11 +64,29 @@ describe("Codegen [ Collections emitter ]", () => {
       code = read("rules/resources.db.ts");
     });
 
-    it("should type rows with the response of GET P/{param} and use the SDK node of P", () => {
+    it("should validate rows with the schema of GET P/{param} and use the SDK node of P", () => {
       expect(resourceOf(code, "posts")).toStartWith(
+        'posts: collection(postsSchema, { key: "id" }).resource(sdk.teams.$teamId.posts, { item: "$postId",',
+      );
+      expect(code).toContain('import { collection } from "@hyper-fetch/db";');
+      expect(code.replaceAll(/\s+/g, " ")).toContain(
+        'import { postsSchema, adminPostsSchema, commentsSchema, tagsSchema, itemsSchema, feedSchema, } from "./resources.schemas";',
+      );
+      expect(read("rules/resources.schemas.ts")).toContain(
+        "export const postsSchema: StandardSchemaV1<GetPostResponseType, GetPostResponseType> = {",
+      );
+    });
+
+    it("should type rows with rowType and write no schemas when validate is false", async () => {
+      const { files } = await generate("resources", "rowtype", { ...resourcesConfig, validate: false });
+      const rowTypeCode = read("rowtype/resources.db.ts");
+
+      expect(resourceOf(rowTypeCode, "posts")).toStartWith(
         'posts: collection(rowType<GetPostResponseType>(), { key: "id" }).resource(sdk.teams.$teamId.posts, { item: "$postId",',
       );
-      expect(code).toContain('import { collection, rowType } from "@hyper-fetch/db";');
+      expect(rowTypeCode).toContain('import { collection, rowType } from "@hyper-fetch/db";');
+      expect(rowTypeCode).not.toContain("resources.schemas");
+      expect(files.map(({ emitter }) => emitter)).toStrictEqual(["sdk", "mocks", "collections"]);
     });
 
     it("should read the rows of a list that wraps them in one array field", () => {
@@ -94,7 +114,7 @@ describe("Codegen [ Collections emitter ]", () => {
       expect(resourceOf(code, "comments")).toContain("list: false");
       expect(skipped).toContain(
         "comments: no list, GET /comments does not return rows of GET /comments/{commentId}. " +
-          "Declare the collection of its rows by hand, or set collections.comments.list.rows",
+          "Declare the collection of its rows by hand, or set collections.resources.comments.list.rows",
       );
     });
 
@@ -118,8 +138,8 @@ describe("Codegen [ Collections emitter ]", () => {
       expect(skipped).toStrictEqual([
         "GET /avatars/{userId}: the response is not an object",
         "comments: no list, GET /comments does not return rows of GET /comments/{commentId}. " +
-          "Declare the collection of its rows by hand, or set collections.comments.list.rows",
-        'files: no key, the row has no string or number field "fileId" or "id". Set collections.files.key',
+          "Declare the collection of its rows by hand, or set collections.resources.comments.list.rows",
+        'files: no key, the row has no string or number field "fileId" or "id". Set collections.resources.files.key',
       ]);
       expect(code).not.toContain("files:");
       expect(code).not.toContain("avatars");
@@ -131,7 +151,7 @@ describe("Codegen [ Collections emitter ]", () => {
       await generate("resources", "config", resourcesConfig);
 
       expect(resourceOf(read("config/resources.db.ts"), "feed")).toBe(
-        'feed: collection(rowType<GetEntryResponseType>(), { key: "id", version: "updatedAt" }).resource(sdk.feed, ' +
+        'feed: collection(feedSchema, { key: "id", version: "updatedAt" }).resource(sdk.feed, ' +
           '{ item: "$entryId", list: { rows: (response) => response.data.entries, ' +
           "cursor: (response) => response.meta?.next, " +
           "page: (cursor) => ({ queryParams: { cursor: cursor } }), },",
@@ -140,10 +160,12 @@ describe("Codegen [ Collections emitter ]", () => {
 
     it("should let the config key, list and where win over the schema", async () => {
       const { skipped } = await generate("resources", "overrides", {
-        posts: { key: "title", list: { where: ["authorId"] } },
-        files: { key: "name" },
-        tags: { list: false },
-        items: { key: "missing" },
+        resources: {
+          posts: { key: "title", list: { where: ["authorId"] } },
+          files: { key: "name" },
+          tags: { list: false },
+          items: { key: "missing" },
+        },
       });
       const code = read("overrides/resources.db.ts");
 
@@ -151,13 +173,13 @@ describe("Codegen [ Collections emitter ]", () => {
       expect(resourceOf(code, "posts")).toContain('where: ["authorId"]');
       expect(resourceOf(code, "files")).toContain('{ key: "name" }');
       expect(skipped).toContain(
-        'items: "missing" is not a string or number field of the row. Set collections.items.key',
+        'items: "missing" is not a string or number field of the row. Set collections.resources.items.key',
       );
     });
 
     it("should write paths that are not identifiers as quoted keys", async () => {
       await generate("resources", "quoted", {
-        feed: { list: { rows: "data.entries", cursor: "meta.next-page", cursorParam: "page-cursor" } },
+        resources: { feed: { list: { rows: "data.entries", cursor: "meta.next-page", cursorParam: "page-cursor" } } },
       });
 
       const feed = resourceOf(read("quoted/resources.db.ts"), "feed");
@@ -228,6 +250,15 @@ describe("Codegen [ Collections emitter ]", () => {
           "/admin-posts/{postId}": {
             get: { operationId: "getAdminPostAlias", responses: { "200": json(object({ id: { type: "integer" } })) } },
           },
+          "/v1.0/{id}": {
+            get: { operationId: "getVersion", responses: { "200": json(object({ id: { type: "integer" } })) } },
+          },
+          "/v1_0/{id}": {
+            get: { operationId: "getVersionAlias", responses: { "200": json(object({ id: { type: "integer" } })) } },
+          },
+          "/2fa/{id}": {
+            get: { operationId: "getCode", responses: { "200": json(object({ id: { type: "integer" } })) } },
+          },
           "/v1.0/widgets/{widgetId}": {
             get: { operationId: "getWidget", responses: { "200": json(object({ id: { type: "integer" } })) } },
           },
@@ -256,11 +287,11 @@ describe("Codegen [ Collections emitter ]", () => {
     });
 
     it("should read the row of the lowest 2xx", () => {
-      expect(resourceOf(code, "users")).toContain('rowType<GetUserResponseType>(), { key: "userId" }');
+      expect(resourceOf(code, "users")).toContain('collection(usersSchema, { key: "userId" })');
       expect(resourceOf(code, "users")).toContain("list: false");
       expect(resourceOf(code, "users")).toContain('insert: { onSuccess: "refetch" }');
       expect(skipped).toContain(
-        "users: no list, GET /users does not return rows of GET /users/{userId}. Declare the collection of its rows by hand, or set collections.users.list.rows",
+        "users: no list, GET /users does not return rows of GET /users/{userId}. Declare the collection of its rows by hand, or set collections.resources.users.list.rows",
       );
     });
 
@@ -269,8 +300,11 @@ describe("Codegen [ Collections emitter ]", () => {
       expect(skipped.filter((reason) => reason.startsWith("nodes"))).toStrictEqual([]);
     });
 
-    it("should quote SDK keys that are not identifiers", () => {
+    it("should quote SDK keys that are not identifiers, and name their schemas with identifiers", () => {
       expect(resourceOf(code, "widgets")).toContain('.resource(sdk["v1.0"].widgets, {');
+      expect(code).toContain('"v1.0": collection(v1_0Schema, { key: "id" }).resource(sdk["v1.0"], {');
+      expect(code).toContain('v1_0: collection(v1_0Schema2, { key: "id" }).resource(sdk.v1_0, {');
+      expect(code).toContain('"2fa": collection(_2faSchema, { key: "id" }).resource(sdk["2fa"], {');
     });
   });
 
@@ -287,6 +321,7 @@ describe("Codegen [ Collections emitter ]", () => {
       // emitCollections reads allOf itself, for documents whose allOf the SDK generator did not merge
       const { code, skipped } = await emitCollections({
         sdkImport: "./users.sdk",
+        schemasImport: "./users.schemas",
         document: {
           openapi: "3.0.0",
           info: { title: "Users", version: "1.0.0" },
@@ -311,19 +346,29 @@ describe("Codegen [ Collections emitter ]", () => {
           await generate(name, "second", resourcesConfig);
 
           expect(read(`second/${name}.db.ts`)).toBe(read(`first/${name}.db.ts`));
+          expect(fs.existsSync(path.join(temp, `second/${name}.schemas.ts`))).toBe(
+            fs.existsSync(path.join(temp, `first/${name}.schemas.ts`)),
+          );
+          if (fs.existsSync(path.join(temp, `first/${name}.schemas.ts`))) {
+            expect(read(`second/${name}.schemas.ts`)).toBe(read(`first/${name}.schemas.ts`));
+          }
         }),
       );
     });
   });
 
   describe("When type-checking the collections against their SDK and the db", () => {
-    it("should compile the collections of every fixture", async () => {
+    it("should compile the collections of every fixture, with schemas and with rowType", async () => {
       const directory = path.join(temp, "typecheck");
+      const builds = [
+        ...fixtureNames.map((name) => ({ name, folder: name, config: resourcesConfig })),
+        { name: "resources" as const, folder: "resources-rowtype", config: { ...resourcesConfig, validate: false } },
+      ];
       await Promise.all(
-        fixtureNames.map(async (name) => {
-          await generate(name, `typecheck/${name}`, resourcesConfig);
+        builds.map(async ({ name, folder, config }) => {
+          await generate(name, `typecheck/${folder}`, config);
           fs.writeFileSync(
-            path.join(directory, name, "usage.ts"),
+            path.join(directory, folder, "usage.ts"),
             [
               `import { createClient } from "@hyper-fetch/core";`,
               `import { createDb } from "@hyper-fetch/db";`,
@@ -336,9 +381,7 @@ describe("Codegen [ Collections emitter ]", () => {
           );
         }),
       );
-      fs.writeFileSync(
-        path.join(directory, "resources/assertions.ts"),
-        `import { eq } from "@hyper-fetch/db";
+      const assertions = `import { eq } from "@hyper-fetch/db";
 import { db } from "./usage";
 
 export const team = db.posts.where((post) => eq(post.teamId, 1));
@@ -350,8 +393,9 @@ export const tag = db.tags.findOne("news");
 export const tags = db.tags.where((tag) => eq(tag.label, "news")).get();
 // @ts-expect-error an item cannot be updated, the API has no PATCH or PUT for it
 db.items.update("sku-1", { id: 2 });
-`,
-      );
+`;
+      fs.writeFileSync(path.join(directory, "resources/assertions.ts"), assertions);
+      fs.writeFileSync(path.join(directory, "resources-rowtype/assertions.ts"), assertions);
       fs.writeJsonSync(path.join(directory, "tsconfig.json"), {
         compilerOptions: {
           strict: true,
@@ -374,6 +418,82 @@ db.items.update("sku-1", { id: 2 });
 
       expect(stdout).toBe("");
       expect(exitCode).toBe(0);
+    });
+  });
+
+  describe("When checking rows with the generated schemas", () => {
+    /** The schema of each collection and the SDK path of the read its rows come from */
+    const readsOf = (code: string) => {
+      return [...code.matchAll(/(\w+Schema), \{[^}]*\}\)\.resource\(sdk\.([\w$.]+), \{\s*item: "(\$\w+)"/g)].map(
+        ([, schema, node, item]) => ({ schema, read: `${node}.${item}.$get` }),
+      );
+    };
+    type Schemas = Record<string, { "~standard": { validate: (value: unknown) => { issues?: unknown[] } } }>;
+
+    it("should accept the item mock of every resource of every fixture", async () => {
+      const checked = await Promise.all(
+        fixtureNames.map(async (name) => {
+          await generate(name, `mockcheck/${name}`, resourcesConfig);
+          const reads = readsOf(read(`mockcheck/${name}/${name}.db.ts`));
+          if (reads.length === 0) {
+            return [];
+          }
+          const generated: Schemas = await import(path.join(temp, `mockcheck/${name}/${name}.schemas.ts`));
+          const { mockData } = await import(path.join(temp, `mockcheck/${name}/${name}.mocks.ts`));
+          return reads.map(({ schema, read: key }) => ({
+            schema,
+            issues: generated[schema]["~standard"].validate(mockData[key]).issues,
+          }));
+        }),
+      );
+
+      const results = checked.flat();
+      expect(results.length).toBeGreaterThan(8);
+      results.forEach((result) => {
+        expect(result).toStrictEqual({ schema: result.schema, issues: undefined });
+      });
+    });
+
+    it("should reject wrong types, missing required fields and bad enum values with their paths", async () => {
+      await generate("petstore-v3", "reject");
+      const { petSchema }: Schemas = await import(path.join(temp, "reject/petstore-v3.schemas.ts"));
+      const { mockData } = await import(path.join(temp, "reject/petstore-v3.mocks.ts"));
+      const pet: Record<string, unknown> = mockData["pet.$petId.$get"];
+      const validate = (value: unknown) => petSchema["~standard"].validate(value).issues;
+      const { name, ...nameless } = pet;
+
+      expect(name).toBeString();
+      expect(validate({ ...pet, id: "1" })).toStrictEqual([{ message: "Expected an integer", path: ["id"] }]);
+      expect(validate(nameless)).toStrictEqual([{ message: "Required", path: ["name"] }]);
+      expect(validate({ ...pet, status: "lost" })).toStrictEqual([
+        { message: 'Expected one of "available", "pending", "sold"', path: ["status"] },
+      ]);
+      expect(validate({ ...pet, tags: [{ id: "x" }] })).toStrictEqual([
+        { message: "Expected an integer", path: ["tags", 0, "id"] },
+      ]);
+    });
+
+    it("should refuse to insert a row the schema rejects", async () => {
+      await generate("petstore-v3", "refuse");
+      const sdkModule = await import(path.join(temp, "refuse/petstore-v3.sdk.ts"));
+      const { mocks } = await import(path.join(temp, "refuse/petstore-v3.mocks.ts"));
+      const { createCollections } = await import(path.join(temp, "refuse/petstore-v3.db.ts"));
+      const db = createDb(
+        createCollections(sdkModule.createSdk(createClient({ url: "http://petstore.test" })).$configure(mocks)),
+      );
+
+      const inserted = await (
+        db as unknown as Record<string, { insert: (row: unknown) => Promise<unknown> }>
+      ).pet.insert({
+        id: 1,
+        photoUrls: [],
+      });
+
+      expect(inserted).toMatchObject({
+        success: false,
+        error: [{ message: "Required", path: ["name"] }],
+      });
+      db.destroy();
     });
   });
 

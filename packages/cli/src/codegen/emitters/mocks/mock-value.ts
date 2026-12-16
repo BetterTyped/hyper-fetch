@@ -3,8 +3,8 @@
  * so regenerating an unchanged schema writes an identical mocks file.
  */
 
-import type { Schema } from "../schema";
-import { getType, isSchema } from "../schema";
+import type { Schema } from "../json-schema";
+import { getType, isSchema } from "../json-schema";
 
 /** A seeded source of numbers. Every value the generator makes comes from it, in the order the schema is read. */
 export type MockRandom = {

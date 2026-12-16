@@ -25,3 +25,9 @@ export const getTypes = (schema: Schema): string[] => {
   }
   return [];
 };
+
+/** The type a schema describes: its first type that is not `null`, or `null` when that is all it allows */
+export const getType = (schema: Schema): string | undefined => {
+  const types = getTypes(schema);
+  return types.find((type) => type !== "null") ?? types[0];
+};

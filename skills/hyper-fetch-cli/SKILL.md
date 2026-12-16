@@ -4,7 +4,8 @@ description:
   Using @hyper-fetch/cli (the hyper-fetch binary) to generate a fully typed HyperFetch SDK from an OpenAPI 3 or Swagger
   2.0 schema in JSON or YAML. Covers hyper-fetch.config.ts (defineConfig, sdks with name, source, output, headers and
   emit), generated mocks (<name>.mocks.ts with mockData, mockErrors, createMocks and mocks), generated db collections
-  (<name>.db.ts with createCollections(sdk) for @hyper-fetch/db, resource detection, collections overrides), the init
+  (<name>.db.ts with createCollections(sdk) for @hyper-fetch/db, resource detection, collections overrides) and the
+  <name>.schemas.ts row schemas they validate with (collections.validate), the init
   command and api.json config (aliases, tsx, tsconfig paths), the generate command and its exact flags (--url remote URL
   or local path, --fileName, --overwrite, --cwd, --template kept for compatibility), the generateSdk function,
   non-interactive and CI usage, regenerating and keeping types in sync with the backend, what the generated file
@@ -68,7 +69,7 @@ npx hyper-fetch generate   # writes src/api/pets.sdk.ts and src/api/billing.sdk.
 | `output`      | Folder relative to the config file                                                                      |
 | `headers`     | Optional headers sent when `source` is a URL (protected schemas)                                        |
 | `emit`        | Optional files next to the SDK: `mocks: true` → `<name>.mocks.ts`, `collections: true` → `<name>.db.ts` |
-| `collections` | Optional per-collection overrides by name: `key`, `version`, `list` (see Generated db collections)      |
+| `collections` | Optional: `validate` (default `true`) and `resources` overrides by name (see Generated db collections)  |
 
 - Looked up in `--cwd` as `hyper-fetch.config.ts`, `.mts`, `.js`, `.mjs`, in that order. TypeScript is transpiled.
 - Used only when none of `--url`, `--fileName`, `--template` is passed; any of them switches to single-schema mode.
@@ -79,8 +80,9 @@ npx hyper-fetch generate   # writes src/api/pets.sdk.ts and src/api/billing.sdk.
 
 The same generation is available as a function: `generateSdk({ name, source, output, cwd, headers, emit, collections })`
 from `@hyper-fetch/cli` resolves to `{ path, format: "openapi" | "swagger", changed, files, skipped }`, where `files`
-lists every written file as `{ emitter: "sdk" | "mocks" | "collections", path, changed }` and `skipped` holds one line
-per resource or list that got no collection, with the reason. The `CollectionOverrides` type is exported too.
+lists every written file as `{ emitter: "sdk" | "mocks" | "collections" | "schemas", path, changed }` and `skipped`
+holds one line per resource or list that got no collection, with the reason. The `CollectionsConfig` and
+`CollectionOverrides` types are exported too.
 
 ## Generated mocks
 
@@ -113,8 +115,16 @@ mockErrors["pets.$petId.$get"][404]; // typed as the operation's error
 
 `emit: { collections: true }` writes `<name>.db.ts`: `createCollections(sdk: SdkInstance<SdkSchema>)` returns one
 `@hyper-fetch/db` collection per REST resource, each
-`collection(rowType<ReadResponseType>(), { key }).resource(sdk.x, { item: "$param", ... })`. The project needs
-`@hyper-fetch/db` installed.
+`collection(postsSchema, { key }).resource(sdk.x, { item: "$param", ... })`. The project needs `@hyper-fetch/db`
+installed.
+
+- `<name>.schemas.ts` holds one dependency-free Standard Schema per collection (`<collection>Schema`), typed
+  `StandardSchemaV1<ReadResponseType, ReadResponseType>` and generated from the `GET P/{param}` response. It checks
+  types, nullability, `enum`, `const`, required fields, nested objects and arrays, and the `email`, `uuid`, `date`,
+  `date-time`, `time`, `uri` and `ipv4` formats; not lengths, ranges or patterns. Collections keep db's default
+  `validate: "client"`, so inserts and updates are validated and server rows are not. An invalid write resolves
+  `{ success: false, error: issues }` and is never sent.
+- `collections: { validate: false }` writes `collection(rowType<ReadResponseType>(), { key })` and no schemas file.
 
 ```ts
 import { createDb, eq } from "@hyper-fetch/db";
@@ -137,10 +147,10 @@ await db.posts.where((post) => eq(post.status, "published")).get();
 - Writes come from `.resource()` (`$post`, `$patch` else `$put` with `method: "$put"`, `$delete`);
   `onSuccess: "refetch"` is emitted when the response is not the full row.
 - Overrides in the `sdks` entry:
-  `collections: { feed: { key, version: "updatedAt", list: { rows: "data.entries", cursor: "meta.next", cursorParam: "cursor", where: ["status"] } }, tags: { list: false } }`.
+  `collections: { resources: { feed: { key, version: "updatedAt", list: { rows: "data.entries", cursor: "meta.next", cursorParam: "cursor", where: ["status"] } }, tags: { list: false } } }`.
   Config wins over the schema.
-- `generate` prints every skipped resource or list under the written files. Do not edit `<name>.db.ts`; fix the schema
-  or the config.
+- `generate` prints every skipped resource or list under the written files. Do not edit `<name>.db.ts` or
+  `<name>.schemas.ts`; fix the schema or the config.
 
 ## `init`
 

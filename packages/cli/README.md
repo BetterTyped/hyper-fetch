@@ -35,7 +35,7 @@ one plain TypeScript file you own, so there is no runtime to adopt and nothing t
 - 🗂️ **Every SDK in one config** - List them in `hyper-fetch.config.ts` and run `hyper-fetch generate`
 - 🧪 **Mocks from the schema** - `emit: { mocks: true }` writes a mock of every operation, from the schema's examples
 - 🗃️ **Db collections from the schema** - `emit: { collections: true }` writes a `@hyper-fetch/db` collection for
-  every REST resource
+  every REST resource, with a generated schema that validates its rows
 - 🧭 **Interactive or scripted** - Run it bare for prompts, or use the config file in CI
 - 🔓 **No lock-in** - The output is standard `@hyper-fetch/core` code you can read, edit and extend
 - ⚡ **Every HyperFetch feature** - Cache, retries, deduplication, offline replay and React hooks on every endpoint
@@ -127,7 +127,7 @@ export default defineConfig({
 | `output`      | The folder the file is written to, relative to the config file                                  |
 | `headers`     | Headers sent when `source` is a URL                                                             |
 | `emit`        | Files written next to the SDK. `mocks: true` adds `<name>.mocks.ts`, `collections: true` adds `<name>.db.ts` |
-| `collections` | The key, version and list of each generated collection, where the schema cannot tell            |
+| `collections` | `validate: false` types rows without schemas; `resources` sets each collection's key, version and list |
 
 ### Mocks
 
@@ -147,7 +147,9 @@ const failing = createSdk(client).$configure(createMocks({ "pets.$petId.$get": 4
 With `emit: { collections: true }`, `generate` also writes `<name>.db.ts`: `createCollections(sdk)`, a
 [`@hyper-fetch/db`](https://hyperfetch.bettertyped.com/docs/db/overview) collection for every REST resource. A resource
 is a `GET /posts/{postId}` that answers an object, and its list, writes and key come from the same paths. Resources the
-CLI cannot derive are printed with the reason, and `collections` in the config sets what the schema cannot tell.
+CLI cannot derive are printed with the reason, and `collections.resources` in the config sets what the schema cannot
+tell. Each collection validates its rows with a schema from `<name>.schemas.ts`, which has no runtime dependency;
+`collections: { validate: false }` types them with `rowType<T>()` instead.
 
 ```ts
 import { createDb } from "@hyper-fetch/db";

@@ -8,7 +8,7 @@ sidebar_label: Collections
 The CLI writes `<name>.db.ts` next to the SDK: a [`@hyper-fetch/db`](/docs/db/overview) collection for every REST
 resource of the schema, built with [`.resource()`](/docs/guides/db/patterns/rest-resources) on the generated SDK. The
 key, the list, the read by key and the writes come from the paths, so a new resource in the schema is a new collection
-after the next `generate`.
+after the next `generate`. Next to it, `<name>.schemas.ts` holds the schemas that validate the rows.
 
 ```ts title="hyper-fetch.config.ts"
 import { defineConfig } from "@hyper-fetch/cli";
@@ -22,12 +22,13 @@ export default defineConfig({
 npx hyper-fetch generate
 ```
 
-The generated file imports `@hyper-fetch/db`, so install it in the project that uses the collections.
+The generated collections import `@hyper-fetch/db`, so install it in the project that uses them. The schemas import
+nothing.
 
 :::tip Purpose
 
 1.  **One collection per resource**, derived from `GET /posts/{postId}`, `GET /posts`, `POST`, `PATCH` and `DELETE`.
-2.  **Typed rows** from the SDK's response types, checked by `createDb` like a hand-written collection.
+2.  **Validated rows**: a generated schema checks every row you write, typed with the SDK's response types.
 3.  **Reasons for what is left out**: every resource or list the CLI cannot derive is printed with the fix.
 4.  **Config for what the schema cannot tell**, such as the key, the version field or where a wrapped list keeps its
     rows.
@@ -64,18 +65,56 @@ Queries, live queries and writes work as with a collection you declare by hand. 
 For a schema with `GET /posts`, `POST /posts` and `GET`, `PATCH` and `DELETE /posts/{postId}`:
 
 ```ts title="src/api/blog.db.ts (excerpt)"
+import { postsSchema } from "./blog.schemas";
+
 export const createCollections = (sdk: SdkInstance<SdkSchema>) => ({
-  posts: collection(rowType<GetPostResponseType>(), { key: "id" }).resource(sdk.posts, {
+  posts: collection(postsSchema, { key: "id" }).resource(sdk.posts, {
     item: "$postId",
     list: { where: ["status"] },
   }),
 });
 ```
 
-- The row type is the response type of the read by key, `GET /posts/{postId}`, from the generated SDK.
+- `postsSchema` is generated from the response of the read by key, `GET /posts/{postId}`, and typed with its response
+  type from the SDK.
 - `.resource()` derives the writes from the SDK: `$post` inserts, `$patch` or `$put` updates and `$delete` deletes.
 - `list.where` holds the query params of `GET /posts` that are row fields of the same type, here `status`.
 - Path params of the list, such as `teamId` in `/teams/{teamId}/posts`, become required filters.
+
+---
+
+## Validate rows
+
+Each collection gets a schema in `<name>.schemas.ts`, a [Standard Schema](https://standardschema.dev) object with no
+runtime dependency. The collection validates the rows you insert and update with it, so a write with a wrong type, a
+missing required field or a value outside an enum fails before it is sent:
+
+```ts
+const { success, error } = await db.posts.insert({ id: 4, title: 12 });
+// success: false, error: [{ message: "Expected a string", path: ["title"] }, ...]
+```
+
+The schema checks types, nullability, `enum`, `const`, required fields, nested objects and arrays, and the `email`,
+`uuid`, `date`, `date-time`, `time`, `uri` and `ipv4` formats. Length, range and pattern constraints are not checked.
+Rows that come from the server are not validated; pass `validate: "all"` to a collection you declare by hand when you
+want that too.
+
+`validate: false` types the rows with `rowType<T>()` instead and writes no schemas, for a smaller bundle without runtime
+checks:
+
+```ts title="hyper-fetch.config.ts"
+{
+  name: "blog",
+  source: "./openapi.yaml",
+  output: "src/api",
+  emit: { collections: true },
+  collections: { validate: false },
+}
+```
+
+```ts title="src/api/blog.db.ts (excerpt)"
+posts: collection(rowType<GetPostResponseType>(), { key: "id" }).resource(sdk.posts, {
+```
 
 ---
 
@@ -107,8 +146,8 @@ Each resource or list the CLI cannot derive is printed under the file, with the 
 ```txt
 ✔ src/api/blog.sdk.ts written, src/api/blog.db.ts written
   GET /avatars/{userId}: the response is not an object
-  files: no key, the row has no string or number field "fileId" or "id". Set collections.files.key
-  comments: no list, GET /comments does not return rows of GET /comments/{commentId}. Declare the collection of its rows by hand, or set collections.comments.list.rows
+  files: no key, the row has no string or number field "fileId" or "id". Set collections.resources.files.key
+  comments: no list, GET /comments does not return rows of GET /comments/{commentId}. Declare the collection of its rows by hand, or set collections.resources.comments.list.rows
 ```
 
 A resource without a key gets no collection. A resource without a list still gets one, with `list: false`, so it reads
@@ -119,7 +158,7 @@ by key and writes. A list of summaries belongs to its own collection, see
 
 ## Set what the schema cannot tell
 
-`collections` in a `sdks` entry sets the parts of a collection by its name:
+`collections.resources` in a `sdks` entry sets the parts of a collection by its name:
 
 ```ts title="hyper-fetch.config.ts"
 export default defineConfig({
@@ -130,12 +169,14 @@ export default defineConfig({
       output: "src/api",
       emit: { collections: true },
       collections: {
-        files: { key: "path" },
-        feed: {
-          version: "updatedAt",
-          list: { rows: "data.entries", cursor: "meta.next", cursorParam: "cursor" },
+        resources: {
+          files: { key: "path" },
+          feed: {
+            version: "updatedAt",
+            list: { rows: "data.entries", cursor: "meta.next", cursorParam: "cursor" },
+          },
+          tags: { list: false },
         },
-        tags: { list: false },
       },
     },
   ],
@@ -176,11 +217,13 @@ export const db = createDb(createCollections(createSdk(client).$configure(mocks)
 
 :::secondary Summary
 
-- `emit: { collections: true }` writes `<name>.db.ts` with `createCollections(sdk)` on every `hyper-fetch generate`.
+- `emit: { collections: true }` writes `<name>.db.ts` with `createCollections(sdk)` on every `hyper-fetch generate`,
+  and `<name>.schemas.ts` with a schema that validates the rows of each collection.
+- `collections: { validate: false }` types the rows with `rowType<T>()` and writes no schemas.
 - A resource is a `GET P/{param}` that answers an object. Its list, read by key and writes come from the same paths.
 - The key comes from the config, `x-hyperfetch-key`, the field named like the path param, then `id`.
-- Resources and lists left out are printed with the reason. `collections` in the config sets what the schema cannot
-  tell.
+- Resources and lists left out are printed with the reason. `collections.resources` in the config sets what the schema
+  cannot tell.
 
 :::
 

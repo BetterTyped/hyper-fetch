@@ -207,8 +207,9 @@ one line here in the same change.
 - **Resource** (codegen): a path whose `GET P/{param}` returns one object, from which a collection is generated with
   `.resource()`.
 - **Generated collections**: the `<name>.db.ts` the collections emitter writes next to an SDK: `createCollections(sdk)`,
-  one `@hyper-fetch/db` collection per resource, typed with `rowType<T>()`. Resources or lists it cannot derive are
-  reported as skipped, with the reason.
+  one `@hyper-fetch/db` collection per resource, validated by the generated schemas of `<name>.schemas.ts`, or typed
+  with `rowType<T>()` when `collections.validate` is false. Resources or lists it cannot derive are reported as
+  skipped, with the reason.
 - **Perspective**: which side an AsyncAPI document describes. By default the server, so its `send` operations become
   client listeners.
 - **Breaking change**: a schema change `hyper-fetch diff` reports because existing SDK calls stop compiling or stop
