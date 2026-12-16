@@ -34,6 +34,7 @@ one plain TypeScript file you own, so there is no runtime to adopt and nothing t
 - 📡 **Remote or local schemas** - A URL or a local file, JSON or YAML, OpenAPI 3 or Swagger 2.0
 - 🗂️ **Every SDK in one config** - List them in `hyper-fetch.config.ts` and run `hyper-fetch generate`
 - 🧭 **Interactive or scripted** - Run it bare for prompts, or use the config file in CI
+- ⚡ **Vite plugin** - `@hyper-fetch/cli/vite` regenerates the SDK when Vite starts and when the schema changes
 - 🔓 **No lock-in** - The output is standard `@hyper-fetch/core` code you can read, edit and extend
 - ⚡ **Every HyperFetch feature** - Cache, retries, deduplication, offline replay and React hooks on every endpoint
 
@@ -124,6 +125,29 @@ export default defineConfig({
 | `output`  | The folder the file is written to, relative to the config file                       |
 | `headers` | Headers sent when `source` is a URL                                                  |
 
+### Vite plugin
+
+`hyperFetch()` from `@hyper-fetch/cli/vite` generates the SDKs of `hyper-fetch.config.ts` whenever Vite starts, in dev
+and in build, and again in dev when a local schema changes. It writes real files, only when their code changed.
+
+```ts
+// vite.config.ts
+import { defineConfig } from "vite";
+import { hyperFetch } from "@hyper-fetch/cli/vite";
+
+export default defineConfig({
+  plugins: [hyperFetch({ refresh: "30s", offline: "use-existing" })],
+});
+```
+
+| Option    | Description                                                                                     |
+| --------- | ----------------------------------------------------------------------------------------------- |
+| `sdks`    | The SDKs to generate, instead of reading `hyper-fetch.config.ts`                                |
+| `refresh` | Fetch remote schemas again at this interval in dev, such as `"30s"`. Off by default             |
+| `offline` | `"use-existing"` builds with the SDK on disk when a remote schema cannot be read. Default `"fail"` |
+
+In dev a schema that cannot be read logs a warning and keeps the file on disk. `vite` is an optional peer dependency.
+
 ### `api.json`
 
 `init` writes `api.json`, which the flags use to decide where the file goes.
@@ -198,6 +222,7 @@ export const createSdk = <Client extends ClientInstance>(
 
 - **[CLI Overview](https://hyperfetch.bettertyped.com/docs/cli/overview)** - What the CLI does and when to use it
 - **[`generate`](https://hyperfetch.bettertyped.com/docs/cli/commands/generate)** - Every flag and the generated output
+- **[Vite plugin](https://hyperfetch.bettertyped.com/docs/cli/vite-plugin)** - Generate the SDKs whenever Vite starts
 - **[`init`](https://hyperfetch.bettertyped.com/docs/cli/commands/init)** - Project setup and path aliases
 - **[SDK](https://hyperfetch.bettertyped.com/docs/core/sdk)** - How `createSdk` turns a schema into requests
 - **[API Reference](https://hyperfetch.bettertyped.com/docs/api/cli/Classes/OpenapiRequestGenerator)** - `OpenapiRequestGenerator` for scripts

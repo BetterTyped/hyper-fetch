@@ -3,14 +3,15 @@ name: hyper-fetch-cli
 description:
   Using @hyper-fetch/cli (the hyper-fetch binary) to generate a fully typed HyperFetch SDK from an OpenAPI 3 or Swagger
   2.0 schema in JSON or YAML. Covers hyper-fetch.config.ts (defineConfig, sdks with name, source, output and headers),
-  the init command and api.json config (aliases, tsx, tsconfig paths), the generate command and its exact flags (--url
-  remote URL or local path, --fileName, --overwrite, --cwd, --template kept for compatibility), the generateSdk
-  function, non-interactive and CI usage, regenerating and keeping types in sync with the backend, what the generated
-  file contains (Components and Paths namespaces, per-operation ResponseType, RequestBody, QueryParams, PathParams and
-  ErrorType aliases, the SdkSchema of RequestModel entries, a createSdk factory), how it plugs into createSdk generics,
-  $configure, send(), useFetch and useSubmit, and type tests for generated SDKs. Use when a user wants to generate a
-  HyperFetch client or SDK from OpenAPI/Swagger, asks about npx @hyper-fetch/cli, hyper-fetch.config.ts, api.json, YAML
-  schemas, protected schema URLs, sdk.$get / $post paths, regenerating an API client, or codegen in CI.
+  the Vite plugin from @hyper-fetch/cli/vite (hyperFetch with sdks, refresh and offline), the init command and api.json
+  config (aliases, tsx, tsconfig paths), the generate command and its exact flags (--url remote URL or local path,
+  --fileName, --overwrite, --cwd, --template kept for compatibility), the generateSdk function, non-interactive and CI
+  usage, regenerating and keeping types in sync with the backend, what the generated file contains (Components and Paths
+  namespaces, per-operation ResponseType, RequestBody, QueryParams, PathParams and ErrorType aliases, the SdkSchema of
+  RequestModel entries, a createSdk factory), how it plugs into createSdk generics, $configure, send(), useFetch and
+  useSubmit, and type tests for generated SDKs. Use when a user wants to generate a HyperFetch client or SDK from
+  OpenAPI/Swagger, asks about npx @hyper-fetch/cli, hyper-fetch.config.ts, api.json, YAML schemas, protected schema
+  URLs, sdk.$get / $post paths, regenerating an API client, codegen in CI, or generating the SDK from vite.config.ts.
 ---
 
 # @hyper-fetch/cli: OpenAPI to typed SDK
@@ -75,6 +76,38 @@ npx hyper-fetch generate   # writes src/api/pets.sdk.ts and src/api/billing.sdk.
 
 The same generation is available as a function: `generateSdk({ name, source, output, cwd, headers })` from
 `@hyper-fetch/cli` resolves to `{ path, format: "openapi" | "swagger", changed }`.
+
+## Vite plugin: `@hyper-fetch/cli/vite`
+
+`hyperFetch()` generates the SDKs whenever Vite starts (dev and build) through the same `generateSdk`, so nobody has to
+remember `hyper-fetch generate`.
+
+```ts
+// vite.config.ts
+import { defineConfig } from "vite";
+import { hyperFetch } from "@hyper-fetch/cli/vite";
+
+export default defineConfig({
+  plugins: [hyperFetch()], // reads hyper-fetch.config.ts from the Vite root
+});
+```
+
+| Option    | Meaning                                                                                                    |
+| --------- | ---------------------------------------------------------------------------------------------------------- |
+| `sdks`    | Same entries as the config file, relative to the Vite root; when set, the config file is not read          |
+| `refresh` | `"500ms"`, `"30s"`, `"5m"`, `"1h"`: poll remote sources in dev. Off by default (fetched once at start)     |
+| `offline` | `"fail"` (default) or `"use-existing"`: build with the SDK on disk when a **remote** source is unreachable |
+
+- Writes real `<name>.sdk.ts` files, never a virtual module, and only when the code changed (no HMR for nothing). Commit
+  them: `tsc`, editors and specs need them without Vite.
+- Dev: local sources (even outside the root) are watched and regenerated on change; editing `hyper-fetch.config.ts`
+  restarts the server. A source that cannot be read logs `[hyper-fetch] Could not generate ...` and keeps the file;
+  polling warns once per outage and logs when the source is readable again.
+- Build: every SDK is generated before modules resolve. Any failure fails the build, except a remote source with
+  `offline: "use-existing"` and an existing file. `vite build --watch` regenerates on local source changes.
+- Missing config and no `sdks` option fails with `No hyper-fetch.config.ts in <root>`. A `refresh` without a unit
+  (`"30"`) throws when the plugin is created.
+- `vite` (5+) is an optional peer dependency of `@hyper-fetch/cli`; the main entry and the binary never load it.
 
 ## `init`
 
@@ -347,4 +380,5 @@ it("matches the API contract", () => {
 - `hyper-fetch-react`: `useFetch`, `useSubmit` with SDK requests.
 
 Docs: https://hyperfetch.bettertyped.com/docs/cli/overview, https://hyperfetch.bettertyped.com/docs/cli/commands/init,
-https://hyperfetch.bettertyped.com/docs/cli/commands/generate, https://hyperfetch.bettertyped.com/docs/core/sdk
+https://hyperfetch.bettertyped.com/docs/cli/commands/generate, https://hyperfetch.bettertyped.com/docs/cli/vite-plugin,
+https://hyperfetch.bettertyped.com/docs/core/sdk
