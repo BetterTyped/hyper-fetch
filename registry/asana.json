@@ -1,0 +1,15 @@
+{
+  "name": "asana",
+  "title": "Asana API",
+  "description": "Manage tasks, projects, portfolios, goals and workspaces in Asana.",
+  "homepage": "https://developers.asana.com/reference/rest-api-reference",
+  "source": {
+    "url": "https://raw.githubusercontent.com/Asana/openapi/ae4f50e50ba43c1721412b8af39f8148a483080b/defs/asana_oas.yaml",
+    "integrity": "sha256-xYdmzNnR2KG9EHo7cBqgYR9OOv0yvhfSPZb4VozXRXI=",
+    "version": "1.0"
+  },
+  "client": {
+    "url": "https://app.asana.com/api/1.0",
+    "auth": "bearer"
+  }
+}

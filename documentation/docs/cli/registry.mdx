@@ -1,0 +1,55 @@
+---
+sidebar_position: 3
+title: SDK registry of public APIs
+description: The public APIs you can add with one hyper-fetch add command, each pinned to one version of the OpenAPI document its owner publishes.
+sidebar_label: Registry
+---
+
+import { RegistryEntries } from "@site/src/components/registry/registry-entries";
+
+The registry lists public APIs you can turn into a typed SDK with one [`add`](/docs/cli/commands/add) command. Each
+entry pins one version of the OpenAPI document the API's owner publishes, by its hash. `add` downloads it, checks it
+and runs your own generator, so the SDK always matches your CLI and core.
+
+```bash
+npx @hyper-fetch/cli@latest add stripe
+```
+
+:::tip Purpose
+
+1.  **Owner documents only**: every entry is the OpenAPI document the API's owner publishes, never a copy we maintain.
+2.  **Pinned**: one commit or release of the document, checked by its sha256 hash before anything is generated.
+3.  **Checked in CI**: every entry is generated and type-checked on each change to the registry or the generator.
+
+:::
+
+---
+
+## Entries
+
+<RegistryEntries />
+
+This list is the registry on `main`. Your CLI reads the registry of its own release, so an entry added after it needs a
+newer CLI or `--registry latest`. Read each API's terms before you use it.
+
+---
+
+## Ask for an API
+
+The registry grows on request. An API can join when its owner publishes an OpenAPI 3 or Swagger 2.0 document in one
+file at a stable URL, such as a commit or a release asset. Open an issue on
+[GitHub](https://github.com/BetterTyped/hyper-fetch/issues), or a pull request that adds a manifest to `registry/` as
+its README explains.
+
+To keep a private registry, point `--registry` at your own folder of manifests. See
+[Registry versions](/docs/cli/commands/add#registry-versions).
+
+---
+
+:::secondary Summary
+
+- Each entry is one pinned version of an API's own OpenAPI document, checked by its hash.
+- `add <name>` generates the SDK with your CLI and adds it to `hyper-fetch.config.ts`.
+- Entries are generated and type-checked in CI. An entry that stops generating is fixed or removed.
+
+:::

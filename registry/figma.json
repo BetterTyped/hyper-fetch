@@ -1,0 +1,17 @@
+{
+  "name": "figma",
+  "title": "Figma REST API",
+  "description": "Read Figma files, nodes, images, comments, components and projects, and manage webhooks and variables.",
+  "homepage": "https://developers.figma.com/docs/rest-api/",
+  "source": {
+    "url": "https://raw.githubusercontent.com/figma/rest-api-spec/af027cd20aca8326a41115e4d15bbdf875158e81/openapi/openapi.yaml",
+    "integrity": "sha256-SQzBfpj3K45e/488/PjfLgWaZ9iZk8YHdhwunWI0+38=",
+    "version": "0.47.0"
+  },
+  "client": {
+    "url": "https://api.figma.com",
+    "auth": {
+      "header": "X-Figma-Token"
+    }
+  }
+}

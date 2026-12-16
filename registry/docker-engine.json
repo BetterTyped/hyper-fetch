@@ -1,0 +1,15 @@
+{
+  "name": "docker-engine",
+  "title": "Docker Engine API",
+  "description": "Manage containers, images, networks, volumes and builds on a Docker daemon.",
+  "homepage": "https://docs.docker.com/reference/api/engine/",
+  "source": {
+    "url": "https://raw.githubusercontent.com/moby/moby/261d2c220ac499b62fbdd0060872027e0c121350/api/swagger.yaml",
+    "integrity": "sha256-FCY8ipKH8UqWGuNh1RcRp2n19wZkUvrQDVjwSvLM7ks=",
+    "version": "1.57"
+  },
+  "client": {
+    "url": "http://localhost:2375/v1.57",
+    "auth": "none"
+  }
+}
