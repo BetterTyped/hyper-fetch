@@ -87,7 +87,8 @@ const query = db.todo.where((todo) => and(eq(todo.done, 0), inArray(todo.priorit
 
 Options: `client`, `socket?` (with `TrailBaseSocketAdapter`), `api` (record API name), `key` (primary key column, an
 `INTEGER` or a UUID), `version?` (a field that grows with every change), `pageSize?` (records per page, default 50,
-TrailBase sends at most 1024).
+TrailBase sends at most 1024). `rowType<Row, Insert>()` from `@hyper-fetch/db` works in place of the schema: `insert`
+takes `Insert`, so the key and columns with defaults can be optional, and records are not validated.
 
 | db                       | Sent to TrailBase                                    |
 | ------------------------ | ---------------------------------------------------- |

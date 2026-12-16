@@ -99,6 +99,17 @@ const { success } = await db.post.insert({ team_id: 1, title: "New" });
 // The row shows at once and takes the id Postgres generated when the response arrives
 ```
 
+Without a schema, `rowType<Row, Insert>()` from `@hyper-fetch/db` gives the row and insert types, such as a Drizzle
+table's, and rows are not validated:
+
+```ts
+const Post = postgrestCollection(rowType<typeof posts.$inferSelect, typeof posts.$inferInsert>(), {
+  client,
+  table: "posts",
+  key: "id",
+});
+```
+
 ### Posts with their author
 
 ```ts

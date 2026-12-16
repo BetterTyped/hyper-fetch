@@ -212,6 +212,8 @@ one line here in the same change.
   such as `supabaseCollection`, taking the table and key from the schema and every other option from the config.
 - **Insert type**: the type a collection's `insert` accepts, the second type of `rowType<Row, Insert>()`. Columns with
   defaults are optional in it.
+- **Row type**: `rowType<Row, Insert>()` from `@hyper-fetch/db`, which declares a collection's rows and insert type
+  without a schema, so nothing is validated. `collection` and every collection preset take one in place of a schema.
 
 ## Tooling
 

@@ -1,8 +1,9 @@
-import { and, createDb, eq, gte, inArray } from "@hyper-fetch/db";
+import { and, createDb, eq, gte, inArray, rowType } from "@hyper-fetch/db";
 import type { DbErrorEvent } from "@hyper-fetch/db";
 import { Socket } from "@hyper-fetch/sockets";
 
 import { supabaseCollection } from "../../../src/db";
+import type { Database } from "../../utils/backend";
 import {
   PostSchema,
   PostWithAuthorSchema,
@@ -44,6 +45,24 @@ const setupWithAuthor = (select: string) => {
   return { db, socket, errors };
 };
 
+type Posts = Database["public"]["Tables"]["posts"];
+
+const setupWithRowType = () => {
+  const client = createRestClient();
+  const { socket, opened, removed } = createRealtimeSocket();
+  const post = supabaseCollection(rowType<Posts["Row"], Posts["Insert"]>(), {
+    client,
+    socket,
+    table: "posts",
+    key: "id",
+    stable: ["team_id"],
+  });
+  const db = createDb({ post });
+  const errors: DbErrorEvent[] = [];
+  db.onError((event) => errors.push(event));
+  return { db, socket, opened, removed, errors };
+};
+
 const ids = (state: { data?: { id?: number }[] }) => state.data?.map((post) => post.id);
 
 /** Subscribes to a query until the test ends and waits until its rows are loaded and its channels started */
@@ -59,7 +78,7 @@ const live = async <State extends { status: string; stale: boolean }>(query: {
 let unsubscribes: (() => void)[] = [];
 
 describe("supabaseCollection", () => {
-  let context: ReturnType<typeof setup> | ReturnType<typeof setupWithAuthor>;
+  let context: ReturnType<typeof setup> | ReturnType<typeof setupWithAuthor> | ReturnType<typeof setupWithRowType>;
 
   beforeAll(() => startBackend());
   beforeEach(async () => {
@@ -182,6 +201,27 @@ describe("supabaseCollection", () => {
     await eventually(() =>
       expect(query.getSnapshot().data?.at(-1)).toMatchObject({ id: 13, author: { id: 1, name: "Ada" } }),
     );
+    expect(context.errors).toStrictEqual([]);
+  });
+
+  it("declares rows with the types supabase gen types writes, and inserts without the columns the database fills in", async () => {
+    context = setupWithRowType();
+    const query = context.db.post.where((post) => eq(post.team_id, 2)).orderBy((post) => post.id, "asc");
+    expect(ids(await live(query))).toStrictEqual([4, 5]);
+
+    expect(await context.db.post.insert({ team_id: 2, title: "Zeta" })).toMatchObject({ success: true });
+    await eventually(() =>
+      expect(query.getSnapshot().data?.at(-1)).toStrictEqual({
+        id: 6,
+        team_id: 2,
+        title: "Zeta",
+        likes: 0,
+        author_id: null,
+      }),
+    );
+
+    await writeFromOutside("POST", "/posts", { id: 10, team_id: 2, title: "New" });
+    await eventually(() => expect(ids(query.getSnapshot())).toStrictEqual([4, 5, 6, 10]));
     expect(context.errors).toStrictEqual([]);
   });
 
