@@ -168,9 +168,13 @@ const db = createDb(createCollections(sdk));
 - A **resource** is a path `P` with `GET P/{param}` returning an object. `GET P` returning a list of the same schema,
   and `POST P`, `PATCH` or `PUT P/{param}` and `DELETE P/{param}`, add a list loader and mutations, as `.resource()`
   already derives them.
-- `key` is the row field the path param names: `id` when the row has one, else the field of the param's own name
-  (`petId`), else the `x-hyperfetch-key` extension, else the config. Without a key the resource is skipped and the
-  command lists it with the reason.
+- `key` is the first string or number row field of: the config's `key`, the `x-hyperfetch-key` extension on the read
+  operation or the row schema, the field of the param's own name (`slug` for `/tags/{slug}`), then `id` when the param
+  ends in `id` (`petId`). An explicit key that is not such a field is not replaced by a guess. Without a key the
+  resource is skipped and the command lists it with the reason. Explicit values come first so they can correct a guess,
+  and the param's own field comes before `id` because the key is what the read sends as that param:
+  `GET /user/{username}` on a row with both `id` and `username` needs `username`. _Amended in phase 5: the first version
+  read `id` first and the config last._
 - `list` is emitted only when the list's item schema is the item's schema, by `$ref` or after dereferencing. A list of
   another shape is `list: false`, and the command says the summary collection has to be declared by hand. Generating
   linked summary collections is left for later.
