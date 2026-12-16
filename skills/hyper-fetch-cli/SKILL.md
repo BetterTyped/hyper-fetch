@@ -3,17 +3,20 @@ name: hyper-fetch-cli
 description:
   Using @hyper-fetch/cli (the hyper-fetch binary) to generate a fully typed HyperFetch SDK from an OpenAPI 3 or Swagger
   2.0 schema in JSON or YAML. Covers hyper-fetch.config.ts (defineConfig, sdks with name, source, output, headers and
-  emit), generated mocks (<name>.mocks.ts with mockData, mockErrors, createMocks and mocks), generated db collections
-  (<name>.db.ts with createCollections(sdk) for @hyper-fetch/db, resource detection, collections overrides) and the
-  <name>.schemas.ts row schemas they validate with (collections.validate), the init
-  command and api.json config (aliases, tsx, tsconfig paths), the generate command and its exact flags (--url remote URL
-  or local path, --fileName, --overwrite, --cwd, --template kept for compatibility), the generateSdk function,
-  non-interactive and CI usage, regenerating and keeping types in sync with the backend, what the generated file
-  contains (Components and Paths namespaces, per-operation ResponseType, RequestBody, QueryParams, PathParams and
-  ErrorType aliases, the SdkSchema of RequestModel entries, a createSdk factory), how it plugs into createSdk generics,
-  $configure, send(), useFetch and useSubmit, and type tests for generated SDKs. Use when a user wants to generate a
-  HyperFetch client or SDK from OpenAPI/Swagger, asks about npx @hyper-fetch/cli, hyper-fetch.config.ts, api.json, YAML
-  schemas, protected schema URLs, sdk.$get / $post paths, regenerating an API client, or codegen in CI.
+  emit, integrity), generated mocks (<name>.mocks.ts with mockData, mockErrors, createMocks and mocks), generated db
+  collections (<name>.db.ts with createCollections(sdk) for @hyper-fetch/db, resource detection, collections overrides)
+  and the <name>.schemas.ts row schemas they validate with (collections.validate), the Vite plugin from
+  @hyper-fetch/cli/vite (hyperFetch with sdks, refresh and offline), the add command that sets up a public API from the
+  HyperFetch registry, the init command and api.json config (aliases, tsx, tsconfig paths), the generate command and its
+  exact flags (--url remote URL or local path, --fileName, --overwrite, --cwd, --template kept for compatibility), the
+  generateSdk function, non-interactive and CI usage, regenerating and keeping types in sync with the backend, what the
+  generated file contains (Components and Paths namespaces, per-operation ResponseType, RequestBody, QueryParams,
+  PathParams and ErrorType aliases, the SdkSchema of RequestModel entries, a createSdk factory), how it plugs into
+  createSdk generics, $configure, send(), useFetch and useSubmit, and type tests for generated SDKs. Use when a user
+  wants to generate a HyperFetch client or SDK from OpenAPI/Swagger, asks about npx @hyper-fetch/cli,
+  hyper-fetch.config.ts, api.json, YAML schemas, protected schema URLs, sdk.$get / $post paths, regenerating an API
+  client, adding a public API SDK with hyper-fetch add, codegen in CI, generating the SDK from vite.config.ts, or
+  finding breaking API changes with hyper-fetch diff.
 ---
 
 # @hyper-fetch/cli: OpenAPI to typed SDK
@@ -68,6 +71,7 @@ npx hyper-fetch generate   # writes src/api/pets.sdk.ts and src/api/billing.sdk.
 | `source`      | URL or path relative to the config file; OpenAPI 3 or Swagger 2.0, JSON or YAML                         |
 | `output`      | Folder relative to the config file                                                                      |
 | `headers`     | Optional headers sent when `source` is a URL (protected schemas)                                        |
+| `integrity`   | Optional `sha256-<base64>` hash of the schema text; a mismatch throws and writes nothing                |
 | `emit`        | Optional files next to the SDK: `mocks: true` → `<name>.mocks.ts`, `collections: true` → `<name>.db.ts` |
 | `collections` | Optional: `validate` (default `true`) and `resources` overrides by name (see Generated db collections)  |
 
@@ -78,11 +82,12 @@ npx hyper-fetch generate   # writes src/api/pets.sdk.ts and src/api/billing.sdk.
 - SDKs run in list order; the first failure stops the run with a non-zero exit code.
 - A wrong config fails with `Invalid config in <file>:` and one line per field to fix.
 
-The same generation is available as a function: `generateSdk({ name, source, output, cwd, headers, emit, collections })`
-from `@hyper-fetch/cli` resolves to `{ path, format: "openapi" | "swagger", changed, files, skipped }`, where `files`
-lists every written file as `{ emitter: "sdk" | "mocks" | "collections" | "schemas", path, changed }` and `skipped`
-holds one line per resource or list that got no collection, with the reason. The `CollectionsConfig` and
-`CollectionOverrides` types are exported too.
+The same generation is available as a function:
+`generateSdk({ name, source, output, cwd, headers, integrity, emit, collections })` from `@hyper-fetch/cli` resolves to
+`{ path, format: "openapi" | "swagger", changed, files, skipped, document }`, where `files` lists every written file as
+`{ emitter: "sdk" | "mocks" | "collections" | "schemas", path, changed }`, `skipped` holds one line per resource or list
+that got no collection, with the reason, and `document` is the schema as read, as OpenAPI 3. The
+`ResourceCollectionsConfig` and `CollectionOverrides` types are exported too.
 
 ## Generated mocks
 
@@ -151,6 +156,129 @@ await db.posts.where((post) => eq(post.status, "published")).get();
   Config wins over the schema.
 - `generate` prints every skipped resource or list under the written files. Do not edit `<name>.db.ts` or
   `<name>.schemas.ts`; fix the schema or the config.
+
+## Vite plugin: `@hyper-fetch/cli/vite`
+
+`hyperFetch()` generates the SDKs whenever Vite starts (dev and build) through the same `generateSdk`, so nobody has to
+remember `hyper-fetch generate`.
+
+```ts
+// vite.config.ts
+import { defineConfig } from "vite";
+import { hyperFetch } from "@hyper-fetch/cli/vite";
+
+export default defineConfig({
+  plugins: [hyperFetch()], // reads hyper-fetch.config.ts from the Vite root
+});
+```
+
+| Option    | Meaning                                                                                                    |
+| --------- | ---------------------------------------------------------------------------------------------------------- |
+| `sdks`    | Same entries as the config file, relative to the Vite root; when set, the config file is not read          |
+| `refresh` | `"500ms"`, `"30s"`, `"5m"`, `"1h"`: poll remote sources in dev. Off by default (fetched once at start)     |
+| `offline` | `"fail"` (default) or `"use-existing"`: build with the SDK on disk when a **remote** source is unreachable |
+
+- Writes real `<name>.sdk.ts` files, never a virtual module, and only when the code changed (no HMR for nothing). Commit
+  them: `tsc`, editors and specs need them without Vite.
+- Dev: local sources (even outside the root) are watched and regenerated on change; editing `hyper-fetch.config.ts`
+  restarts the server. A source that cannot be read logs `[hyper-fetch] Could not generate ...` and keeps the file;
+  polling warns once per outage and logs when the source is readable again.
+- Build: every SDK is generated before modules resolve. Any failure fails the build, except a remote source with
+  `offline: "use-existing"` and an existing file. `vite build --watch` regenerates on local source changes.
+- Missing config and no `sdks` option fails with `No hyper-fetch.config.ts in <root>`. A `refresh` without a unit
+  (`"30"`) throws when the plugin is created.
+- `vite` (5+) is an optional peer dependency of `@hyper-fetch/cli`; the main entry and the binary never load it.
+- After a regeneration in dev, the plugin diffs the new API against the one generated earlier in the same session and
+  prints only **breaking** changes (`[hyper-fetch] <file> has N breaking changes from <source>:` then SDK paths) in the
+  terminal and, through HMR, in the browser console (apps with an `index.html`). Nothing is compared on server start.
+
+## `diff`
+
+```bash
+npx hyper-fetch diff openapi.previous.yaml openapi.yaml                       # text report, exit 0
+npx hyper-fetch diff old.json https://api.example.com/openapi.json --format md # Markdown for a PR / job summary
+npx hyper-fetch diff old.yaml new.yaml --format json --fail-on breaking       # JSON, exit 1 if anything breaks
+```
+
+- Positional `<old> <new>`: URL or path relative to `--cwd`, OpenAPI 3 or Swagger 2.0, JSON or YAML (formats may
+  differ). Flags: `--format text|md|json` (default text), `--fail-on breaking`, `-c/--cwd`, `-h/--help`.
+- Changes are keyed by SDK path (`sdk.pet.$petId.$get`), never JSON pointers. JSON changes have `severity`, `kind`
+  (`operation-removed`, `parameter-added`, `field-required`, `type-changed`, `enum-narrowed`, ...), `sdkPath`, `method`,
+  `path`, `message`. Report goes to stdout; exit code is 0 unless `--fail-on breaking` finds a breaking change or a
+  schema cannot be read (1).
+- Breaking: removed operation; new required param, field or payload; removed param, field, payload or 2xx/`default`
+  response; request field/param that became required; **response** field that became optional; retyped value (a request
+  may accept more types, a response may return fewer); narrowed enum; changed `oneOf`/`anyOf`.
+- Non-breaking: additions (optional request fields, any response field, responses, operations), newly optional request
+  fields, response fields that became required, widened enums, removed error responses, deprecations.
+- A renamed path param (`{petId}` to `{id}`) changes the SDK path: reported as removed plus added. `allOf` is merged;
+  circular schemas are fine. Not compared: response headers, security, servers.
+- CI: fetch the base branch's schema (`git show FETCH_HEAD:openapi.yaml > "$RUNNER_TEMP/base.yaml"`), append
+  `--format md` output to `$GITHUB_STEP_SUMMARY`, then run with `--fail-on breaking`.
+
+## `add`
+
+Sets up a public API from the HyperFetch registry: resolves the name in the registry index, downloads the pinned
+document, checks its `integrity`, adds the entry to `hyper-fetch.config.ts` (creating it when missing) and generates
+`<name>.sdk.ts`. Then it prints a client setup snippet with the base URL and auth header.
+
+```bash
+npx @hyper-fetch/cli@latest add github --yes
+```
+
+| Flag                       | Meaning                                                                            |
+| -------------------------- | ---------------------------------------------------------------------------------- |
+| `[names...]`               | Registry names or manifest URLs; without them a checkbox prompt lists the index    |
+| `-o`, `--output <dir>`     | SDK folder; default is the one folder the config's SDKs share, else `src/api`      |
+| `-r`, `--registry <src>`   | `latest` (the `main` branch), a registry folder URL or a local folder              |
+| `-y`, `--yes`              | Skip the confirmation                                                              |
+| `-c`, `--cwd <dir>`        | Project folder with the config                                                     |
+
+- The registry is the repo's `registry/` folder over jsDelivr, pinned by default to the CLI's own release tag `v<version>`.
+- Unknown names fail before any download. A hash mismatch or a non-OpenAPI document fails before anything is written.
+- The registry holds manifests, never generated code: the SDK always comes from the user's own CLI.
+- A config whose `sdks` is not a plain array literal is not edited; the entries are printed to paste, and the SDK is
+  still generated. A name already used for another source fails, so `add` never replaces a user's SDK.
+- The printed snippet is a starting point: the user's client owns the base URL and auth.
+
+## Collections from a Postgres database
+
+An entry with `reader: "postgres"` reads tables from the Postgres catalog (PostgREST, Supabase, Neon) instead of a
+schema document:
+
+```ts
+{
+  name: "app",
+  reader: "postgres",
+  source: process.env.DATABASE_URL, // connection string; undefined fails with "Set it to a connection string"
+  schema: "public", // default
+  output: "src/db",
+  emit: {
+    collections: {
+      preset: "supabase", // or "postgrest"
+      include: ["*"], exclude: ["audit_*"], // names or globs (* and ?)
+      tables: { posts: { version: "updated_at", stable: ["team_id"] }, post_titles: { key: "id" } },
+    },
+  },
+}
+```
+
+- Writes `<name>.types.ts`: `Json`, one union per enum, and `<Table>Row`, `<Table>Insert`, `<Table>Update` per table
+  and view (PascalCase: `post_titles` -> `PostTitlesRow`). Types match `supabase gen types`: `int8`/`numeric` ->
+  `number`, `json`/`jsonb` -> `Json`, unknown types such as `inet` -> `unknown`; inserts make columns with a default,
+  identity or `NULL` optional; generated and `GENERATED ALWAYS` columns are `?: never`. View columns are all nullable
+  (unlike `supabase gen types`).
+- With `emit.collections`, writes `<name>.db.ts`: `createCollections({ client })` (postgrest) or
+  `createCollections({ client, socket })` (supabase) returning `{ [table]: preset(rowType<Row, Insert>(), { table, key, ...config }) }`.
+  Use it as `createDb(createCollections({ client, socket }))`. Rows are not validated.
+- Table and key come from the schema. `version`, `stable` (supabase only), `select` and `gcTime` come only from
+  `tables.<name>` and are never inferred. `compare` cannot be written by the config: spread `createCollections(...)`
+  and declare that table by hand with the generated types.
+- Views, tables without a primary key, composite keys and non-string/number keys get types but no collection; the
+  command prints `<table>: no collection, <reason>`. `tables.<name>.key` fills the key in.
+- Unknown tables or columns in `tables`, and options the preset does not take, fail the run with the option's path.
+- Connect with a role that can only log in: the reader reads `pg_catalog` only, never rows. It uses no prepared
+  statements, so Supabase's poolers work. The password is never printed.
 
 ## `init`
 
@@ -425,4 +553,5 @@ it("matches the API contract", () => {
 
 Docs: https://hyperfetch.bettertyped.com/docs/cli/overview, https://hyperfetch.bettertyped.com/docs/cli/commands/init,
 https://hyperfetch.bettertyped.com/docs/cli/commands/generate, https://hyperfetch.bettertyped.com/docs/cli/mocks,
-https://hyperfetch.bettertyped.com/docs/cli/collections, https://hyperfetch.bettertyped.com/docs/core/sdk
+https://hyperfetch.bettertyped.com/docs/cli/collections, https://hyperfetch.bettertyped.com/docs/cli/commands/diff,
+https://hyperfetch.bettertyped.com/docs/cli/vite-plugin, https://hyperfetch.bettertyped.com/docs/core/sdk

@@ -31,7 +31,7 @@ export type CollectionOverrides = {
 };
 
 /** The `collections` config of an SDK entry */
-export type CollectionsConfig = {
+export type ResourceCollectionsConfig = {
   /**
    * Validates rows with generated schemas, written to `<name>.schemas.ts`. `false` types them with `rowType<T>()`
    * instead: no runtime checks and a smaller output.
@@ -49,7 +49,7 @@ export type EmitCollectionsOptions = {
   sdkImport: string;
   /** The module the generated schemas are imported from, as in `./petstore.schemas` */
   schemasImport: string;
-  collections?: CollectionsConfig;
+  collections?: ResourceCollectionsConfig;
 };
 
 export type EmitCollectionsResult = {

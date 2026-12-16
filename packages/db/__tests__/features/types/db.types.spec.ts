@@ -41,6 +41,46 @@ describe("db [ Types ]", () => {
       collection(PostSchema, { key: "missing" });
     });
 
+    it("types inserts with the insert type of rowType, and rows and updates with its row type", () => {
+      type NewPost = Omit<Post, "id" | "likes"> & { id?: number; likes?: number };
+      const mutations = {
+        insert: { request: requests.createPostRequest, map: (row: Post) => ({ payload: row }) },
+        update: {
+          request: requests.updatePostRequest,
+          map: (key: number, changes: Partial<Post>) => ({ params: { postId: key }, payload: changes }),
+        },
+      };
+      const Posts = collection(rowType<Post, NewPost>(), { key: "id", version: "updatedAt" });
+      expectTypeOf(Posts.__types!.row).toEqualTypeOf<Post>();
+      expectTypeOf(Posts.__types!.input).toEqualTypeOf<NewPost>();
+      expectTypeOf(Posts.__types!.key).toEqualTypeOf<"id">();
+
+      const db = createDb({ post: Posts.load(requests.getAllPosts, { rows: (page) => page.items }).mutate(mutations) });
+      expectTypeOf(db.post.insert).parameter(0).toEqualTypeOf<NewPost>();
+      expectTypeOf(db.post.update).parameter(0).toEqualTypeOf<number>();
+      expectTypeOf(db.post.update).parameter(1).toEqualTypeOf<Partial<Post>>();
+      const query = db.post.where((post) => eq(post.teamId, 1));
+      expectTypeOf<ExtractQueryData<typeof query>>().toEqualTypeOf<Post[]>();
+
+      db.post.insert({ teamId: 1, title: "New", body: "", archived: false, createdAt: "", updatedAt: 1 });
+      // @ts-expect-error the insert type still needs `title`
+      db.post.insert({ teamId: 1, body: "", archived: false, createdAt: "", updatedAt: 1 });
+      const summaries = collection(rowType<Post, PostSummary>(), { key: "id" }).load(requests.getTeamPosts, {
+        where: byTeam,
+      });
+      // @ts-expect-error a loader's rows are checked against the row type, not the insert type
+      createDb({ summaries });
+    });
+
+    it("keeps the row type as the insert type of rowType<Row>()", () => {
+      const Posts = collection(rowType<Post>(), { key: "id" }).mutate({
+        insert: { request: requests.createPostRequest, map: (row) => ({ payload: row }) },
+      });
+      expectTypeOf(Posts.__types!.input).toEqualTypeOf<Post>();
+      const db = createDb({ post: Posts });
+      expectTypeOf(db.post.insert).parameter(0).toEqualTypeOf<Post>();
+    });
+
     it("accepts a loader that returns complete rows", () => {
       const summaries = collection(PostSummarySchema, { key: "id" }).load(requests.getTeamPosts, { where: byTeam });
       const posts = collection(PostSchema, { key: "id" }).load(requests.getPost, {

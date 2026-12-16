@@ -213,6 +213,9 @@ jobs:
       # The `tests` job runs these specs on a PostgREST fake. Here they run against Postgres and PostgREST in Docker.
       - name: Test against PostgREST
         run: pnpm --filter @hyper-fetch/postgrest test:backend
+      # The CLI's `postgres` reader reads the catalog of the same Postgres, started again with its port published
+      - name: Test the CLI's database readers
+        run: pnpm --filter @hyper-fetch/cli test:backend
 
   convex-tests:
     name: Run Convex backend tests

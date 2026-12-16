@@ -92,7 +92,7 @@ export default defineConfig({
 ```
 
 - `output` is a directory. Each emitter writes its own file in it, named after `name`: `petstore.sdk.ts`,
-  `petstore.mocks.ts`, `petstore.db.ts`.
+  `petstore.mocks.ts`, `petstore.db.ts`, and `petstore.schemas.ts` when collections validate rows.
 - `hyper-fetch generate` with no flags generates every entry, without prompts. With flags it keeps today's behavior.
 - `api.json` keeps working. When there is no config file, `aliases.api` is the default output directory.
 - Options that cannot be read from a document (a collection's `version` field, a list's cursor) are set per entry in the
@@ -149,15 +149,15 @@ const sdk = createSdk(client, { defaults: import.meta.env.DEV ? mocks : {} });
 `petstore.db.ts` holds collections for the resources the document describes, built on `.resource()` from ADR 0002:
 
 ```ts
-import { collection, rowType } from "@hyper-fetch/db";
-import type { Pet, Order } from "./petstore.sdk";
+import { collection } from "@hyper-fetch/db";
+import { petSchema, orderSchema } from "./petstore.schemas";
 
 export const createCollections = <Sdk extends PetstoreSdk>(sdk: Sdk) => ({
-  pet: collection(rowType<Pet>(), { key: "id" }).resource(sdk.pet, {
+  pet: collection(petSchema, { key: "id" }).resource(sdk.pet, {
     item: "$petId",
     list: { where: ["status"] },
   }),
-  order: collection(rowType<Order>(), { key: "id" }).resource(sdk.store.order, { item: "$orderId", list: false }),
+  order: collection(orderSchema, { key: "id" }).resource(sdk.store.order, { item: "$orderId", list: false }),
 });
 ```
 
@@ -184,13 +184,41 @@ const db = createDb(createCollections(sdk));
   `page` and `version` are never guessed. They come from the config:
 
 ```ts
-{ collections: { pet: { version: "updatedAt", list: { rows: "items", cursor: "meta.next", cursorParam: "cursor" } } } }
+{ collections: { resources: { pet: { version: "updatedAt", list: { rows: "items", cursor: "meta.next" } } } } }
 ```
 
-- Rows are typed with `rowType<T>()`, so the file adds no validation library. A user who wants validation replaces the
-  first argument with a schema, and the rest of the chain stays.
+The per-collection options sit under `resources`, next to `validate`, so a collection named `validate` stays
+configurable.
+
+- Rows are validated by default with **generated schemas** (see "Generated schemas" below), so the file adds no
+  validation library and still checks every row. `validate: false` in the entry's `collections` config writes
+  `rowType<T>()` instead: rows are typed but not checked, and the output is smaller. Either way a user can replace the
+  first argument with a schema of their own, and the rest of the chain stays.
 - The emitter only writes what `.resource()` accepts. When `.resource()` gains an option, the emitter follows. It never
   emits `.load()` or `.mutate()` chains that bypass it.
+
+### Generated schemas
+
+Amended 2026-12-16: generated collections validate rows by default, and the user chooses per entry.
+
+```ts
+// petstore.schemas.ts, written next to the collections
+export const petSchema: StandardSchemaV1<PetInput, Pet> = {
+  "~standard": { version: 1, vendor: "hyper-fetch", validate: (value) => validatePet(value) },
+};
+```
+
+- `@hyper-fetch/db` takes any [Standard Schema](https://standardschema.dev). Standard Schema is an interface, not a
+  library, so the generator writes the object itself: plain TypeScript with no runtime dependency.
+- The emitter is shared. It takes a JSON Schema (an OpenAPI schema here, a table model or a TrailBase record schema in
+  ADR 0008) and prints a `validate` that checks types, nullability, enums, `const`, arrays, nested objects, required
+  fields and the string formats it can check cheaply, and reports each issue with its path.
+- The schema's input type is the insert type and its output type is the row type, so inserts may leave out what the
+  server fills in without a hand-written `.partial()`.
+- No transforms in the first version: values keep the types the SDK prints (a `date-time` stays a string), so the SDK
+  and the collections agree.
+- The choice is per entry, `collections: { validate: true }` by default. `validate: false` writes
+  `rowType<Row, Insert>()`, for apps that trust the server and want the smaller file.
 
 ### Emitter: socket SDK (AsyncAPI)
 
@@ -278,8 +306,10 @@ export default defineConfig({ plugins: [hyperFetch()] });
   specs would not see them.
 - **Prebuilt hooks per operation** (`usePetQuery`). Hooks stay agnostic and take SDK requests
   (`useFetch(sdk.pet.$get)`), and SDK members are not aliased or re-exported.
-- **Generated response validators.** `@hyper-fetch/db` validates rows with Standard Schema already, and validating every
-  request response is not what HyperFetch wants to own.
+- **Generated response validators.** Validating every request response is not what HyperFetch wants to own. Generated
+  schemas are written only for collection rows, which `@hyper-fetch/db` already validates with Standard Schema.
+- **Generated schemas in a validation library** (Zod, Valibot). Every generated project would depend on that library,
+  and the CLI would keep one printer per library. A library target can be added later as an option.
 - **Faker at runtime.** It adds a large dependency to the bundle and gives different data on every load.
 - **A generator per backend language.** Every one of those backends publishes OpenAPI.
 - **A separate `@hyper-fetch/vite` package.** It is easier to find, but it needs its own first publish and trust setup
@@ -324,6 +354,9 @@ Every phase ships with specs, TSDoc, docs pages under `documentation/docs/cli` a
 ### Phase 5: db collections
 
 - Resource detection, key and list rules, `where` from query params, config overrides, and skip reasons.
+- The shared schema emitter (JSON Schema to a dependency-free Standard Schema) and `validate`, default `true`. Specs
+  check that every fixture's schemas accept its mock data and reject wrong types, missing required fields and bad enum
+  values with the right paths.
 - Specs that build a db from the generated collections on the Petstore fixture and run list, find, insert, update and
   delete against mocks from phase 4.
 

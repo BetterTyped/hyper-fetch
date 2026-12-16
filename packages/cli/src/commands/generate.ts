@@ -1,9 +1,11 @@
 import { input, confirm } from "@inquirer/prompts";
 import { readDocument } from "codegen/document/document";
+import { generateDatabase } from "codegen/generate-database";
 import { generateSdk } from "codegen/generate-sdk";
 import { OpenapiRequestGenerator } from "codegen/openapi/generator";
 /* eslint-disable no-param-reassign */
 import { Command } from "commander";
+import type { DatabaseEntry } from "config/hyper-fetch-config";
 import { findConfigFile, loadConfigFile } from "config/hyper-fetch-config";
 import * as fs from "fs-extra";
 import * as path from "node:path";
@@ -26,6 +28,22 @@ export const generateOptionsSchema = z.object({
   overwrite: z.boolean().optional().describe("Overwrite existing files."),
 });
 
+/** Generates the types and collections of a database entry, and lists the tables that got no collection */
+const generateDatabaseEntry = async (entry: DatabaseEntry, cwd: string) => {
+  const entrySpinner = spinner(`Reading schema "${entry.schema}" for ${entry.name}...`).start();
+  try {
+    const result = await generateDatabase({ ...entry, cwd });
+    const files = result.files.map(
+      (file) => `${path.relative(cwd, file.path)} ${file.changed ? "written" : "unchanged"}`,
+    );
+    entrySpinner.succeed(files.join(", "));
+    result.skipped.forEach(({ table, reason }) => logger.warn(`  ${table}: no collection, ${reason}`));
+  } catch (error) {
+    entrySpinner.fail(`${entry.name} could not be generated`);
+    throw error;
+  }
+};
+
 /** Generates every SDK of a config file, relative to the file's directory */
 const generateFromConfig = async (configFile: string) => {
   const { sdks } = await loadConfigFile(configFile);
@@ -33,6 +51,11 @@ const generateFromConfig = async (configFile: string) => {
 
   // One after another, so the output follows the order of the config
   for (const sdk of sdks) {
+    if (sdk.reader === "postgres") {
+      // eslint-disable-next-line no-await-in-loop
+      await generateDatabaseEntry(sdk, cwd);
+      continue;
+    }
     const sdkSpinner = spinner(`Generating ${sdk.name}.sdk.ts from ${sdk.source}...`).start();
     try {
       // eslint-disable-next-line no-await-in-loop

@@ -1134,6 +1134,58 @@ importers:
         specifier: ^8.0.8
         version: 8.0.8(@types/node@22.19.17)(esbuild@0.28.2)(jiti@2.6.1)(less@4.5.1)(sass-embedded@1.99.0)(sass@1.99.0)(terser@5.46.2)(tsx@4.23.15)(yaml@2.9.1)
 
+  examples/mcp/notes:
+    dependencies:
+      '@hyper-fetch/core':
+        specifier: workspace:*
+        version: link:../../../packages/core
+      '@hyper-fetch/mcp':
+        specifier: workspace:*
+        version: link:../../../packages/adapter-mcp
+      '@hyper-fetch/react':
+        specifier: workspace:*
+        version: link:../../../packages/react
+      '@hyper-fetch/sockets':
+        specifier: workspace:*
+        version: link:../../../packages/sockets
+      '@modelcontextprotocol/server':
+        specifier: ^2.5.0
+        version: 2.5.0
+      '@picocss/pico':
+        specifier: ^2.1.1
+        version: 2.1.1
+      hono:
+        specifier: ^4.13.19
+        version: 4.13.19
+      react:
+        specifier: 19.2.5
+        version: 19.2.5
+      react-dom:
+        specifier: 19.2.5
+        version: 19.2.5(react@19.2.5)
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@hono/vite-dev-server':
+        specifier: ^0.26.1
+        version: 0.26.1(hono@4.13.19)
+      '@types/react':
+        specifier: 19.2.14
+        version: 19.2.14
+      '@types/react-dom':
+        specifier: 19.2.3
+        version: 19.2.3(@types/react@19.2.14)
+      '@vitejs/plugin-react':
+        specifier: ^6.0.1
+        version: 6.0.1(vite@8.0.8(@types/node@22.19.17)(esbuild@0.28.2)(jiti@2.6.1)(less@4.5.1)(sass-embedded@1.99.0)(sass@1.99.0)(terser@5.46.2)(tsx@4.23.15)(yaml@2.9.1))
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      vite:
+        specifier: ^8.0.8
+        version: 8.0.8(@types/node@22.19.17)(esbuild@0.28.2)(jiti@2.6.1)(less@4.5.1)(sass-embedded@1.99.0)(sass@1.99.0)(terser@5.46.2)(tsx@4.23.15)(yaml@2.9.1)
+
   examples/next-app:
     dependencies:
       '@hyper-fetch/core':
@@ -2790,6 +2842,43 @@ importers:
         specifier: ^8.0.8
         version: 8.0.8(@types/node@22.19.17)(esbuild@0.28.2)(jiti@2.6.1)(less@4.5.1)(sass-embedded@1.99.0)(sass@1.99.0)(terser@5.46.2)(tsx@4.23.15)(yaml@2.9.1)
 
+  examples/react/openapi-vite-plugin:
+    dependencies:
+      '@hyper-fetch/core':
+        specifier: workspace:*
+        version: link:../../../packages/core
+      '@hyper-fetch/react':
+        specifier: workspace:*
+        version: link:../../../packages/react
+      '@picocss/pico':
+        specifier: ^2.1.1
+        version: 2.1.1
+      react:
+        specifier: 19.2.5
+        version: 19.2.5
+      react-dom:
+        specifier: 19.2.5
+        version: 19.2.5(react@19.2.5)
+    devDependencies:
+      '@hyper-fetch/cli':
+        specifier: workspace:*
+        version: link:../../../packages/cli
+      '@types/react':
+        specifier: 19.2.14
+        version: 19.2.14
+      '@types/react-dom':
+        specifier: 19.2.3
+        version: 19.2.3(@types/react@19.2.14)
+      '@vitejs/plugin-react':
+        specifier: ^6.0.1
+        version: 6.0.1(vite@8.0.8(@types/node@22.19.17)(esbuild@0.28.2)(jiti@2.6.1)(less@4.5.1)(sass-embedded@1.99.0)(sass@1.99.0)(terser@5.46.2)(tsx@4.23.15)(yaml@2.9.1))
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      vite:
+        specifier: ^8.0.8
+        version: 8.0.8(@types/node@22.19.17)(esbuild@0.28.2)(jiti@2.6.1)(less@4.5.1)(sass-embedded@1.99.0)(sass@1.99.0)(terser@5.46.2)(tsx@4.23.15)(yaml@2.9.1)
+
   examples/react/optimistic-updates:
     dependencies:
       '@hyper-fetch/core':
@@ -4231,6 +4320,9 @@ importers:
       '@hyper-fetch/core':
         specifier: workspace:*
         version: link:../core
+      '@hyper-fetch/sockets':
+        specifier: workspace:*
+        version: link:../sockets
     devDependencies:
       '@modelcontextprotocol/server':
         specifier: ^2.5.0
@@ -4387,12 +4479,18 @@ importers:
       ora:
         specifier: ^8.2.0
         version: 8.2.0
+      postgres:
+        specifier: ^3.4.11
+        version: 3.4.11
       react:
         specifier: 19.2.5
         version: 19.2.5
       react-dom:
         specifier: 19.2.5
         version: 19.2.5(react@19.2.5)
+      vite:
+        specifier: '>=5.0.0'
+        version: 8.0.8(@types/node@22.19.17)(esbuild@0.28.2)(jiti@2.6.1)(less@4.5.1)(sass-embedded@1.99.0)(sass@1.99.0)(terser@5.46.2)(tsx@4.23.15)(yaml@2.9.1)
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -4400,6 +4498,21 @@ importers:
         specifier: ^4.0.2
         version: 4.4.1
     devDependencies:
+      '@electric-sql/pglite':
+        specifier: ^0.6.3
+        version: 0.6.3
+      '@hyper-fetch/db':
+        specifier: workspace:*
+        version: link:../db
+      '@hyper-fetch/postgrest':
+        specifier: workspace:*
+        version: link:../adapter-postgrest
+      '@hyper-fetch/sockets':
+        specifier: workspace:*
+        version: link:../sockets
+      '@hyper-fetch/supabase':
+        specifier: workspace:*
+        version: link:../adapter-supabase
       '@types/fs-extra':
         specifier: ^11.0.4
         version: 11.0.4
@@ -6778,6 +6891,9 @@ packages:
   '@docusaurus/utils@3.10.1':
     resolution: {integrity: sha512-3ojeJry9xBYdJO6qoyyzqeJFSJBVx2mXhyDzSdjwL2+URFQMf+h25gG38iswGImicK0ELjTd1EL2xzk8hf3QPw==}
     engines: {node: '>=20.0'}
+
+  '@electric-sql/pglite@0.6.3':
+    resolution: {integrity: sha512-iTCYXXUbH81ZxLZ2A79/pOSpVfPlP2lzxmWSCKTfvI6C6MoXuouHPl/PJwSPbvdq9YzJX+Vqp0SmsmykrUAYOQ==}
 
   '@electron-forge/cli@7.11.1':
     resolution: {integrity: sha512-pk8AoLsr7t7LBAt0cFD06XFA6uxtPdvtLx06xeal7O9o7GHGCbj29WGwFoJ8Br/ENM0Ho868S3PrAn1PtBXt5g==}
@@ -20774,6 +20890,10 @@ packages:
     resolution: {integrity: sha512-9ZhXKM/rw350N1ovuWHbGxnGh/SNJ4cnxHiM0rxE4VN41wsg8P8zWn9hv/buK00RP4WvlOyr/RBDiptyxVbkZQ==}
     engines: {node: '>=0.10.0'}
 
+  postgres@3.4.11:
+    resolution: {integrity: sha512-Nq+91BoO4YpEuINyPO+Vq61gyZSqLnhYxxlmTM4yFnJNljC8awbwLlIfUyWlLFLb05Vkx3pPfv6FSvCu/CA2CA==}
+    engines: {node: '>=12'}
+
   posthog-js@1.372.5:
     resolution: {integrity: sha512-0Wq4yRTX8rg2/SOTo3T/0tt2EIE0usBDJKxWPY6eRTGxWAajNmPWZwK4vREn2ANZGdPhUHQ+hg4kLEUdQnzs/Q==}
 
@@ -27866,6 +27986,8 @@ snapshots:
       - supports-color
       - uglify-js
       - webpack-cli
+
+  '@electric-sql/pglite@0.6.3': {}
 
   '@electron-forge/cli@7.11.1(@swc/core@1.15.32(@swc/helpers@0.5.23))(encoding@0.1.13)(esbuild@0.28.2)':
     dependencies:
@@ -44981,6 +45103,8 @@ snapshots:
   postgres-interval@1.2.0:
     dependencies:
       xtend: 4.0.2
+
+  postgres@3.4.11: {}
 
   posthog-js@1.372.5:
     dependencies:

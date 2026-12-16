@@ -4,7 +4,7 @@
 import { createClient } from "@hyper-fetch/core";
 import { createDb } from "@hyper-fetch/db";
 import { emitCollections } from "codegen/emitters/collections/collections";
-import type { CollectionsConfig } from "codegen/emitters/collections/collections";
+import type { ResourceCollectionsConfig } from "codegen/emitters/collections/collections";
 import { generateSdk } from "codegen/generate-sdk";
 import { execa } from "execa";
 import * as fs from "fs-extra";
@@ -22,7 +22,7 @@ const fixtures = {
 };
 
 /** The config the resources fixture needs for what its schema cannot tell */
-const resourcesConfig: CollectionsConfig = {
+const resourcesConfig: ResourceCollectionsConfig = {
   resources: {
     feed: { version: "updatedAt", list: { rows: "data.entries", cursor: "meta.next", cursorParam: "cursor" } },
   },
@@ -31,7 +31,7 @@ const resourcesConfig: CollectionsConfig = {
 type FixtureName = keyof typeof fixtures;
 const fixtureNames = Object.keys(fixtures) as FixtureName[];
 
-const generate = (name: FixtureName, output: string, collections?: CollectionsConfig) =>
+const generate = (name: FixtureName, output: string, collections?: ResourceCollectionsConfig) =>
   generateSdk({
     name,
     source: fixtures[name],

@@ -2,15 +2,15 @@ import type { ClientInstance } from "@hyper-fetch/core";
 import type {
   CollectionConfig,
   ComparisonOperator,
-  InferSchemaInput,
-  InferSchemaOutput,
+  InferInsert,
+  InferRow,
   KeyFieldOf,
   KeyLoaderDescriptor,
   ListLoaderDescriptor,
   Notation,
-  StandardSchemaV1,
+  SchemaOrRowType,
 } from "@hyper-fetch/db";
-import { Collection } from "@hyper-fetch/db";
+import { Collection, schemaOf } from "@hyper-fetch/db";
 import type { SocketInstance } from "@hyper-fetch/sockets";
 import type { WhereFilterOp } from "firebase/firestore";
 
@@ -63,6 +63,11 @@ export type FirestoreMutations<Input, Row> = { insert: Input; update: Partial<Ro
  * writes and offline queue, so they add no optimistic layer and skip the outbox. Firestore is schemaless, so data
  * from the server is validated against the schema.
  *
+ * `rowType<Row, Insert>()` from `@hyper-fetch/db` works in place of the schema and gives up that validation: a document
+ * another client, an older app version or the console wrote reaches queries as it is stored, even when it lacks fields
+ * or holds values of other types. Writes are not validated either. Use it when something else enforces the documents'
+ * shape, such as security rules.
+ *
  * Inserts need the key, because Firestore stores the document under it. Generate it on the client, for example with
  * `crypto.randomUUID()`.
  *
@@ -76,17 +81,17 @@ export type FirestoreMutations<Input, Row> = { insert: Input; update: Partial<Ro
  * const db = createDb({ post: Post });
  */
 export const firestoreCollection = <
-  Schema extends StandardSchemaV1,
-  KeyField extends StringKeyFieldOf<InferSchemaOutput<Schema>> & KeyFieldOf<InferSchemaOutput<Schema>>,
+  Schema extends SchemaOrRowType,
+  KeyField extends StringKeyFieldOf<InferRow<Schema>> & KeyFieldOf<InferRow<Schema>>,
 >(
   schema: Schema,
-  options: FirestoreCollectionOptions<InferSchemaOutput<Schema>, KeyField>,
+  options: FirestoreCollectionOptions<InferRow<Schema>, KeyField>,
 ): Collection<
-  InferSchemaOutput<Schema>,
-  InferSchemaInput<Schema>,
+  InferRow<Schema>,
+  InferInsert<Schema>,
   KeyField,
-  FirestoreLoaders<InferSchemaOutput<Schema>>,
-  FirestoreMutations<InferSchemaInput<Schema>, InferSchemaOutput<Schema>>
+  FirestoreLoaders<InferRow<Schema>>,
+  FirestoreMutations<InferInsert<Schema>, InferRow<Schema>>
 > => {
   const { client, socket, path, key, version } = options;
   const toRow = ({ __key, ...data }: FirestoreDocument) => ({ ...data, [key]: __key });
@@ -129,7 +134,7 @@ export const firestoreCollection = <
   const backendWrite = { onSuccess: "keep" as const, optimistic: false, outbox: false };
 
   const config: CollectionConfig = {
-    schema,
+    schema: schemaOf(schema),
     key,
     version,
     validate: "all",

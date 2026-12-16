@@ -18,6 +18,8 @@ issues or a deploy button, with the caching, deduplication, retries and hooks of
 2. **Read MCP resources** and resource templates, with the template variables as request params.
 3. **Tell failures apart**: protocol errors, failed tools and requests for more input resolve through the response.
 4. **Follow long calls** with progress events, and cancel them on the server with `request.abort()`.
+5. **Refresh on change**: `McpSocketAdapter` listens to resource updates and list changes, see
+   [notifications](/docs/integrations/adapter-mcp/notifications).
 
 :::
 
@@ -25,10 +27,11 @@ issues or a deploy button, with the caching, deduplication, retries and hooks of
 
 ## Install
 
-The adapter has no dependency other than `@hyper-fetch/core`. It doesn't use the MCP SDK.
+The adapter doesn't use the MCP SDK. `@hyper-fetch/sockets` is a peer dependency for the
+[notifications](/docs/integrations/adapter-mcp/notifications).
 
 ```bash npm2yarn2pnpm
-npm install @hyper-fetch/core @hyper-fetch/mcp
+npm install @hyper-fetch/core @hyper-fetch/sockets @hyper-fetch/mcp
 ```
 
 ---
@@ -301,6 +304,13 @@ Keep tokens of other services off the browser: call those servers from a server 
 :::
 
 ## Next steps
+
+<LinkCard
+  type="docs"
+  title="Notifications"
+  description="Refetch resources when the server says they changed."
+  to="/docs/integrations/adapter-mcp/notifications"
+/>
 
 <LinkCard
   type="docs"

@@ -99,6 +99,18 @@ export const getMcpHeaders = (request: RequestInstance): HeadersInit => {
   return { ...(request.headers as Record<string, string> | undefined) };
 };
 
+/** The `_meta` every request of 2026-07-28 carries: the protocol version, the client capabilities and `clientInfo` */
+export const getMcpMeta = (options: McpAdapterOptionsType): Record<string, unknown> => {
+  const meta: Record<string, unknown> = {
+    [mcpMetaKeys.protocolVersion]: mcpProtocolVersion,
+    [mcpMetaKeys.clientCapabilities]: options.capabilities ?? {},
+  };
+  if (options.clientInfo) {
+    meta[mcpMetaKeys.clientInfo] = options.clientInfo;
+  }
+  return meta;
+};
+
 /** The JSON-RPC body of a call, with the `_meta` every request of 2026-07-28 carries */
 export const getMcpBody = ({
   call,
@@ -111,14 +123,7 @@ export const getMcpBody = ({
   id: string;
   options: McpAdapterOptionsType;
 }) => {
-  const meta: Record<string, unknown> = {
-    [mcpMetaKeys.protocolVersion]: mcpProtocolVersion,
-    [mcpMetaKeys.clientCapabilities]: options.capabilities ?? {},
-    progressToken: id,
-  };
-  if (options.clientInfo) {
-    meta[mcpMetaKeys.clientInfo] = options.clientInfo;
-  }
+  const meta = { ...getMcpMeta(options), progressToken: id };
 
   const params: Record<string, unknown> =
     call.method === "tools/call" ? { name: call.name, arguments: payload ?? undefined } : { uri: call.uri };
@@ -202,7 +207,7 @@ export const createEventStreamDecoder = (onData: (data: string) => void) => {
   };
 };
 
-const isRecord = (value: unknown): value is Record<string, unknown> => {
+export const isRecord = (value: unknown): value is Record<string, unknown> => {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 };
 

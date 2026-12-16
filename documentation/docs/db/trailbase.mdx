@@ -148,6 +148,30 @@ await db.todo.delete(id);
 
 ---
 
+## Without a schema
+
+`rowType<Row, Insert>()` from `@hyper-fetch/db` takes the place of the schema when you write the record types yourself:
+
+```ts title="db.ts"
+import { rowType } from "@hyper-fetch/db";
+
+type Todo = { id: number; title: string; priority: number; done: number };
+type NewTodo = Omit<Todo, "id"> & { id?: number };
+
+const Todo = trailbaseCollection(rowType<Todo, NewTodo>(), {
+  client,
+  socket,
+  api: "todos",
+  key: "id",
+});
+```
+
+- Queries, updates and the records the db stores use `Row`. `insert` takes `Insert`, so the key and columns with
+  defaults can be left out. `Insert` defaults to `Row`.
+- Nothing is validated. Use a schema when records need checking.
+
+---
+
 ## Changes without the db
 
 `TrailBaseSocketAdapter` works without the db. The topic is the record API, or the API and a record id, and each

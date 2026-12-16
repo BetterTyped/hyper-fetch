@@ -3,15 +3,15 @@ import type {
   CollectionConfig,
   ComparisonOperator,
   FieldComparators,
-  InferSchemaInput,
-  InferSchemaOutput,
+  InferInsert,
+  InferRow,
   KeyFieldOf,
   KeyLoaderDescriptor,
   ListLoaderDescriptor,
   RowKey,
-  StandardSchemaV1,
+  SchemaOrRowType,
 } from "@hyper-fetch/db";
-import { Collection } from "@hyper-fetch/db";
+import { Collection, schemaOf } from "@hyper-fetch/db";
 
 import { isPostgrestAdapter } from "../adapter/postgrest-adapter";
 import type { PostgrestQueryParams } from "../adapter/query-params";
@@ -66,31 +66,33 @@ const firstRow = (response: unknown) => (Array.isArray(response) ? response[0] :
  * PostgREST has no change stream, so the collection stays current through its loads and its own writes, not through
  * changes other clients make.
  *
+ * Rows are declared with a Standard Schema, or with `rowType<Row, Insert>()` from `@hyper-fetch/db` when their types
+ * come from elsewhere, such as Drizzle's `$inferSelect` and `$inferInsert`. `insert` accepts the schema's input type or
+ * `Insert`, so columns with defaults can be left out. A `rowType` collection validates nothing, even with `select`.
+ *
  * Import it from `@hyper-fetch/postgrest/db`. The main entry never loads `@hyper-fetch/db`, so apps without the db do
  * not need it installed.
  *
  * @example
  * import { Client } from "@hyper-fetch/core";
- * import { createDb } from "@hyper-fetch/db";
+ * import { createDb, rowType } from "@hyper-fetch/db";
  * import { PostgrestAdapter } from "@hyper-fetch/postgrest";
  * import { postgrestCollection } from "@hyper-fetch/postgrest/db";
  *
  * const client = new Client({ url: "http://localhost:3000" }).setAdapter(PostgrestAdapter());
  * const Post = postgrestCollection(PostSchema, { client, table: "posts", key: "id", version: "updated_at" });
- * const db = createDb({ post: Post });
+ * const Team = postgrestCollection(rowType<TeamRow, TeamInsert>(), { client, table: "teams", key: "id" });
+ * const db = createDb({ post: Post, team: Team });
  */
-export const postgrestCollection = <
-  Schema extends StandardSchemaV1,
-  KeyField extends KeyFieldOf<InferSchemaOutput<Schema>>,
->(
+export const postgrestCollection = <Schema extends SchemaOrRowType, KeyField extends KeyFieldOf<InferRow<Schema>>>(
   schema: Schema,
-  options: PostgrestCollectionOptions<InferSchemaOutput<Schema>, KeyField>,
+  options: PostgrestCollectionOptions<InferRow<Schema>, KeyField>,
 ): Collection<
-  InferSchemaOutput<Schema>,
-  InferSchemaInput<Schema>,
+  InferRow<Schema>,
+  InferInsert<Schema>,
   KeyField,
-  PostgrestLoaders<InferSchemaOutput<Schema>>,
-  PostgrestMutations<InferSchemaInput<Schema>, InferSchemaOutput<Schema>>
+  PostgrestLoaders<InferRow<Schema>>,
+  PostgrestMutations<InferInsert<Schema>, InferRow<Schema>>
 > => {
   const { client, table, key, version, select, compare, gcTime } = options;
   if (!isPostgrestAdapter(client.adapter)) {
@@ -129,7 +131,7 @@ export const postgrestCollection = <
   });
 
   const config: CollectionConfig = {
-    schema,
+    schema: schemaOf(schema),
     key,
     version,
     validate: select ? "all" : "client",
