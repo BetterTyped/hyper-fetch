@@ -20,6 +20,14 @@ one line here in the same change.
 - **Convex function**: a query, mutation or action of a Convex deployment. Its path in Convex's generated `api` is the
   endpoint or listener topic, its kind is the request method and its arguments are the payload. A query function is
   also a listener, whose events are its whole result each time it changes.
+- **MCP resource**: a document of an MCP server, read by its URI with `resources/read`. In a resource template, each
+  `{name}` variable is a request param written `:name`.
+- **MCP revision**: the version of the MCP spec a call speaks, sent as `MCP-Protocol-Version`. `@hyper-fetch/mcp` speaks
+  only the stateless `2026-07-28` revision, one `POST` per call with no session.
+- **Listen request**: the `subscriptions/listen` request of MCP, answered with an event stream of notifications. All
+  listeners of an `McpSocketAdapter` share one; when they change, a new one replaces it after its acknowledgement.
+- **Input required**: an MCP result that asks for more input, such as a confirmation, before the server answers
+  (`resultType: "input_required"`). It resolves as an error of kind `input_required`.
 - **Response**: the object `send()` resolves with: `data`, `error`, `status`, `success`, `extra`, `requestTimestamp` and
   `responseTimestamp`.
 - **Typed endpoint**: an endpoint that carries its response and payload types in the `__apiType` decoration, like a
@@ -195,6 +203,8 @@ one line here in the same change.
   JSON Schema 2020-12.
 - **Reader**: turns one kind of document into the API model, such as `openapi`, `swagger`, `asyncapi` or `mcp`.
 - **Emitter**: turns the API model into one generated file, such as the SDK, the mocks or the db collections.
+- **Source** (codegen): where an SDK entry reads its schema. A local source is a path, which the Vite plugin watches. A
+  remote source is a URL, fetched once when Vite starts or again at the plugin's `refresh` interval.
 - **Resource** (codegen): a path whose `GET P/{param}` returns one object, from which a collection is generated with
   `.resource()`.
 - **Perspective**: which side an AsyncAPI document describes. By default the server, so its `send` operations become
@@ -210,10 +220,13 @@ one line here in the same change.
   `Update` types, read by the `postgres` or `trailbase` reader.
 - **Preset emitter** (ADR 0008): the emitter that writes one collection per table with a backend's collection preset,
   such as `supabaseCollection`, taking the table and key from the schema and every other option from the config.
-- **Insert type**: the type a collection's `insert` accepts, the second type of `rowType<Row, Insert>()`. Columns with
-  defaults are optional in it.
+- **Insert type**: the type a collection's `insert` accepts, the second type of `rowType<Row, Insert>()` or a schema's
+  input type. Columns with defaults are optional in it.
 - **Row type**: `rowType<Row, Insert>()` from `@hyper-fetch/db`, which declares a collection's rows and insert type
   without a schema, so nothing is validated. `collection` and every collection preset take one in place of a schema.
+- **Generated schema** (ADRs 0005 and 0008): a dependency-free Standard Schema object the generator writes for a
+  collection's rows, with a printed `validate`. Generated collections use one by default; `validate: false` writes
+  `rowType` instead.
 
 ## Tooling
 

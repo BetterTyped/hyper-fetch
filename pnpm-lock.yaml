@@ -42,6 +42,7 @@ overrides:
   '@hyper-fetch/cli': workspace:*
   eslint-plugin-hyper-fetch: workspace:*
   '@hyper-fetch/orpc': workspace:*
+  '@hyper-fetch/mcp': workspace:*
   '@hyper-fetch/postgrest': workspace:*
   '@hyper-fetch/supabase': workspace:*
   '@hyper-fetch/trailbase': workspace:*
@@ -1117,6 +1118,58 @@ importers:
       '@hyper-fetch/hono':
         specifier: workspace:*
         version: link:../../../packages/hono
+      '@types/react':
+        specifier: 19.2.14
+        version: 19.2.14
+      '@types/react-dom':
+        specifier: 19.2.3
+        version: 19.2.3(@types/react@19.2.14)
+      '@vitejs/plugin-react':
+        specifier: ^6.0.1
+        version: 6.0.1(vite@8.0.8(@types/node@22.19.17)(esbuild@0.28.2)(jiti@2.6.1)(less@4.5.1)(sass-embedded@1.99.0)(sass@1.99.0)(terser@5.46.2)(tsx@4.23.15)(yaml@2.9.1))
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      vite:
+        specifier: ^8.0.8
+        version: 8.0.8(@types/node@22.19.17)(esbuild@0.28.2)(jiti@2.6.1)(less@4.5.1)(sass-embedded@1.99.0)(sass@1.99.0)(terser@5.46.2)(tsx@4.23.15)(yaml@2.9.1)
+
+  examples/mcp/notes:
+    dependencies:
+      '@hyper-fetch/core':
+        specifier: workspace:*
+        version: link:../../../packages/core
+      '@hyper-fetch/mcp':
+        specifier: workspace:*
+        version: link:../../../packages/adapter-mcp
+      '@hyper-fetch/react':
+        specifier: workspace:*
+        version: link:../../../packages/react
+      '@hyper-fetch/sockets':
+        specifier: workspace:*
+        version: link:../../../packages/sockets
+      '@modelcontextprotocol/server':
+        specifier: ^2.5.0
+        version: 2.5.0
+      '@picocss/pico':
+        specifier: ^2.1.1
+        version: 2.1.1
+      hono:
+        specifier: ^4.13.19
+        version: 4.13.19
+      react:
+        specifier: 19.2.5
+        version: 19.2.5
+      react-dom:
+        specifier: 19.2.5
+        version: 19.2.5(react@19.2.5)
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@hono/vite-dev-server':
+        specifier: ^0.26.1
+        version: 0.26.1(hono@4.13.19)
       '@types/react':
         specifier: 19.2.14
         version: 19.2.14
@@ -2789,6 +2842,43 @@ importers:
         specifier: ^8.0.8
         version: 8.0.8(@types/node@22.19.17)(esbuild@0.28.2)(jiti@2.6.1)(less@4.5.1)(sass-embedded@1.99.0)(sass@1.99.0)(terser@5.46.2)(tsx@4.23.15)(yaml@2.9.1)
 
+  examples/react/openapi-vite-plugin:
+    dependencies:
+      '@hyper-fetch/core':
+        specifier: workspace:*
+        version: link:../../../packages/core
+      '@hyper-fetch/react':
+        specifier: workspace:*
+        version: link:../../../packages/react
+      '@picocss/pico':
+        specifier: ^2.1.1
+        version: 2.1.1
+      react:
+        specifier: 19.2.5
+        version: 19.2.5
+      react-dom:
+        specifier: 19.2.5
+        version: 19.2.5(react@19.2.5)
+    devDependencies:
+      '@hyper-fetch/cli':
+        specifier: workspace:*
+        version: link:../../../packages/cli
+      '@types/react':
+        specifier: 19.2.14
+        version: 19.2.14
+      '@types/react-dom':
+        specifier: 19.2.3
+        version: 19.2.3(@types/react@19.2.14)
+      '@vitejs/plugin-react':
+        specifier: ^6.0.1
+        version: 6.0.1(vite@8.0.8(@types/node@22.19.17)(esbuild@0.28.2)(jiti@2.6.1)(less@4.5.1)(sass-embedded@1.99.0)(sass@1.99.0)(terser@5.46.2)(tsx@4.23.15)(yaml@2.9.1))
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      vite:
+        specifier: ^8.0.8
+        version: 8.0.8(@types/node@22.19.17)(esbuild@0.28.2)(jiti@2.6.1)(less@4.5.1)(sass-embedded@1.99.0)(sass@1.99.0)(terser@5.46.2)(tsx@4.23.15)(yaml@2.9.1)
+
   examples/react/optimistic-updates:
     dependencies:
       '@hyper-fetch/core':
@@ -4225,6 +4315,22 @@ importers:
         specifier: ^8.18.0
         version: 8.23.0(bufferutil@4.1.0)(utf-8-validate@6.0.6)
 
+  packages/adapter-mcp:
+    dependencies:
+      '@hyper-fetch/core':
+        specifier: workspace:*
+        version: link:../core
+      '@hyper-fetch/sockets':
+        specifier: workspace:*
+        version: link:../sockets
+    devDependencies:
+      '@modelcontextprotocol/server':
+        specifier: ^2.5.0
+        version: 2.5.0
+      zod:
+        specifier: ^4.4.1
+        version: 4.6.7
+
   packages/adapter-orpc:
     dependencies:
       '@hyper-fetch/core':
@@ -4379,6 +4485,9 @@ importers:
       react-dom:
         specifier: 19.2.5
         version: 19.2.5(react@19.2.5)
+      vite:
+        specifier: '>=5.0.0'
+        version: 8.0.8(@types/node@22.19.17)(esbuild@0.28.2)(jiti@2.6.1)(less@4.5.1)(sass-embedded@1.99.0)(sass@1.99.0)(terser@5.46.2)(tsx@4.23.15)(yaml@2.9.1)
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -8762,6 +8871,14 @@ packages:
 
   '@microsoft/tsdoc@0.16.0':
     resolution: {integrity: sha512-xgAyonlVVS+q7Vc7qLW0UrJU7rSFcETRWsqdXZtjzRU8dF+6CkozTK4V4y1LwOX7j8r/vHphjDeMeGI4tNGeGA==}
+
+  '@modelcontextprotocol/core@2.5.0':
+    resolution: {integrity: sha512-rnEcZtyZm/TLb0jmeeHpq4vRGFqUWjwx/6Jrlp3Bd41xAIDD6V27h8E+551bI6NjRIBybN74dUA5rWdKlKeD4A==}
+    engines: {node: '>=20'}
+
+  '@modelcontextprotocol/server@2.5.0':
+    resolution: {integrity: sha512-+dFfxiExDbgLF9rvHgEHbgXUwtl2aGjHNcnPZpnlakm8CSqGj6a47tOJhHAvyk2dwiwZurvtszEtmfrfn3iI5g==}
+    engines: {node: '>=20'}
 
   '@module-federation/bridge-react-webpack-plugin@2.4.0':
     resolution: {integrity: sha512-yxDv/FJoLiKo2eqIcEWvSnSpJgyYkCzJvNaFsQ2QE3rNv68IeAarlSzCo+d0QyQoPJnTETyHsOh1SSBazIzecw==}
@@ -30364,6 +30481,16 @@ snapshots:
       resolve: 1.22.12
 
   '@microsoft/tsdoc@0.16.0': {}
+
+  '@modelcontextprotocol/core@2.5.0':
+    dependencies:
+      zod: 4.6.7
+
+  '@modelcontextprotocol/server@2.5.0':
+    dependencies:
+      '@modelcontextprotocol/core': 2.5.0
+      '@opentelemetry/api': 1.9.1
+      zod: 4.6.7
 
   '@module-federation/bridge-react-webpack-plugin@2.4.0(node-fetch@2.7.0(encoding@0.1.13))':
     dependencies:

@@ -1,0 +1,187 @@
+---
+sidebar_position: 2
+title: MCP Notifications - Refresh Resources When They Change
+description: Listen to MCP list changes and resource updates with subscriptions/listen, and refetch cached resource reads when the server says they changed.
+sidebar_label: Notifications
+---
+
+# MCP notifications
+
+`McpSocketAdapter` listens to the notifications of an MCP server with `subscriptions/listen` of the `2026-07-28`
+revision. Use it to know when the server's tools, prompts or resources change, and to refetch a resource you read with
+`$read` when the server says it was updated.
+
+:::tip Purpose
+
+1. **Watch resources**: `resources/updated` tells you that the resource with a given URI changed.
+2. **Watch the lists**: know when tools, prompts or resources are added or removed.
+3. **Refresh cached reads**: invalidate the `$read` of a resource when it changes, so hooks refetch it.
+4. **Reconnect on its own**: a lost stream comes back with backoff, through the socket's reconnection engine.
+
+:::
+
+---
+
+## Install
+
+The socket adapter is part of `@hyper-fetch/mcp` and builds on `@hyper-fetch/sockets`.
+
+```bash npm2yarn2pnpm
+npm install @hyper-fetch/core @hyper-fetch/sockets @hyper-fetch/mcp
+```
+
+---
+
+## Setup
+
+Create a socket with the same MCP endpoint as the client, and a listener per topic.
+
+```ts title="api/socket.ts"
+import { Socket } from "@hyper-fetch/sockets";
+import {
+  McpSocketAdapter,
+  McpTopics,
+  type McpListChangedType,
+  type McpResourceUpdatedPayloadType,
+  type McpResourceUpdatedType,
+} from "@hyper-fetch/mcp";
+
+export const socket = new Socket({
+  url: "https://mcp.example.com/mcp",
+  adapter: McpSocketAdapter({ clientInfo: { name: "my-app", version: "1.0.0" } }),
+});
+
+export const onResourceUpdated = socket.createListener<
+  McpResourceUpdatedType,
+  McpResourceUpdatedPayloadType
+>()({ topic: McpTopics.resourceUpdated });
+
+export const onToolsChanged = socket.createListener<McpListChangedType>()({
+  topic: McpTopics.toolsListChanged,
+});
+```
+
+| Topic                    | Notification                           | Payload   |
+| ------------------------ | -------------------------------------- | --------- |
+| `tools/list_changed`     | `notifications/tools/list_changed`     | -         |
+| `prompts/list_changed`   | `notifications/prompts/list_changed`   | -         |
+| `resources/list_changed` | `notifications/resources/list_changed` | -         |
+| `resources/updated`      | `notifications/resources/updated`      | `{ uri }` |
+
+`McpTopics` holds the topic names. A `resources/updated` listener gets only the updates of the URI in its payload.
+
+```ts title="index.ts"
+const stop = onResourceUpdated
+  .setPayload({ uri: "docs://pages/intro" })
+  .listen(({ data, extra }) => {
+    console.log(`${data.uri} changed`, extra.subscriptionId);
+  });
+```
+
+---
+
+## Refresh a resource when it changes
+
+Listen to the URI of the resource you read, and invalidate its `$read` when it is updated. Hooks that show it refetch
+the new content.
+
+```tsx title="Page.tsx"
+import { useFetch, useListener } from "@hyper-fetch/react";
+
+import { client } from "./api/client";
+import { api } from "./api/sdk";
+import { onResourceUpdated } from "./api/socket";
+
+export const Page = ({ slug }: { slug: string }) => {
+  const read = api.resources.page.$read.setParams({ slug });
+  const { data, loading } = useFetch(read);
+
+  const { onEvent } = useListener(
+    onResourceUpdated.setPayload({ uri: `docs://pages/${slug}` }),
+  );
+  onEvent(() => client.cache.invalidate(read));
+
+  if (loading) return <p>Loading...</p>;
+  return <article>{data?.[0] && "text" in data[0] ? data[0].text : null}</article>;
+};
+```
+
+When the tools change, refetch whatever reads them, for example a tool picker built from your own `tools/list` call.
+
+---
+
+## How it works
+
+All listeners of a socket share one `subscriptions/listen` request: a `POST` to the MCP endpoint, answered with an event
+stream. Its `notifications` filter covers every topic and URI with a listener.
+
+- **Started on acknowledgement.** A listener starts (`onStart`) when the server acknowledges the request.
+- **Replaced, not reopened.** When listeners ask for other notifications, a new request with the new filter starts, and
+  the old one is closed once the new one is acknowledged. Nothing is missed in between, but a notification sent at that
+  moment can arrive twice.
+- **No request without listeners.** The socket is connected, and the request starts with the first listener.
+- **Reconnects.** A stream that breaks is a lost connection: the socket reconnects with backoff and sends a new request.
+  The spec has no resumption, so notifications sent while it was away are not replayed. Refetch what you show on
+  `onReconnect` if you can't miss one.
+- **Refused topics end.** The acknowledgement lists what the server sends. A listener of something it leaves out, like
+  `prompts/list_changed` on a server without prompts, ends with an `McpSubscriptionError`.
+
+```ts title="index.ts"
+import { McpSubscriptionError } from "@hyper-fetch/mcp";
+
+onToolsChanged.listen(() => refetchTools(), {
+  onEnd: ({ error }) => {
+    if (error instanceof McpSubscriptionError) {
+      // The server refused it: error.code is the JSON-RPC code or the HTTP status, like 401
+      console.log(error.topic, error.code, error.message);
+    }
+  },
+});
+```
+
+A request the server refuses (a JSON-RPC error, or an HTTP error like `401`) ends the listeners it covered, and is not
+retried. Server errors like `503` and network failures are retried.
+
+---
+
+## Options
+
+`McpSocketAdapter({ clientInfo, capabilities })` takes the same options as `McpAdapter`. The socket's `adapterOptions`:
+
+| Option         | Default        | Description                                                         |
+| -------------- | -------------- | ------------------------------------------------------------------- |
+| `autoConnect`  | `true`         | Connect when the socket is created. Without it, call `connect()`.   |
+| `headers`      | -              | Headers of every listen request, like `Authorization`.              |
+| `fetch`        | global `fetch` | The `fetch` used for the streams.                                   |
+| `fetchOptions` | -              | Options passed to `fetch`, like `credentials: "include"`.           |
+
+Reconnection follows the socket options: `reconnect`, `reconnectTime`, `maxReconnectTime` and `connectionTimeout`, which
+also bounds the wait for an acknowledgement.
+
+---
+
+:::secondary Summary
+
+- `McpSocketAdapter` listens to `tools/list_changed`, `prompts/list_changed`, `resources/list_changed` and
+  `resources/updated` with one `subscriptions/listen` request.
+- A `resources/updated` listener takes the URI as its payload; invalidate the resource's `$read` in its callback.
+- Changing listeners replaces the request without a gap; a lost stream reconnects with backoff.
+- Topics the server doesn't send, and refused requests, end their listeners with an `McpSubscriptionError`.
+
+:::
+
+## Next steps
+
+<LinkCard
+  type="docs"
+  title="MCP overview"
+  description="Tools, resources, errors and options of the adapter."
+  to="/docs/integrations/adapter-mcp/overview"
+/>
+
+<LinkCard
+  type="docs"
+  title="Listeners"
+  description="Listen to socket topics and their lifecycle."
+  to="/docs/sockets/listener"
+/>

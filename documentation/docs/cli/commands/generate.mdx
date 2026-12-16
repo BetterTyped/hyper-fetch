@@ -237,6 +237,9 @@ This writes `src/api/pets.sdk.ts` and `src/api/billing.sdk.ts`.
   `written` or `unchanged` for each SDK.
 - The SDKs are generated in the order of the list. The first one that fails stops the run with a non-zero exit code.
 
+To generate them every time Vite starts, and again when a local schema changes, add the
+[Vite plugin](/docs/cli/vite-plugin). It reads the same file.
+
 ---
 
 ## Flags
