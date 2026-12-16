@@ -2,7 +2,7 @@
  * @vitest-environment node
  */
 import { Client } from "@hyper-fetch/core";
-import { and, createDb, eq, gt } from "@hyper-fetch/db";
+import { and, createDb, eq, gt, rowType } from "@hyper-fetch/db";
 import type { DbErrorEvent } from "@hyper-fetch/db";
 import { Socket } from "@hyper-fetch/sockets";
 import { deleteDoc, doc, getDoc, setDoc, updateDoc } from "firebase/firestore";
@@ -149,5 +149,33 @@ describe("Firestore [ @hyper-fetch/db collection ]", () => {
     expect(ids(query.getSnapshot())).not.toContain("6");
     expect(errors.some((event) => event.type === "validation")).toBe(true);
     unsubscribe();
+  });
+
+  it("does not validate documents from Firestore with rowType", async () => {
+    const { path } = context;
+    const { db: firestore, close } = openFirestoreBrowser();
+    const client = new Client({ url: "" }).setAdapter(FirebaseAdapter(firestore));
+    const socket = new Socket({ url: "", adapter: FirebaseSocketsAdapter(firestore) });
+    const db = createDb({
+      post: firestoreCollection(rowType<z.output<typeof PostSchema>>(), { client, socket, path, key: "id" }),
+    });
+    const errors: DbErrorEvent[] = [];
+    db.onError((event) => errors.push(event));
+    // The schema refuses an empty title and a string of likes, and the row type cannot see either
+    await setDoc(doc(writer, path, "6"), { teamId: 1, title: "", likes: "six" });
+
+    const query = db.post.where((post) => eq(post.teamId, 1));
+    const unsubscribe = query.subscribe(() => {});
+    await waitForExpect(() => expect(query.getSnapshot().status).toBe("ready"));
+    expect(query.getSnapshot().data?.find((post) => post.id === "6")).toStrictEqual({
+      id: "6",
+      teamId: 1,
+      title: "",
+      likes: "six",
+    });
+    expect(errors).toStrictEqual([]);
+    unsubscribe();
+    db.destroy();
+    await close();
   });
 });

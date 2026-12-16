@@ -3,6 +3,7 @@ import fs from "node:fs";
 import { builtinModules, createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 import pkg from "../../package.json";
 
@@ -145,6 +146,18 @@ describe("cli bundle", () => {
       );
 
       expect(output).toBe("function");
+    });
+  });
+
+  describe("when importing the vite entry", () => {
+    it("should expose hyperFetch to ESM, the way vite.config.ts imports it", () => {
+      const viteFile = path.join(outDir, path.basename(pkg.exports["./vite"].default));
+      const script = `import { hyperFetch } from ${JSON.stringify(pathToFileURL(viteFile).href)};
+        process.stdout.write(hyperFetch().name);`;
+
+      const output = execFileSync(process.execPath, ["--input-type=module", "-e", script], { encoding: "utf8" });
+
+      expect(output).toBe("hyper-fetch");
     });
   });
 });

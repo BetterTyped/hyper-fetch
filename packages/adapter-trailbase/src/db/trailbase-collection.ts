@@ -2,20 +2,20 @@ import type { ClientInstance, RequestInstance } from "@hyper-fetch/core";
 import type {
   CollectionConfig,
   ComparisonOperator,
-  InferSchemaInput,
-  InferSchemaOutput,
+  InferInsert,
+  InferRow,
   KeyFieldOf,
   KeyLoaderDescriptor,
   ListLoaderDescriptor,
   MutationSuccessMode,
   Notation,
-  StandardSchemaV1,
+  SchemaOrRowType,
 } from "@hyper-fetch/db";
-import { Collection } from "@hyper-fetch/db";
+import { Collection, schemaOf } from "@hyper-fetch/db";
 import type { SocketInstance } from "@hyper-fetch/sockets";
 
-import { recordApiPath } from "../adapter/trailbase-socket-adapter.utils";
 import type { TrailBaseChangeEvent } from "../adapter/trailbase-socket-adapter.types";
+import { recordApiPath } from "../adapter/trailbase-socket-adapter.utils";
 import type { TrailBaseQueryPart } from "./trailbase-query";
 import { toTrailBaseQuery } from "./trailbase-query";
 
@@ -85,6 +85,10 @@ const toQueryParams = (...parts: TrailBaseQueryPart[]) => ({ queryParams: parts 
  * - An insert without the key leaves it to the server. Give the key to insert offline: an integer for an `INTEGER`
  *   key, or for a UUID key the URL-safe base64 of its 16 bytes, which is how TrailBase writes UUIDs in JSON.
  *
+ * Records are declared with a Standard Schema, or with `rowType<Row, Insert>()` from `@hyper-fetch/db` when their
+ * types come from elsewhere. `insert` accepts the schema's input type or `Insert`, so the key and columns with defaults
+ * can be left out. A `rowType` collection validates nothing.
+ *
  * Import it from `@hyper-fetch/trailbase/db`. The main entry never loads `@hyper-fetch/db`, so apps without the db do
  * not need it installed.
  *
@@ -96,18 +100,15 @@ const toQueryParams = (...parts: TrailBaseQueryPart[]) => ({ queryParams: parts 
  * const Todo = trailbaseCollection(TodoSchema, { client, socket, api: "todos", key: "id" });
  * const db = createDb({ todo: Todo });
  */
-export const trailbaseCollection = <
-  Schema extends StandardSchemaV1,
-  KeyField extends KeyFieldOf<InferSchemaOutput<Schema>>,
->(
+export const trailbaseCollection = <Schema extends SchemaOrRowType, KeyField extends KeyFieldOf<InferRow<Schema>>>(
   schema: Schema,
-  options: TrailBaseCollectionOptions<InferSchemaOutput<Schema>, KeyField>,
+  options: TrailBaseCollectionOptions<InferRow<Schema>, KeyField>,
 ): Collection<
-  InferSchemaOutput<Schema>,
-  InferSchemaInput<Schema>,
+  InferRow<Schema>,
+  InferInsert<Schema>,
   KeyField,
-  TrailBaseLoaders<InferSchemaOutput<Schema>>,
-  TrailBaseMutations<InferSchemaInput<Schema>, InferSchemaOutput<Schema>>
+  TrailBaseLoaders<InferRow<Schema>>,
+  TrailBaseMutations<InferInsert<Schema>, InferRow<Schema>>
 > => {
   const { client, socket, api, key, version, pageSize = defaultPageSize } = options;
   const listEndpoint = `${recordApiPath}/${encodeURIComponent(api)}`;
@@ -129,7 +130,10 @@ export const trailbaseCollection = <
     endpoint: listEndpoint,
     method: "POST",
   });
-  const update = client.createRequest<{ response: unknown; payload: unknown }>()({ endpoint: recordEndpoint, method: "PATCH" });
+  const update = client.createRequest<{ response: unknown; payload: unknown }>()({
+    endpoint: recordEndpoint,
+    method: "PATCH",
+  });
   const remove = client.createRequest<{ response: unknown }>()({ endpoint: recordEndpoint, method: "DELETE" });
 
   const toRecord = (id: unknown) => ({ params: { id } });
@@ -149,7 +153,7 @@ export const trailbaseCollection = <
   };
 
   const config: CollectionConfig = {
-    schema,
+    schema: schemaOf(schema),
     key,
     version,
     validate: "client",
