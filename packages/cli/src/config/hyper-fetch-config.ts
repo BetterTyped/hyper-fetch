@@ -1,0 +1,67 @@
+import * as fs from "fs-extra";
+import { createJiti } from "jiti";
+import * as path from "node:path";
+import { z } from "zod";
+
+const sdkEntrySchema = z.object({
+  name: z
+    .string()
+    .regex(/^[\w.-]+$/, "Use letters, digits, `.`, `_` and `-`, it names the file")
+    .describe("Names the file: `<name>.sdk.ts`"),
+  source: z
+    .string()
+    .min(1)
+    .describe("A URL, or a path relative to the config file. OpenAPI 3 or Swagger 2.0, JSON or YAML."),
+  output: z.string().min(1).describe("The directory the SDK is written to, relative to the config file"),
+  headers: z.record(z.string(), z.string()).optional().describe("Headers sent when `source` is a URL"),
+});
+
+const hyperFetchConfigSchema = z.object({
+  sdks: z.array(sdkEntrySchema).min(1),
+});
+
+/** One SDK generated from one schema */
+export type SdkEntry = z.infer<typeof sdkEntrySchema>;
+
+/** The contents of `hyper-fetch.config.ts` */
+export type HyperFetchConfig = z.infer<typeof hyperFetchConfigSchema>;
+
+/**
+ * Types the contents of `hyper-fetch.config.ts`, the SDKs `hyper-fetch generate` writes.
+ *
+ * @example
+ * import { defineConfig } from "@hyper-fetch/cli";
+ *
+ * export default defineConfig({
+ *   sdks: [{ name: "petstore", source: "./openapi.yaml", output: "src/api" }],
+ * });
+ */
+export const defineConfig = (config: HyperFetchConfig): HyperFetchConfig => config;
+
+/** File names of the config, in the order they are looked for */
+export const CONFIG_FILE_NAMES = [
+  "hyper-fetch.config.ts",
+  "hyper-fetch.config.mts",
+  "hyper-fetch.config.js",
+  "hyper-fetch.config.mjs",
+];
+
+/** The path of the config file in `cwd`, or undefined when there is none */
+export const findConfigFile = (cwd: string): string | undefined => {
+  return CONFIG_FILE_NAMES.map((name) => path.join(cwd, name)).find((file) => fs.existsSync(file));
+};
+
+/**
+ * Loads and checks a config file. TypeScript is transpiled on the fly, so the file needs no build step. Invalid content
+ * throws an error that names the file and every problem in it.
+ */
+export const loadConfigFile = async (file: string): Promise<HyperFetchConfig> => {
+  const jiti = createJiti(file, { moduleCache: false });
+  const exported = await jiti.import(file, { default: true });
+  const result = hyperFetchConfigSchema.safeParse(exported);
+
+  if (!result.success) {
+    throw new Error(`Invalid config in ${file}:\n${z.prettifyError(result.error)}`);
+  }
+  return result.data;
+};
