@@ -152,4 +152,53 @@ describe("Codegen [ Mock values ]", () => {
       expect(mock(null)).toBeNull();
     });
   });
+
+  describe("When the schema is an edge case", () => {
+    it("should give an array for a schema with items and no type", () => {
+      expect(mock({ items: { type: "string", example: "a" } })).toStrictEqual(["a", "a"]);
+    });
+
+    it("should give a password in the password format", () => {
+      expect(mock({ type: "string", format: "password" })).toMatch(/^[a-z]+-\d{4}$/);
+    });
+
+    it("should stay below a maximum marked exclusive the OpenAPI 3.0 way", () => {
+      const seeds = ["a", "b", "c", "d", "e", "f", "g", "h"];
+
+      seeds.forEach((seed) => {
+        expect(mock({ type: "integer", minimum: 1, maximum: 3, exclusiveMaximum: true }, seed)).toBeOneOf([1, 2]);
+      });
+      expect(mock({ type: "integer", minimum: 5, exclusiveMaximum: true })).toBeGreaterThanOrEqual(5);
+    });
+
+    it("should round a multiple down when rounding up passes the maximum", () => {
+      const seeds = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"];
+
+      const values = seeds.map((seed) => mock({ type: "integer", minimum: 1, maximum: 7, multipleOf: 5 }, seed));
+
+      expect(new Set(values)).toStrictEqual(new Set([5]));
+    });
+
+    it("should give an empty object for a map of itself", () => {
+      const schema: Record<string, unknown> = { type: "object" };
+      schema.additionalProperties = schema;
+
+      expect(mock(schema)).toStrictEqual({});
+    });
+
+    it("should take the first part with a value when no part of allOf is an object", () => {
+      expect(mock({ allOf: [{ type: "null" }, { type: "string", example: "text" }] })).toBe("text");
+    });
+
+    it("should give null when every variant is null", () => {
+      expect(mock({ oneOf: [{ type: "null" }] })).toBeNull();
+    });
+
+    it("should give null for a schema that is only a variant of itself", () => {
+      const schema: Record<string, unknown> = {};
+      schema.oneOf = [schema];
+
+      expect(mock(schema)).toBeNull();
+    });
+  });
 });

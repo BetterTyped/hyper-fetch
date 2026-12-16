@@ -22,7 +22,7 @@ export type MockRandom = {
 const hashSeed = (seed: string) => {
   let hash = 2166136261;
   for (const character of seed) {
-    hash ^= character.codePointAt(0) ?? 0;
+    hash ^= character.codePointAt(0)!;
     hash = Math.imul(hash, 16777619);
   }
   return hash >>> 0;
@@ -77,13 +77,16 @@ const getType = (schema: Schema): string | undefined => {
   return undefined;
 };
 
-/** Brings a string to the length limits of its schema, repeating it to grow and cutting it to shrink */
+/**
+ * Brings a string to the length limits of its schema, repeating it to grow and cutting it to shrink. Generated strings
+ * are never empty, so repeating always grows them.
+ */
 const fitLength = (value: string, schema: Schema) => {
   const minLength = asNumber(schema.minLength) ?? 0;
   const maxLength = asNumber(schema.maxLength);
-  let result = value || "x";
+  let result = value;
   while (result.length < minLength) {
-    result += value || "x";
+    result += value;
   }
   return maxLength === undefined ? result : result.slice(0, Math.max(minLength, maxLength));
 };
