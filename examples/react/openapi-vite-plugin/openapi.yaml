@@ -1,0 +1,81 @@
+# A part of the Swagger Petstore (https://petstore3.swagger.io). Edit it while `npm run dev` runs:
+# the Vite plugin writes src/api/petstore.sdk.ts again on every save.
+openapi: 3.0.4
+info:
+  title: Swagger Petstore
+  version: 1.0.27
+servers:
+  - url: https://petstore3.swagger.io/api/v3
+paths:
+  /pet/findByStatus:
+    get:
+      operationId: findPetsByStatus
+      summary: Finds pets by status
+      parameters:
+        - name: status
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [available, pending, sold]
+      responses:
+        "200":
+          description: The pets with that status
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Pet"
+        "400":
+          description: Invalid status value
+  /pet/{petId}:
+    get:
+      operationId: getPetById
+      summary: Finds a pet by id
+      parameters:
+        - name: petId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: The pet
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Pet"
+        "404":
+          description: Pet not found
+components:
+  schemas:
+    Category:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+    Pet:
+      type: object
+      required: [name, photoUrls]
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+          example: doggie
+        category:
+          $ref: "#/components/schemas/Category"
+        photoUrls:
+          type: array
+          items:
+            type: string
+        status:
+          type: string
+          description: The pet's status in the store
+          enum: [available, pending, sold]

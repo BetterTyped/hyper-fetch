@@ -203,6 +203,8 @@ one line here in the same change.
   JSON Schema 2020-12.
 - **Reader**: turns one kind of document into the API model, such as `openapi`, `swagger`, `asyncapi` or `mcp`.
 - **Emitter**: turns the API model into one generated file, such as the SDK, the mocks or the db collections.
+- **Source** (codegen): where an SDK entry reads its schema. A local source is a path, which the Vite plugin watches. A
+  remote source is a URL, fetched once when Vite starts or again at the plugin's `refresh` interval.
 - **Resource** (codegen): a path whose `GET P/{param}` returns one object, from which a collection is generated with
   `.resource()`.
 - **Perspective**: which side an AsyncAPI document describes. By default the server, so its `send` operations become
