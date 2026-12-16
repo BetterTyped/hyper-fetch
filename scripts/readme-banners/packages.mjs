@@ -356,6 +356,34 @@ const { data } = await getUsers.send({
 });`,
   },
   {
+    id: "postgrest",
+    pkg: "@hyper-fetch/postgrest",
+    logo: "integration-rest.svg",
+    accent: "#3ecf8e",
+    accentTo: "#fbc646",
+    headline: ["Postgres tables.", "Collections in one call."],
+    description:
+      "Supabase, Neon and PostgREST as typed requests and db collections. Every filter runs on the server, every write returns the stored row.",
+    chips: [
+      ["database", "Supabase, Neon"],
+      ["funnel", "Server filters"],
+      ["layers", "Embedded rows"],
+    ],
+    file: "db.ts",
+    language: "typescript",
+    code: `const Post = postgrestCollection(PostSchema, {
+  client,
+  table: "posts",
+  key: "id",
+});
+const db = createDb({ post: Post });
+
+// GET /posts?team_id=eq.1&likes=gte.3
+const posts = db.post.where((post) =>
+  and(eq(post.team_id, 1), gte(post.likes, 3)),
+);`,
+  },
+  {
     id: "firebase-admin",
     pkg: "@hyper-fetch/firebase-admin",
     logo: "integration-firebase.svg",

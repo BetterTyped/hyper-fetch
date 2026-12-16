@@ -1,0 +1,56 @@
+---
+title: Tasks on a Postgres table
+sidebar_label: PostgREST tasks
+sidebar_position: 7
+description:
+  A task board on a Postgres table through PostgREST. Filters and orders run on the server, inserts take the database's
+  id, and every request is shown.
+sidebar_custom_props:
+  path: db/postgrest
+  level: intermediate
+  tags: [useLiveQuery, optimistic, mocking, typescript]
+---
+
+import { Example } from "@site/src/components";
+import dbFile from "!!raw-loader!@examples/db/postgrest/src/db.ts";
+import app from "!!raw-loader!@examples/db/postgrest/src/App.tsx";
+import server from "!!raw-loader!@examples/db/postgrest/src/server.ts";
+
+A task board on one Postgres table, served by PostgREST as Supabase, Neon and self-hosted PostgREST serve it. Switch
+tabs and orders to see the filters PostgREST receives, add a task to see it take the id Postgres generated, and add a
+title that exists to see the insert rolled back with the database's error.
+
+<Example files={{ "src/db.ts": dbFile, "src/App.tsx": app, "src/server.ts": server }} />
+
+:::tip What it shows
+
+1. **One call per table**: `postgrestCollection` declares the loads, reads by key and writes of `tasks`.
+2. **Filters on the server**: `eq(task.done, false)` and `orderBy` reach PostgREST as `done=eq.false` and `order=...`,
+   so each tab loads only its rows.
+3. **The database's rows**: an insert without an id shows at once and takes the id Postgres generated when the response
+   arrives.
+4. **Rollback with the server's error**: a duplicate title fails on the unique index, and the db removes the row and
+   resolves with the error.
+5. **Any PostgREST server**: set `VITE_POSTGREST_URL` and the same code runs on your own table. Without it, `server.ts`
+   answers in the browser.
+
+:::
+
+---
+
+## How it works
+
+1. `db.ts` sets `PostgrestAdapter()` on the client, so query params are `[name, value]` pairs and two filters on one
+   column both arrive. Authentication, such as Supabase's `apikey`, goes in `onAuth`.
+2. `TaskSchema` is the row type. `id` is optional because Postgres generates it.
+3. `App.tsx` builds one query per tab and order. `useLiveQuery` renders it, and the db sends each new query's filters
+   and orders to PostgREST.
+4. `db.task.update()` sends `PATCH /tasks?id=eq.<id>` and `db.task.delete()` sends `DELETE /tasks?id=eq.<id>`. Inserts
+   and updates ask for the stored row with `Prefer: return=representation`.
+5. `server.ts` logs each request with `postgrestQueryParams`, the function the adapter writes query strings with.
+
+## Related
+
+- [PostgREST collections](/docs/db/postgrest)
+- [PostgREST adapter](/docs/integrations/adapter-postgrest/overview)
+- [Todos with a live query](/examples/db/todos)
