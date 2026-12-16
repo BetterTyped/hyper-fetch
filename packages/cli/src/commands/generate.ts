@@ -1,9 +1,13 @@
 import { input, confirm } from "@inquirer/prompts";
 import { readDocument } from "codegen/document/document";
+import { generateDatabase } from "codegen/generate-database";
 import { generateSdk } from "codegen/generate-sdk";
 import { OpenapiRequestGenerator } from "codegen/openapi/generator";
+import { describeDocument } from "codegen/readers/postgrest/postgrest.reader";
+import { describeServer } from "codegen/readers/trailbase/trailbase.reader";
 /* eslint-disable no-param-reassign */
 import { Command } from "commander";
+import type { DatabaseEntry } from "config/hyper-fetch-config";
 import { findConfigFile, loadConfigFile } from "config/hyper-fetch-config";
 import * as fs from "fs-extra";
 import * as path from "node:path";
@@ -26,6 +30,38 @@ export const generateOptionsSchema = z.object({
   overwrite: z.boolean().optional().describe("Overwrite existing files."),
 });
 
+/** What a database entry reads, without credentials, for the spinner */
+const describeEntry = (entry: DatabaseEntry) => {
+  switch (entry.reader) {
+    case "postgres": {
+      return `schema "${entry.schema}"`;
+    }
+    case "postgrest": {
+      return describeDocument(entry.source);
+    }
+    default: {
+      return `the record APIs of ${describeServer(entry.source)}`;
+    }
+  }
+};
+
+/** Generates the types and collections of a database entry, and lists the tables that got no collection */
+const generateDatabaseEntry = async (entry: DatabaseEntry, cwd: string) => {
+  const entrySpinner = spinner(`Reading ${describeEntry(entry)} for ${entry.name}...`).start();
+  try {
+    const result = await generateDatabase({ ...entry, cwd });
+    const files = result.files.map(
+      (file) => `${path.relative(cwd, file.path)} ${file.changed ? "written" : "unchanged"}`,
+    );
+    entrySpinner.succeed(files.join(", "));
+    result.unread.forEach(({ table, reason }) => logger.warn(`  ${table}: not read, ${reason}`));
+    result.skipped.forEach(({ table, reason }) => logger.warn(`  ${table}: no collection, ${reason}`));
+  } catch (error) {
+    entrySpinner.fail(`${entry.name} could not be generated`);
+    throw error;
+  }
+};
+
 /** Generates every SDK of a config file, relative to the file's directory */
 const generateFromConfig = async (configFile: string) => {
   const { sdks } = await loadConfigFile(configFile);
@@ -33,11 +69,21 @@ const generateFromConfig = async (configFile: string) => {
 
   // One after another, so the output follows the order of the config
   for (const sdk of sdks) {
+    if (sdk.reader === "postgres" || sdk.reader === "postgrest" || sdk.reader === "trailbase") {
+      // eslint-disable-next-line no-await-in-loop
+      await generateDatabaseEntry(sdk, cwd);
+      continue;
+    }
     const sdkSpinner = spinner(`Generating ${sdk.name}.sdk.ts from ${sdk.source}...`).start();
     try {
       // eslint-disable-next-line no-await-in-loop
       const result = await generateSdk({ ...sdk, cwd });
-      sdkSpinner.succeed(`${path.relative(cwd, result.path)} ${result.changed ? "written" : "unchanged"}`);
+      sdkSpinner.succeed(
+        result.files
+          .map((file) => `${path.relative(cwd, file.path)} ${file.changed ? "written" : "unchanged"}`)
+          .join(", "),
+      );
+      result.skipped.forEach((reason) => logger.warn(`  ${reason}`));
     } catch (error) {
       sdkSpinner.fail(`${sdk.name}.sdk.ts could not be generated from ${sdk.source}`);
       throw error;

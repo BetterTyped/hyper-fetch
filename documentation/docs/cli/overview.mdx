@@ -60,6 +60,24 @@ const { data, error } = await sdk.pet.$petId.$get.send({
   <Tile title="init" icon="wrench" meta="command" to="/docs/cli/commands/init">
     Creates `api.json` and the folder generated files go to.
   </Tile>
+  <Tile title="diff" icon="terminal" meta="command" to="/docs/cli/commands/diff">
+    Reports which schema changes break SDK calls, for pull requests and CI.
+  </Tile>
+  <Tile title="Collections from Postgres" icon="database" meta="guide" to="/docs/cli/database-collections">
+    Writes table types and db collections from your database's catalog.
+  </Tile>
+  <Tile title="Collections from TrailBase" icon="database" meta="guide" to="/docs/cli/trailbase-collections">
+    Writes record API types and db collections from a TrailBase server.
+  </Tile>
+  <Tile title="add" icon="boxes" meta="command" to="/docs/cli/commands/add">
+    Adds a public API from the registry: a pinned document, a config entry and its SDK.
+  </Tile>
+  <Tile title="Registry" icon="list" meta="public APIs" to="/docs/cli/registry">
+    The public APIs `add` can set up, each pinned to its owner's OpenAPI document.
+  </Tile>
+  <Tile title="Vite plugin" icon="plug" meta="@hyper-fetch/cli/vite" to="/docs/cli/vite-plugin">
+    Generates the SDKs whenever Vite starts, and again when a local schema changes.
+  </Tile>
 </Tiles>
 
 `generate` runs `init` with its defaults when `api.json` is missing, so one command is enough to start. Run the CLI

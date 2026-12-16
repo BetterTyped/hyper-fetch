@@ -1,8 +1,8 @@
-/// <reference types="vitest/config" />
 import path from "path";
 import { defineConfig } from "vite";
 import dts from "vite-plugin-dts";
 import tsconfigPaths from "vite-tsconfig-paths";
+import { configDefaults } from "vitest/config";
 
 import { getRollupExternalsFromPackageJson } from "../../scripts/vite-lib-externals-from-package";
 
@@ -12,6 +12,8 @@ export default defineConfig({
       entry: {
         cli: "src/cli/index.ts",
         index: "src/index.ts",
+        // `@hyper-fetch/cli/vite`, its own entry so the CLI and the main entry never load the plugin
+        vite: "src/vite/index.ts",
       },
       formats: ["cjs"],
     },
@@ -38,6 +40,8 @@ export default defineConfig({
   test: {
     alias: {
       "@hyper-fetch/core": path.resolve(__dirname, "../core/src/index.ts"),
+      // Generated collections import the db, the specs run them on its sources like core
+      "@hyper-fetch/db": path.resolve(__dirname, "../db/src/index.ts"),
     },
     coverage: {
       exclude: ["**/*.spec.*", "**/types.*", "**/constants.*", "**/index.ts"],
@@ -49,6 +53,8 @@ export default defineConfig({
     environment: "node",
     globals: true,
     include: ["__tests__/**/*.spec.{ts,tsx}", "src/**/*.spec.{ts,tsx}"],
+    // Specs against real databases run with `pnpm test:backend`, see vitest.backend.config.ts
+    exclude: [...configDefaults.exclude, "__tests__/backend/**", "__tests__/trailbase/**"],
     setupFiles: ["./__tests__/vitest.setup.ts"],
   },
 });

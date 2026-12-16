@@ -1,0 +1,12 @@
+# Postgres and PostgREST from the PostgREST adapter's specs, with Postgres published too, so the `postgres` reader can
+# read its catalog, and the `codegen` schema exposed, so the `postgrest` reader can read its document.
+# `pnpm test:backend` starts it. Paths are relative to the adapter's folder, the folder of the first compose file.
+services:
+  db:
+    ports:
+      - "${POSTGRES_PORT:-54390}:5432"
+    volumes:
+      - ../cli/__tests__/backend/fixture.sql:/docker-entrypoint-initdb.d/zz-codegen.sql:ro
+  postgrest:
+    environment:
+      PGRST_DB_SCHEMAS: api,codegen

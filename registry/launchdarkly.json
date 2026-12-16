@@ -1,0 +1,17 @@
+{
+  "name": "launchdarkly",
+  "title": "LaunchDarkly REST API",
+  "description": "Manage feature flags, projects, environments, segments and experiments in LaunchDarkly.",
+  "homepage": "https://launchdarkly.com/docs/api/overview",
+  "source": {
+    "url": "https://github.com/launchdarkly/ld-openapi/releases/download/16.1.1/openapi.json",
+    "integrity": "sha256-/lglbu7yP3MtHO0Cqs/LlDyffTjZC7n88EcmbBpPtL0=",
+    "version": "2.0"
+  },
+  "client": {
+    "url": "https://app.launchdarkly.com",
+    "auth": {
+      "header": "Authorization"
+    }
+  }
+}

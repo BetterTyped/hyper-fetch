@@ -1,0 +1,15 @@
+{
+  "name": "ory-kratos",
+  "title": "Ory Kratos API",
+  "description": "Manage identities, sessions, login, registration and recovery flows in Ory Kratos.",
+  "homepage": "https://www.ory.sh/docs/kratos/reference/api",
+  "source": {
+    "url": "https://raw.githubusercontent.com/ory/kratos/9d7085948039ffb8960160d4979f71527b5cf4d5/spec/api.json",
+    "integrity": "sha256-8ljNARv9n8bHWJ5g25kiRfobsA38cxsgvumSS4OFXMc=",
+    "version": "v26.2.0"
+  },
+  "client": {
+    "url": "https://playground.projects.oryapis.com",
+    "auth": "bearer"
+  }
+}

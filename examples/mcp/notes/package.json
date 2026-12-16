@@ -1,0 +1,33 @@
+{
+  "name": "@hyper-fetch-examples/mcp-notes",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Call the tools and read the resources of a local MCP server from React, and refetch a note when the server says it changed.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@hyper-fetch/core": "latest",
+    "@hyper-fetch/mcp": "latest",
+    "@hyper-fetch/react": "latest",
+    "@hyper-fetch/sockets": "latest",
+    "@modelcontextprotocol/server": "^2.5.0",
+    "@picocss/pico": "^2.1.1",
+    "hono": "^4.13.19",
+    "react": "^19.2.5",
+    "react-dom": "^19.2.5",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@hono/vite-dev-server": "^0.26.1",
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^6.0.1",
+    "typescript": "^5.9.3",
+    "vite": "^8.0.8"
+  }
+}

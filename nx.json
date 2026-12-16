@@ -50,6 +50,7 @@
     },
     {
       "plugin": "@nx/vite/plugin",
+      "exclude": ["examples/react/openapi-vite-plugin/**"],
       "options": {
         "buildTargetName": "build",
         "testTargetName": "test",

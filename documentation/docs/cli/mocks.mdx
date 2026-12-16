@@ -1,0 +1,169 @@
+---
+sidebar_position: 4
+title: Generate mocks from an OpenAPI schema
+description: The CLI writes a mock of every operation next to the generated SDK, with data from the schema's examples, for local development, demos and specs.
+sidebar_label: Mocks
+---
+
+The CLI writes `<name>.mocks.ts` next to the SDK: a mock of every operation, as a configuration map for the SDK's
+`$configure`. Requests answer from the mocks without a server, so you can build screens before the API exists, show
+loading and error states, and write specs against the same data.
+
+```ts title="hyper-fetch.config.ts"
+import { defineConfig } from "@hyper-fetch/cli";
+
+export default defineConfig({
+  sdks: [{ name: "pets", source: "./openapi.yaml", output: "src/api", emit: { mocks: true } }],
+});
+```
+
+```bash
+npx hyper-fetch generate
+```
+
+:::tip Purpose
+
+1.  **Mock every operation** with one `$configure` call, without a server.
+2.  **Data from the schema**: its examples first, then values generated from the types, formats and limits.
+3.  **Error and loading states** with `createMocks`, by operation and documented status.
+4.  **Same file every run**: values are literals, generated with a seed, so the file only changes with the schema.
+
+:::
+
+---
+
+## Use the mocks
+
+`mocks` answers every operation with its success response. Pass it to `$configure`:
+
+```ts title="src/api/index.ts"
+import { createClient } from "@hyper-fetch/core";
+import { createSdk } from "./pets.sdk";
+import { mocks } from "./pets.mocks";
+
+export const client = createClient({ url: "https://api.example.com" });
+
+export const sdk = createSdk(client).$configure(import.meta.env.DEV ? mocks : {});
+
+const { data } = await sdk.pets.$petId.$get.send({ params: { petId: 1 } });
+```
+
+Each entry calls `request.setMock()`, the same mocking every request has, see [Mocking](/docs/core/mocking). Core does
+not change, and the bundle only holds the mocks file when you import it.
+
+---
+
+## The generated file
+
+| Export        | Holds                                                                                        |
+| ------------- | -------------------------------------------------------------------------------------------- |
+| `mockData`    | The data of each success mock, by SDK path, typed with the operation's response type          |
+| `mockErrors`  | The error of each documented 4xx and 5xx status that has a schema, by SDK path and status     |
+| `createMocks` | Builds a configuration map, with chosen operations failing and optional delays               |
+| `mocks`       | `createMocks()`: every operation answers its success mock                                    |
+
+```ts title="src/api/pets.mocks.ts (excerpt)"
+export const mockData: MockData = {
+  "pets.$get": [
+    { id: 1, name: "Rex", tag: "dog" },
+    { id: 2, name: "Luna", tag: "cat" },
+  ],
+  "pets.$petId.$get": { id: 1, name: "Rex", tag: "dog" },
+  "pets.$petId.$delete": null,
+};
+
+export const mockErrors: MockErrors = {
+  "pets.$petId.$get": { 404: { code: 404, message: "Not found" } },
+};
+```
+
+Keys are SDK paths, the keys `$configure` accepts, so `"pets.$petId.$get"` is `sdk.pets.$petId.$get`.
+
+Each operation answers with its first 2xx status that has a body, else its first 2xx status, else its `default`
+response as 200. A response without a body, such as a 204, answers with `null`.
+
+---
+
+## Where the data comes from
+
+For each response, the first of these wins:
+
+1. The media type's `example`, or the first of its `examples`.
+2. The schema's `const`, `example`, first `examples` item, `default` or first `enum` value, at every level.
+3. A value generated from the schema.
+
+Generated values follow the schema:
+
+| Schema                                       | Value                                                    |
+| -------------------------------------------- | -------------------------------------------------------- |
+| `format`: `email`, `uuid`, `date-time`, `uri` | An address at `example.com`, a v4 UUID, a date from 2024 on, an `https://example.com` URL |
+| `minimum`, `maximum`, `multipleOf`            | A number within the limits, on the multiple              |
+| `minLength`, `maxLength`                     | A string of an allowed length                            |
+| `type: "array"`                              | Two items, within `minItems` and `maxItems`              |
+| `allOf`, `oneOf`, `anyOf`                    | The parts merged, or the first variant that is not null  |
+| A string field without a format              | Picked by its name: `email`, `phone`, `*Url`, `*name`    |
+| A schema that contains itself                | Stops where it repeats: an empty array, or no field      |
+
+The seed is the operation id, so values do not depend on the time or the machine. Regenerating an unchanged schema
+writes an identical file, and the command reports it `unchanged`.
+
+---
+
+## Errors and loading states
+
+`createMocks(errors, options)` returns a configuration map like `mocks`. Operations named in `errors` answer with that
+documented status and its error, and `requestTime` and `responseTime` delay every mock, in milliseconds:
+
+```ts
+import { createMocks } from "./pets.mocks";
+
+// The pet is missing, the list takes a second to load
+const sdk = createSdk(client).$configure(
+  createMocks({ "pets.$petId.$get": 404 }, { requestTime: 500, responseTime: 500 }),
+);
+```
+
+The types offer only the statuses `mockErrors` holds for each operation, so a status the schema does not document does
+not compile.
+
+---
+
+## Use the mocks in specs
+
+`mockData` is exported on its own, and each mock answers with the same object, so a spec asserts against it directly:
+
+```ts title="pets.spec.ts"
+import { createClient } from "@hyper-fetch/core";
+import { createSdk } from "./pets.sdk";
+import { mockData, mocks } from "./pets.mocks";
+
+it("loads a pet", async () => {
+  const sdk = createSdk(createClient({ url: "http://localhost" })).$configure(mocks);
+
+  const { data } = await sdk.pets.$petId.$get.send({ params: { petId: 1 } });
+
+  expect(data).toBe(mockData["pets.$petId.$get"]);
+});
+```
+
+---
+
+:::secondary Summary
+
+- `emit: { mocks: true }` writes `<name>.mocks.ts` next to the SDK on every `hyper-fetch generate`.
+- `createSdk(client).$configure(mocks)` answers every request from the mocks through `setMock()`.
+- Data comes from the schema's examples first, and is generated with a seed where there are none.
+- `createMocks` switches operations to a documented error status and adds `requestTime` and `responseTime`.
+
+:::
+
+## Next steps
+
+<LinkCard
+  type="docs"
+  title="Generate"
+  description="The config file, flags and generated SDK."
+  to="/docs/cli/commands/generate"
+/>
+
+<LinkCard type="docs" title="Mocking" description="setMock, delays and mocking switches." to="/docs/core/mocking" />
