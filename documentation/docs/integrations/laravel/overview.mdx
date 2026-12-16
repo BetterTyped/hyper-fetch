@@ -53,7 +53,7 @@ The document is on `http://localhost:8000/docs/api.json`, next to the UI on `/do
 Run the CLI in the frontend project while the server is running:
 
 ```bash title="frontend"
-npx hyper-fetch generate --template openapi --fileName laravel.sdk.ts \
+npx hyper-fetch generate --fileName laravel.sdk.ts \
   --overwrite --url http://localhost:8000/docs/api.json
 ```
 
@@ -102,7 +102,7 @@ Add a script so regenerating is one command locally and in CI. `-o` overwrites t
 ```json title="frontend/package.json"
 {
   "scripts": {
-    "api:generate": "hyper-fetch generate -t openapi -u http://localhost:8000/docs/api.json -f laravel.sdk.ts -o"
+    "api:generate": "hyper-fetch generate -u http://localhost:8000/docs/api.json -f laravel.sdk.ts -o"
   }
 }
 ```

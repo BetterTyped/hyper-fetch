@@ -1,0 +1,97 @@
+import { defineConfig, findConfigFile, loadConfigFile } from "config/hyper-fetch-config";
+import type { HyperFetchConfig } from "config/hyper-fetch-config";
+import * as fs from "fs-extra";
+import * as os from "node:os";
+import * as path from "node:path";
+
+describe("Config [ hyper-fetch.config ]", () => {
+  let cwd: string;
+
+  beforeEach(() => {
+    cwd = fs.mkdtempSync(path.join(os.tmpdir(), "hyper-fetch-config-"));
+  });
+
+  afterEach(() => {
+    fs.removeSync(cwd);
+  });
+
+  describe("when the config file is looked for", () => {
+    it("should find nothing in a folder without one", () => {
+      expect(findConfigFile(cwd)).toBeUndefined();
+    });
+
+    it("should prefer the TypeScript file", () => {
+      fs.writeFileSync(path.join(cwd, "hyper-fetch.config.mjs"), "export default {}");
+      fs.writeFileSync(path.join(cwd, "hyper-fetch.config.ts"), "export default {}");
+
+      expect(findConfigFile(cwd)).toBe(path.join(cwd, "hyper-fetch.config.ts"));
+    });
+
+    it("should find a JavaScript file", () => {
+      fs.writeFileSync(path.join(cwd, "hyper-fetch.config.js"), "export default {}");
+
+      expect(findConfigFile(cwd)).toBe(path.join(cwd, "hyper-fetch.config.js"));
+    });
+  });
+
+  describe("when the config file is loaded", () => {
+    it("should transpile TypeScript and read the default export", async () => {
+      const file = path.join(cwd, "hyper-fetch.config.ts");
+      fs.writeFileSync(
+        file,
+        `
+        type Entry = { name: string; source: string; output: string; headers?: Record<string, string> };
+        const token: string = "secret";
+        const sdks: Entry[] = [{ name: "petstore", source: "./openapi.yaml", output: "src/api", headers: { Authorization: token } }];
+        export default { sdks };
+        `,
+      );
+
+      await expect(loadConfigFile(file)).resolves.toStrictEqual({
+        sdks: [{ name: "petstore", source: "./openapi.yaml", output: "src/api", headers: { Authorization: "secret" } }],
+      });
+    });
+
+    it("should read the file again after it changed", async () => {
+      const file = path.join(cwd, "hyper-fetch.config.ts");
+      fs.writeFileSync(file, `export default { sdks: [{ name: "a", source: "a.json", output: "src" }] };`);
+      await loadConfigFile(file);
+      fs.writeFileSync(file, `export default { sdks: [{ name: "b", source: "b.json", output: "src" }] };`);
+
+      await expect(loadConfigFile(file)).resolves.toStrictEqual({
+        sdks: [{ name: "b", source: "b.json", output: "src" }],
+      });
+    });
+
+    it.each([
+      ["no SDKs", "{ sdks: [] }", "sdks"],
+      [
+        "a name that cannot name a file",
+        '{ sdks: [{ name: "pet/store", source: "a.json", output: "src" }] }',
+        "it names the file",
+      ],
+      ["an SDK without a source", '{ sdks: [{ name: "pets", output: "src" }] }', "source"],
+      ["no default export", "undefined", "Invalid config"],
+    ])("should name the file and the problem for %s", async (_, value, problem) => {
+      const file = path.join(cwd, "hyper-fetch.config.ts");
+      fs.writeFileSync(file, `export default ${value};`);
+
+      const failure = await loadConfigFile(file).catch((error: unknown) => error);
+
+      expect(failure).toBeInstanceOf(Error);
+      expect((failure as Error).message).toStartWith(`Invalid config in ${file}:`);
+      expect((failure as Error).message).toContain(problem);
+    });
+  });
+
+  describe("when defineConfig is used", () => {
+    it("should return the config as it is, typed", () => {
+      const config = { sdks: [{ name: "petstore", source: "openapi.json", output: "src/api" }] };
+
+      expect(defineConfig(config)).toBe(config);
+      expectTypeOf(defineConfig).parameter(0).toEqualTypeOf<HyperFetchConfig>();
+      // @ts-expect-error - every SDK needs a source
+      defineConfig({ sdks: [{ name: "petstore", output: "src/api" }] });
+    });
+  });
+});

@@ -1,8 +1,12 @@
-import { input, select, confirm } from "@inquirer/prompts";
+import { input, confirm } from "@inquirer/prompts";
+import { readDocument } from "codegen/document/document";
+import { generateSdk } from "codegen/generate-sdk";
 import { OpenapiRequestGenerator } from "codegen/openapi/generator";
 /* eslint-disable no-param-reassign */
 import { Command } from "commander";
+import { findConfigFile, loadConfigFile } from "config/hyper-fetch-config";
 import * as fs from "fs-extra";
+import * as path from "node:path";
 import { preFlightGenerate } from "preflights/preflight-generate";
 import { getSdkFilePath } from "utils/get-sdk-file-path";
 import { handleError } from "utils/handle-error";
@@ -12,18 +16,42 @@ import { spinner } from "utils/spinner";
 import { z } from "zod";
 
 export const generateOptionsSchema = z.object({
-  template: z.enum(["openapi", "swagger"]).describe("API provider template to use"),
-  url: z.string().describe("The URL to generate the schema from"),
+  template: z
+    .enum(["openapi", "swagger"])
+    .optional()
+    .describe("Kept for compatibility, the format is read from the schema"),
+  url: z.string().describe("The URL or file to generate the schema from, OpenAPI 3 or Swagger 2.0, JSON or YAML"),
   fileName: z.string().describe("The output file for the SDK."),
   cwd: z.string().describe("The working directory. defaults to the current directory."),
   overwrite: z.boolean().optional().describe("Overwrite existing files."),
 });
 
+/** Generates every SDK of a config file, relative to the file's directory */
+const generateFromConfig = async (configFile: string) => {
+  const { sdks } = await loadConfigFile(configFile);
+  const cwd = path.dirname(configFile);
+
+  // One after another, so the output follows the order of the config
+  for (const sdk of sdks) {
+    const sdkSpinner = spinner(`Generating ${sdk.name}.sdk.ts from ${sdk.source}...`).start();
+    try {
+      // eslint-disable-next-line no-await-in-loop
+      const result = await generateSdk({ ...sdk, cwd });
+      sdkSpinner.succeed(`${path.relative(cwd, result.path)} ${result.changed ? "written" : "unchanged"}`);
+    } catch (error) {
+      sdkSpinner.fail(`${sdk.name}.sdk.ts could not be generated from ${sdk.source}`);
+      throw error;
+    }
+  }
+};
+
 export const generate = new Command()
   .name("Generate")
-  .description("Generate SDK from a schema, url or service")
-  .option("-t, --template <template>", "API provider template to use")
-  .option("-u, --url <url>", "The URL to generate the schema from")
+  .description(
+    "Generate SDK from a schema, url or service. Without options, generates every SDK of hyper-fetch.config.ts",
+  )
+  .option("-t, --template <template>", "Kept for compatibility, the format is read from the schema")
+  .option("-u, --url <url>", "The URL or file to generate the schema from, OpenAPI 3 or Swagger 2.0, JSON or YAML")
   .option("-f, --fileName <fileName>", "The output file for the SDK.")
   .option("-o, --overwrite", "overwrite existing files.")
   .option("-c, --cwd <cwd>", "the working directory. defaults to the current directory.", process.cwd())
@@ -37,17 +65,14 @@ export const generate = new Command()
       if (help) {
         return showHelp(generateOptionsSchema);
       }
-      const { config } = await preFlightGenerate(opts);
-
-      if (!opts.template) {
-        opts.template = await select({
-          message: "What source we want to use?",
-          choices: [
-            { name: "OpenAPI (v3)", value: "openapi" },
-            { name: "Swagger", value: "swagger" },
-          ],
-        });
+      // Without options, the SDKs of the config file are generated, without prompts
+      const configFile = !opts.template && !opts.url && !opts.fileName ? findConfigFile(opts.cwd) : undefined;
+      if (configFile) {
+        await generateFromConfig(configFile);
+        return process.exit(0);
       }
+
+      const { config } = await preFlightGenerate(opts);
 
       if (!opts.url) {
         opts.url = await input({
@@ -60,7 +85,7 @@ export const generate = new Command()
       if (!opts.fileName) {
         opts.fileName = await input({
           message: "Enter the file name for the SDK:",
-          default: `api-${opts.template}.sdk.ts`,
+          default: "api.sdk.ts",
         });
       }
 
@@ -77,22 +102,12 @@ export const generate = new Command()
       const options = generateOptionsSchema.parse(opts);
 
       const componentSpinner = spinner(`Writing ${options.fileName}...`).start();
-      switch (options.template) {
-        case "openapi": {
-          const openapiSchema = await OpenapiRequestGenerator.getSchemaFromUrl({ url: options.url!, config });
-          const generator = new OpenapiRequestGenerator(openapiSchema);
-          await generator.generateFile({ fileName: options.fileName, config });
-          componentSpinner.succeed();
-          return process.exit(0);
-        }
-        case "swagger": {
-          const openapiSchema = await OpenapiRequestGenerator.getSchemaFromUrl({ url: options.url!, config });
-          const generator = new OpenapiRequestGenerator(openapiSchema);
-          await generator.generateFile({ fileName: options.fileName, config });
-          componentSpinner.succeed();
-          return process.exit(0);
-        }
-      }
+      const schema = await OpenapiRequestGenerator.getSchemaFromUrl({ url: options.url, config });
+      const { document } = readDocument(schema, options.url);
+      const generator = new OpenapiRequestGenerator(document);
+      await generator.generateFile({ fileName: options.fileName, config });
+      componentSpinner.succeed();
+      return process.exit(0);
     } catch (error) {
       handleError(error);
     }

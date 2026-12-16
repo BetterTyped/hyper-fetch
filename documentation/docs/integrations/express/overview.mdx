@@ -82,7 +82,7 @@ router.get("/users/:id", getUser);
 Run the CLI in the frontend project while the server is running:
 
 ```bash title="frontend"
-npx hyper-fetch generate --template openapi --fileName express.sdk.ts \
+npx hyper-fetch generate --fileName express.sdk.ts \
   --overwrite --url http://localhost:3000/openapi.json
 ```
 
@@ -130,7 +130,7 @@ Add a script so regenerating is one command locally and in CI. `-o` overwrites t
 ```json title="frontend/package.json"
 {
   "scripts": {
-    "api:generate": "hyper-fetch generate -t openapi -u http://localhost:3000/openapi.json -f express.sdk.ts -o"
+    "api:generate": "hyper-fetch generate -u http://localhost:3000/openapi.json -f express.sdk.ts -o"
   }
 }
 ```

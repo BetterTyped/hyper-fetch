@@ -2,18 +2,17 @@ import type { ExportedType } from "@anttiviljami/dtsgenerator/dist/core/dtsGener
 import DtsGenerator from "@anttiviljami/dtsgenerator/dist/core/dtsGenerator";
 import { parseSchema } from "@anttiviljami/dtsgenerator/dist/core/type";
 import RefParser from "@apidevtools/json-schema-ref-parser";
-import { createClient } from "@hyper-fetch/core";
 import type { Config } from "config/schema";
 import * as fs from "fs-extra";
 import * as lodash from "lodash";
-import * as path from "node:path";
 import * as prettier from "prettier";
 import { getSdkFilePath } from "utils/get-sdk-file-path";
 
+import { loadSchema } from "../document/document";
 import { HttpMethod } from "./http-methods.enum";
 import type { Document, Operation, GeneratedTypes } from "./openapi.types";
 import { getAvailableOperations } from "./operations";
-import { adjustPathParamsFormat, normalizeOperationId, createTypeBaseName, isUrl } from "./utils";
+import { adjustPathParamsFormat, normalizeOperationId, createTypeBaseName } from "./utils";
 
 interface RefError {
   path: string;
@@ -43,13 +42,31 @@ const formatSchema = (obj: any, indent = 1): string => {
   return entries;
 };
 
+const PRETTIER_OPTIONS: prettier.Options = {
+  printWidth: 120,
+  tabWidth: 2,
+  useTabs: false,
+  semi: true,
+  singleQuote: false,
+  trailingComma: "all",
+  bracketSpacing: true,
+  bracketSameLine: false,
+  proseWrap: "always",
+  arrowParens: "always",
+  parser: "typescript",
+};
+
 export class OpenapiRequestGenerator {
   protected openapiDocument: Document;
   constructor(openapiDocument: any) {
     this.openapiDocument = openapiDocument as Document;
   }
 
-  async generateFile({ config, fileName }: { config: Config; fileName: string }) {
+  /**
+   * Generates the SDK file's code, formatted, without writing it: models, one request model per operation, the
+   * `SdkSchema` type and a `createSdk` wrapper.
+   */
+  async generateSource() {
     const { schemaTypes, generatedTypes, sdkSchema, createSdkFn } = await this.generateRequestsFromSchema();
     const contents = [
       `import { createSdk as coreCreateSdk } from "@hyper-fetch/core";`,
@@ -64,23 +81,15 @@ export class OpenapiRequestGenerator {
       "\n\n",
       createSdkFn,
     ].join("");
-    const prettierOpts = {
-      printWidth: 120,
-      tabWidth: 2,
-      useTabs: false,
-      semi: true,
-      singleQuote: false,
-      trailingComma: "all" as const,
-      bracketSpacing: true,
-      bracketSameLine: false,
-      proseWrap: "always" as const,
-      arrowParens: "always" as const,
-      parser: "typescript" as const,
-    };
 
+    return prettier.format(contents, PRETTIER_OPTIONS);
+  }
+
+  /** Generates the SDK and writes it to `fileName` in the `api` folder of `api.json` */
+  async generateFile({ config, fileName }: { config: Config; fileName: string }) {
     const generatedPath = getSdkFilePath({ config, fileName });
 
-    const file = await prettier.format(contents, prettierOpts);
+    const file = await this.generateSource();
     await fs.mkdir(config.resolvedPaths.api, { recursive: true });
     await fs.writeFile(generatedPath, file, {
       flag: "w",
@@ -89,23 +98,12 @@ export class OpenapiRequestGenerator {
     return generatedPath;
   }
 
+  /**
+   * Reads a schema from a URL or from a path relative to the working directory of `api.json`, in JSON or YAML, as
+   * it is written. `loadDocument` also converts Swagger 2.0.
+   */
   static getSchemaFromUrl = async ({ url, config }: { url: string; config: Config }) => {
-    if (isUrl(url)) {
-      // The fetch adapter rejects with `TypeError("fetch failed")`, the network error code is on its `cause`
-      const client = createClient<{ error: { message: string; cause?: { code?: string } } }>({ url });
-      const getSchema = client.createRequest<{ response: Document }>()({ endpoint: "" });
-      const { data, error } = await getSchema.send();
-      if (data) {
-        return data;
-      }
-      if (error?.cause?.code === "ECONNREFUSED") {
-        throw new Error(`Cannot reach the server: ${url}`);
-      }
-      throw error || new Error("Failed to fetch schema");
-    }
-
-    const schema = fs.readFileSync(path.join(config.resolvedPaths.cwd, url), "utf8");
-    return JSON.parse(schema);
+    return loadSchema({ source: url, cwd: config.resolvedPaths.cwd });
   };
 
   generateRequestsFromSchema = async () => {

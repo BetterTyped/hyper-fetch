@@ -22,7 +22,7 @@
 
 ## 📖 About
 
-The Hyper Fetch CLI reads an OpenAPI 3 schema and writes a typed SDK built on `@hyper-fetch/core`. Every operation
+The Hyper Fetch CLI reads an OpenAPI 3 or Swagger 2.0 schema and writes a typed SDK built on `@hyper-fetch/core`. Every operation
 becomes a typed request, with params, payloads, query params, responses and errors taken from the schema. The output is
 one plain TypeScript file you own, so there is no runtime to adopt and nothing to eject from.
 
@@ -31,8 +31,9 @@ one plain TypeScript file you own, so there is no runtime to adopt and nothing t
 - 🪄 **One command, full SDK** - Point it at a schema and get a typed client for every endpoint
 - 🔮 **Types you never write** - Params, payloads, query params, responses and errors come from the schema
 - 🧭 **Paths become properties** - `GET /users/{userId}` is `sdk.users.$userId.$get` with typed `setParams()`
-- 📡 **Remote or local schemas** - Pass a URL or a local `.json` file
-- 🧭 **Interactive or scripted** - Run it bare for prompts, or pass every flag for CI
+- 📡 **Remote or local schemas** - A URL or a local file, JSON or YAML, OpenAPI 3 or Swagger 2.0
+- 🗂️ **Every SDK in one config** - List them in `hyper-fetch.config.ts` and run `hyper-fetch generate`
+- 🧭 **Interactive or scripted** - Run it bare for prompts, or use the config file in CI
 - 🔓 **No lock-in** - The output is standard `@hyper-fetch/core` code you can read, edit and extend
 - ⚡ **Every HyperFetch feature** - Cache, retries, deduplication, offline replay and React hooks on every endpoint
 
@@ -50,7 +51,7 @@ npx @hyper-fetch/cli generate --url https://api.example.com/openapi.json
 // 3. Use it
 import { createClient } from "@hyper-fetch/core";
 
-import { createSdk } from "./api/api-openapi.sdk";
+import { createSdk } from "./api/api.sdk";
 
 const sdk = createSdk(createClient({ url: "https://api.example.com" }));
 
@@ -77,7 +78,7 @@ Without `--yes` it asks for the main directory (`src`, `app` or a custom path) a
 
 ### `generate`
 
-Reads an OpenAPI schema and writes the SDK file.
+Reads an OpenAPI 3 or Swagger 2.0 schema, in JSON or YAML, and writes the SDK file.
 
 ```bash
 npx @hyper-fetch/cli generate --url <schema> [options]
@@ -86,16 +87,46 @@ npx @hyper-fetch/cli generate --url <schema> [options]
 | Flag                      | Description                                                         |
 | ------------------------- | ------------------------------------------------------------------- |
 | `-u`, `--url <url>`       | Schema source, a URL or a local file path relative to the cwd       |
-| `-t`, `--template <type>` | Schema type: `openapi` or `swagger` (default: interactive prompt)   |
-| `-f`, `--fileName <name>` | Output file name (default: `api-openapi.sdk.ts`)                    |
+| `-f`, `--fileName <name>` | Output file name (default: `api.sdk.ts`)                            |
 | `-o`, `--overwrite`       | Overwrite an existing file without asking                           |
 | `-c`, `--cwd <path>`      | Working directory (default: the current directory)                  |
 
-Without flags the CLI runs in **interactive mode** and prompts for every option.
+Without flags the CLI generates every SDK of `hyper-fetch.config.ts` when the project has one, and otherwise prompts
+for every option. `--template` still parses, and the format is read from the schema.
 
 ## ⚙️ Configuration
 
-`init` writes `api.json`, the only config file the CLI reads.
+### `hyper-fetch.config.ts`
+
+List the SDKs of the project, then `npx @hyper-fetch/cli generate` writes all of them, without prompts. A file whose code
+did not change is not written again.
+
+```ts
+import { defineConfig } from "@hyper-fetch/cli";
+
+export default defineConfig({
+  sdks: [
+    { name: "pets", source: "./openapi.yaml", output: "src/api" },
+    {
+      name: "billing",
+      source: "https://billing.example.com/openapi.json",
+      output: "src/api",
+      headers: { Authorization: `Bearer ${process.env.BILLING_SCHEMA_TOKEN}` },
+    },
+  ],
+});
+```
+
+| Field     | Description                                                                          |
+| --------- | ------------------------------------------------------------------------------------ |
+| `name`    | Names the file `<name>.sdk.ts`                                                       |
+| `source`  | A URL, or a path relative to the config file. OpenAPI 3 or Swagger 2.0, JSON or YAML |
+| `output`  | The folder the file is written to, relative to the config file                       |
+| `headers` | Headers sent when `source` is a URL                                                  |
+
+### `api.json`
+
+`init` writes `api.json`, which the flags use to decide where the file goes.
 
 ```json
 {
@@ -117,7 +148,7 @@ Without flags the CLI runs in **interactive mode** and prompts for every option.
 
 ## 📁 What gets generated
 
-One TypeScript file under your API directory, for example `src/api/api-openapi.sdk.ts`, with:
+One TypeScript file under your API directory, for example `src/api/api.sdk.ts`, with:
 
 1. **Schema types** - an interface for every schema component
 2. **Operation types** - `ResponseType`, `RequestBody`, `QueryParams`, `PathParams` and `ErrorType` per operation
@@ -158,8 +189,8 @@ export const createSdk = <Client extends ClientInstance>(
 
 - **`operationId` is optional.** Operations without one get names from the method and path, for example
   `GetUsers$userIdResponseType` for `GET /users/{userId}`
-- **Local files must be JSON.** YAML is not supported for local schemas
-- **Remote schemas are fetched with a plain GET.** No auth headers are sent, so download protected schemas first
+- **JSON or YAML, OpenAPI 3 or Swagger 2.0.** Swagger 2.0 is converted to OpenAPI 3 before generating
+- **Remote schemas are fetched with a plain GET.** Set `headers` in `hyper-fetch.config.ts` for protected schemas
 - **Path params are converted.** `{userId}` becomes `:userId` in the endpoint and `$userId` in the SDK tree
 - **Path segments are camelCased.** `/user-profiles` becomes `sdk.userProfiles`
 
@@ -178,7 +209,6 @@ export const createSdk = <Client extends ClientInstance>(
 ```bash
 npx @hyper-fetch/cli generate \
   --url https://api.example.com/openapi.json \
-  --template openapi \
   --fileName api.sdk.ts \
   --overwrite
 ```
@@ -194,7 +224,7 @@ npx @hyper-fetch/cli generate --url ./schemas/openapi.json --fileName billing.sd
 ```ts
 import { createClient } from "@hyper-fetch/core";
 
-import { createSdk } from "./api/api-openapi.sdk";
+import { createSdk } from "./api/api.sdk";
 
 const client = createClient({ url: "https://api.example.com" }).onAuth((request) =>
   request.setHeaders({ ...request.headers, Authorization: `Bearer ${getToken()}` }),
@@ -223,25 +253,15 @@ const Pet = ({ petId }: { petId: number }) => {
 ### Run the generator from a script
 
 ```ts
-import { OpenapiRequestGenerator } from "@hyper-fetch/cli";
+import { generateSdk } from "@hyper-fetch/cli";
 
-// Relative schema paths resolve from resolvedPaths.cwd, the file is written to resolvedPaths.api
-const config = {
-  tsx: true,
-  aliases: { api: "@/api", hooks: "@/hooks", ui: "@/components/ui", components: "@/components", lib: "@/lib" },
-  resolvedPaths: {
-    cwd: process.cwd(),
-    api: "./src/api",
-    hooks: "./src/hooks",
-    ui: "./src/components/ui",
-    components: "./src/components",
-    lib: "./src/lib",
-  },
-};
-
-const schema = await OpenapiRequestGenerator.getSchemaFromUrl({ url: "./openapi.json", config });
-const generator = new OpenapiRequestGenerator(schema);
-const filePath = await generator.generateFile({ fileName: "api.sdk.ts", config });
+// Writes src/api/pets.sdk.ts, only when its code changed
+const { path, format, changed } = await generateSdk({
+  name: "pets",
+  source: "./openapi.yaml",
+  output: "src/api",
+  cwd: process.cwd(),
+});
 ```
 
 > The generator is inspired by [openapi-client-axios](https://www.npmjs.com/package/openapi-client-axios).

@@ -4358,6 +4358,9 @@ importers:
       fs-extra:
         specifier: ^11.3.0
         version: 11.3.4
+      jiti:
+        specifier: ^2.6.1
+        version: 2.6.1
       kleur:
         specifier: ^4.1.5
         version: 4.1.5
@@ -4376,6 +4379,9 @@ importers:
       react-dom:
         specifier: 19.2.5
         version: 19.2.5(react@19.2.5)
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
       zod:
         specifier: ^4.0.2
         version: 4.4.1
@@ -24241,11 +24247,6 @@ packages:
     resolution: {integrity: sha512-2eHWfjaoXgTBC2jNM1LRef62VQa0umtvRiDSk6HSzW7RvS5YtkabJrwYLLEKWBc8a5U2PTSCs+dJjUTJdlHsWQ==}
     engines: {node: '>= 14'}
 
-  yaml@2.8.3:
-    resolution: {integrity: sha512-AvbaCLOO2Otw/lW5bmh9d/WEdcDFdQp2Z2ZUH3pX9U2ihyUY0nvLv7J6TrWowklRGPYbB/IuIMfYgxaCPg5Bpg==}
-    engines: {node: '>= 14.6'}
-    hasBin: true
-
   yaml@2.9.1:
     resolution: {integrity: sha512-3NxN8+78OdzbT7C/WjGsyfPAtJaN3FNDsWxv7Y7mcDsT/oOmgW8BpyQQFFBnvZE3j9Y2Sdz1ULFLezL7Eb2yFw==}
     engines: {node: '>= 14.6'}
@@ -43624,7 +43625,7 @@ snapshots:
       tree-kill: 1.2.2
       tsconfig-paths: 4.2.0
       tslib: 2.8.1
-      yaml: 2.8.3
+      yaml: 2.9.1
       yargs: 17.7.2
       yargs-parser: 21.1.1
     optionalDependencies:
@@ -43752,7 +43753,7 @@ snapshots:
 
   openapi3-ts@3.2.0:
     dependencies:
-      yaml: 2.8.3
+      yaml: 2.9.1
 
   opener@1.5.2: {}
 
@@ -49020,8 +49021,6 @@ snapshots:
   yaml@1.10.3: {}
 
   yaml@2.3.1: {}
-
-  yaml@2.8.3: {}
 
   yaml@2.9.1: {}
 

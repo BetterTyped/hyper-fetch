@@ -20,7 +20,8 @@ export default defineConfig({
     // swaps `fs`, `path` and friends for an empty stub, which crashes on startup.
     ssr: true,
     rollupOptions: {
-      external: [...getRollupExternalsFromPackageJson(__dirname), "@hyper-fetch/core"],
+      // jiti loads its transpiler from files next to its own, so it cannot be bundled
+      external: [...getRollupExternalsFromPackageJson(__dirname), "@hyper-fetch/core", "jiti"],
     },
     sourcemap: true,
   },
@@ -42,6 +43,8 @@ export default defineConfig({
       exclude: ["**/*.spec.*", "**/types.*", "**/constants.*", "**/index.ts"],
       include: ["src/**/*.{ts,tsx}"],
       provider: "v8",
+      // CI runs the specs with --coverage, so a change below 100% fails the build
+      thresholds: { 100: true },
     },
     environment: "node",
     globals: true,

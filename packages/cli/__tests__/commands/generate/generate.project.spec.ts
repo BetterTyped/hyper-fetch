@@ -3,6 +3,8 @@ import { generate } from "commands/generate";
 import * as fs from "fs-extra";
 import * as os from "node:os";
 import * as path from "node:path";
+import ora from "ora";
+import { stringify as stringifyYaml } from "yaml";
 
 import { captureOutput, mockExit } from "../../shared/cli";
 import { createSpinnerMock } from "../../shared/ora.mock";
@@ -52,7 +54,7 @@ describe("cli commands [ Generate ] in a project", () => {
   it.each(["--help", "-h"])("should print the options for %s and change nothing", async (flag) => {
     await run(flag);
 
-    expect(output.getOutput()).toMatch(/--template\s+│ API provider template to use/);
+    expect(output.getOutput()).toMatch(/--template\s+│ Kept for compatibility, the format is read from the schema/);
     expect(output.getOutput()).toMatch(/--fileName\s+│ The output file for the SDK./);
     expect(fs.existsSync(path.join(cwd, "api.json"))).toBeFalse();
   });
@@ -68,20 +70,132 @@ describe("cli commands [ Generate ] in a project", () => {
     expect(exit).toHaveBeenCalledExactlyOnceWith(0);
   });
 
-  it("should ask for the template, schema and file name", async () => {
-    vi.mocked(select).mockResolvedValueOnce("openapi");
-    vi.mocked(input).mockResolvedValueOnce("openapi.json").mockResolvedValueOnce("api-openapi.sdk.ts");
+  it("should ask for the schema and file name", async () => {
+    vi.mocked(input).mockResolvedValueOnce("openapi.json").mockResolvedValueOnce("api.sdk.ts");
 
     await run();
 
-    expect(fs.existsSync(sdkPath("api-openapi.sdk.ts"))).toBeTrue();
+    expect(fs.existsSync(sdkPath("api.sdk.ts"))).toBeTrue();
     expect(exit).toHaveBeenCalledExactlyOnceWith(0);
-    // The file name is suggested after the template
-    expect(vi.mocked(input).mock.calls[1][0].default).toBe("api-openapi.sdk.ts");
+    // The format is read from the schema, so there is no template to pick
+    expect(select).not.toHaveBeenCalled();
+    expect(vi.mocked(input).mock.calls[1][0].default).toBe("api.sdk.ts");
 
     const { validate } = vi.mocked(input).mock.calls[0][0];
     expect(await validate?.("not a url")).toBe("Please enter a valid URL.");
     expect(await validate?.("https://petstore.swagger.io/v2/swagger.json")).toBeTrue();
+  });
+
+  it.each([
+    ["a Swagger 2.0", "v2/petstore-expanded.json", "swagger.json"],
+    ["a YAML", "v3/petstore-expanded.json", "openapi.yaml"],
+  ])("should write the SDK from %s schema without a template", async (_, fixture, fileName) => {
+    const schema = fs.readJsonSync(path.resolve(__dirname, "../../codegen/openapi/schemas", fixture));
+    fs.writeFileSync(
+      path.join(cwd, fileName),
+      fileName.endsWith(".yaml") ? stringifyYaml(schema) : JSON.stringify(schema),
+    );
+
+    await run("--url", fileName, "--fileName", "petstore.ts");
+
+    const sdk = fs.readFileSync(sdkPath("petstore.ts"), "utf8");
+    expect(sdk).toContain("export type SdkSchema = {");
+    // The body of addPet is the payload, also when Swagger 2.0 declares it as a parameter
+    expect(sdk).toMatch(/\$post: RequestModel<\{[^}]*payload: AddPetRequestBody/);
+    expect(exit).toHaveBeenCalledExactlyOnceWith(0);
+  });
+
+  describe("when the project has hyper-fetch.config.ts", () => {
+    // The spinners print the result of each SDK
+    const succeeded = () => {
+      return vi.mocked(ora).mock.results.flatMap(({ value }) => {
+        return (value as ReturnType<typeof createSpinnerMock>).succeed.mock.calls.map((args: unknown[]) => args[0]);
+      });
+    };
+    const writeConfig = (contents: string) => fs.writeFileSync(path.join(cwd, "hyper-fetch.config.ts"), contents);
+
+    it("should generate every SDK of the config without prompts or api.json", async () => {
+      fs.copyFileSync(
+        path.resolve(__dirname, "../../codegen/openapi/schemas/v2/petstore-expanded.json"),
+        path.join(cwd, "swagger.json"),
+      );
+      writeConfig(`
+        const config: { sdks: { name: string; source: string; output: string }[] } = {
+          sdks: [
+            { name: "petstore", source: "./openapi.json", output: "src/api" },
+            { name: "legacy", source: "./swagger.json", output: "src/legacy" },
+          ],
+        };
+        export default config;
+      `);
+
+      await run();
+
+      expect(fs.readFileSync(path.join(cwd, "src/api/petstore.sdk.ts"), "utf8")).toContain("export const createSdk = ");
+      expect(fs.readFileSync(path.join(cwd, "src/legacy/legacy.sdk.ts"), "utf8")).toContain(
+        "export const createSdk = ",
+      );
+      expect(input).not.toHaveBeenCalled();
+      expect(confirm).not.toHaveBeenCalled();
+      expect(fs.existsSync(path.join(cwd, "api.json"))).toBeFalse();
+      expect(succeeded()).toStrictEqual(["src/api/petstore.sdk.ts written", "src/legacy/legacy.sdk.ts written"]);
+      expect(exit).toHaveBeenCalledExactlyOnceWith(0);
+    });
+
+    it("should leave an SDK that did not change", async () => {
+      writeConfig(`export default { sdks: [{ name: "petstore", source: "./openapi.json", output: "src/api" }] };`);
+      await run();
+      const firstWrite = fs.statSync(path.join(cwd, "src/api/petstore.sdk.ts")).mtimeMs;
+      vi.clearAllMocks();
+
+      await run();
+
+      expect(fs.statSync(path.join(cwd, "src/api/petstore.sdk.ts")).mtimeMs).toBe(firstWrite);
+      expect(succeeded()).toStrictEqual(["src/api/petstore.sdk.ts unchanged"]);
+    });
+
+    it("should report an invalid config with the file and the problem", async () => {
+      writeConfig(`export default { sdks: [{ name: "pet store", source: "./openapi.json", output: "src/api" }] };`);
+
+      await run();
+
+      expect(output.getOutput()).toContain("Invalid config in");
+      expect(output.getOutput()).toContain("it names the file");
+      expect(exit).toHaveBeenCalledWith(1);
+    });
+
+    it("should stop at the SDK that fails and name it", async () => {
+      writeConfig(`
+        export default {
+          sdks: [
+            { name: "petstore", source: "./openapi.json", output: "src/api" },
+            { name: "missing", source: "./missing.json", output: "src/api" },
+            { name: "after", source: "./openapi.json", output: "src/api" },
+          ],
+        };
+      `);
+
+      await run();
+
+      const failed = vi.mocked(ora).mock.results.flatMap(({ value }) => {
+        return (value as ReturnType<typeof createSpinnerMock>).fail.mock.calls.map((args: unknown[]) => args[0]);
+      });
+      expect(succeeded()).toStrictEqual(["src/api/petstore.sdk.ts written"]);
+      expect(failed).toContain("missing.sdk.ts could not be generated from ./missing.json");
+      expect(output.getOutput()).toMatch(/ENOENT.*missing\.json/);
+      expect(fs.existsSync(path.join(cwd, "src/api/missing.sdk.ts"))).toBeFalse();
+      expect(fs.existsSync(path.join(cwd, "src/api/after.sdk.ts"))).toBeFalse();
+      expect(exit).toHaveBeenCalledWith(1);
+    });
+
+    it("should use the options instead of the config when they are given", async () => {
+      writeConfig(`export default { sdks: [{ name: "petstore", source: "./openapi.json", output: "src/other" }] };`);
+
+      await run("--url", "openapi.json", "--fileName", "petstore.ts");
+
+      expect(fs.existsSync(sdkPath("petstore.ts"))).toBeTrue();
+      expect(fs.existsSync(path.join(cwd, "src/other"))).toBeFalse();
+    });
   });
 
   it("should keep the existing SDK when overwriting is declined", async () => {
