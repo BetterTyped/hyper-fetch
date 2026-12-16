@@ -1,5 +1,6 @@
 import type { Collection, OptionsMismatch, RowMismatch } from "@hyper-fetch/db";
 import { createDb, eq, rowType } from "@hyper-fetch/db";
+import type { WithoutSystemFields } from "convex/server";
 import { z } from "zod";
 
 import type { Doc, Id } from "../../../__backend__/convex/_generated/dataModel";
@@ -38,6 +39,50 @@ describe("Types [ convexQueryCollection ]", () => {
       key: "_id",
     });
     expectTypeOf(Wrong).toExtend<RowMismatch<any, any>>();
+  });
+
+  it("types inserts with the insert type of rowType, and rows with its row type", () => {
+    type NewMessage = Omit<Doc<"messages">, "_id" | "_creationTime" | "likes"> & {
+      _id?: Id<"messages">;
+      likes?: number;
+    };
+    const Message = convexQueryCollection(rowType<Doc<"messages">, NewMessage>(), {
+      query: sdk.messages.list.$listener,
+      where: { channelId: "channelId" },
+      key: "_id",
+    }).mutate({
+      insert: {
+        request: sdk.messages.send.$mutation,
+        map: ({ channelId, body, likes }) => ({ payload: { channelId, body, likes } }),
+      },
+    });
+    expectTypeOf(Message).toExtend<Collection<Doc<"messages">, NewMessage, "_id", any, any>>();
+
+    const db = createDb({ message: Message });
+    expectTypeOf(db.message.insert).parameter(0).toEqualTypeOf<NewMessage>();
+    const channelId = "general" as Id<"channels">;
+    const { data } = db.message.where((message) => eq(message.channelId, channelId)).getSnapshot();
+    expectTypeOf(data).toEqualTypeOf<Doc<"messages">[] | undefined>();
+    db.message.insert({ channelId, body: "Hi" });
+    // @ts-expect-error `body` is required on insert
+    db.message.insert({ channelId });
+  });
+
+  it("takes the insert type Convex's WithoutSystemFields gives", () => {
+    const Message = convexQueryCollection(rowType<Doc<"messages">, WithoutSystemFields<Doc<"messages">>>(), {
+      query: sdk.messages.list.$listener,
+      where: { channelId: "channelId" },
+      key: "_id",
+    }).mutate({
+      insert: {
+        request: sdk.messages.send.$mutation,
+        map: ({ channelId, body, likes }) => ({ payload: { channelId, body, likes } }),
+      },
+    });
+    const db = createDb({ message: Message });
+    db.message.insert({ channelId: "general" as Id<"channels">, body: "Hi", likes: 0 });
+    // @ts-expect-error Convex assigns `_creationTime`
+    db.message.insert({ channelId: "general" as Id<"channels">, body: "Hi", likes: 0, _creationTime: 1 });
   });
 
   it("needs a where field for every argument the query function requires", () => {

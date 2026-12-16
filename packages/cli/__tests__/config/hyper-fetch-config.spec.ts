@@ -52,6 +52,18 @@ describe("Config [ hyper-fetch.config ]", () => {
       });
     });
 
+    it("should read the files an entry emits", async () => {
+      const file = path.join(cwd, "hyper-fetch.config.ts");
+      fs.writeFileSync(
+        file,
+        `export default { sdks: [{ name: "a", source: "a.json", output: "src", emit: { mocks: true } }] };`,
+      );
+
+      await expect(loadConfigFile(file)).resolves.toStrictEqual({
+        sdks: [{ name: "a", source: "a.json", output: "src", emit: { mocks: true } }],
+      });
+    });
+
     it("should read the file again after it changed", async () => {
       const file = path.join(cwd, "hyper-fetch.config.ts");
       fs.writeFileSync(file, `export default { sdks: [{ name: "a", source: "a.json", output: "src" }] };`);
@@ -63,6 +75,42 @@ describe("Config [ hyper-fetch.config ]", () => {
       });
     });
 
+    it.each(["hyper-fetch.config.mjs", "hyper-fetch.config.js", "hyper-fetch.config.mts"])(
+      "should read %s again after it changed",
+      async (name) => {
+        const file = path.join(cwd, name);
+        fs.writeFileSync(file, `export default { sdks: [{ name: "a", source: "a.json", output: "src" }] };`);
+        await loadConfigFile(file);
+        fs.writeFileSync(file, `export default { sdks: [{ name: "b", source: "b.json", output: "src" }] };`);
+
+        await expect(loadConfigFile(file)).resolves.toStrictEqual({
+          sdks: [{ name: "b", source: "b.json", output: "src" }],
+        });
+      },
+    );
+
+    it("should read a CommonJS config", async () => {
+      const file = path.join(cwd, "hyper-fetch.config.js");
+      fs.writeFileSync(file, `module.exports = { sdks: [{ name: "a", source: "a.json", output: "src" }] };`);
+
+      await expect(loadConfigFile(file)).resolves.toStrictEqual({
+        sdks: [{ name: "a", source: "a.json", output: "src" }],
+      });
+    });
+
+    it("should read the integrity of an SDK", async () => {
+      const integrity = `sha256-${"A".repeat(43)}=`;
+      const file = path.join(cwd, "hyper-fetch.config.ts");
+      fs.writeFileSync(
+        file,
+        `export default { sdks: [{ name: "a", source: "a.json", output: "src", integrity: "${integrity}" }] };`,
+      );
+
+      await expect(loadConfigFile(file)).resolves.toStrictEqual({
+        sdks: [{ name: "a", source: "a.json", output: "src", integrity }],
+      });
+    });
+
     it.each([
       ["no SDKs", "{ sdks: [] }", "sdks"],
       [
@@ -71,6 +119,16 @@ describe("Config [ hyper-fetch.config ]", () => {
         "it names the file",
       ],
       ["an SDK without a source", '{ sdks: [{ name: "pets", output: "src" }] }', "source"],
+      [
+        "an integrity which is not sha256",
+        '{ sdks: [{ name: "pets", source: "a.json", output: "src", integrity: "md5-abc" }] }',
+        "Use `sha256-` followed by the base64 hash",
+      ],
+      [
+        "an emitter that is not on or off",
+        '{ sdks: [{ name: "pets", source: "a.json", output: "src", emit: { mocks: "yes" } }] }',
+        "emit.mocks",
+      ],
       ["no default export", "undefined", "Invalid config"],
     ])("should name the file and the problem for %s", async (_, value, problem) => {
       const file = path.join(cwd, "hyper-fetch.config.ts");

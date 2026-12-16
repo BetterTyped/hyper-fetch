@@ -45,6 +45,8 @@ export const mcpMetaKeys = {
   protocolVersion: "io.modelcontextprotocol/protocolVersion",
   clientInfo: "io.modelcontextprotocol/clientInfo",
   clientCapabilities: "io.modelcontextprotocol/clientCapabilities",
+  /** The id of the `subscriptions/listen` request a notification belongs to */
+  subscriptionId: "io.modelcontextprotocol/subscriptionId",
 } as const;
 
 /** Endpoint prefixes that pick the MCP method */

@@ -38,7 +38,11 @@ export type RecordedRequest = { headers: Record<string, string>; body: unknown }
  * like the servers the adapter is made for.
  */
 const buildServer = (getGate: () => Gate) => {
-  const server = new McpServer({ name: "hyper-fetch-test", version: "1.0.0" });
+  // `subscribe` lets clients watch resources with `subscriptions/listen`. No prompts, so their list changes are refused.
+  const server = new McpServer(
+    { name: "hyper-fetch-test", version: "1.0.0" },
+    { capabilities: { resources: { subscribe: true, listChanged: true } } },
+  );
 
   server.registerTool(
     "get_weather",
@@ -126,9 +130,15 @@ const buildServer = (getGate: () => Gate) => {
 /** Serves the MCP handler on a local port and records every request it gets */
 export const createE2EMcpServer = (getGate: () => Gate) => {
   const requests: RecordedRequest[] = [];
+  // Ids of the `subscriptions/listen` requests whose HTTP response is still open
+  const openListens = new Set<string>();
   let handler: McpHttpHandler | undefined;
 
   const httpServer = createServer(async (req, res) => {
+    // Registered first: a client that aborts while the body is read must still end the call on the server
+    const controller = new AbortController();
+    res.on("close", () => controller.abort());
+
     const chunks: Uint8Array[] = [];
     // eslint-disable-next-line no-restricted-syntax
     for await (const chunk of req) {
@@ -139,10 +149,12 @@ export const createE2EMcpServer = (getGate: () => Gate) => {
     Object.entries(req.headers).forEach(([key, value]) => {
       headers[key] = Array.isArray(value) ? value.join(", ") : String(value);
     });
-    requests.push({ headers, body: body ? JSON.parse(body) : undefined });
-
-    const controller = new AbortController();
-    res.on("close", () => controller.abort());
+    const parsed = body ? JSON.parse(body) : undefined;
+    requests.push({ headers, body: parsed });
+    if (parsed?.method === "subscriptions/listen" && !res.destroyed) {
+      openListens.add(parsed.id);
+      res.on("close", () => openListens.delete(parsed.id));
+    }
 
     const response = await handler!.fetch(
       new Request(`http://${req.headers.host}${req.url}`, {
@@ -159,6 +171,16 @@ export const createE2EMcpServer = (getGate: () => Gate) => {
       return;
     }
     const reader = response.body.getReader();
+    // Like a real HTTP server, a client that went away cancels the stream. The abort signal alone can reach the
+    // handler before it listens to it, and then a `subscriptions/listen` stream would stay subscribed forever.
+    const cancel = () => {
+      reader.cancel().catch(() => {});
+    };
+    if (controller.signal.aborted) {
+      cancel();
+    } else {
+      controller.signal.addEventListener("abort", cancel, { once: true });
+    }
     try {
       // eslint-disable-next-line no-constant-condition
       while (true) {
@@ -192,5 +214,5 @@ export const createE2EMcpServer = (getGate: () => Gate) => {
     });
   };
 
-  return { startServer, stopServer, requests, getHandler: () => handler! };
+  return { startServer, stopServer, requests, openListens, getHandler: () => handler! };
 };

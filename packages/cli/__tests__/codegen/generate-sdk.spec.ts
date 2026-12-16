@@ -1,5 +1,6 @@
 import { generateSdk } from "codegen/generate-sdk";
 import * as fs from "fs-extra";
+import { createHash } from "node:crypto";
 import * as os from "node:os";
 import * as path from "node:path";
 
@@ -21,7 +22,12 @@ describe("Codegen [ Generate SDK ]", () => {
   it("should write <name>.sdk.ts to the output directory, creating it", async () => {
     const result = await generateSdk({ name: "petstore", source: "openapi.json", output: "src/api", cwd });
 
-    expect(result).toStrictEqual({ path: sdkFile(), format: "openapi", changed: true });
+    expect(result).toStrictEqual({
+      path: sdkFile(),
+      format: "openapi",
+      changed: true,
+      files: [{ emitter: "sdk", path: sdkFile(), changed: true }],
+    });
     expect(fs.readFileSync(sdkFile(), "utf8")).toContain("export const createSdk = ");
   });
 
@@ -59,5 +65,46 @@ describe("Codegen [ Generate SDK ]", () => {
       /ENOENT/,
     );
     expect(fs.existsSync(path.join(cwd, "src"))).toBeFalse();
+  });
+
+  describe("when the schema is pinned by integrity", () => {
+    const integrity = () =>
+      `sha256-${createHash("sha256")
+        .update(fs.readFileSync(path.join(cwd, "openapi.json"), "utf8"))
+        .digest("base64")}`;
+
+    it("should generate from a schema which matches", async () => {
+      const result = await generateSdk({
+        name: "petstore",
+        source: "openapi.json",
+        output: "src/api",
+        cwd,
+        integrity: integrity(),
+      });
+
+      expect(result.changed).toBeTrue();
+    });
+
+    it("should write nothing when the schema changed since it was pinned", async () => {
+      const pinned = integrity();
+      fs.appendFileSync(path.join(cwd, "openapi.json"), "\n");
+
+      await expect(
+        generateSdk({ name: "petstore", source: "openapi.json", output: "src/api", cwd, integrity: pinned }),
+      ).rejects.toThrow(`The document at openapi.json does not match its integrity hash.\nExpected ${pinned}`);
+      expect(fs.existsSync(path.join(cwd, "src"))).toBeFalse();
+    });
+
+    it("should keep an existing SDK when the schema changed since it was pinned", async () => {
+      const pinned = integrity();
+      await generateSdk({ name: "petstore", source: "openapi.json", output: "src/api", cwd, integrity: pinned });
+      const code = fs.readFileSync(sdkFile(), "utf8");
+      fs.writeJsonSync(path.join(cwd, "openapi.json"), { openapi: "3.0.0", info: {}, paths: {} });
+
+      await expect(
+        generateSdk({ name: "petstore", source: "openapi.json", output: "src/api", cwd, integrity: pinned }),
+      ).rejects.toThrow("does not match its integrity hash");
+      expect(fs.readFileSync(sdkFile(), "utf8")).toBe(code);
+    });
   });
 });

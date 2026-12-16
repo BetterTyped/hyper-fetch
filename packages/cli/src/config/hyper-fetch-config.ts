@@ -4,6 +4,7 @@ import * as path from "node:path";
 import { z } from "zod";
 
 import { tablesEmitSchema } from "../codegen/emitters/presets/presets.config";
+import { INTEGRITY_PATTERN } from "../registry/integrity";
 
 const sdkEntrySchema = z.object({
   name: z
@@ -17,11 +18,22 @@ const sdkEntrySchema = z.object({
   output: z.string().min(1).describe("The directory the SDK is written to, relative to the config file"),
   headers: z.record(z.string(), z.string()).optional().describe("Headers sent when `source` is a URL"),
   reader: z.literal("openapi").optional().describe("The default: OpenAPI 3 or Swagger 2.0, told apart by the document"),
+  integrity: z
+    .string()
+    .regex(INTEGRITY_PATTERN, "Use `sha256-` followed by the base64 hash")
+    .optional()
+    .describe("The `sha256-<base64>` hash the schema must match, checked before every generation"),
+  emit: z
+    .object({
+      mocks: z.boolean().optional().describe("Writes `<name>.mocks.ts` with a mock of every operation"),
+    })
+    .optional()
+    .describe("The files to generate next to `<name>.sdk.ts`, which is always generated"),
 });
 
 /** A database read over a connection string, from which table types and collections are generated */
 const postgresEntrySchema = sdkEntrySchema
-  .omit({ headers: true, reader: true })
+  .omit({ headers: true, reader: true, integrity: true })
   .extend({
     reader: z.literal("postgres").describe("Reads the tables of a Postgres schema from the catalog"),
     // Accepts `undefined` in its type, so `process.env.DATABASE_URL` needs no `!`, and says what to set when it is
@@ -47,6 +59,9 @@ const hyperFetchConfigSchema = z.object({
 /** One SDK generated from one schema */
 export type SdkEntry = z.infer<typeof sdkEntrySchema>;
 
+/** One entry of `sdks` once checked: an SDK from a schema, or a database */
+export type ConfigEntry = LoadedHyperFetchConfig["sdks"][number];
+
 /** Table types and collections generated from a database, as the generator reads it */
 export type DatabaseEntry = z.output<typeof postgresEntrySchema>;
 
@@ -65,7 +80,7 @@ export type LoadedHyperFetchConfig = z.output<typeof hyperFetchConfigSchema>;
  *
  * export default defineConfig({
  *   sdks: [
- *     { name: "petstore", source: "./openapi.yaml", output: "src/api" },
+ *     { name: "petstore", source: "./openapi.yaml", output: "src/api", emit: { mocks: true } },
  *     { name: "app", reader: "postgres", source: process.env.DATABASE_URL, output: "src/db" },
  *   ],
  * });
@@ -91,7 +106,15 @@ export const findConfigFile = (cwd: string): string | undefined => {
  */
 export const loadConfigFile = async (file: string): Promise<LoadedHyperFetchConfig> => {
   const jiti = createJiti(file, { moduleCache: false });
-  const exported = await jiti.import(file, { default: true });
+  // `jiti.import` hands `.mjs` files to Node, which caches them for the life of the process, so an edited file would
+  // load stale. Evaluating the text reads every change.
+  const module: unknown = await jiti.evalModule(fs.readFileSync(file, "utf8"), {
+    filename: file,
+    async: true,
+    forceTranspile: true,
+  });
+  // ES modules come back with their default export on `default`, CommonJS ones as `module.exports`
+  const exported = typeof module === "object" && module !== null && "default" in module ? module.default : module;
   const result = hyperFetchConfigSchema.safeParse(exported);
 
   if (!result.success) {
