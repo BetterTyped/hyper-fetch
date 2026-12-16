@@ -43,7 +43,8 @@
     "url": "https://github.com/BetterTyped/hyper-fetch/issues"
   },
   "peerDependencies": {
-    "@hyper-fetch/core": "*"
+    "@hyper-fetch/core": "*",
+    "@hyper-fetch/sockets": "*"
   },
   "devDependencies": {
     "@modelcontextprotocol/server": "^2.5.0",

@@ -3,11 +3,18 @@ import * as fs from "fs-extra";
 import * as path from "node:path";
 import { parse as parseYaml } from "yaml";
 
+import { checkIntegrity } from "../../registry/integrity";
 import { convertSwagger2 } from "../openapi/swagger2";
 import { isUrl } from "../openapi/utils";
 import type { ReadDocument, SchemaSource } from "./document.types";
 
 const YAML_EXTENSIONS = new Set([".yaml", ".yml"]);
+
+/**
+ * How long a schema download may take, body included. Public API documents run to megabytes, which the request
+ * default of 5 seconds does not cover on a slow or busy connection.
+ */
+export const SCHEMA_DOWNLOAD_TIMEOUT = 120_000;
 
 /**
  * Parses the text of a schema. Files named `.yaml` or `.yml` are YAML, anything else is JSON when it starts like JSON
@@ -24,22 +31,33 @@ export const parseSchemaText = (text: string, source: string): unknown => {
   return parseYaml(trimmed);
 };
 
+/** Parses the text of a schema after checking it against `integrity`, when one is given */
+const parseCheckedText = (text: string, source: string, integrity: string | undefined) => {
+  if (integrity) {
+    checkIntegrity({ text, integrity, source });
+  }
+  return parseSchemaText(text, source);
+};
+
 /**
  * Reads a schema from a URL or from a path relative to `cwd`, in JSON or YAML. A server that cannot be reached, an error
- * response and an empty answer throw.
+ * response, an empty answer and text that does not match `integrity` throw.
  */
-export const loadSchema = async ({ source, cwd, headers }: SchemaSource): Promise<unknown> => {
+export const loadSchema = async ({ source, cwd, headers, integrity }: SchemaSource): Promise<unknown> => {
   if (!isUrl(source)) {
-    return parseSchemaText(fs.readFileSync(path.resolve(cwd, source), "utf8"), source);
+    return parseCheckedText(fs.readFileSync(path.resolve(cwd, source), "utf8"), source, integrity);
   }
 
   // The fetch adapter rejects with `TypeError("fetch failed")`, the network error code is on its `cause`
   const client = createClient<{ error: { message: string; cause?: { code?: string } } }>({ url: source });
-  const request = client.createRequest<{ response: string }>()({ endpoint: "", options: { responseType: "text" } });
+  const request = client.createRequest<{ response: string }>()({
+    endpoint: "",
+    options: { responseType: "text", timeout: SCHEMA_DOWNLOAD_TIMEOUT },
+  });
   const { data, error } = await (headers ? request.setHeaders(headers) : request).send();
 
   if (data) {
-    return parseSchemaText(data, source);
+    return parseCheckedText(data, source, integrity);
   }
   if (error?.cause?.code === "ECONNREFUSED") {
     throw new Error(`Cannot reach the server: ${source}`);

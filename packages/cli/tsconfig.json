@@ -16,9 +16,18 @@
       "features/*": ["./src/features/*"],
       "preflights": ["./src/preflights"],
       "preflights/*": ["./src/preflights/*"],
+      "registry": ["./src/registry"],
+      "registry/*": ["./src/registry/*"],
       "utils": ["./src/utils"],
       "utils/*": ["./src/utils/*"]
     }
   },
-  "exclude": ["node_modules", "dist", "vite.config.ts", "__tests__"]
+  "exclude": [
+    "node_modules",
+    "dist",
+    "vite.config.ts",
+    "vitest.backend.config.ts",
+    "vitest.trailbase.config.ts",
+    "__tests__"
+  ]
 }

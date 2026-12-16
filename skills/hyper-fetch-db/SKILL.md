@@ -53,7 +53,11 @@ export const db = createDb({ post: Post });
 - **Mismatches show at `createDb`.** A loader, sync, ingest or mutate whose rows do not fit returns a `RowMismatch`, so
   chaining on it or passing it to `createDb` does not compile.
 - **No schema?** Use `collection(rowType<Post>(), { key: "id" })`, not `collection<Post>(...)`: the key must be
-  inferred.
+  inferred. `rowType<Row, Insert>()` types `insert` with `Insert` (default `Row`), so columns the backend fills in can
+  be optional: `rowType<typeof posts.$inferSelect, typeof posts.$inferInsert>()` for Drizzle,
+  `rowType<Doc<"messages">>()` for Convex. Every preset (`postgrestCollection`, `supabaseCollection`,
+  `trailbaseCollection`, `convexQueryCollection`, `firestoreCollection`) takes a `rowType` in place of its schema. A
+  `rowType` collection validates nothing.
 - **Queries start at a collection**: `db.post.where(...)`, `db.post.findOne(id)`, `db.post.local()`.
 - **Required filters** of a loader must be set at the top level, with `eq` or `inArray`, or the query does not compile.
   With `inArray`, a loader that takes one value at a time loads one subset per value, shared with the queries of that
@@ -344,7 +348,8 @@ const Post = firestoreCollection(PostSchema, { client, socket, path: "posts", ke
 `client` uses `FirebaseAdapter`, `socket` uses `FirebaseSocketsAdapter`, and `key` is a string field holding the
 document id. Every operator except `or`/`not` and every `orderBy` is sent as a Firestore constraint, `onSnapshot` keeps
 subsets live, and writes use `setDoc`/`updateDoc`/`deleteDoc` with Firestore's own local writes (no optimistic layer, no
-outbox). Inserts need the key.
+outbox). Inserts need the key. Data from the server is validated against the schema; with `rowType<Row, Insert>()` in
+place of the schema it is not, so malformed documents reach queries as stored.
 
 ### PostgREST, Supabase and Neon
 

@@ -78,7 +78,12 @@ const generateFromConfig = async (configFile: string) => {
     try {
       // eslint-disable-next-line no-await-in-loop
       const result = await generateSdk({ ...sdk, cwd });
-      sdkSpinner.succeed(`${path.relative(cwd, result.path)} ${result.changed ? "written" : "unchanged"}`);
+      sdkSpinner.succeed(
+        result.files
+          .map((file) => `${path.relative(cwd, file.path)} ${file.changed ? "written" : "unchanged"}`)
+          .join(", "),
+      );
+      result.skipped.forEach((reason) => logger.warn(`  ${reason}`));
     } catch (error) {
       sdkSpinner.fail(`${sdk.name}.sdk.ts could not be generated from ${sdk.source}`);
       throw error;

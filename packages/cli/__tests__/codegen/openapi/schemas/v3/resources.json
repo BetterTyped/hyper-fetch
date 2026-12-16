@@ -1,0 +1,271 @@
+{
+  "openapi": "3.0.3",
+  "info": { "title": "Resources", "version": "1.0.0" },
+  "paths": {
+    "/teams/{teamId}/posts": {
+      "parameters": [{ "name": "teamId", "in": "path", "required": true, "schema": { "type": "integer" } }],
+      "get": {
+        "operationId": "listPosts",
+        "parameters": [
+          { "name": "status", "in": "query", "schema": { "type": "string" } },
+          { "name": "authorId", "in": "query", "schema": { "type": "string" } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Posts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["items"],
+                  "properties": {
+                    "items": { "type": "array", "items": { "$ref": "#/components/schemas/Post" } },
+                    "total": { "type": "integer" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createPost",
+        "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Post" } } } },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Post" } } }
+          }
+        }
+      }
+    },
+    "/teams/{teamId}/posts/{postId}": {
+      "parameters": [
+        { "name": "teamId", "in": "path", "required": true, "schema": { "type": "integer" } },
+        { "name": "postId", "in": "path", "required": true, "schema": { "type": "integer" } }
+      ],
+      "get": {
+        "operationId": "getPost",
+        "responses": {
+          "200": {
+            "description": "A post",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Post" } } }
+          }
+        }
+      },
+      "put": {
+        "operationId": "replacePost",
+        "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Post" } } } },
+        "responses": {
+          "200": {
+            "description": "Replaced",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Post" } } }
+          }
+        }
+      },
+      "delete": { "operationId": "deletePost", "responses": { "204": { "description": "Deleted" } } }
+    },
+    "/admin/posts/{postId}": {
+      "get": {
+        "operationId": "getAdminPost",
+        "parameters": [{ "name": "postId", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": {
+          "200": {
+            "description": "A post",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Post" } } }
+          }
+        }
+      }
+    },
+    "/comments": {
+      "get": {
+        "operationId": "listComments",
+        "responses": {
+          "200": {
+            "description": "Summaries",
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/CommentSummary" } }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createComment",
+        "requestBody": {
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Comment" } } }
+        },
+        "responses": { "202": { "description": "Accepted" } }
+      }
+    },
+    "/comments/{commentId}": {
+      "get": {
+        "operationId": "getComment",
+        "parameters": [{ "name": "commentId", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": {
+            "description": "A comment",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Comment" } } }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "editComment",
+        "parameters": [{ "name": "commentId", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "requestBody": {
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Comment" } } }
+        },
+        "responses": { "204": { "description": "Edited" } }
+      }
+    },
+    "/tags/{slug}": {
+      "get": {
+        "operationId": "getTag",
+        "parameters": [{ "name": "slug", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": {
+            "description": "A tag",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["slug", "label"],
+                  "properties": { "slug": { "type": "string" }, "label": { "type": "string" } }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/items/{itemId}": {
+      "get": {
+        "operationId": "getItem",
+        "x-hyperfetch-key": "sku",
+        "parameters": [{ "name": "itemId", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": {
+            "description": "An item",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["id", "sku"],
+                  "properties": { "id": { "type": "integer" }, "sku": { "type": "string" } }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/files/{fileId}": {
+      "get": {
+        "operationId": "getFile",
+        "parameters": [{ "name": "fileId", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": {
+            "description": "A file",
+            "content": {
+              "application/json": {
+                "schema": { "type": "object", "properties": { "name": { "type": "string" } } }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/avatars/{userId}": {
+      "get": {
+        "operationId": "getAvatar",
+        "parameters": [{ "name": "userId", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": {
+            "description": "An avatar URL",
+            "content": { "application/json": { "schema": { "type": "string" } } }
+          }
+        }
+      }
+    },
+    "/feed": {
+      "get": {
+        "operationId": "getFeed",
+        "parameters": [{ "name": "cursor", "in": "query", "schema": { "type": "string" } }],
+        "responses": {
+          "200": {
+            "description": "A page of the feed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["data", "meta"],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": ["entries"],
+                      "properties": {
+                        "entries": { "type": "array", "items": { "$ref": "#/components/schemas/Entry" } }
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": { "next": { "type": "string", "nullable": true } }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/feed/{entryId}": {
+      "get": {
+        "operationId": "getEntry",
+        "parameters": [{ "name": "entryId", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": {
+            "description": "An entry",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Entry" } } }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Post": {
+        "type": "object",
+        "required": ["id", "teamId", "title", "status", "authorId"],
+        "properties": {
+          "id": { "type": "integer" },
+          "teamId": { "type": "integer" },
+          "title": { "type": "string" },
+          "status": { "type": "string" },
+          "authorId": { "type": "integer" }
+        }
+      },
+      "CommentSummary": {
+        "type": "object",
+        "required": ["id"],
+        "properties": { "id": { "type": "string", "format": "uuid" } }
+      },
+      "Comment": {
+        "type": "object",
+        "required": ["id", "body"],
+        "properties": { "id": { "type": "string", "format": "uuid" }, "body": { "type": "string" } }
+      },
+      "Entry": {
+        "type": "object",
+        "required": ["id", "text", "updatedAt"],
+        "properties": {
+          "id": { "type": "string" },
+          "text": { "type": "string" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      }
+    }
+  }
+}

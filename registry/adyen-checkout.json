@@ -1,0 +1,17 @@
+{
+  "name": "adyen-checkout",
+  "title": "Adyen Checkout API",
+  "description": "Create payment sessions and make, capture and refund online payments with Adyen.",
+  "homepage": "https://docs.adyen.com/api-explorer/Checkout/72/overview",
+  "source": {
+    "url": "https://raw.githubusercontent.com/Adyen/adyen-openapi/a9cc3748db7d9a540357730425bf584a45cf6019/json/CheckoutService-v72.json",
+    "integrity": "sha256-mf/05jr1FefS645O1awri+F5eALTnPxwv08UXP73d30=",
+    "version": "72"
+  },
+  "client": {
+    "url": "https://checkout-test.adyen.com/v72",
+    "auth": {
+      "header": "X-API-Key"
+    }
+  }
+}

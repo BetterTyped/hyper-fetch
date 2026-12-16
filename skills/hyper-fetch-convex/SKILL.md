@@ -186,8 +186,10 @@ const query = db.message.where((message) => eq(message.channel, "general"));
   `Id<"table">`, not `string`.
 - Queries must set every `where` field with `eq`. Other conditions and orders run on the rows the db holds.
 - `rows: (result, { where }) => ...` reads rows from a function that returns more than an array.
-- The schema's output must match the function's rows, or the return type is a `RowMismatch`. `rowType<Row>()` works in
-  place of a schema.
+- The schema's output must match the function's rows, or the return type is a `RowMismatch`. `rowType` from
+  `@hyper-fetch/db` works in place of a schema and reuses Convex's types:
+  `rowType<Doc<"messages">, WithoutSystemFields<Doc<"messages">>>()` with `key: "_id"` (`WithoutSystemFields` from
+  `convex/server`). The second type is what `insert` takes (default: the whole `Doc`). Rows are not validated.
 - Convex assigns `_id` and `_creationTime`: mark them optional so inserts can leave them out. The db holds such an
   insert under a temporary key until the mutation returns the document. Use `db.message.renderKey(id)` for React keys.
   Keyless inserts need a connection; for offline inserts use a client-generated key field as `key`.

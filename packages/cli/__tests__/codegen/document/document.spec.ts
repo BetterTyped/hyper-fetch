@@ -1,4 +1,10 @@
-import { loadDocument, loadSchema, parseSchemaText, readDocument } from "codegen/document/document";
+import {
+  loadDocument,
+  loadSchema,
+  parseSchemaText,
+  readDocument,
+  SCHEMA_DOWNLOAD_TIMEOUT,
+} from "codegen/document/document";
 import * as fs from "fs-extra";
 import * as http from "node:http";
 import type { AddressInfo } from "node:net";
@@ -107,6 +113,59 @@ describe("Codegen [ Document ]", () => {
       answer = { status: 200, type: "text/plain", body: JSON.stringify(openapi) };
 
       await expect(loadSchema({ source: url, cwd })).resolves.toStrictEqual(openapi);
+    });
+
+    describe("when the server is slow", () => {
+      let respond: () => void;
+      let received: Promise<void>;
+
+      beforeEach(() => {
+        // Only the timers, the server and the socket stay real
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+        received = new Promise((resolve) => {
+          server.removeAllListeners("request");
+          server.on("request", (_req: http.IncomingMessage, res: http.ServerResponse) => {
+            respond = () => res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify(openapi));
+            resolve();
+          });
+        });
+      });
+
+      afterEach(() => {
+        vi.useRealTimers();
+        server.closeAllConnections();
+      });
+
+      const waitForRequest = async () => {
+        const state = { arrived: false };
+        received.then(() => {
+          state.arrived = true;
+        });
+        // The dispatcher sends the request from a timer, so fake time moves in 1ms steps until the server has it
+        while (!state.arrived) {
+          // eslint-disable-next-line no-await-in-loop
+          await vi.advanceTimersByTimeAsync(1);
+        }
+      };
+
+      it("should keep downloading a large schema past the default request timeout", async () => {
+        const loading = loadSchema({ source: url, cwd });
+        await waitForRequest();
+
+        await vi.advanceTimersByTimeAsync(60_000);
+        respond();
+
+        await expect(loading).resolves.toStrictEqual(openapi);
+      });
+
+      it("should give up on a server which never answers", async () => {
+        const loading = loadSchema({ source: url, cwd });
+        await waitForRequest();
+
+        await vi.advanceTimersByTimeAsync(SCHEMA_DOWNLOAD_TIMEOUT);
+
+        await expect(loading).rejects.toHaveProperty("message", "Request timeout");
+      });
     });
 
     it("should load and convert a document in one step", async () => {
