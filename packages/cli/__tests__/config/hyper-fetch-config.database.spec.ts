@@ -133,7 +133,7 @@ describe("Config [ hyper-fetch.config ] database entries", () => {
 
     const config = await load({ sdks: entries.map((entry) => ({ ...entry, emit: { collections } })) });
 
-    expect(config.sdks.map((entry) => "emit" in entry && entry.emit?.collections)).toStrictEqual([
+    expect(config.sdks.map((entry) => entry.emit && "collections" in entry.emit && entry.emit.collections)).toStrictEqual([
       collections,
       collections,
     ]);

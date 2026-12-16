@@ -8,7 +8,7 @@ import { describeServer } from "codegen/readers/trailbase/trailbase.reader";
 /* eslint-disable no-param-reassign */
 import { Command } from "commander";
 import type { DatabaseEntry } from "config/hyper-fetch-config";
-import { findConfigFile, loadConfigFile } from "config/hyper-fetch-config";
+import { findConfigFile, isSdkEntry, loadConfigFile } from "config/hyper-fetch-config";
 import * as fs from "fs-extra";
 import * as path from "node:path";
 import { preFlightGenerate } from "preflights/preflight-generate";
@@ -69,7 +69,7 @@ const generateFromConfig = async (configFile: string) => {
 
   // One after another, so the output follows the order of the config
   for (const sdk of sdks) {
-    if (sdk.reader === "postgres" || sdk.reader === "postgrest" || sdk.reader === "trailbase") {
+    if (!isSdkEntry(sdk)) {
       // eslint-disable-next-line no-await-in-loop
       await generateDatabaseEntry(sdk, cwd);
       continue;
@@ -78,7 +78,11 @@ const generateFromConfig = async (configFile: string) => {
     try {
       // eslint-disable-next-line no-await-in-loop
       const result = await generateSdk({ ...sdk, cwd });
-      sdkSpinner.succeed(`${path.relative(cwd, result.path)} ${result.changed ? "written" : "unchanged"}`);
+      sdkSpinner.succeed(
+        result.files
+          .map((file) => `${path.relative(cwd, file.path)} ${file.changed ? "written" : "unchanged"}`)
+          .join(", "),
+      );
     } catch (error) {
       sdkSpinner.fail(`${sdk.name}.sdk.ts could not be generated from ${sdk.source}`);
       throw error;

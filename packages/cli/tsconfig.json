@@ -16,6 +16,8 @@
       "features/*": ["./src/features/*"],
       "preflights": ["./src/preflights"],
       "preflights/*": ["./src/preflights/*"],
+      "registry": ["./src/registry"],
+      "registry/*": ["./src/registry/*"],
       "utils": ["./src/utils"],
       "utils/*": ["./src/utils/*"]
     }

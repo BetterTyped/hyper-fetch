@@ -4,6 +4,7 @@ import * as path from "node:path";
 import { z } from "zod";
 
 import { postgresEmitSchema, trailbaseEmitSchema } from "../codegen/emitters/presets/presets.config";
+import { INTEGRITY_PATTERN } from "../registry/integrity";
 
 const sdkEntrySchema = z.object({
   name: z
@@ -17,11 +18,22 @@ const sdkEntrySchema = z.object({
   output: z.string().min(1).describe("The directory the SDK is written to, relative to the config file"),
   headers: z.record(z.string(), z.string()).optional().describe("Headers sent when `source` is a URL"),
   reader: z.literal("openapi").optional().describe("The default: OpenAPI 3 or Swagger 2.0, told apart by the document"),
+  integrity: z
+    .string()
+    .regex(INTEGRITY_PATTERN, "Use `sha256-` followed by the base64 hash")
+    .optional()
+    .describe("The `sha256-<base64>` hash the schema must match, checked before every generation"),
+  emit: z
+    .object({
+      mocks: z.boolean().optional().describe("Writes `<name>.mocks.ts` with a mock of every operation"),
+    })
+    .optional()
+    .describe("The files to generate next to `<name>.sdk.ts`, which is always generated"),
 });
 
 /** A database read over a connection string, from which table types and collections are generated */
 const postgresEntrySchema = sdkEntrySchema
-  .omit({ headers: true, reader: true })
+  .omit({ headers: true, reader: true, integrity: true })
   .extend({
     reader: z.literal("postgres").describe("Reads the tables of a Postgres schema from the catalog"),
     // Accepts `undefined` in its type, so `process.env.DATABASE_URL` needs no `!`, and says what to set when it is
@@ -42,7 +54,7 @@ const postgresEntrySchema = sdkEntrySchema
 
 /** The PostgREST root document, from which table types and collections are generated without a database connection */
 const postgrestEntrySchema = sdkEntrySchema
-  .omit({ reader: true })
+  .omit({ reader: true, integrity: true })
   .extend({
     reader: z.literal("postgrest").describe("Reads the tables of the document PostgREST serves at its root"),
     source: z
@@ -73,7 +85,7 @@ const postgrestEntrySchema = sdkEntrySchema
 
 /** A TrailBase server, whose record APIs get types and collections */
 const trailbaseEntrySchema = sdkEntrySchema
-  .omit({ reader: true })
+  .omit({ reader: true, integrity: true })
   .extend({
     reader: z.literal("trailbase").describe("Reads the record APIs of a TrailBase server"),
     source: z
@@ -116,6 +128,12 @@ export type DatabaseEntry =
   | z.output<typeof postgrestEntrySchema>
   | z.output<typeof trailbaseEntrySchema>;
 
+/** One entry of `sdks`: an SDK, or the table types and collections of a database */
+export type ConfigEntry = SdkEntry | DatabaseEntry;
+
+/** Whether an entry generates an SDK from a schema, rather than collections from a database */
+export const isSdkEntry = (entry: ConfigEntry): entry is SdkEntry => entry.reader === undefined || entry.reader === "openapi";
+
 /** The contents of `hyper-fetch.config.ts`, as it is written */
 export type HyperFetchConfig = z.input<typeof hyperFetchConfigSchema>;
 
@@ -133,7 +151,7 @@ export type LoadedHyperFetchConfig = z.output<typeof hyperFetchConfigSchema>;
  *
  * export default defineConfig({
  *   sdks: [
- *     { name: "petstore", source: "./openapi.yaml", output: "src/api" },
+ *     { name: "petstore", source: "./openapi.yaml", output: "src/api", emit: { mocks: true } },
  *     { name: "app", reader: "postgres", source: process.env.DATABASE_URL, output: "src/db" },
  *     { name: "trail", reader: "trailbase", source: "http://localhost:4000", output: "src/db" },
  *   ],
@@ -160,7 +178,15 @@ export const findConfigFile = (cwd: string): string | undefined => {
  */
 export const loadConfigFile = async (file: string): Promise<LoadedHyperFetchConfig> => {
   const jiti = createJiti(file, { moduleCache: false });
-  const exported = await jiti.import(file, { default: true });
+  // `jiti.import` hands `.mjs` files to Node, which caches them for the life of the process, so an edited file would
+  // load stale. Evaluating the text reads every change.
+  const module: unknown = await jiti.evalModule(fs.readFileSync(file, "utf8"), {
+    filename: file,
+    async: true,
+    forceTranspile: true,
+  });
+  // ES modules come back with their default export on `default`, CommonJS ones as `module.exports`
+  const exported = typeof module === "object" && module !== null && "default" in module ? module.default : module;
   const result = hyperFetchConfigSchema.safeParse(exported);
 
   if (!result.success) {
