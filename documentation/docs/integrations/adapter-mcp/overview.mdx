@@ -253,7 +253,7 @@ const searchDocs = api.tools.searchDocs.$query.setStaleTime(60_000);
 
 ## Browsers and CORS
 
-The spec doesn't define CORS, so whether a browser can call a server depends on the server. Checked in July 2026:
+The spec doesn't define CORS, so whether a browser can call a server depends on the server. Checked in December 2026:
 
 - Some public servers, like DeepWiki, Hugging Face and Microsoft Learn, allow any origin.
 - Some allow a fixed list of headers. A preflight with `Mcp-Param-*` headers is refused there, so skip
