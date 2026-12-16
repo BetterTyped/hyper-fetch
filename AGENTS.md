@@ -19,6 +19,7 @@ dependents.
 | `packages/adapter-axios`          | `@hyper-fetch/axios`           | `axios`           |
 | `packages/adapter-graphql`        | `@hyper-fetch/graphql`         | `graphql`         |
 | `packages/adapter-orpc`           | `@hyper-fetch/orpc`            | `orpc`            |
+| `packages/adapter-convex`         | `@hyper-fetch/convex`          | `convex`          |
 | `packages/adapter-firebase`       | `@hyper-fetch/firebase`        | `firebase`        |
 | `packages/adapter-firebase-admin` | `@hyper-fetch/firebase-admin`  | `firebase-admin`  |
 | `packages/hono`                   | `@hyper-fetch/hono`            | `hono`            |
@@ -79,6 +80,14 @@ pnpm test:firebase
 
 ```bash
 pnpm exec firebase emulators:exec "npx vitest run __tests__/features/constraints/constraints.base.spec.ts"
+```
+
+- `packages/adapter-convex/__backend__` holds specs that run on a self-hosted Convex backend in Docker, so the affected
+  command skips them. When `packages/adapter-convex`, `core`, `sockets` or `db` change, run them too. CI runs them in
+  the `convex-tests` job:
+
+```bash
+packages/adapter-convex/__backend__/start.sh && pnpm test:convex
 ```
 
 - Fix every error you introduced before reporting the work as complete. Never report a check you did not run.

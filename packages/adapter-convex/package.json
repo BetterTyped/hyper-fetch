@@ -1,0 +1,84 @@
+{
+  "name": "@hyper-fetch/convex",
+  "version": "0.0.0",
+  "description": "Convex adapter for HyperFetch: typed requests and live listeners on Convex functions, and a @hyper-fetch/db collection preset",
+  "author": "Maciej Pyrc <maciekpyrc@gmail.com>, Kacper Skawina <kacper.skawina@gmail.com>",
+  "homepage": "https://hyperfetch.bettertyped.com/docs/integrations/adapter-convex/overview/",
+  "license": "Apache-2.0",
+  "main": "dist/index.mjs",
+  "module": "dist/index.mjs",
+  "types": "dist/index.d.ts",
+  "source": "src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.mjs"
+    },
+    "./db": {
+      "types": "./dist/db/index.d.ts",
+      "default": "./dist/db.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "typesVersions": {
+    "*": {
+      "db": [
+        "./dist/db/index.d.ts"
+      ]
+    }
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:backend": "vitest run --config vitest.backend.config.ts",
+    "start": "pnpm build && npx run-when-changed --watch 'src/**/*.ts' --exec 'pnpm build'",
+    "build": "vite build",
+    "lint": "oxlint .",
+    "format": "oxfmt --write .",
+    "typecheck": "tsgo --noEmit --emitDeclarationOnly false && tsgo --noEmit -p __tests__/tsconfig.json && tsgo --noEmit -p __backend__/tsconfig.json && node scripts/type-budget.mjs",
+    "tests": "pnpm lint-staged"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/BetterTyped/hyper-fetch.git",
+    "directory": "packages/adapter-convex"
+  },
+  "bugs": {
+    "url": "https://github.com/BetterTyped/hyper-fetch/issues"
+  },
+  "peerDependencies": {
+    "@hyper-fetch/core": "*",
+    "@hyper-fetch/db": "*",
+    "@hyper-fetch/sockets": "*",
+    "convex": "^1.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@hyper-fetch/db": {
+      "optional": true
+    },
+    "convex": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@hyper-fetch/db": "workspace:*",
+    "convex": "1.51.2",
+    "zod": "^4.4.1"
+  },
+  "lint-staged": {
+    "*.{js,jsx,ts,tsx}": [
+      "vitest related --run --passWithNoTests"
+    ]
+  },
+  "keywords": [
+    "convex",
+    "realtime",
+    "live-queries",
+    "react",
+    "typescript",
+    "hyperfetch"
+  ]
+}
