@@ -20,6 +20,12 @@ one line here in the same change.
 - **Convex function**: a query, mutation or action of a Convex deployment. Its path in Convex's generated `api` is the
   endpoint or listener topic, its kind is the request method and its arguments are the payload. A query function is
   also a listener, whose events are its whole result each time it changes.
+- **MCP resource**: a document of an MCP server, read by its URI with `resources/read`. In a resource template, each
+  `{name}` variable is a request param written `:name`.
+- **MCP revision**: the version of the MCP spec a call speaks, sent as `MCP-Protocol-Version`. `@hyper-fetch/mcp` speaks
+  only the stateless `2026-07-28` revision, one `POST` per call with no session.
+- **Input required**: an MCP result that asks for more input, such as a confirmation, before the server answers
+  (`resultType: "input_required"`). It resolves as an error of kind `input_required`.
 - **Response**: the object `send()` resolves with: `data`, `error`, `status`, `success`, `extra`, `requestTimestamp` and
   `responseTimestamp`.
 - **Typed endpoint**: an endpoint that carries its response and payload types in the `__apiType` decoration, like a

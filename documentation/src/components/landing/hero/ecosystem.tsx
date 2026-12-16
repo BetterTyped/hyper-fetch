@@ -32,6 +32,11 @@ export const backends: {
     src: "/img/integration-orpc-dark.svg",
   },
   {
+    name: "MCP",
+    to: "/docs/integrations/adapter-mcp/overview",
+    src: "/img/integration-mcp-dark.svg",
+  },
+  {
     name: "Hono",
     to: "/docs/integrations/hono/overview",
     src: "/img/integration-hono.svg",
