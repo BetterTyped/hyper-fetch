@@ -1,0 +1,79 @@
+{
+  "name": "@hyper-fetch/postgrest",
+  "version": "0.0.0",
+  "description": "PostgREST for HyperFetch: query Supabase, Neon and self-hosted PostgREST with typed requests and live db collections",
+  "author": "Maciej Pyrc <maciekpyrc@gmail.com>, Kacper Skawina <kacper.skawina@gmail.com>",
+  "homepage": "https://hyperfetch.bettertyped.com/docs/db/postgrest/",
+  "license": "Apache-2.0",
+  "main": "dist/index.mjs",
+  "module": "dist/index.mjs",
+  "types": "dist/index.d.ts",
+  "source": "src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.mjs"
+    },
+    "./db": {
+      "types": "./dist/db/index.d.ts",
+      "default": "./dist/db.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "typesVersions": {
+    "*": {
+      "db": [
+        "./dist/db/index.d.ts"
+      ]
+    }
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:backend": "docker compose up -d --wait && POSTGREST_URL=http://localhost:3790 vitest run; status=$?; docker compose down; exit $status",
+    "start": "pnpm build && npx run-when-changed --watch 'src/**/*.ts' --exec 'pnpm build'",
+    "build": "vite build",
+    "lint": "oxlint .",
+    "format": "oxfmt --write .",
+    "typecheck": "tsgo --noEmit --emitDeclarationOnly false && tsgo --noEmit -p __tests__/tsconfig.json",
+    "tests": "pnpm lint-staged"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/BetterTyped/hyper-fetch.git",
+    "directory": "packages/adapter-postgrest"
+  },
+  "bugs": {
+    "url": "https://github.com/BetterTyped/hyper-fetch/issues"
+  },
+  "peerDependencies": {
+    "@hyper-fetch/core": "*",
+    "@hyper-fetch/db": "*"
+  },
+  "peerDependenciesMeta": {
+    "@hyper-fetch/db": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@hyper-fetch/db": "workspace:*",
+    "zod": "^4.4.1"
+  },
+  "lint-staged": {
+    "*.{js,jsx,ts,tsx}": [
+      "vitest related --run --passWithNoTests"
+    ]
+  },
+  "keywords": [
+    "postgrest",
+    "postgres",
+    "supabase",
+    "neon",
+    "rest",
+    "typescript",
+    "hyperfetch"
+  ]
+}

@@ -100,9 +100,9 @@ const Message = convexQueryCollection(MessageSchema, {
   although PostgREST could send them (see Open questions). Writes ask for the written rows back
   (`Prefer: return=representation`, or `.select()` in supabase-js), so a write needs no `onSuccess` and confirms with
   the row the server stored.
-- One preset, `postgrestCollection` in `@hyper-fetch/postgrest`, runs on the core fetch adapter and serves every
-  PostgREST server: Supabase, Neon's Data API and self-hosted PostgREST. Authentication is the user's Client
-  configuration, as for any request.
+- One preset, `postgrestCollection` in `@hyper-fetch/postgrest`, runs on `PostgrestAdapter` and serves every PostgREST
+  server: Supabase, Neon's Data API and self-hosted PostgREST. Authentication is the user's Client configuration, as for
+  any request.
 - **Supabase** adds Realtime to it. `supabaseCollection` in `@hyper-fetch/supabase/db` is the PostgREST preset plus
   syncs on `postgres_changes` events, read by a socket adapter over a supabase-js channel. INSERT, UPDATE and DELETE map
   to the db's three event types, with the rules phase 0 found in Realtime's source:
@@ -206,8 +206,8 @@ plugins, devtools and the planner's `explain()` working on them unchanged, at th
 - One package per backend, each with an adapter at its main entry and its preset at a `/db` subpath, as
   `@hyper-fetch/firebase/db` does. `@hyper-fetch/db` and the backend's SDK are optional peer dependencies, so the
   adapter alone never loads the db.
-- `@hyper-fetch/postgrest` needs no SDK and no adapter of its own. `@hyper-fetch/supabase` depends on it and adds the
-  Realtime socket adapter.
+- `@hyper-fetch/postgrest` needs no SDK. Its adapter is the core fetch adapter with one change, query params as
+  `[name, value]` pairs (phase 1 found why). `@hyper-fetch/supabase` depends on it and adds the Realtime socket adapter.
 - `@hyper-fetch/db` never depends on a backend.
 - New packages go through the `publish-new-package` skill for the first npm publish and trusted publishing.
 
@@ -299,9 +299,9 @@ db additions, then the sync engines that need them. The Plan below has the phase
 
 ## Plan
 
-Status of the plan: phase 0 is done. Its spikes were answered from the source of Supabase Realtime and convex-js
-(December 2026) and from the db's own `normalize`, not from running stacks. Each package phase confirms its answer in
-its real-backend job.
+Status of the plan: phases 0 and 1 are done. The spikes of phase 0 were answered from the source of Supabase Realtime
+and convex-js (December 2026) and from the db's own `normalize`, not from running stacks. Each package phase confirms
+its answer in its real-backend job.
 
 Each phase ends in something that ships on its own: a package on npm, or a release of `@hyper-fetch/db`. A phase starts
 once the phases it depends on have merged. Phases without a dependency between them can run at the same time.
@@ -350,9 +350,18 @@ Done. Each answer is written into the Decision and the phases above and below:
 
 ### Phase 1: `@hyper-fetch/postgrest`
 
-- `postgrestCollection(schema, { client, table, key, version?, select? })` on the core fetch adapter. A list loader with
-  the notation above, ranges for pages, and reads by key and by keys (`id=eq.1`, `id=in.(1,2)`). Inserts, updates and
-  deletes that send `Prefer: return=representation` and read the stored rows from the response.
+- `postgrestCollection(schema, { client, table, key, version?, select?, compare?, gcTime? })` on `PostgrestAdapter`. A
+  list loader with the notation above and `limit` for pages, reads by keys batched into `id=in.(1,2)`, and inserts,
+  updates and deletes that send `Prefer: return=representation` and read the stored rows from the response.
+- `PostgrestAdapter` is the fetch adapter with query params as `[name, value]` pairs. The db merges a loader's request
+  patches key by key, so `likes=gte.3` and `likes=lt.8`, or two `orderBy` fields, would replace each other in a query
+  params object. A list of pairs adds up instead, keeps every repeated name and joins the `order` entries. Changing how
+  the db merges patches would change every collection, so the fix lives in the adapter, and the preset refuses a client
+  without it.
+- The notation matches the client's semantics: `eq` on `null` is `is.null`, a list with `null` becomes
+  `or=(field.is.null,field.in.(...))`, strings in lists are quoted, and `orderBy` sends `nullsfirst` ascending and
+  `nullslast` descending, because the db orders `null` first. Text still orders by the database's collation, so the
+  documentation asks for `COLLATE "C"` or `compare` on sorted text columns.
 - `select` defaults to the row's columns. It accepts embedded resources, such as `select=*,author:users(*)`, and the
   string is not parsed into types: the schema describes the row, embedded fields included, and a preset given a `select`
   validates data from the server, because nothing else checks the string against the schema. Embedded rows reach their
@@ -362,7 +371,9 @@ Done. Each answer is written into the Decision and the phases above and below:
   are not supported.
 - No socket and no syncs: PostgREST has no change stream. Collections stay current through refetches, mutations and
   ingests, or through the Supabase and Electric presets.
-- The real-backend job starts Postgres and PostgREST in Docker, with tables and roles from a seed file.
+- The specs run on a PostgREST fake in memory in the `tests` job, and the same specs run against Postgres 17 and
+  PostgREST in Docker in their own job, so the fake cannot drift from the real server. They passed on PostgREST 12.2 and
+  16.8.
 - One run against a Neon project's Data API before the first release, done by hand and recorded in the pull request,
   because CI has no Neon account.
 

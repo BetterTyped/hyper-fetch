@@ -128,6 +128,7 @@
       "@hyper-fetch/cli": "workspace:*",
       "eslint-plugin-hyper-fetch": "workspace:*",
       "@hyper-fetch/orpc": "workspace:*",
+      "@hyper-fetch/postgrest": "workspace:*",
       "@hyper-fetch/trpc": "workspace:*",
       "@hyper-fetch/plugin-devtools": "workspace:*",
       "@hyper-fetch/testing": "workspace:*",

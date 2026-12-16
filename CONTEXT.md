@@ -168,6 +168,10 @@ one line here in the same change.
   Postgres transaction id, so `onSuccess: "sync"` confirms that write and not any change of its row.
 - **Row storage** (proposed, ADR 0004): persistence that stores and updates rows one by one, such as on IndexedDB,
   instead of one serialized value per collection.
+- **PostgREST pair**: one query parameter as `[name, value]`, such as `["likes", "gte.3"]`. `PostgrestAdapter` writes a
+  list of pairs with every repeated name kept, because PostgREST applies each filter on a column.
+- **Embedded resource**: rows of another table that PostgREST returns inside a row, named in `select`, such as
+  `author:users(*)`. `postgrestCollection` reads them and leaves them out of writes; `normalize` stores them.
 
 ## Tooling
 

@@ -1,0 +1,150 @@
+---
+sidebar_position: 4.5
+title: DB PostgREST, Supabase and Neon
+description:
+  "postgrestCollection declares a @hyper-fetch/db collection for a Postgres table served by PostgREST, Supabase or Neon,
+  with every filter sent to the server."
+sidebar_label: PostgREST
+---
+
+# PostgREST
+
+`postgrestCollection` from `@hyper-fetch/postgrest/db` declares a whole db collection for a Postgres table in one call.
+It works with every PostgREST server: Supabase, Neon's Data API and self-hosted PostgREST. Queries become PostgREST
+filters, and writes return the rows the database stored.
+
+:::tip Purpose
+
+1. **One call**: list loads, reads by key and writes come from the table, schema and key.
+2. **Every operator on the server**: `eq`, `gt`, `gte`, `lt`, `lte`, `inArray` and `orderBy` become PostgREST filters,
+   so a list loads only the rows it shows.
+3. **The database's rows**: inserts and updates return what Postgres stored, with defaults, triggers and generated keys.
+4. **Embedded resources**: `select` reads related rows in the same request, and `normalize` sends them to their own
+   collection.
+
+:::
+
+---
+
+## Setup
+
+```bash npm2yarn2pnpm
+npm install @hyper-fetch/core @hyper-fetch/db @hyper-fetch/postgrest
+```
+
+```ts title="db.ts"
+import { Client } from "@hyper-fetch/core";
+import { createDb } from "@hyper-fetch/db";
+import { PostgrestAdapter } from "@hyper-fetch/postgrest";
+import { postgrestCollection } from "@hyper-fetch/postgrest/db";
+
+// Supabase: https://<project>.supabase.co/rest/v1, Neon: your branch's Data API URL
+const client = new Client({ url: "http://localhost:3000" }).setAdapter(PostgrestAdapter());
+
+const Post = postgrestCollection(PostSchema, {
+  client,
+  table: "posts",
+  key: "id",
+});
+
+export const db = createDb({ post: Post });
+```
+
+- The client needs [`PostgrestAdapter`](/docs/integrations/adapter-postgrest/overview), which writes several filters on
+  one column the way PostgREST reads them. The preset throws on a client without it.
+- Add your API key and user token in the client's `onAuth`, as for any request.
+
+---
+
+## Queries
+
+```ts title="Query posts"
+const query = db.post
+  .where((post) => and(eq(post.team_id, 1), gte(post.likes, 3)))
+  .orderBy((post) => post.likes, "desc")
+  .limit(20);
+// GET /posts?team_id=eq.1&likes=gte.3&limit=20&order=likes.desc.nullslast
+```
+
+| db                       | PostgREST                                  |
+| ------------------------ | ------------------------------------------ |
+| `eq(field, value)`       | `field=eq.value`, `field=is.null` for null |
+| `gt`, `gte`, `lt`, `lte` | `field=gt.value`, and so on                |
+| `inArray(field, values)` | `field=in.(...)`, with strings quoted      |
+| `orderBy(field, "asc")`  | `order=field.asc.nullsfirst`               |
+| `limit(n)`, pages        | `limit=n`                                  |
+| `findOne(key)`           | `key=in.(...)`, batched with other reads   |
+
+- Conditions joined by a top-level `and` are sent to the server. `or` and `not` run on the rows the db holds.
+- `null` sorts first ascending and last descending, as it does on the client, so a query answered from loaded rows keeps
+  the server's order.
+- Postgres orders text by the database's collation, and the client by code point. Give text columns you sort or compare
+  `COLLATE "C"`, or pass `compare` for them.
+
+---
+
+## Writes
+
+```ts title="Write posts"
+await db.post.insert({ team_id: 1, title: "New" }); // the database assigns the id
+await db.post.update(id, { title: "Renamed" });
+await db.post.delete(id);
+```
+
+- Inserts send `POST`, updates `PATCH /posts?id=eq.<id>` and deletes `DELETE /posts?id=eq.<id>`.
+- Inserts and updates send `Prefer: return=representation`, and the row PostgREST returns replaces the optimistic one.
+- An insert without a key gets a temporary key until the response brings the database's. Let the schema's input leave
+  out the key and columns with defaults, for example with `z.number().optional()`.
+- A write PostgREST rejects, such as a duplicate key or a row level security violation, rolls back and resolves with
+  `{ success: false, error }`.
+
+---
+
+## Embedded resources
+
+```ts title="Posts with their author"
+const User = collection(UserSchema, { key: "id" });
+const Post = postgrestCollection(PostWithAuthorSchema, {
+  client,
+  table: "posts",
+  key: "id",
+  select: "*,author:users(*)",
+}).normalize(User, (post) => (post.author ? [post.author] : []));
+```
+
+- `select` is sent as written and is not checked against the schema, so a collection with a `select` validates every row
+  from the server.
+- Writes leave embedded fields out. Renamed columns and spread embeds (`...users(name)`) only suit collections that
+  read.
+- Without embedding, a [join](/docs/db/related-data) loads related rows through their collection's key reads, in one
+  `in.(...)` request per list.
+
+:::note When to use it
+
+- Use it when several views read the same Postgres tables and should share rows, optimistic writes and the outbox.
+- PostgREST has no change stream, so rows other clients change show on the next load. Use `refetch()` or `gcTime` to
+  control when that happens.
+
+:::
+
+---
+
+:::secondary Summary
+
+- `postgrestCollection(schema, { client, table, key })` declares loads, key reads and writes on a `PostgrestAdapter`
+  client.
+- Operators, orders and limits are sent as PostgREST filters, with nulls ordered as on the client.
+- Writes return the database's rows, and `select` embeds related rows that `normalize` stores.
+
+:::
+
+## Next steps
+
+<LinkCard
+  type="integrations"
+  title="PostgREST adapter"
+  description="PostgREST requests with repeated filters, without the db."
+  to="/docs/integrations/adapter-postgrest/overview"
+/>
+
+- Related: [Related data](/docs/db/related-data), [Firestore](/docs/db/firestore), [DB overview](/docs/db/overview).
