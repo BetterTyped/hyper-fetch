@@ -1,5 +1,10 @@
 import type { CollectionsConfig } from "codegen/emitters/presets/presets.config";
-import { emitCollections, emitTableTypes } from "codegen/emitters/presets/presets.emitter";
+import {
+  emitCollections,
+  emitTableTypes,
+  getSchemaName,
+  getTableSchemas,
+} from "codegen/emitters/presets/presets.emitter";
 import type { ColumnModel, DatabaseModel, TableModel } from "codegen/emitters/presets/table-model.types";
 
 const column = (name: string, overrides: Partial<ColumnModel> = {}): ColumnModel => ({
@@ -26,7 +31,13 @@ const createModel = (tables: TableModel[], enums: DatabaseModel["enums"] = []): 
 });
 
 const emit = (model: DatabaseModel, config: CollectionsConfig) =>
-  emitCollections({ model, config, typesModule: "./app.types", header: "// header" });
+  emitCollections({
+    model,
+    config,
+    types: { from: "generated", module: "./app.types" },
+    schemasModule: "./app.schemas",
+    header: "// header",
+  });
 
 describe("Codegen [ Preset emitter ]", () => {
   describe("when printing types", () => {
@@ -177,10 +188,38 @@ describe("Codegen [ Preset emitter ]", () => {
   });
 
   describe("when printing collections", () => {
-    it("should write one collection per table with the postgrest preset", () => {
-      const { code, skipped } = emit(createModel([table("posts"), table("users")]), { preset: "postgrest" });
+    it("should write one collection per table with the postgrest preset, checking rows with generated schemas", () => {
+      const { code, skipped, tables } = emit(createModel([table("posts"), table("users")]), { preset: "postgrest" });
 
       expect(skipped).toStrictEqual([]);
+      expect(tables.map((item) => item.name)).toStrictEqual(["posts", "users"]);
+      expect(code).toBe(
+        [
+          "// header",
+          "",
+          `import type { ClientInstance } from "@hyper-fetch/core";`,
+          `import { postgrestCollection } from "@hyper-fetch/postgrest/db";`,
+          "",
+          `import { postsSchema, usersSchema } from "./app.schemas";`,
+          "",
+          "/**",
+          " * One collection per table, made with `postgrestCollection`. Pass the result to `createDb`.",
+          " *",
+          " * @example",
+          " * const db = createDb(createCollections({ client }));",
+          " */",
+          "export const createCollections = ({ client }: { client: ClientInstance }) => ({",
+          `  posts: postgrestCollection(postsSchema, { client, table: "posts", key: "id" }),`,
+          `  users: postgrestCollection(usersSchema, { client, table: "users", key: "id" }),`,
+          "});",
+          "",
+        ].join("\n"),
+      );
+    });
+
+    it("should type collections with rowType and check nothing with validate false", () => {
+      const { code } = emit(createModel([table("posts"), table("users")]), { preset: "postgrest", validate: false });
+
       expect(code).toBe(
         [
           "// header",
@@ -214,9 +253,7 @@ describe("Codegen [ Preset emitter ]", () => {
       expect(code).toContain(
         "export const createCollections = ({ client, socket }: { client: ClientInstance; socket: SocketInstance }) => ({",
       );
-      expect(code).toContain(
-        `posts: supabaseCollection(rowType<PostsRow, PostsInsert>(), { client, socket, table: "posts", key: "id" }),`,
-      );
+      expect(code).toContain(`posts: supabaseCollection(postsSchema, { client, socket, table: "posts", key: "id" }),`);
     });
 
     it("should pass the socket of the trailbase preset to record APIs that enable subscriptions", () => {
@@ -229,11 +266,9 @@ describe("Codegen [ Preset emitter ]", () => {
         "export const createCollections = ({ client, socket }: { client: ClientInstance; socket?: SocketInstance }) => ({",
       );
       expect(code).toContain(
-        `todos: trailbaseCollection(rowType<TodosRow, TodosInsert>(), { client, socket, api: "todos", key: "id", pageSize: 50 }),`,
+        `todos: trailbaseCollection(todosSchema, { client, socket, api: "todos", key: "id", pageSize: 50 }),`,
       );
-      expect(code).toContain(
-        `notes: trailbaseCollection(rowType<NotesRow, NotesInsert>(), { client, api: "notes", key: "id" }),`,
-      );
+      expect(code).toContain(`notes: trailbaseCollection(notesSchema, { client, api: "notes", key: "id" }),`);
     });
 
     it("should take no socket in the trailbase preset when no record API enables subscriptions", () => {
@@ -284,7 +319,7 @@ describe("Codegen [ Preset emitter ]", () => {
     it("should quote a table name that is not an identifier", () => {
       const { code } = emit(createModel([table("audit-log")]), { preset: "postgrest" });
 
-      expect(code).toContain(`"audit-log": postgrestCollection(rowType<AuditLogRow, AuditLogInsert>(), {`);
+      expect(code).toContain(`"audit-log": postgrestCollection(auditLogSchema, {`);
     });
 
     it("should skip tables without a key a collection can use, with the reason", () => {
@@ -337,9 +372,9 @@ describe("Codegen [ Preset emitter ]", () => {
       const { code, skipped } = emit(model, { preset: "postgrest", tables: {} });
 
       expect(skipped).toStrictEqual([]);
-      expect(code).toContain(`constructor: postgrestCollection(rowType<ConstructorRow, ConstructorInsert>(), {`);
+      expect(code).toContain(`constructor: postgrestCollection(constructorSchema, {`);
       expect(code).toContain(`{ client, table: "constructor", key: "id" }`);
-      expect(code).toContain(`["__proto__"]: postgrestCollection(rowType<ProtoRow, ProtoInsert>(), {`);
+      expect(code).toContain(`["__proto__"]: postgrestCollection(protoSchema, {`);
       expect(code).toContain(`{ client, table: "__proto__", key: "id" }`);
       expect(code).toContain(`{ client, table: "toString", key: "id" }`);
     });
@@ -374,10 +409,29 @@ describe("Codegen [ Preset emitter ]", () => {
       expect(code).not.toContain("axb:");
     });
 
+    it("should type collections with Supabase's Database type, and a view with its Row alone", () => {
+      const { code } = emitCollections({
+        model: createModel([table("posts"), table("post titles", { kind: "view", primaryKey: undefined })]),
+        config: { preset: "supabase", validate: false, tables: { "post titles": { key: "id" } } },
+        types: { from: "supabase", module: "../database.types", schema: "blog" },
+        schemasModule: "./app.schemas",
+        header: "// header",
+      });
+
+      expect(code).toContain(`import type { Database } from "../database.types";`);
+      expect(code).toContain(
+        `posts: supabaseCollection(rowType<Database["blog"]["Tables"]["posts"]["Row"], Database["blog"]["Tables"]["posts"]["Insert"]>(), {`,
+      );
+      expect(code).toContain(
+        `"post titles": supabaseCollection(rowType<Database["blog"]["Views"]["post titles"]["Row"]>(), {`,
+      );
+    });
+
     it("should write an empty object when no table gets a collection", () => {
       const { code } = emit(createModel([table("logs", { primaryKey: [] })]), { preset: "postgrest" });
 
       expect(code).not.toContain("./app.types");
+      expect(code).not.toContain("./app.schemas");
       expect(code).toContain("export const createCollections = ({ client }: { client: ClientInstance }) => ({\n});");
     });
 
@@ -430,6 +484,63 @@ describe("Codegen [ Preset emitter ]", () => {
       ])("should throw for %s", (_, config, message) => {
         expect(() => emit(model, config)).toThrow(message);
       });
+    });
+  });
+
+  describe("when listing generated schemas", () => {
+    it("should name a table's schema in camelCase, and one that starts with a digit with an underscore", () => {
+      expect([getSchemaName("post_titles"), getSchemaName("audit-log"), getSchemaName("2fa_codes")]).toStrictEqual([
+        "postTitlesSchema",
+        "auditLogSchema",
+        "_2FaCodesSchema",
+      ]);
+    });
+
+    it("should check Insert on the way in and Row on the way out, with the generated types", () => {
+      const model = createModel([table("posts")]);
+
+      const { schemas, imports } = getTableSchemas({
+        model,
+        tables: model.tables,
+        types: { from: "generated", module: "./app.types" },
+      });
+
+      expect(imports).toStrictEqual([`import type { PostsInsert, PostsRow } from "./app.types";`]);
+      expect(schemas).toStrictEqual([
+        {
+          name: "postsSchema",
+          input: "PostsInsert",
+          output: "PostsRow",
+          schema: {
+            title: "posts",
+            type: "object",
+            properties: { id: { type: "number" }, title: { type: "string" } },
+            required: ["title"],
+          },
+        },
+      ]);
+    });
+
+    it("should take Supabase's types, and a view's Row on the way in too", () => {
+      const model = createModel([table("posts"), table("titles", { kind: "view" })]);
+
+      const { schemas, imports } = getTableSchemas({
+        model,
+        tables: model.tables,
+        types: { from: "supabase", module: "./database.types", schema: "public" },
+      });
+
+      expect(imports).toStrictEqual([`import type { Database } from "./database.types";`]);
+      expect(schemas.map(({ input, output }) => [input, output])).toStrictEqual([
+        [`Database["public"]["Tables"]["posts"]["Insert"]`, `Database["public"]["Tables"]["posts"]["Row"]`],
+        [`Database["public"]["Views"]["titles"]["Row"]`, `Database["public"]["Views"]["titles"]["Row"]`],
+      ]);
+    });
+
+    it("should import no types without tables", () => {
+      expect(
+        getTableSchemas({ model: createModel([]), tables: [], types: { from: "generated", module: "./app.types" } }),
+      ).toStrictEqual({ schemas: [], imports: [] });
     });
   });
 });

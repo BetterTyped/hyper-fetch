@@ -4513,6 +4513,9 @@ importers:
       '@hyper-fetch/supabase':
         specifier: workspace:*
         version: link:../adapter-supabase
+      '@hyper-fetch/trailbase':
+        specifier: workspace:*
+        version: link:../adapter-trailbase
       '@types/fs-extra':
         specifier: ^11.0.4
         version: 11.0.4

@@ -53,17 +53,18 @@ export default defineConfig({
 npx hyper-fetch generate
 ```
 
-This writes `src/db/trail.types.ts` and `src/db/trail.db.ts`. Without `emit.collections`, it writes only the types.
+This writes `src/db/trail.types.ts`, `src/db/trail.schemas.ts` and `src/db/trail.db.ts`. Without `emit.collections`,
+it writes only the types.
 
 | Field              | Description                                                                                  |
 | ------------------ | -------------------------------------------------------------------------------------------- |
-| `name`             | Names the files `<name>.types.ts` and `<name>.db.ts`                                         |
+| `name`             | Names the files `<name>.types.ts`, `<name>.schemas.ts` and `<name>.db.ts`                    |
 | `reader`           | `"trailbase"`                                                                                |
 | `source`           | The server's URL. A missing environment variable fails with a message that says so          |
 | `config`           | The server's config, relative to the config file. Defaults to `traildepot/config.textproto`  |
 | `headers`          | Headers sent with every schema request, such as a user's `Authorization`                     |
 | `output`           | The folder the files are written to, relative to the config file                             |
-| `emit.collections` | Writes `<name>.db.ts`. See [Collections](#collections)                                       |
+| `emit.collections` | Writes `<name>.db.ts` and `<name>.schemas.ts`. See [Collections](#collections)               |
 
 TrailBase has no endpoint that lists record APIs, so the reader takes their names from `record_apis` in the config the
 server runs with. The server has to be running.
@@ -140,14 +141,18 @@ export type TodosUpdate = {
 
 ```ts title="src/db/trail.db.ts"
 import type { ClientInstance } from "@hyper-fetch/core";
-import { rowType } from "@hyper-fetch/db";
 import type { SocketInstance } from "@hyper-fetch/sockets";
 import { trailbaseCollection } from "@hyper-fetch/trailbase/db";
 
-import type { TodosInsert, TodosRow } from "./trail.types";
+import { todosSchema } from "./trail.schemas";
 
 export const createCollections = ({ client, socket }: { client: ClientInstance; socket?: SocketInstance }) => ({
-  todos: trailbaseCollection(rowType<TodosRow, TodosInsert>(), { client, socket, api: "todos", key: "id" }),
+  todos: trailbaseCollection(todosSchema, {
+    client,
+    socket,
+    api: "todos",
+    key: "id",
+  }),
 });
 ```
 
@@ -163,8 +168,13 @@ export const db = createDb(createCollections({ client, socket }));
 ```
 
 Only record APIs with `enable_subscriptions: true` get the socket. When none has it, `createCollections` takes only the
-client. Collections typed with `rowType` do not validate rows. Write a schema for the record APIs whose rows you want
-checked.
+client.
+
+`trail.schemas.ts` holds a generated schema per collection: printed code with no dependency, typed with `TodosInsert` as
+its input and `TodosRow` as its output. The collection checks every record you insert or update with it before it is
+sent: each column must have its type, `null` only where the column is nullable, and an insert must set the columns
+without a default. Set `validate: false` in `emit.collections` to type the collections with
+`rowType<TodosRow, TodosInsert>()` instead, check nothing and write no schemas.
 
 ---
 
@@ -198,6 +208,7 @@ type names: `todo_lists` gives `TodoListsRow`, `TodoListsInsert` and `TodoListsU
 | `include` | Record APIs to write collections for, by name or glob (`*` and `?`). Every one by default |
 | `exclude` | Record APIs to leave out, by name or glob                                            |
 | `tables`  | Options per record API, by its name                                                  |
+| `validate` | Check records with generated schemas, `true` by default. `false` writes `rowType`   |
 
 | Option     | Description                                                                       |
 | ---------- | --------------------------------------------------------------------------------- |
@@ -208,7 +219,7 @@ type names: `todo_lists` gives `TodoListsRow`, `TodoListsInsert` and `TodoListsU
 A record API without `key` gets types but no collection, and `generate` lists it:
 
 ```txt
-✔ src/db/trail.types.ts written, src/db/trail.db.ts written
+✔ src/db/trail.types.ts written, src/db/trail.schemas.ts written, src/db/trail.db.ts written
 ⚠ warn   audit: not read, the server refused to hand out its schema. Add SCHEMA to its acl_world in traildepot/config.textproto, or to its acl_authenticated and send a user's Authorization in headers.
 ⚠ warn   notes: no collection, the backend does not say which column is its primary key. Name its key in emit.collections.tables.notes.key.
 ```
@@ -236,6 +247,7 @@ that renames a column shows up at generation.
 - `reader: "trailbase"` takes the record APIs from `config.textproto` and reads each one's schema from the running
   server. Each record API needs `SCHEMA` in its ACL.
 - `<name>.types.ts` holds `Row`, `Insert` and `Update` for each record API.
+- `<name>.schemas.ts` holds a generated schema per collection, which checks the records you write.
 - `<name>.db.ts` holds one collection per record API whose key the config names, with the socket for record APIs that
   enable subscriptions.
 

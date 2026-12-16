@@ -123,6 +123,27 @@ describe("Config [ hyper-fetch.config ] database entries", () => {
     ).rejects.toThrow("sdks[0].emit.collections.preset");
   });
 
+  it("should take Supabase's types for postgres and postgrest entries only", async () => {
+    const collections = { preset: "supabase", types: { supabase: "./src/database.types.ts" } };
+    const entries = [
+      { name: "app", reader: "postgres", source: "postgres://localhost/app", output: "src/db" },
+      { name: "rest", reader: "postgrest", source: "http://localhost:3000", output: "src/db" },
+    ];
+    const trailbaseEntry = { name: "trail", reader: "trailbase", source: "http://localhost:4000", output: "src/db" };
+
+    const config = await load({ sdks: entries.map((entry) => ({ ...entry, emit: { collections } })) });
+
+    expect(config.sdks.map((entry) => entry.emit && "collections" in entry.emit && entry.emit.collections)).toStrictEqual([
+      collections,
+      collections,
+    ]);
+    await expect(
+      load({
+        sdks: [{ ...trailbaseEntry, emit: { collections: { preset: "trailbase", types: { supabase: "./a.ts" } } } }],
+      }),
+    ).rejects.toThrow("sdks[0].emit.collections");
+  });
+
   it("should read a postgrest entry with the columns the document leaves out", async () => {
     const entry = {
       name: "app",

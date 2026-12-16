@@ -1,6 +1,18 @@
+import * as lodash from "lodash";
+
+import type { SchemaDefinition } from "../schema/schema";
 import type { CollectionsConfig, TableConfig } from "./presets.config";
 import { matchesGlob, printDoc, printKey, printLiteralKey, toTypeName } from "./presets.utils";
 import type { ColumnModel, ColumnType, DatabaseModel, TableModel } from "./table-model.types";
+import { toTableJsonSchema } from "./table-schema";
+
+/**
+ * Where the row types of the collections come from: the types file the emitter wrote, or the `Database` type
+ * `supabase gen types` wrote, read in one of its schemas
+ */
+export type CollectionTypes =
+  | { from: "generated"; module: string }
+  | { from: "supabase"; module: string; schema: string };
 
 /** A table the emitter wrote no collection for, and why */
 export type SkippedTable = { table: string; reason: string };
@@ -217,8 +229,62 @@ const printOptions = (preset: Preset, { table, key }: { table: TableModel; key: 
 };
 
 /**
- * Prints `<name>.db.ts`: a `createCollections` function that returns one collection per table, made with the
- * preset, and typed with `rowType<Row, Insert>()` from the types file. The table and key come from the schema. Every
+ * The `Row` and `Insert` types of a collection. A view takes `Row` alone from `Database`, because `supabase gen types`
+ * prints no `Insert` for a view Postgres cannot update.
+ */
+const getRowTypes = (types: CollectionTypes, table: TableModel) => {
+  if (types.from === "generated") {
+    const names = getTableTypeNames(table.name);
+    return [names.row, names.insert];
+  }
+  const group = table.kind === "view" ? "Views" : "Tables";
+  const base = `Database[${JSON.stringify(types.schema)}]["${group}"][${JSON.stringify(table.name)}]`;
+  return table.kind === "view" ? [`${base}["Row"]`] : [`${base}["Row"]`, `${base}["Insert"]`];
+};
+
+/** The import of the row types of the tables, from the types file or Supabase's file */
+const printTypeImports = (types: CollectionTypes, tables: TableModel[]) => {
+  if (tables.length === 0) {
+    return [];
+  }
+  const names =
+    types.from === "supabase" ? ["Database"] : tables.flatMap((table) => getRowTypes(types, table).toReversed());
+  return [`import type { ${names.join(", ")} } from "${types.module}";`];
+};
+
+/** The name of a table's generated schema: `post_titles` becomes `postTitlesSchema` */
+export const getSchemaName = (table: string) => `${lodash.lowerFirst(toTypeName(table))}Schema`;
+
+/**
+ * The generated schemas of the tables that got a collection, for `emitSchemas`, with the imports of their types. Each
+ * one's input type is the table's `Insert` type, and its output type its `Row` type.
+ */
+export const getTableSchemas = ({
+  model,
+  tables,
+  types,
+}: {
+  model: DatabaseModel;
+  tables: TableModel[];
+  types: CollectionTypes;
+}): { schemas: SchemaDefinition[]; imports: string[] } => {
+  const schemas = tables.map((table) => {
+    const [row, insert = row] = getRowTypes(types, table);
+    return {
+      name: getSchemaName(table.name),
+      schema: toTableJsonSchema(table, model.enums),
+      input: insert,
+      output: row,
+    };
+  });
+  return { schemas, imports: printTypeImports(types, tables) };
+};
+
+/**
+ * Prints `<name>.db.ts`: a `createCollections` function that returns one collection per table, made with the preset.
+ * With `validate` (the default) each collection takes the table's generated schema from `schemasModule`, which checks
+ * the rows the server returns and the rows an insert sends. With `validate: false` it is typed with
+ * `rowType<Row, Insert>()` from the types file or from Supabase's `Database` type, and rows are not checked. The table and key come from the schema. Every
  * other option comes from the config, because a wrong guess, such as a `version` column, loses writes without an error.
  *
  * Tables are emitted when `include` matches them (every table by default), `exclude` does not, and they have a key.
@@ -227,15 +293,18 @@ const printOptions = (preset: Preset, { table, key }: { table: TableModel; key: 
 export const emitCollections = ({
   model,
   config,
-  typesModule,
+  types,
+  schemasModule,
   header,
 }: {
   model: DatabaseModel;
   config: CollectionsConfig;
-  /** The module the types are imported from, such as `./app.types` */
-  typesModule: string;
+  /** Where the row types come from, such as `{ from: "generated", module: "./app.types" }` */
+  types: CollectionTypes;
+  /** The module the generated schemas are imported from, such as `./app.schemas` */
+  schemasModule: string;
   header: string;
-}): { code: string; skipped: SkippedTable[] } => {
+}): { code: string; skipped: SkippedTable[]; tables: TableModel[] } => {
   const preset = presets[config.preset];
   const tableConfigs = config.tables ?? {};
   // Own keys only, so a table named `constructor` or `__proto__` never reads the prototype as its options
@@ -271,10 +340,8 @@ export const emitCollections = ({
     collections.push({ table, key: result.key });
   });
 
-  const typeImports = collections.flatMap(({ table }) => {
-    const names = getTableTypeNames(table.name);
-    return [names.insert, names.row];
-  });
+  const validate = config.validate !== false;
+  const tables = collections.map(({ table }) => table);
   // A preset whose socket is optional takes one only when a collection subscribes with it
   const socket = collections.some(({ table }) => takesSocket(preset, table)) ? preset.socket : "none";
   const params = {
@@ -283,20 +350,23 @@ export const emitCollections = ({
     none: "{ client }: { client: ClientInstance }",
   }[socket];
   const members = collections.map(({ table, key }) => {
-    const names = getTableTypeNames(table.name);
     const options = printOptions(preset, { table, key }, getTableConfig(table.name));
-    return `  ${printLiteralKey(table.name)}: ${preset.factory}(rowType<${names.row}, ${names.insert}>(), ${options}),`;
+    const schema = validate ? getSchemaName(table.name) : `rowType<${getRowTypes(types, table).join(", ")}>()`;
+    return `  ${printLiteralKey(table.name)}: ${preset.factory}(${schema}, ${options}),`;
   });
 
   const code = [
     header,
     [
       `import type { ClientInstance } from "@hyper-fetch/core";`,
-      `import { rowType } from "@hyper-fetch/db";`,
+      ...(validate ? [] : [`import { rowType } from "@hyper-fetch/db";`]),
       ...(socket === "none" ? [] : [`import type { SocketInstance } from "@hyper-fetch/sockets";`]),
       `import { ${preset.factory} } from "${preset.module}";`,
     ].join("\n"),
-    ...(typeImports.length > 0 ? [`import type { ${typeImports.join(", ")} } from "${typesModule}";`] : []),
+    ...(validate && tables.length > 0
+      ? [`import { ${tables.map((table) => getSchemaName(table.name)).join(", ")} } from "${schemasModule}";`]
+      : []),
+    ...(validate ? [] : printTypeImports(types, tables)),
     [
       `/**`,
       ` * One collection per table, made with \`${preset.factory}\`. Pass the result to \`createDb\`.`,
@@ -310,5 +380,5 @@ export const emitCollections = ({
     ].join("\n"),
   ].join("\n\n");
 
-  return { code: `${code}\n`, skipped };
+  return { code: `${code}\n`, skipped, tables };
 };

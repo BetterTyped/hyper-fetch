@@ -225,7 +225,8 @@ prints the breaking changes in the terminal and the browser console. `vite` is a
 
 An entry with `reader: "postgres"` reads the tables of a database from its catalog, over a connection string. It writes
 `<name>.types.ts` with `Row`, `Insert` and `Update` per table, typed like `supabase gen types`, and with
-`emit.collections`, `<name>.db.ts` with one `@hyper-fetch/db` collection per table.
+`emit.collections`, `<name>.db.ts` with one `@hyper-fetch/db` collection per table and `<name>.schemas.ts` with the
+generated schema each collection checks rows with. `validate: false` types the collections with `rowType` instead.
 
 ```ts
 export default defineConfig({
