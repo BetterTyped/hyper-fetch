@@ -45,6 +45,10 @@ export default defineConfig({
       exclude: ["**/*.spec.*", "**/types.*", "**/constants.*", "**/index.ts"],
       include: ["src/**/*.{ts,tsx}"],
       provider: "v8",
+      thresholds: {
+        "src/codegen/emitters/*.ts": { 100: true },
+        "src/codegen/emitters/mocks/**": { 100: true },
+      },
     },
     environment: "node",
     globals: true,

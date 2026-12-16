@@ -117,6 +117,41 @@ describe("Codegen [ Mocks emitter ]", () => {
     });
   });
 
+  describe("When choosing the success response", () => {
+    it("should pick the lowest 2xx with a body, read from a schema or an example", async () => {
+      const ok = (body: unknown) => ({ description: "ok", content: { "application/json": body } });
+      fs.outputJsonSync(path.join(temp, "responses/openapi.json"), {
+        openapi: "3.0.0",
+        info: { title: "Responses", version: "1.0.0" },
+        paths: {
+          "/sorted": {
+            get: {
+              operationId: "getSorted",
+              responses: {
+                "202": ok({ schema: { type: "string" }, example: "accepted" }),
+                "200": ok({ schema: { type: "string" }, example: "ok" }),
+              },
+            },
+          },
+          "/example-only": {
+            get: {
+              operationId: "getExampleOnly",
+              responses: { "200": { description: "empty" }, "201": ok({ example: "created" }) },
+            },
+          },
+          "/undocumented": { get: { operationId: "getUndocumented" } },
+        },
+      });
+      await generate("responses", "responses/openapi.json", "responses");
+
+      const { mockData }: GeneratedMocks = await import(path.join(temp, "responses/responses.mocks.ts"));
+
+      expect(mockData["sorted.$get"]).toBe("ok");
+      expect(mockData["exampleOnly.$get"]).toBe("created");
+      expect(mockData["undocumented.$get"]).toBeNull();
+    });
+  });
+
   describe("When type-checking the mocks against their SDK", () => {
     it("should compile the mocks of every fixture", async () => {
       const directory = path.join(temp, "typecheck");
