@@ -34,27 +34,39 @@ const sdkEntrySchema = z.object({
     .optional()
     .describe("The files to generate next to `<name>.sdk.ts`, which is always generated"),
   collections: z
-    .record(
-      z.string(),
-      z.object({
-        key: z.string().optional().describe("The row field that is the key"),
-        version: z.string().optional().describe("The row field that grows with every change, the `version`"),
-        list: z
-          .union([
-            z.literal(false),
-            z.object({
-              rows: z.string().optional().describe("Dot path of the rows in the list response, such as `data.items`"),
-              cursor: z.string().optional().describe("Dot path of the next page's cursor, such as `meta.next`"),
-              cursorParam: z.string().optional().describe("The query param the cursor is sent in"),
-              where: z.array(z.string()).optional().describe("Query params sent as `eq` filters"),
-            }),
-          ])
-          .optional()
-          .describe("The list loader, or `false` to leave it out"),
-      }),
-    )
+    .object({
+      validate: z
+        .boolean()
+        .optional()
+        .describe("Validates rows with generated schemas in `<name>.schemas.ts`. `false` writes `rowType<T>()`."),
+      resources: z
+        .record(
+          z.string(),
+          z.object({
+            key: z.string().optional().describe("The row field that is the key"),
+            version: z.string().optional().describe("The row field that grows with every change, the `version`"),
+            list: z
+              .union([
+                z.literal(false),
+                z.object({
+                  rows: z
+                    .string()
+                    .optional()
+                    .describe("Dot path of the rows in the list response, such as `data.items`"),
+                  cursor: z.string().optional().describe("Dot path of the next page's cursor, such as `meta.next`"),
+                  cursorParam: z.string().optional().describe("The query param the cursor is sent in"),
+                  where: z.array(z.string()).optional().describe("Query params sent as `eq` filters"),
+                }),
+              ])
+              .optional()
+              .describe("The list loader, or `false` to leave it out"),
+          }),
+        )
+        .optional()
+        .describe("What the schema does not tell about each collection, by collection name"),
+    })
     .optional()
-    .describe("What the schema does not tell about each collection of `<name>.db.ts`, by collection name"),
+    .describe("How the collections of `<name>.db.ts` are written"),
 });
 
 /** A database read over a connection string, from which table types and collections are generated */
