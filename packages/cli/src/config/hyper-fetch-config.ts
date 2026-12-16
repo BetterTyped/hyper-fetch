@@ -14,6 +14,12 @@ const sdkEntrySchema = z.object({
     .describe("A URL, or a path relative to the config file. OpenAPI 3 or Swagger 2.0, JSON or YAML."),
   output: z.string().min(1).describe("The directory the SDK is written to, relative to the config file"),
   headers: z.record(z.string(), z.string()).optional().describe("Headers sent when `source` is a URL"),
+  emit: z
+    .object({
+      mocks: z.boolean().optional().describe("Writes `<name>.mocks.ts` with a mock of every operation"),
+    })
+    .optional()
+    .describe("The files to generate next to `<name>.sdk.ts`, which is always generated"),
 });
 
 const hyperFetchConfigSchema = z.object({
@@ -33,7 +39,7 @@ export type HyperFetchConfig = z.infer<typeof hyperFetchConfigSchema>;
  * import { defineConfig } from "@hyper-fetch/cli";
  *
  * export default defineConfig({
- *   sdks: [{ name: "petstore", source: "./openapi.yaml", output: "src/api" }],
+ *   sdks: [{ name: "petstore", source: "./openapi.yaml", output: "src/api", emit: { mocks: true } }],
  * });
  */
 export const defineConfig = (config: HyperFetchConfig): HyperFetchConfig => config;

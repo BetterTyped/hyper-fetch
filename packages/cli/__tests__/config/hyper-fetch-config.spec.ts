@@ -52,6 +52,18 @@ describe("Config [ hyper-fetch.config ]", () => {
       });
     });
 
+    it("should read the files an entry emits", async () => {
+      const file = path.join(cwd, "hyper-fetch.config.ts");
+      fs.writeFileSync(
+        file,
+        `export default { sdks: [{ name: "a", source: "a.json", output: "src", emit: { mocks: true } }] };`,
+      );
+
+      await expect(loadConfigFile(file)).resolves.toStrictEqual({
+        sdks: [{ name: "a", source: "a.json", output: "src", emit: { mocks: true } }],
+      });
+    });
+
     it("should read the file again after it changed", async () => {
       const file = path.join(cwd, "hyper-fetch.config.ts");
       fs.writeFileSync(file, `export default { sdks: [{ name: "a", source: "a.json", output: "src" }] };`);
@@ -71,6 +83,11 @@ describe("Config [ hyper-fetch.config ]", () => {
         "it names the file",
       ],
       ["an SDK without a source", '{ sdks: [{ name: "pets", output: "src" }] }', "source"],
+      [
+        "an emitter that is not on or off",
+        '{ sdks: [{ name: "pets", source: "a.json", output: "src", emit: { mocks: "yes" } }] }',
+        "emit.mocks",
+      ],
       ["no default export", "undefined", "Invalid config"],
     ])("should name the file and the problem for %s", async (_, value, problem) => {
       const file = path.join(cwd, "hyper-fetch.config.ts");

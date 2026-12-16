@@ -21,7 +21,12 @@ describe("Codegen [ Generate SDK ]", () => {
   it("should write <name>.sdk.ts to the output directory, creating it", async () => {
     const result = await generateSdk({ name: "petstore", source: "openapi.json", output: "src/api", cwd });
 
-    expect(result).toStrictEqual({ path: sdkFile(), format: "openapi", changed: true });
+    expect(result).toStrictEqual({
+      path: sdkFile(),
+      format: "openapi",
+      changed: true,
+      files: [{ emitter: "sdk", path: sdkFile(), changed: true }],
+    });
     expect(fs.readFileSync(sdkFile(), "utf8")).toContain("export const createSdk = ");
   });
 

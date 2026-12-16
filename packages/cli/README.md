@@ -33,6 +33,7 @@ one plain TypeScript file you own, so there is no runtime to adopt and nothing t
 - 🧭 **Paths become properties** - `GET /users/{userId}` is `sdk.users.$userId.$get` with typed `setParams()`
 - 📡 **Remote or local schemas** - A URL or a local file, JSON or YAML, OpenAPI 3 or Swagger 2.0
 - 🗂️ **Every SDK in one config** - List them in `hyper-fetch.config.ts` and run `hyper-fetch generate`
+- 🧪 **Mocks from the schema** - `emit: { mocks: true }` writes a mock of every operation, from the schema's examples
 - 🧭 **Interactive or scripted** - Run it bare for prompts, or use the config file in CI
 - ⚡ **Vite plugin** - `@hyper-fetch/cli/vite` regenerates the SDK when Vite starts and when the schema changes
 - 🔓 **No lock-in** - The output is standard `@hyper-fetch/core` code you can read, edit and extend
@@ -124,6 +125,20 @@ export default defineConfig({
 | `source`  | A URL, or a path relative to the config file. OpenAPI 3 or Swagger 2.0, JSON or YAML |
 | `output`  | The folder the file is written to, relative to the config file                       |
 | `headers` | Headers sent when `source` is a URL                                                  |
+| `emit`    | Files written next to the SDK. `{ mocks: true }` adds `<name>.mocks.ts`              |
+
+### Mocks
+
+With `emit: { mocks: true }`, `generate` also writes `<name>.mocks.ts`: `mockData`, `mockErrors`, `createMocks` and
+`mocks`. Data comes from the schema's examples first and is generated with a seed where there are none, so the file
+only changes with the schema.
+
+```ts
+import { createMocks, mocks } from "./api/pets.mocks";
+
+const sdk = createSdk(client).$configure(mocks);
+const failing = createSdk(client).$configure(createMocks({ "pets.$petId.$get": 404 }, { responseTime: 500 }));
+```
 
 ### Vite plugin
 

@@ -203,6 +203,9 @@ one line here in the same change.
   JSON Schema 2020-12.
 - **Reader**: turns one kind of document into the API model, such as `openapi`, `swagger`, `asyncapi` or `mcp`.
 - **Emitter**: turns the API model into one generated file, such as the SDK, the mocks or the db collections.
+- **Generated mocks**: the `<name>.mocks.ts` the mocks emitter writes next to an SDK: one success mock per operation
+  and one error mock per documented error status with a schema, as an SDK configuration map that calls `setMock()`.
+  Values are literals from the schema's examples, or generated with a seed taken from the operation id.
 - **Source** (codegen): where an SDK entry reads its schema. A local source is a path, which the Vite plugin watches. A
   remote source is a URL, fetched once when Vite starts or again at the plugin's `refresh` interval.
 - **Resource** (codegen): a path whose `GET P/{param}` returns one object, from which a collection is generated with
