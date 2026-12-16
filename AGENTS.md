@@ -19,6 +19,7 @@ dependents.
 | `packages/adapter-axios`          | `@hyper-fetch/axios`           | `axios`           |
 | `packages/adapter-graphql`        | `@hyper-fetch/graphql`         | `graphql`         |
 | `packages/adapter-orpc`           | `@hyper-fetch/orpc`            | `orpc`            |
+| `packages/adapter-postgrest`      | `@hyper-fetch/postgrest`       | `postgrest`       |
 | `packages/adapter-firebase`       | `@hyper-fetch/firebase`        | `firebase`        |
 | `packages/adapter-firebase-admin` | `@hyper-fetch/firebase-admin`  | `firebase-admin`  |
 | `packages/hono`                   | `@hyper-fetch/hono`            | `hono`            |
