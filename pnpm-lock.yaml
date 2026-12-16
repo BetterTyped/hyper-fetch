@@ -4231,6 +4231,9 @@ importers:
       '@hyper-fetch/core':
         specifier: workspace:*
         version: link:../core
+      '@hyper-fetch/sockets':
+        specifier: workspace:*
+        version: link:../sockets
     devDependencies:
       '@modelcontextprotocol/server':
         specifier: ^2.5.0
