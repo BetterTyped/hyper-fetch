@@ -164,6 +164,30 @@ describe("cli commands [ Generate ] in a project", () => {
       expect(exit).toHaveBeenCalledWith(1);
     });
 
+    it("should stop at the SDK that fails and name it", async () => {
+      writeConfig(`
+        export default {
+          sdks: [
+            { name: "petstore", source: "./openapi.json", output: "src/api" },
+            { name: "missing", source: "./missing.json", output: "src/api" },
+            { name: "after", source: "./openapi.json", output: "src/api" },
+          ],
+        };
+      `);
+
+      await run();
+
+      const failed = vi.mocked(ora).mock.results.flatMap(({ value }) => {
+        return (value as ReturnType<typeof createSpinnerMock>).fail.mock.calls.map((args: unknown[]) => args[0]);
+      });
+      expect(succeeded()).toStrictEqual(["src/api/petstore.sdk.ts written"]);
+      expect(failed).toContain("missing.sdk.ts could not be generated from ./missing.json");
+      expect(output.getOutput()).toMatch(/ENOENT.*missing\.json/);
+      expect(fs.existsSync(path.join(cwd, "src/api/missing.sdk.ts"))).toBeFalse();
+      expect(fs.existsSync(path.join(cwd, "src/api/after.sdk.ts"))).toBeFalse();
+      expect(exit).toHaveBeenCalledWith(1);
+    });
+
     it("should use the options instead of the config when they are given", async () => {
       writeConfig(`export default { sdks: [{ name: "petstore", source: "./openapi.json", output: "src/other" }] };`);
 

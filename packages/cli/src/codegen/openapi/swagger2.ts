@@ -27,8 +27,8 @@ const convertRef = (ref: string) => {
   return prefix ? `${prefix[1]}${ref.slice(prefix[0].length)}` : ref;
 };
 
-const extensions = (value: Json): Json => {
-  return Object.fromEntries(Object.entries(value).filter(([key]) => key.startsWith("x-")));
+const extensions = (value: Json, except: string[] = []): Json => {
+  return Object.fromEntries(Object.entries(value).filter(([key]) => key.startsWith("x-") && !except.includes(key)));
 };
 
 /** Swagger's `type: file` is a binary string in OpenAPI 3 */
@@ -116,8 +116,8 @@ const convertCollectionFormat = (parameter: Json): Json => {
       return { style: "pipeDelimited", explode: false };
     }
     default: {
-      // `csv`, the Swagger default
-      return parameter.in === "query" || parameter.in === "formData" ? { style: "form", explode: false } : {};
+      // `csv`, the Swagger default. Form fields become the request body, so they never get here
+      return parameter.in === "query" ? { style: "form", explode: false } : {};
     }
   }
 };
@@ -134,7 +134,8 @@ const convertParameter = (parameter: Json): Json => {
     ...(parameter.allowEmptyValue !== undefined && { allowEmptyValue: parameter.allowEmptyValue }),
     ...convertCollectionFormat(parameter),
     schema: convertSimpleSchema(parameter),
-    ...extensions(parameter),
+    // `x-nullable` describes the value, so it moves to the schema as `nullable`
+    ...extensions(parameter, ["x-nullable"]),
   };
   return converted;
 };
