@@ -194,8 +194,8 @@ one line here in the same change.
 - **API model**: the plain data every schema reader produces and every emitter reads: operations, channels and models as
   JSON Schema 2020-12.
 - **Reader**: turns one kind of document into the API model, such as `openapi`, `swagger`, `asyncapi` or `mcp`. The
-  `postgres` reader reads a database's catalog instead of a document, and the `trailbase` reader the schemas of a
-  TrailBase server's record APIs.
+  `postgres` reader reads a database's catalog instead of a document, the `postgrest` reader PostgREST's root document,
+  and the `trailbase` reader the schemas of a TrailBase server's record APIs.
 - **Emitter**: turns the API model into one generated file, such as the SDK, the mocks or the db collections.
 - **Resource** (codegen): a path whose `GET P/{param}` returns one object, from which a collection is generated with
   `.resource()`.
@@ -209,7 +209,7 @@ one line here in the same change.
 - **MCP snapshot**: the committed `<name>.mcp.json` copy of a server's tool and resource lists that an MCP SDK was
   generated from.
 - **Table model** (ADR 0008): a database table in the API model: its name, its key, and its `Row`, `Insert` and
-  `Update` types, read by the `postgres` or `trailbase` reader.
+  `Update` types, read by the `postgres`, `postgrest` or `trailbase` reader.
 - **Preset emitter** (ADR 0008): the emitter that writes one collection per table with a backend's collection preset,
   such as `supabaseCollection`, taking the table and key from the schema and every other option from the config.
 - **Skip reason** (codegen): why a table got types but no collection, such as a view, a primary key of two columns, or a

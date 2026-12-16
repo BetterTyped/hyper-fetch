@@ -146,6 +146,8 @@ export default defineConfig({
 
 The reader reads the system catalog only, never a row, so connect with a role that can only log in. Options such as
 `version` and `stable` are never inferred, and tables without a single-column primary key are listed with the reason.
+Without a database connection, `reader: "postgrest"` reads the document PostgREST serves at its root instead, with
+`columns` for the identity, serial and generated columns the document does not mark.
 See [Collections from Postgres](https://hyperfetch.bettertyped.com/docs/cli/database-collections).
 
 ### Collections from TrailBase
