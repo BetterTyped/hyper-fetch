@@ -243,12 +243,14 @@ describe("Vite plugin [ hyperFetch ]", () => {
       const server = await startDev({ sdks: local });
       const before = readSdk();
 
+      const keep = expect.stringContaining("Keeping src/api/petstore.sdk.ts as it is on disk.");
+
       fs.writeFileSync(path.join(root, "openapi.json"), "{ not json");
       server.watcher.emit("change", path.join(root, "openapi.json"));
 
-      await vi.waitFor(() =>
-        expect(messages(warn)).toStrictEqual([expect.stringContaining("Keeping src/api/petstore.sdk.ts")]),
-      );
+      await vi.waitFor(() => expect(messages(warn)).toContainEqual(keep));
+      // The server's own watcher may see the write as well, and every failed run warns, so the count is not fixed
+      messages(warn).forEach((message) => expect(message).toStrictEqual(keep));
       expect(readSdk()).toBe(before);
     });
 
