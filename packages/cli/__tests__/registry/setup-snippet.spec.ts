@@ -26,14 +26,31 @@ describe("Registry [ Setup snippet ]", () => {
 
     // eslint-disable-next-line no-template-curly-in-string
     expect(code).toContain("Authorization: `Bearer ${process.env.OPEN_AI_TOKEN}`");
-    expect(code).toContain(".onAuth((request) =>\n  request.setHeaders({ ...request.headers, Authorization:");
+    expect(code).toBe(
+      [
+        'import { createClient } from "@hyper-fetch/core";',
+        'import { createSdk } from "./open-ai.sdk";',
+        "",
+        'export const openAiClient = createClient({ url: "https://api.openai.com/v1" });',
+        "",
+        "openAiClient.onAuth((request) =>",
+        "  request.setHeaders({",
+        "    ...request.headers,",
+        // eslint-disable-next-line no-template-curly-in-string
+        "    Authorization: `Bearer ${process.env.OPEN_AI_TOKEN}`,",
+        "  }),",
+        ");",
+        "",
+        "export const openAi = createSdk(openAiClient);",
+      ].join("\n"),
+    );
   });
 
   it("should encode basic credentials from the environment", () => {
     const code = snippet({ name: "store", client: { url: "https://store.example.com", auth: "basic" } });
 
-    // eslint-disable-next-line no-template-curly-in-string
     expect(code).toContain(
+      // eslint-disable-next-line no-template-curly-in-string
       "Authorization: `Basic ${btoa(`${process.env.STORE_USERNAME}:${process.env.STORE_PASSWORD}`)}`",
     );
   });
@@ -44,6 +61,6 @@ describe("Registry [ Setup snippet ]", () => {
       client: { url: "https://store.example.com", auth: { header: "X-Api-Key" } },
     });
 
-    expect(code).toContain('request.setHeaders({ ...request.headers, "X-Api-Key": process.env.STORE_API_KEY ?? "" })');
+    expect(code).toContain('    "X-Api-Key": process.env.STORE_API_KEY ?? "",');
   });
 });

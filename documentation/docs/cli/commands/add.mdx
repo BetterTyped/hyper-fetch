@@ -63,7 +63,8 @@ export default {
   sdks: [
     {
       name: "github",
-      source: "https://raw.githubusercontent.com/github/rest-api-description/<commit>/descriptions/api.github.com/api.github.com.json",
+      // One commit of github/rest-api-description
+      source: "https://raw.githubusercontent.com/github/.../<commit>/api.json",
       integrity: "sha256-...",
       output: "src/api",
     },
@@ -90,8 +91,13 @@ export default {
 import { createClient } from "@hyper-fetch/core";
 import { createSdk } from "./github.sdk";
 
-export const githubClient = createClient({ url: "https://api.github.com" }).onAuth((request) =>
-  request.setHeaders({ ...request.headers, Authorization: `Bearer ${process.env.GITHUB_TOKEN}` }),
+export const githubClient = createClient({ url: "https://api.github.com" });
+
+githubClient.onAuth((request) =>
+  request.setHeaders({
+    ...request.headers,
+    Authorization: `Bearer ${process.env.GITHUB_TOKEN}`,
+  }),
 );
 
 export const github = createSdk(githubClient);

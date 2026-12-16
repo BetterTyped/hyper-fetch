@@ -73,7 +73,7 @@ describe("Registry [ Folder ]", () => {
         homepage,
         version: source.version,
       }))
-      .sort((a, b) => a.name.localeCompare(b.name));
+      .toSorted((a, b) => a.name.localeCompare(b.name));
 
     // `node registry/scripts/build-index.mjs` writes the index
     expect(index.entries).toStrictEqual(expected);

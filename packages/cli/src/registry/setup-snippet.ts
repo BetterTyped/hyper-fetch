@@ -27,19 +27,24 @@ export const getSetupSnippet = (manifest: RegistryManifest) => {
   const header = getAuthHeader(manifest.client.auth, toEnvName(manifest.name));
   const client = `createClient({ url: ${JSON.stringify(manifest.client.url)} })`;
 
-  const clientCode = header
+  const authCode = header
     ? [
-        `export const ${variable}Client = ${client}.onAuth((request) =>`,
-        `  request.setHeaders({ ...request.headers, ${header} }),`,
-        `);`,
+        "",
+        `${variable}Client.onAuth((request) =>`,
+        "  request.setHeaders({",
+        "    ...request.headers,",
+        `    ${header},`,
+        "  }),",
+        ");",
       ]
-    : [`export const ${variable}Client = ${client};`];
+    : [];
 
   return [
     `import { createClient } from "@hyper-fetch/core";`,
     `import { createSdk } from "./${manifest.name}.sdk";`,
     "",
-    ...clientCode,
+    `export const ${variable}Client = ${client};`,
+    ...authCode,
     "",
     `export const ${variable} = createSdk(${variable}Client);`,
   ].join("\n");
