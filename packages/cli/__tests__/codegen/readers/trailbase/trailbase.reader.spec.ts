@@ -7,13 +7,17 @@ const schema = { type: "object", properties: { id: { type: "integer" } }, requir
 describe("Codegen [ TrailBase reader ]", () => {
   let server: http.Server;
   let url: string;
-  let answer: { status: number; body: string };
+  let answer: { status: number; body: string; type?: string; drop?: boolean };
   let requests: http.IncomingMessage[];
 
   beforeAll(async () => {
     server = http.createServer((request, response) => {
       requests.push(request);
-      response.writeHead(answer.status, { "content-type": "application/json" });
+      if (answer.drop) {
+        request.socket.destroy();
+        return;
+      }
+      response.writeHead(answer.status, { "content-type": answer.type ?? "application/json" });
       response.end(answer.body);
     });
     await new Promise<void>((resolve) => {
@@ -93,6 +97,35 @@ describe("Codegen [ TrailBase reader ]", () => {
       await expect(
         readTrailbase({ url, config: `record_apis { name: "todos" }`, configPath: "config.textproto" }),
       ).rejects.toThrow(`Cannot read the schema of record API "todos" from ${url}: status 500, database is locked.`);
+    });
+
+    it("should print a column's description and read a schema without columns", async () => {
+      answer = {
+        status: 200,
+        body: JSON.stringify({ type: "object", properties: { id: { type: "integer", description: "The key" } } }),
+      };
+      const withDescription = await readTrailbase({ url, config: `record_apis { name: "a" }`, configPath: "c" });
+      answer = { status: 200, body: JSON.stringify({ type: "object" }) };
+      const withoutColumns = await readTrailbase({ url, config: `record_apis { name: "a" }`, configPath: "c" });
+
+      expect(withDescription.model.tables[0].columns[0].description).toBe("The key");
+      expect(withoutColumns.model.tables[0].columns).toStrictEqual([]);
+    });
+
+    it.each([
+      [
+        "a text message",
+        { status: 500, body: "database is locked", type: "text/plain" },
+        "status 500, database is locked",
+      ],
+      ["an empty body", { status: 502, body: "" }, "status 502, Unexpected error"],
+      ["no answer", { status: 200, body: "", drop: true }, "no answer, fetch failed"],
+    ])("should fail with the status and %s", async (_, given, expected) => {
+      answer = given;
+
+      await expect(readTrailbase({ url, config: `record_apis { name: "todos" }`, configPath: "c" })).rejects.toThrow(
+        `Cannot read the schema of record API "todos" from ${url}: ${expected}.`,
+      );
     });
 
     it("should fail with what to check when the connection is refused", async () => {

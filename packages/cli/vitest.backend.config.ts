@@ -5,8 +5,9 @@ import tsconfigPaths from "vite-tsconfig-paths";
 
 /**
  * Specs of the database readers against real servers. `pnpm test:backend` starts Postgres and PostgREST in Docker
- * (the PostgREST adapter's stack) before the run and stops them after, so Docker has to be running. CI runs them in the
- * `postgrest-tests` job, and `nx affected` never does, because they are not the package's `test` target.
+ * (the PostgREST adapter's stack) before the run and stops them after, so Docker has to be running. CI runs them in
+ * the `postgrest-tests` job. The same specs run in `vitest run` against Postgres compiled to WebAssembly and the
+ * PostgREST document recorded from the server.
  */
 export default defineConfig({
   plugins: [tsconfigPaths()],
@@ -18,7 +19,11 @@ export default defineConfig({
     globals: true,
     // Every spec file shares one database, so files run one at a time
     fileParallelism: false,
-    include: ["__tests__/backend/**/*.spec.ts"],
+    include: [
+      "__tests__/codegen/readers/postgres/postgres.reader.spec.ts",
+      "__tests__/codegen/readers/postgrest/postgrest.server.spec.ts",
+      "__tests__/commands/generate/generate.database.spec.ts",
+    ],
     setupFiles: ["./__tests__/vitest.setup.ts"],
   },
 });

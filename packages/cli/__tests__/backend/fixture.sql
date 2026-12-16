@@ -64,9 +64,24 @@ create table codegen.json_key (
   doc jsonb primary key
 );
 
+-- A second enum, so enums are sorted by name
+create type codegen.priority as enum ('low', 'high');
+
+create table codegen.tasks (
+  id integer primary key,
+  priority codegen.priority not null default 'low'
+);
+
 create view codegen.kitchen_titles as select id, title from codegen.kitchen;
 
--- PostgREST lists the tables its anonymous role can read, and reloads its schema cache on this notification
-grant usage on schema codegen to web_anon;
-grant select on all tables in schema codegen to web_anon;
+-- PostgREST lists the tables its anonymous role can read, and reloads its schema cache on this notification. The
+-- in-process Postgres of `vitest run` has no PostgREST and no `web_anon` role.
+do $$
+begin
+  if exists (select from pg_roles where rolname = 'web_anon') then
+    grant usage on schema codegen to web_anon;
+    grant select on all tables in schema codegen to web_anon;
+  end if;
+end
+$$;
 notify pgrst, 'reload schema';

@@ -3,20 +3,16 @@ import { readPostgrest } from "codegen/readers/postgrest/postgrest.reader";
 import * as fs from "fs-extra";
 import { spawnSync } from "node:child_process";
 import * as path from "node:path";
-import postgres from "postgres";
+
+import { fixtures } from "../../../shared/database";
+import { postgrestHeaders as headers, recordedDocument, startPostgrest } from "../../../shared/postgrest-server";
 
 /**
- * The `postgrest` reader against the PostgREST of the PostgREST adapter's stack, which exposes the `codegen` schema of
- * `fixture.sql`. `pnpm test:backend` starts the stack and sets `POSTGREST_URL` and `POSTGRES_URL`.
+ * The `postgrest` reader against a PostgREST server that exposes the `codegen` schema of `fixture.sql`: the PostgREST
+ * adapter's stack under `pnpm test:backend`, and the document recorded from it in `vitest run`.
  */
-const postgrestUrl = process.env.POSTGREST_URL;
-const connectionString = process.env.POSTGRES_URL;
-if (!postgrestUrl || !connectionString) {
-  throw new Error("POSTGREST_URL or POSTGRES_URL is not set. Run the backend specs with `pnpm test:backend`.");
-}
-
-/** PostgREST serves the document of its first schema, and of another one for this header */
-const headers = { "Accept-Profile": "codegen" };
+let postgrestUrl = "";
+let closeServer = async () => {};
 
 /** What the document leaves out about the fixture: identity, serial and generated columns, and `'{}'` defaults */
 const columns = {
@@ -24,8 +20,8 @@ const columns = {
   serials: { hasDefault: ["id"] },
 };
 
-const temp = path.join(__dirname, "__temp_postgrest__");
-const tsgo = path.resolve(__dirname, "../../../../node_modules/.bin/tsgo");
+const temp = path.join(fixtures, "__temp_postgrest__");
+const tsgo = path.resolve(fixtures, "../../../../node_modules/.bin/tsgo");
 
 const typecheck = (files: Record<string, string>) => {
   Object.entries(files).forEach(([name, code]) => fs.writeFileSync(path.join(temp, name), code));
@@ -36,24 +32,11 @@ const typecheck = (files: Record<string, string>) => {
   return spawnSync(tsgo, ["-p", path.join(temp, "tsconfig.json")], { encoding: "utf8" });
 };
 
-/** Waits until PostgREST's schema cache has the fixture, which it reloads after `fixture.sql` notifies it */
-const waitForSchema = async () => {
-  await vi.waitFor(
-    async () => {
-      const response = await fetch(postgrestUrl, { headers });
-      const document = (await response.json()) as { definitions?: Record<string, unknown> };
-      expect(Object.keys(document.definitions ?? {})).toContain("kitchen_titles");
-    },
-    { timeout: 10_000, interval: 100 },
-  );
-};
-
-describe("PostgREST document reader [ Backend ]", () => {
+describe("PostgREST document reader", () => {
   beforeAll(async () => {
-    const sql = postgres(connectionString, { max: 1, onnotice: () => {} });
-    await sql.unsafe(fs.readFileSync(path.join(__dirname, "fixture.sql"), "utf8"));
-    await sql.end();
-    await waitForSchema();
+    const server = await startPostgrest();
+    postgrestUrl = server.url;
+    closeServer = server.close;
   });
 
   beforeEach(() => {
@@ -61,12 +44,20 @@ describe("PostgREST document reader [ Backend ]", () => {
     fs.mkdirpSync(temp);
   });
 
-  afterAll(() => {
+  afterAll(async () => {
     fs.removeSync(temp);
+    await closeServer();
+  });
+
+  it("should get the document recorded in postgrest.document.json from the server", async () => {
+    const response = await fetch(postgrestUrl, { headers });
+
+    // Record it again from `pnpm test:backend` when PostgREST or `fixture.sql` changes
+    expect(await response.json()).toStrictEqual(recordedDocument);
   });
 
   it("should read tables, keys, defaults and comments from the document", async () => {
-    const model = await readPostgrest({ source: postgrestUrl, cwd: __dirname, headers, columns });
+    const model = await readPostgrest({ source: postgrestUrl, cwd: fixtures, headers, columns });
 
     expect(model.source).toBe(`the PostgREST document at ${postgrestUrl}/`);
     expect(Object.fromEntries(model.tables.map((table) => [table.name, table.primaryKey]))).toStrictEqual({
@@ -77,6 +68,7 @@ describe("PostgREST document reader [ Backend ]", () => {
       no_key: [],
       pair: ["left_id", "right_id"],
       serials: ["id"],
+      tasks: ["id"],
     });
     const kitchen = model.tables.find((table) => table.name === "kitchen");
     expect(kitchen?.description).toBe("Every column type the reader maps");
@@ -88,7 +80,10 @@ describe("PostgREST document reader [ Backend ]", () => {
       readOnly: false,
       description: "The title shown in lists",
     });
-    expect(model.enums).toStrictEqual([{ name: "post_status", values: ["draft", "published", "archived"] }]);
+    expect(model.enums).toStrictEqual([
+      { name: "post_status", values: ["draft", "published", "archived"] },
+      { name: "priority", values: ["low", "high"] },
+    ]);
   });
 
   it("should print the same table types as supabase gen types, with the columns the config fills in", async () => {
@@ -99,9 +94,9 @@ describe("PostgREST document reader [ Backend ]", () => {
       headers,
       columns,
       output: "__temp_postgrest__",
-      cwd: __dirname,
+      cwd: fixtures,
     });
-    const tables = ["by_uuid", "json_key", "kitchen", "no_key", "pair", "serials"];
+    const tables = ["by_uuid", "json_key", "kitchen", "no_key", "pair", "serials", "tasks"];
     const checks = tables.flatMap((table) => {
       const base = table.replaceAll(/(^|_)(\w)/g, (_, __, letter: string) => letter.toUpperCase());
       return ["Row", "Insert", "Update"].map(
@@ -120,6 +115,7 @@ describe("PostgREST document reader [ Backend ]", () => {
         `const same = <A, B>(check: Equal<A, B>) => check;`,
         ...checks,
         `same<App.PostStatus, Database["codegen"]["Enums"]["post_status"]>(true);`,
+        `same<App.Priority, Database["codegen"]["Enums"]["priority"]>(true);`,
         // The document has no `required` for a view, so its columns are nullable, as the postgres reader types them
         `same<App.KitchenTitlesRow, Nullable<Views["kitchen_titles"]["Row"]>>(true);`,
         `same<App.KitchenTitlesInsert, Views["kitchen_titles"]["Insert"]>(true);`,
@@ -132,7 +128,7 @@ describe("PostgREST document reader [ Backend ]", () => {
 
   it("should fail on fixes that name a column the document does not have", async () => {
     await expect(
-      readPostgrest({ source: postgrestUrl, cwd: __dirname, headers, columns: { kitchen: { readOnly: ["uuid"] } } }),
+      readPostgrest({ source: postgrestUrl, cwd: fixtures, headers, columns: { kitchen: { readOnly: ["uuid"] } } }),
     ).rejects.toThrow('columns.kitchen.readOnly names "uuid", which is not a column of kitchen.');
   });
 });

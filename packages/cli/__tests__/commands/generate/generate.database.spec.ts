@@ -2,19 +2,39 @@ import { generate } from "commands/generate";
 import * as fs from "fs-extra";
 import * as os from "node:os";
 import * as path from "node:path";
+import ora from "ora";
 
-import { captureOutput, mockExit } from "../shared/cli";
-import { createSpinnerMock } from "../shared/ora.mock";
+import { captureOutput, mockExit } from "../../shared/cli";
+import { startDatabase } from "../../shared/database";
+import { postgrestHeaders, startPostgrest } from "../../shared/postgrest-server";
+import { createSpinnerMock } from "../../shared/ora.mock";
 
 vi.mock("ora", () => ({ default: vi.fn(() => createSpinnerMock()) }));
 
-/** `hyper-fetch generate` with a database entry in the config, against the Postgres `pnpm test:backend` starts */
-const connectionString = process.env.POSTGRES_URL;
-if (!connectionString) {
-  throw new Error("POSTGRES_URL is not set. Run the backend specs with `pnpm test:backend`.");
-}
-
+/**
+ * `hyper-fetch generate` with a database entry in the config, against the tables of `fixture.sql`: in Postgres
+ * compiled to WebAssembly, and in the Docker Postgres under `pnpm test:backend`
+ */
 describe("cli commands [ Generate ] from a database", () => {
+  let connectionString = "";
+  let postgrestUrl = "";
+  let closeDatabase = async () => {};
+  let closePostgrest = async () => {};
+
+  beforeAll(async () => {
+    const database = await startDatabase();
+    connectionString = database.url;
+    closeDatabase = database.close;
+    const postgrest = await startPostgrest();
+    postgrestUrl = postgrest.url;
+    closePostgrest = postgrest.close;
+  });
+
+  afterAll(async () => {
+    await closeDatabase();
+    await closePostgrest();
+  });
+
   const originalArgv = process.argv;
   let cwd = "";
   let output: ReturnType<typeof captureOutput>;
@@ -67,8 +87,8 @@ describe("cli commands [ Generate ] from a database", () => {
     writeConfig({
       name: "app",
       reader: "postgrest",
-      source: process.env.POSTGREST_URL,
-      headers: { "Accept-Profile": "codegen" },
+      source: postgrestUrl,
+      headers: postgrestHeaders,
       output: "src/db",
       columns: { kitchen: { readOnly: ["id"] } },
       emit: { collections: { preset: "postgrest" } },
@@ -82,6 +102,19 @@ describe("cli commands [ Generate ] from a database", () => {
     );
     expect(fs.readFileSync(path.join(cwd, "src/db/app.db.ts"), "utf8")).toContain("kitchen: postgrestCollection(");
     expect(output.getOutput()).toContain("warn   pair: no collection, its primary key has 2 columns");
+  });
+
+  it("should leave the files of a schema that did not change", async () => {
+    writeConfig({ name: "app", reader: "postgres", source: connectionString, schema: "codegen", output: "src/db" });
+    await run();
+    vi.clearAllMocks();
+
+    await run();
+
+    const succeeded = vi
+      .mocked(ora)
+      .mock.results.flatMap(({ value }) => (value as ReturnType<typeof createSpinnerMock>).succeed.mock.calls);
+    expect(succeeded).toStrictEqual([["src/db/app.types.ts unchanged"]]);
   });
 
   it("should fail with the reason when the database cannot be read", async () => {

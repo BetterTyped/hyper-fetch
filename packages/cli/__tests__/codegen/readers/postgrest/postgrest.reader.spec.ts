@@ -78,6 +78,14 @@ describe("Codegen [ PostgREST reader ]", () => {
     expect(() => readPostgrestDocument(definitions, { source: "doc", columns })).toThrow(message);
   });
 
+  it("should read a table without columns, which PostgREST gives no properties", () => {
+    // PostgREST 16.8 serves `{ "type": "object" }` for `create table empty ()`
+    const model = readPostgrestDocument({ empty: {} }, { source: "doc" });
+
+    expect(model.tables).toStrictEqual([{ name: "empty", kind: "table", primaryKey: [], columns: [] }]);
+    expect(model.enums).toStrictEqual([]);
+  });
+
   it("should fail on a document without tables", () => {
     expect(() => readPostgrestDocument({}, { source: "the PostgREST document in api.json" })).toThrow(
       "the PostgREST document in api.json has no tables or views. Is it the root of a PostgREST server?",
@@ -100,6 +108,16 @@ describe("Codegen [ PostgREST reader ]", () => {
 
     expect(model.source).toBe("the PostgREST document in postgrest.json");
     expect(model.tables.map((table) => table.name)).toStrictEqual(["posts", "tags"]);
+    fs.removeSync(cwd);
+  });
+
+  it("should fail on a saved document without definitions", async () => {
+    const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "hyper-fetch-postgrest-"));
+    fs.writeJsonSync(path.join(cwd, "postgrest.json"), { swagger: "2.0", info: {}, paths: {} });
+
+    await expect(readPostgrest({ source: "postgrest.json", cwd })).rejects.toThrow(
+      "the PostgREST document in postgrest.json has no tables or views. Is it the root of a PostgREST server?",
+    );
     fs.removeSync(cwd);
   });
 });
