@@ -360,6 +360,33 @@ const getJobs = client.createRequest<{ response: Job[] }>()({
 const { data, error } = await getJobs.send();`,
   },
   {
+    id: "convex",
+    pkg: "@hyper-fetch/convex",
+    // Stands in for the Convex logo until it is added with its attribution
+    logo: "integration-db.svg",
+    accent: "#ee342f",
+    accentTo: "#f3b01c",
+    headline: ["Convex functions.", "As typed requests."],
+    description:
+      "Queries, mutations and actions typed from your generated <code>api</code>, with cache, hooks, live queries and db collections.",
+    chips: [
+      ["braces", "Typed from api"],
+      ["radio", "Live queries"],
+      ["database", "DB collections"],
+      ["zap", "Optimistic writes"],
+    ],
+    file: "chat.ts",
+    language: "typescript",
+    code: `const sdk = createConvexSdk(api, { client, socket });
+
+const { data } = await sdk.messages.list.$query
+  .send({ payload: { channel: "general" } });
+
+const stop = sdk.messages.list.$listener
+  .setPayload({ channel: "general" })
+  .listen(({ data }) => render(data));`,
+  },
+  {
     id: "axios",
     pkg: "@hyper-fetch/axios",
     logo: "integration-axios.svg",

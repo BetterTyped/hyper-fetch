@@ -121,6 +121,7 @@
       "@hyper-fetch/db": "workspace:*",
       "@hyper-fetch/react": "workspace:*",
       "@hyper-fetch/firebase": "workspace:*",
+      "@hyper-fetch/convex": "workspace:*",
       "@hyper-fetch/firebase-admin": "workspace:*",
       "@hyper-fetch/axios": "workspace:*",
       "@hyper-fetch/graphql": "workspace:*",

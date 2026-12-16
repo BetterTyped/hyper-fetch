@@ -288,6 +288,7 @@ export const typedSocket = createSocketClient({
 | Bidirectional realtime                                 | `WebsocketAdapter` (default)                                                  |
 | Server-to-client stream only, HTTP infra, cookies      | `ServerSentEventsAdapter()` with `eventSourceInit: { withCredentials: true }` |
 | Firestore `onSnapshot` / Realtime DB `onValue`         | `FirebaseSocketsAdapter` - see `hyper-fetch-firebase`                         |
+| Convex live queries (`ConvexClient.onUpdate`)          | `ConvexSocketAdapter` - see `hyper-fetch-convex`                              |
 | Server speaks `{ type, payload }` or binary            | `adapterOptions.decode` / `encode`                                            |
 | socket.io or another protocol                          | custom `SocketAdapter` - see `references/adapters.md`                         |
 | Short-lived token, tenant, feature flag per connection | `socket.onConnect`                                                            |
