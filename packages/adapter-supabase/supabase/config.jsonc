@@ -1,0 +1,27 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  // The local Supabase stack of `pnpm test:backend`: Postgres, PostgREST and Realtime behind the API gateway, and none
+  // of the other services. The ports differ from the CLI's defaults, so it runs next to an app's own local stack.
+  "project_id": "hyper-fetch-supabase",
+  "api": {
+    "enabled": true,
+    "port": 55421,
+    "schemas": ["public"],
+    "extra_search_path": ["public", "extensions"],
+    "max_rows": 1000
+  },
+  "db": {
+    "port": 55422,
+    "shadow_port": 55420,
+    "major_version": 17,
+    "pooler": { "enabled": false },
+    "seed": { "enabled": true, "sql_paths": ["./seed.sql"] }
+  },
+  "realtime": { "enabled": true },
+  "studio": { "enabled": false },
+  "local_smtp": { "enabled": false },
+  "storage": { "enabled": false },
+  "auth": { "enabled": false },
+  "edge_runtime": { "enabled": false },
+  "analytics": { "enabled": false }
+}

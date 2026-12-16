@@ -1,0 +1,159 @@
+---
+sidebar_position: 4.6
+title: DB Supabase
+description:
+  "supabaseCollection declares a live @hyper-fetch/db collection for a Supabase table: PostgREST loads and writes the
+  rows, Realtime brings every change."
+sidebar_label: Supabase
+---
+
+# Supabase
+
+`supabaseCollection` from `@hyper-fetch/supabase/db` declares a live db collection for a Supabase table in one call. It
+is the [PostgREST preset](/docs/db/postgrest), which loads and writes through the project's REST API, plus syncs on
+Realtime's database changes, so a row another user inserts, updates or deletes reaches every list that shows it.
+
+:::tip Purpose
+
+1. **One call**: loads, reads by key, writes and live changes come from the table, schema and key.
+2. **Filters on the server**: queries become PostgREST filters, and lists listen through Realtime channels filtered on
+   the columns you declare `stable`.
+3. **Correct lists**: a row that stops matching a list leaves it, and a row that starts matching joins it.
+4. **Your supabase-js client**: Realtime runs on the client your app already has, with its key, session and connection.
+
+:::
+
+---
+
+## Setup
+
+```bash npm2yarn2pnpm
+npm install @hyper-fetch/core @hyper-fetch/sockets @hyper-fetch/db @hyper-fetch/postgrest @hyper-fetch/supabase @supabase/supabase-js
+```
+
+```ts title="db.ts"
+import { createClient } from "@supabase/supabase-js";
+import { Client } from "@hyper-fetch/core";
+import { Socket } from "@hyper-fetch/sockets";
+import { createDb } from "@hyper-fetch/db";
+import { PostgrestAdapter } from "@hyper-fetch/postgrest";
+import { SupabaseSocketAdapter } from "@hyper-fetch/supabase";
+import { supabaseCollection } from "@hyper-fetch/supabase/db";
+
+const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+// Loads and writes go through PostgREST, the project's REST API
+const client = new Client({ url: `${SUPABASE_URL}/rest/v1` })
+  .setAdapter(PostgrestAdapter())
+  .onAuth((request) => request.setHeaders({ ...request.headers, apikey: SUPABASE_PUBLISHABLE_KEY }));
+
+// Changes come from Realtime, over the supabase-js client
+const socket = new Socket({ url: SUPABASE_URL, adapter: SupabaseSocketAdapter(supabase) });
+
+const Post = supabaseCollection(PostSchema, {
+  client,
+  socket,
+  table: "posts",
+  key: "id",
+  stable: ["team_id"],
+});
+
+export const db = createDb({ post: Post });
+```
+
+- Realtime sends the changes of tables in the `supabase_realtime` publication only. Add yours with
+  `alter publication supabase_realtime add table posts;`.
+- Row level security limits each user to the rows they may read, for loads and for changes alike. For a signed-in user,
+  send their token in `Authorization` from `onAuth`, as the [Supabase Auth](/docs/integrations/supabase-auth/overview)
+  page shows. supabase-js passes it to Realtime by itself.
+- Queries, writes, `select` and `normalize` work as on the [PostgREST page](/docs/db/postgrest).
+
+---
+
+## How changes reach the lists
+
+```ts title="A live list"
+const query = db.post.where((post) => and(eq(post.team_id, 1), gte(post.likes, 3)));
+// Loads GET /posts?team_id=eq.1&likes=gte.3, then listens to team_id=eq.1 on Realtime
+```
+
+| Realtime change | What the collection does                                                              |
+| --------------- | ------------------------------------------------------------------------------------- |
+| `INSERT`        | Writes the new row. Lists it matches take it in.                                      |
+| `UPDATE`        | Changes the fields the update carries. A row that stops matching a list leaves it.    |
+| `UPDATE` (new)  | A row the collection does not hold, such as one that moved into a list, loads by key. |
+| `DELETE`        | Removes the row, heard on one channel for the whole table.                            |
+| reconnect       | Realtime keeps no history, so the lists it keeps live reload.                         |
+
+- Updates change only the fields they carry, because Realtime leaves out large values an update did not change.
+- A row larger than Realtime's limit, 1 MB by default, arrives without its large fields, and is loaded by key instead.
+- With `select`, the row Realtime sends is not the row the collection reads, so every inserted and updated row is loaded
+  by key with the embedded resources.
+
+---
+
+## Stable fields
+
+`stable` names the columns that never change after insert, such as `team_id` or `owner_id`. A list whose query sets one
+of them with `eq` or `inArray` listens through a channel filtered on it, so it hears only the changes of its rows. Every
+other list hears every change of the table on one shared channel, and checks the rest of its conditions on the client.
+
+| Query                                     | Realtime channel                 |
+| ----------------------------------------- | -------------------------------- |
+| `eq(post.team_id, 1)`                     | `team_id=eq.1`                   |
+| `inArray(post.team_id, [1, 2])`           | `team_id=in.(1,2)`               |
+| `and(eq(post.team_id, 1), gte(...))`      | `team_id=eq.1`, the rest locally |
+| `gte(post.likes, 3)`, or no `stable` list | the whole table                  |
+
+:::caution Only declare columns that never change
+
+Realtime checks a channel's filter against the new row only, so it never tells a channel that a row left its filter. If
+a `stable` column changes anyway, the row stays in lists it no longer matches until they reload. A column that can
+change belongs in the query, not in `stable`, and the lists that filter on it hear the whole table.
+
+:::
+
+- One channel serves every list with the same filter, and closes when the last of them goes.
+- Deletes come on one unfiltered channel per table, because Realtime checks a delete against the old row, which holds
+  only the primary key unless the table has `REPLICA IDENTITY FULL`.
+- A filter holds one condition: the first `eq` on a stable column, or else the first `inArray` of up to 100 values.
+  Values must be numbers, booleans or strings without spaces, commas, quotes or brackets; others listen to the table.
+
+:::note When to use it
+
+- Use it when several screens show rows of the same Supabase tables, and changes from other users should show without a
+  refetch.
+- Rows read by key alone, such as with `findOne`, stay current through the lists that hold them, not through a channel
+  of their own.
+- Supabase suggests Broadcast from the database above about 3,000 users listening to the same changes. The preset reads
+  `postgres_changes` today.
+
+:::
+
+---
+
+:::secondary Summary
+
+- `supabaseCollection(schema, { client, socket, table, key, stable })` is the PostgREST preset plus Realtime syncs.
+- Inserts, updates and deletes from Realtime keep every list correct, and a reconnect reloads them.
+- `stable` columns become Realtime filters, so a list hears only its rows. Declare only columns that never change.
+
+:::
+
+## Next steps
+
+<LinkCard
+  type="integrations"
+  title="Supabase adapter"
+  description="Listen to a table's changes with the Realtime socket adapter, without the db."
+  to="/docs/integrations/adapter-supabase/overview"
+/>
+<LinkCard
+  type="docs"
+  title="PostgREST collections"
+  description="Queries, writes and embedded resources of the preset this one builds on."
+  to="/docs/db/postgrest"
+/>
+
+- Example: [Live tasks on Supabase](/examples/db/supabase).
+- Related: [Firestore](/docs/db/firestore), [DB overview](/docs/db/overview).

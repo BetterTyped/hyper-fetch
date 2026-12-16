@@ -118,11 +118,13 @@ const Message = convexQueryCollection(MessageSchema, {
     values. A row that moved into a subset arrives as an update the collection does not hold, and is loaded by key
     (`incomplete: "refetch"`).
   - A delete carries only the primary key unless the table has `REPLICA IDENTITY FULL`, which is all a delete sync
-    needs.
+    needs. Realtime checks a delete against that old row, so a channel filtered on any other column never hears it
+    (phase 2 found this on the local stack). Deletes therefore come on one unfiltered DELETE channel per table, and
+    filtered channels hear only inserts and updates.
   - Realtime reads the WAL from a temporary slot and keeps no history, so events missed while disconnected are gone. A
     reconnect reloads the subsets the channel covers, the db's default for a sync without `resumes`.
 - Supabase recommends Broadcast from the database above about 3,000 subscribers to the same changes, so the preset
-  accepts a Broadcast topic instead. The app's trigger picks the topic and sends the old and new row, so it can tell the
+  will accept a Broadcast topic instead (deferred by phase 2, see there). The app's trigger picks the topic and sends the old and new row, so it can tell the
   old topic that a row left. Private Broadcast channels can replay stored messages from a point in time, which makes
   that point a sync position once the db supports them (phase 4).
 - **Neon** is reached two ways: through the PostgREST preset over its Data API, for requests, and through the Electric
@@ -299,7 +301,7 @@ db additions, then the sync engines that need them. The Plan below has the phase
 
 ## Plan
 
-Status of the plan: phases 0 and 1 are done. The spikes of phase 0 were answered from the source of Supabase Realtime
+Status of the plan: phases 0, 1 and 2 are done. The spikes of phase 0 were answered from the source of Supabase Realtime
 and convex-js (December 2026) and from the db's own `normalize`, not from running stacks. Each package phase confirms
 its answer in its real-backend job.
 
@@ -310,7 +312,7 @@ once the phases it depends on have merged. Phases without a dependency between t
 | ----- | --------------------------------------- | ---------- | -------------- |
 | 0     | Decisions written into this record      | -          | no             |
 | 1     | `@hyper-fetch/postgrest`                | 0          | no             |
-| 2     | `@hyper-fetch/supabase`                 | 1          | no             |
+| 2     | `@hyper-fetch/supabase`                 | 1          | yes            |
 | 3     | `@hyper-fetch/convex`                   | 0          | no             |
 | 4     | Row storage, positions, tokens, opt-out | -          | yes            |
 | 5     | `@hyper-fetch/electric`                 | 4          | no             |
@@ -389,6 +391,39 @@ Done. Each answer is written into the Decision and the phases above and below:
   hears nothing.
 - The real-backend job starts the Supabase CLI stack.
 - The adapter page links from the existing `supabase-auth` integration page, so one Supabase app finds both.
+
+Done. What the phase found, where it differs from the plan above:
+
+- **Deletes on one channel.** A filtered channel never hears a delete without `REPLICA IDENTITY FULL` (see the
+  Decision), so each table has one unfiltered DELETE channel, and the filtered channels listen to INSERT and UPDATE.
+- **One condition per channel.** Realtime 2.x reads several comma-separated conditions and quoted values, but older
+  servers read one. The preset sends the first `eq` on a stable field, or else the first `inArray` of up to 100 plain
+  values, and checks every other condition on the client. Values with spaces, commas, quotes or brackets fall back to
+  the table's channel.
+- **Rows loaded by key.** With `select`, the row Realtime sends is not the row the collection reads, so inserts and
+  updates load the row by key. So does a row over Realtime's size limit, which arrives with `errors` and without its
+  large fields.
+- **The db changed.** A paginated list owns only the rows it loaded or a sync inserted, and a row loaded by key for an
+  incomplete update never reached it, so a row that moved into a list stayed out. `fetchByKey` now tells the lists about
+  the loaded row like an inserted one (`fix(db)`, with a regression test).
+- **The adapter takes any Realtime client.** `SupabaseRealtimeClient` is structural: `channel()` and `removeChannel()`
+  with the channel's `on()` and `subscribe()`. A `SupabaseClient`, a `RealtimeClient` or a fake fits, so the package
+  imports nothing from supabase-js and lists it as an optional peer.
+- **Subscriptions.** Channels pass `postgres_changes_options: { wait: true }`, so `SUBSCRIBED` means the server streams
+  the changes. The server refuses a table outside the `supabase_realtime` publication after about 5 seconds with
+  `CHANNEL_ERROR` and a `cause`; that ends the listener with a `SupabaseSubscriptionError`. Any other failure, timeout
+  or close after the start is a lost connection, and the socket reconnects every channel.
+- **Rows read by key alone** stay current through the lists that hold them. A channel per key would cost one Realtime
+  subscription per open detail view.
+- **No type benchmark entry.** The preset returns `postgrestCollection`'s collection type unchanged, and the db's type
+  budget fixture cannot import packages that depend on the db. Its strictness spec is `supabase.types.spec.ts`.
+- **Broadcast is deferred.** It needs a trigger the app writes in its database, private channels with policies on
+  `realtime.messages`, and the sync positions of phase 4 before its replay helps. `postgres_changes` serves apps below
+  Supabase's 3,000-subscriber guidance. A later minor release adds the `broadcast` option.
+- The real-backend job runs the specs against the Supabase CLI 3.6.0 stack (Postgres 17.12, PostgREST 16.7, Realtime
+  2.190) with only the database, REST and Realtime services. They pin the rules above: a row leaving through a field
+  that is not stable, a row moving into a list, deletes in filtered lists, and a row whose stable field changes anyway
+  staying in its old list.
 
 ### Phase 3: `@hyper-fetch/convex`
 

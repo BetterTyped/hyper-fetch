@@ -9,10 +9,11 @@ description:
   (insert/update/delete, onSuccess keep/refetch/sync), db.transaction with named mutationFn, dependsOn, offline outbox,
   persistence with codecs, tabs, dehydrate/state for server rendering, inspect/onChange for devtools, relayConnection
   for GraphQL, firestoreCollection from @hyper-fetch/firebase/db, postgrestCollection from @hyper-fetch/postgrest/db for
-  Supabase, Neon and PostgREST, convexQueryCollection from @hyper-fetch/convex/db, trailbaseCollection from
-  @hyper-fetch/trailbase/db, and useLiveQuery, useLiveInfiniteQuery, DbProvider and useDb from @hyper-fetch/react. Use
-  when code imports @hyper-fetch/db or calls collection, createDb, useLiveQuery, or when the task is normalized or shared
-  client data, a list and detail that must stay in step, related records or joins, live updates from sockets, Firestore,
+  Supabase, Neon and PostgREST, supabaseCollection from @hyper-fetch/supabase/db for live Supabase tables,
+  convexQueryCollection from @hyper-fetch/convex/db, trailbaseCollection from @hyper-fetch/trailbase/db, and
+  useLiveQuery, useLiveInfiniteQuery, DbProvider and useDb from @hyper-fetch/react. Use when code imports
+  @hyper-fetch/db or calls collection, createDb, useLiveQuery, or when the task is normalized or shared client data, a
+  list and detail that must stay in step, related records or joins, live updates from sockets, Firestore, Supabase,
   Convex or TrailBase into lists, a collection loaded from WebSocket snapshots with no REST endpoint, optimistic updates
   without rollback code, or offline writes.
 ---
@@ -359,6 +360,20 @@ const Post = postgrestCollection(PostSchema, { client, table: "posts", key: "id"
 PostgREST filter, reads by key batch into `in.(...)`, and writes return the stored row (`Prefer: return=representation`)
 with the optimistic layer and outbox on. No syncs: PostgREST has no change stream. See the `hyper-fetch-postgrest`
 skill.
+
+### Supabase with Realtime
+
+```ts
+import { SupabaseSocketAdapter } from "@hyper-fetch/supabase";
+import { supabaseCollection } from "@hyper-fetch/supabase/db";
+
+const socket = new Socket({ url: SUPABASE_URL, adapter: SupabaseSocketAdapter(supabase) });
+const Post = supabaseCollection(PostSchema, { client, socket, table: "posts", key: "id", stable: ["team_id"] });
+```
+
+The PostgREST preset plus syncs on Realtime's `postgres_changes`: inserts, updates and deletes keep every list live,
+and a reconnect reloads them. Lists that set a `stable` column with `eq` or `inArray` listen through a channel filtered
+on it; declare only columns that never change. See the `hyper-fetch-supabase` skill.
 
 ### Convex
 

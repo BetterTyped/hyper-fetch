@@ -1,0 +1,55 @@
+---
+title: Live tasks on Supabase
+sidebar_label: Supabase live tasks
+sidebar_position: 8
+description:
+  Live tasks on a Supabase table. PostgREST loads and writes the rows, and Realtime brings every change from other tabs
+  and users.
+sidebar_custom_props:
+  path: db/supabase
+  level: intermediate
+  tags: [useLiveQuery, realtime, sync, mocking, typescript]
+---
+
+import { Example } from "@site/src/components";
+import dbFile from "!!raw-loader!@examples/db/supabase/src/db.ts";
+import app from "!!raw-loader!@examples/db/supabase/src/App.tsx";
+import server from "!!raw-loader!@examples/db/supabase/src/server.ts";
+import realtime from "!!raw-loader!@examples/db/supabase/src/fake-realtime.ts";
+
+Live tasks on one Supabase table, split by project. Open the page in a second tab and add, tick or delete a task: the
+change reaches the other tab through Realtime, and the log shows each change as Realtime sends it.
+
+<Example
+  files={{ "src/db.ts": dbFile, "src/App.tsx": app, "src/server.ts": server, "src/fake-realtime.ts": realtime }}
+/>
+
+:::tip What it shows
+
+1. **One call per table**: `supabaseCollection` declares the loads, reads by key, writes and live changes of `tasks`.
+2. **Changes from everyone**: an insert, update or delete made anywhere reaches every list that shows the row.
+3. **Filtered channels**: `project` is `stable`, so the list of one project listens to `project=eq.<name>` only.
+4. **Your Supabase project**: set `VITE_SUPABASE_URL` and `VITE_SUPABASE_KEY` and the same code runs on your table.
+   Without them, `server.ts` and `fake-realtime.ts` answer in the browser.
+
+:::
+
+---
+
+## How it works
+
+1. `db.ts` sets `PostgrestAdapter()` on the client, which loads and writes through the project's REST API with the key
+   in `apikey`.
+2. The socket runs `SupabaseSocketAdapter` over the supabase-js client, so Realtime uses the app's connection.
+3. `supabaseCollection` is the PostgREST preset plus syncs: inserts add rows, updates change their fields, deletes
+   remove them, and a reconnect reloads the lists.
+4. `App.tsx` renders one query per project with `useLiveQuery`, and logs every change with a listener on the same
+   socket.
+5. `server.ts` keeps the rows in localStorage and publishes each write, and `fake-realtime.ts` sends it to every open
+   tab with a `BroadcastChannel`, applying Realtime's filter rules.
+
+## Related
+
+- [Supabase collections](/docs/db/supabase)
+- [Supabase Realtime adapter](/docs/integrations/adapter-supabase/overview)
+- [Tasks on a Postgres table](/examples/db/postgrest)

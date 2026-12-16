@@ -343,6 +343,42 @@ describe("db [ Syncs ]", () => {
     unsubscribe();
   });
 
+  it("takes a row an incomplete update loads by key into the pages it sorts inside", async () => {
+    const { db, api } = context;
+    api.get("/all-posts", () => ({ data: { items: [createPost(1), createPost(3)], next: "next" } }));
+    api.get("/posts/:postId", ({ params }) => ({ data: createPost(Number(params.postId), { title: "Moved in" }) }));
+    const query = db.full.orderBy((post) => post.createdAt);
+    const unsubscribe = query.subscribe(() => {});
+    await vi.waitFor(() => expect(query.getSnapshot().status).toBe("ready"));
+
+    // The collection does not hold post 2, so the update is incomplete and the row is read by key
+    send("posts/changed", { id: 2, title: "Moved in" });
+    await vi.waitFor(() => expect(ids(query.getSnapshot())).toStrictEqual([1, 2, 3]));
+    expect(query.getSnapshot().data?.[1].title).toBe("Moved in");
+    unsubscribe();
+  });
+
+  it("leaves the pages alone when the row an incomplete update loads by key is gone", async () => {
+    const { db, api } = context;
+    api.get("/all-posts", () => ({ data: { items: [createPost(1), createPost(3)], next: "next" } }));
+    const loaded = vi.fn(() => ({ status: 404, data: { message: "Missing" } }));
+    api.get("/posts/:postId", loaded);
+    const query = db.full.orderBy((post) => post.createdAt);
+    const unsubscribe = query.subscribe(() => {});
+    // Holding the row's key query shows when the load by key ends
+    const row = db.full.findOne(2);
+    const unsubscribeRow = row.subscribe(() => {});
+    await vi.waitFor(() => expect(query.getSnapshot().status).toBe("ready"));
+    await vi.waitFor(() => expect(row.getSnapshot()).toMatchObject({ status: "error", isFetching: false }));
+
+    send("posts/changed", { id: 2, title: "Deleted since" });
+    await vi.waitFor(() => expect(loaded).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(row.getSnapshot().isFetching).toBe(false));
+    expect(ids(query.getSnapshot())).toStrictEqual([1, 3]);
+    unsubscribeRow();
+    unsubscribe();
+  });
+
   it("stops a subscription when no subset uses it", async () => {
     context.db.destroy();
     context = await setup({ gcTime: 10 });

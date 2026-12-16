@@ -373,6 +373,18 @@ export const integrations: Section[] = [
     isNew: true,
   },
   {
+    label: "Supabase",
+    description: "Hear a Supabase table's changes through Realtime and keep db collections live.",
+    dir: "adapter-supabase",
+    isPackage: true,
+    paths: ["adapter-supabase"],
+    img: SupabaseIcon,
+    ...palette.emerald,
+    category: "Adapter",
+    package: "supabase",
+    isNew: true,
+  },
+  {
     label: "tRPC",
     description: "Call tRPC procedures with types inferred from your router, with caching and React hooks included.",
     dir: "adapter-trpc",

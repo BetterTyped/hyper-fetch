@@ -384,6 +384,34 @@ const posts = db.post.where((post) =>
 );`,
   },
   {
+    id: "supabase",
+    pkg: "@hyper-fetch/supabase",
+    logo: "integration-supabase.svg",
+    accent: "#3ecf8e",
+    accentTo: "#fbc646",
+    headline: ["Supabase tables.", "Live in every list."],
+    description:
+      "Realtime changes as socket events, and db collections that PostgREST loads and Realtime keeps current, on your own supabase-js client.",
+    chips: [
+      ["radio", "Realtime"],
+      ["database", "PostgREST"],
+      ["funnel", "Filtered channels"],
+    ],
+    file: "db.ts",
+    language: "typescript",
+    code: `const Post = supabaseCollection(PostSchema, {
+  client,
+  socket,
+  table: "posts",
+  key: "id",
+  stable: ["team_id"],
+});
+const db = createDb({ post: Post });
+
+// Loads team 1, then hears team_id=eq.1 live
+const posts = db.post.where((post) => eq(post.team_id, 1));`,
+  },
+  {
     id: "firebase-admin",
     pkg: "@hyper-fetch/firebase-admin",
     logo: "integration-firebase.svg",

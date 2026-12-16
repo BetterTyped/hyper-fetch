@@ -1,0 +1,124 @@
+---
+sidebar_position: 1
+title: Supabase Realtime Adapter for HyperFetch
+description:
+  Listen to a Supabase table's inserts, updates and deletes with HyperFetch sockets, over the supabase-js client your
+  app already has.
+sidebar_label: Overview
+---
+
+# Supabase Realtime Adapter for HyperFetch
+
+`@hyper-fetch/supabase` connects HyperFetch sockets to [Supabase Realtime](https://supabase.com/docs/guides/realtime).
+`SupabaseSocketAdapter` turns a table's database changes (`postgres_changes`) into listener events, over the supabase-js
+client your app creates, so its key, session and connection stay yours.
+
+:::tip Purpose
+
+1. **Typed changes**: listeners receive each insert, update and delete as Realtime sends it, typed by your row.
+2. **Shared channels**: listeners with the same table, event and filter share one Realtime channel.
+3. **Reconnects**: a channel that fails reconnects every channel with the socket's reconnection settings.
+4. **Live db collections**: [`supabaseCollection`](/docs/db/supabase) keeps `@hyper-fetch/db` lists of a table live.
+
+:::
+
+---
+
+## Install
+
+`@hyper-fetch/core` and `@hyper-fetch/sockets` are peer dependencies. `@hyper-fetch/db` and `@hyper-fetch/postgrest` are
+too when you use `@hyper-fetch/supabase/db`.
+
+```bash npm2yarn2pnpm
+npm install @hyper-fetch/core @hyper-fetch/sockets @hyper-fetch/supabase @supabase/supabase-js
+```
+
+---
+
+## Setup
+
+1. Create the socket with the adapter, over your supabase-js client.
+
+```ts title="socket.ts"
+import { createClient } from "@supabase/supabase-js";
+import { Socket } from "@hyper-fetch/sockets";
+import { SupabaseSocketAdapter } from "@hyper-fetch/supabase";
+
+export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+export const socket = new Socket({ url: SUPABASE_URL, adapter: SupabaseSocketAdapter(supabase) });
+```
+
+2. Create a listener. The topic is the table, and the payload says which changes to hear.
+
+```ts title="listeners.ts"
+import type { SupabaseChange, SupabaseChangesPayload } from "@hyper-fetch/supabase";
+
+import { socket } from "./socket";
+
+export const onPostChange = socket.createListener<SupabaseChange<Post>, SupabaseChangesPayload | undefined>()({
+  topic: "posts",
+});
+```
+
+3. Listen, or pass the listener to [`useListener`](/docs/react/sockets/use-listener).
+
+```ts title="listen.ts"
+const stop = onPostChange
+  .setPayload({ event: "UPDATE", filter: "team_id=eq.1" })
+  .listen(({ data }) => console.log(data.eventType, data.new, data.old));
+```
+
+---
+
+## How it maps
+
+| Supabase Realtime                      | HyperFetch                                                |
+| -------------------------------------- | --------------------------------------------------------- |
+| table                                  | listener `topic`                                          |
+| `event`, `schema`, `filter`            | listener payload, default `*`, `public` and no filter     |
+| change (`eventType`, `new`, `old`)     | listener `data`, typed as `SupabaseChange<Row>`           |
+| channel name                           | `extra.channel`                                           |
+| `SUBSCRIBED`                           | `onStart` of the listener                                 |
+| subscription refused by the server     | `onEnd` with a `SupabaseSubscriptionError`, and `onError` |
+| `CHANNEL_ERROR`, `TIMED_OUT`, `CLOSED` | a lost connection: the socket reconnects every channel    |
+
+- The table must be in the `supabase_realtime` publication, or the server refuses the subscription after a few seconds.
+- Without `REPLICA IDENTITY FULL` on the table, `old` holds only the primary key.
+- Realtime keeps no history, so changes made while a channel is down are gone. Reload what you show on
+  `socket.onConnected`, which runs again after a reconnect.
+
+---
+
+## Differences from the WebSocket adapter
+
+- It only receives. `emit` throws, because database changes come from writes, such as PostgREST requests.
+- A filter is checked against the new row of an insert or update, so a filtered listener never hears an update that
+  moves a row out of its filter. Deletes are checked against the old row, so they reach a filtered listener only with
+  `REPLICA IDENTITY FULL`.
+- `socket.disconnect()` closes the adapter's channels only. The supabase-js client and its other channels stay open.
+
+:::secondary Summary
+
+- `SupabaseSocketAdapter(supabase)` turns a table's `postgres_changes` into listener events.
+- The topic is the table, and the payload's `event`, `schema` and `filter` pick the changes.
+- `supabaseCollection` from `@hyper-fetch/supabase/db` builds live db collections on it.
+
+:::
+
+## Next steps
+
+<LinkCard
+  type="docs"
+  title="Supabase collections"
+  description="Declare a live @hyper-fetch/db collection for a Supabase table in one call."
+  to="/docs/db/supabase"
+/>
+<LinkCard
+  type="integrations"
+  title="Supabase Auth"
+  description="Send the user's token to PostgREST and your API."
+  to="/docs/integrations/supabase-auth/overview"
+/>
+
+- Example: [Live tasks on Supabase](/examples/db/supabase).
+- Related: [PostgREST adapter](/docs/integrations/adapter-postgrest/overview), [Sockets](/docs/sockets/overview).

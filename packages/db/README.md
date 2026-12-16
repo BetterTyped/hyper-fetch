@@ -44,6 +44,7 @@ places, or has to work offline.
 - 🔥 **Firestore in one call** - `firestoreCollection` from `@hyper-fetch/firebase/db` maps queries and stays live
 - 🐘 **Postgres tables in one call** - `postgrestCollection` from `@hyper-fetch/postgrest/db` serves Supabase, Neon and
   PostgREST
+- ⚡ **Live Supabase tables** - `supabaseCollection` from `@hyper-fetch/supabase/db` adds Realtime changes to them
 - ♾️ **Infinite lists that stay live** - `useLiveInfiniteQuery` pages over held rows and loads backend pages on demand
 - 🧾 **Transactions** - `db.transaction` keeps or reverts several writes together, as one request or in order
 - 🖥️ **Server rendering** - `db.dehydrate()` on the server, `createDb(collections, { state })` and `DbProvider` on the
@@ -86,6 +87,7 @@ db.post.update(1, { title: "Renamed" }); // every query showing post 1 updates a
   Collections loaded from WebSocket snapshots
 - **[Firestore](https://hyperfetch.bettertyped.com/docs/db/firestore)** - A whole collection from one call
 - **[PostgREST](https://hyperfetch.bettertyped.com/docs/db/postgrest)** - A Postgres table from one call
+- **[Supabase](https://hyperfetch.bettertyped.com/docs/db/supabase)** - A Supabase table kept live by Realtime
 - **[Server Rendering](https://hyperfetch.bettertyped.com/docs/db/server-rendering)** - A db per request, hydrated on
   the client
 - **[Transactions](https://hyperfetch.bettertyped.com/docs/db/transactions)** - Several writes kept or reverted together
@@ -180,6 +182,7 @@ One typed client for every backend. Swap the adapter and keep the same `createRe
     <td align="center" width="110"><a href="https://github.com/BetterTyped/hyper-fetch/tree/main/packages/adapter-axios"><img src="https://raw.githubusercontent.com/BetterTyped/hyper-fetch/main/documentation/static/img/integration-axios.svg" width="36" height="36" alt="" /><br /><sub><b>Axios</b></sub></a></td>
     <td align="center" width="110"><a href="https://github.com/BetterTyped/hyper-fetch/tree/main/packages/adapter-postgrest"><img src="https://raw.githubusercontent.com/BetterTyped/hyper-fetch/main/documentation/static/img/integration-rest.svg" width="36" height="36" alt="" /><br /><sub><b>PostgREST</b></sub></a></td>
     <td align="center" width="110"><a href="https://github.com/BetterTyped/hyper-fetch/tree/main/packages/adapter-trailbase"><img src="https://raw.githubusercontent.com/BetterTyped/hyper-fetch/main/documentation/static/img/integration-trailbase.svg" width="36" height="36" alt="" /><br /><sub><b>TrailBase</b></sub></a></td>
+    <td align="center" width="110"><a href="https://github.com/BetterTyped/hyper-fetch/tree/main/packages/adapter-supabase"><img src="https://raw.githubusercontent.com/BetterTyped/hyper-fetch/main/documentation/static/img/integration-supabase.svg" width="36" height="36" alt="" /><br /><sub><b>Supabase</b></sub></a></td>
     <td align="center" width="110"><a href="https://github.com/BetterTyped/hyper-fetch/tree/main/packages/hyper-flow"><img src="https://raw.githubusercontent.com/BetterTyped/hyper-fetch/main/documentation/static/img/hyper-flow.svg" width="36" height="36" alt="" /><br /><sub><b>HyperFlow</b></sub></a></td>
   </tr>
 </table>

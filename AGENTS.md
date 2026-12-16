@@ -21,6 +21,7 @@ dependents.
 | `packages/adapter-orpc`           | `@hyper-fetch/orpc`            | `orpc`            |
 | `packages/adapter-convex`         | `@hyper-fetch/convex`          | `convex`          |
 | `packages/adapter-postgrest`      | `@hyper-fetch/postgrest`       | `postgrest`       |
+| `packages/adapter-supabase`       | `@hyper-fetch/supabase`        | `supabase`        |
 | `packages/adapter-trailbase`      | `@hyper-fetch/trailbase`       | `trailbase`       |
 | `packages/adapter-firebase`       | `@hyper-fetch/firebase`        | `firebase`        |
 | `packages/adapter-firebase-admin` | `@hyper-fetch/firebase-admin`  | `firebase-admin`  |
