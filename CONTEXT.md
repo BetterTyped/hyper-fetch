@@ -159,9 +159,9 @@ one line here in the same change.
   `firestoreCollection`. Not a "connector", which is the socket adapter's connection in `@hyper-fetch/sockets`.
 - **Sync engine** (proposed, ADR 0004): a service that keeps a local copy of server data current, such as ElectricSQL,
   PowerSync or RxDB. HyperFetch supports one through a collection preset.
-- **Stable field** (proposed, ADR 0004): a field a collection declares never changes after insert, such as `team_id`.
-  The Supabase preset filters Realtime channels only on stable fields, because Realtime never tells a channel that a
-  row left its filter.
+- **Stable field**: a field a collection declares never changes after insert, such as `team_id`, with
+  `supabaseCollection`'s `stable` option. The Supabase preset filters Realtime channels only on stable fields, because
+  Realtime never tells a channel that a row left its filter.
 - **Reactive backend** (proposed, ADR 0004): a backend that serves queries and pushes their changes without a local
   copy, such as Convex, Supabase or Firestore. HyperFetch supports one through a collection preset.
 - **Sync position** (proposed, ADR 0004): an opaque value read from a sync's events, such as an Electric offset, that
@@ -174,6 +174,10 @@ one line here in the same change.
   list of pairs with every repeated name kept, because PostgREST applies each filter on a column.
 - **Embedded resource**: rows of another table that PostgREST returns inside a row, named in `select`, such as
   `author:users(*)`. `postgrestCollection` reads them and leaves them out of writes; `normalize` stores them.
+- **Database change**: one row's insert, update or delete as Supabase Realtime sends it (`postgres_changes`), typed as
+  `SupabaseChange<Row>`. `SupabaseSocketAdapter` delivers them to listeners whose topic is the table.
+- **Realtime channel**: one Supabase Realtime subscription to a table's database changes, with one event and at most one
+  filter. Listeners with the same table, schema, event and filter share one.
 
 ## Tooling
 
