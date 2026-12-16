@@ -216,6 +216,10 @@ one line here in the same change.
   matching the server, such as a removed operation or a new required field.
 - **Registry manifest**: a registry entry for `hyper-fetch add`: a pinned, integrity-checked document URL and generator
   overrides, never generated code.
+- **Registry index**: `registry/index.json`, the list of entries `hyper-fetch add` offers and the docs show, built from
+  the manifests by `registry/scripts/build-index.mjs`.
+- **Integrity**: the `sha256-<base64>` hash of a schema's text pinned in a manifest or a config entry. Generation stops,
+  writing nothing, when the text differs.
 - **MCP tool**: a named operation of an MCP server, called as a request whose payload is its `arguments`.
 - **MCP snapshot**: the committed `<name>.mcp.json` copy of a server's tool and resource lists that an MCP SDK was
   generated from.

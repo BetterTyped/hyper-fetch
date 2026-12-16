@@ -96,6 +96,26 @@ npx @hyper-fetch/cli generate --url <schema> [options]
 Without flags the CLI generates every SDK of `hyper-fetch.config.ts` when the project has one, and otherwise prompts
 for every option. `--template` still parses, and the format is read from the schema.
 
+### `add`
+
+Adds a public API from the HyperFetch registry. It downloads the API's pinned OpenAPI document, checks its sha256
+hash, adds it to `hyper-fetch.config.ts` (or creates the file) and generates the SDK, then prints a client setup.
+
+```bash
+npx @hyper-fetch/cli add github
+```
+
+| Flag                      | Description                                                                      |
+| ------------------------- | -------------------------------------------------------------------------------- |
+| `[names...]`              | Registry names or manifest URLs. Without them, pick from a list                  |
+| `-o`, `--output <dir>`    | Folder for the SDKs (default: the folder the config uses, or `src/api`)          |
+| `-r`, `--registry <src>`  | `latest`, a registry URL or a local folder (default: the registry of this version) |
+| `-y`, `--yes`             | Skip the confirmation                                                            |
+| `-c`, `--cwd <path>`      | Working directory (default: the current directory)                               |
+
+A document that does not match its hash stops the command before anything is written. An existing config is edited
+only when its `sdks` is a plain array, otherwise the entries are printed for you to paste.
+
 ## ⚙️ Configuration
 
 ### `hyper-fetch.config.ts`
@@ -125,6 +145,7 @@ export default defineConfig({
 | `source`  | A URL, or a path relative to the config file. OpenAPI 3 or Swagger 2.0, JSON or YAML |
 | `output`  | The folder the file is written to, relative to the config file                       |
 | `headers` | Headers sent when `source` is a URL                                                  |
+| `integrity` | Optional `sha256-<base64>` hash. Generation stops when the schema does not match   |
 | `emit`    | Files written next to the SDK. `{ mocks: true }` adds `<name>.mocks.ts`              |
 
 ### Mocks

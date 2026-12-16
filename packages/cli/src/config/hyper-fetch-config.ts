@@ -3,6 +3,8 @@ import { createJiti } from "jiti";
 import * as path from "node:path";
 import { z } from "zod";
 
+import { INTEGRITY_PATTERN } from "../registry/integrity";
+
 const sdkEntrySchema = z.object({
   name: z
     .string()
@@ -14,6 +16,11 @@ const sdkEntrySchema = z.object({
     .describe("A URL, or a path relative to the config file. OpenAPI 3 or Swagger 2.0, JSON or YAML."),
   output: z.string().min(1).describe("The directory the SDK is written to, relative to the config file"),
   headers: z.record(z.string(), z.string()).optional().describe("Headers sent when `source` is a URL"),
+  integrity: z
+    .string()
+    .regex(INTEGRITY_PATTERN, "Use `sha256-` followed by the base64 hash")
+    .optional()
+    .describe("The `sha256-<base64>` hash the schema must match, checked before every generation"),
   emit: z
     .object({
       mocks: z.boolean().optional().describe("Writes `<name>.mocks.ts` with a mock of every operation"),
@@ -63,7 +70,15 @@ export const findConfigFile = (cwd: string): string | undefined => {
  */
 export const loadConfigFile = async (file: string): Promise<HyperFetchConfig> => {
   const jiti = createJiti(file, { moduleCache: false });
-  const exported = await jiti.import(file, { default: true });
+  // `jiti.import` hands `.mjs` files to Node, which caches them for the life of the process, so an edited file would
+  // load stale. Evaluating the text reads every change.
+  const module: unknown = await jiti.evalModule(fs.readFileSync(file, "utf8"), {
+    filename: file,
+    async: true,
+    forceTranspile: true,
+  });
+  // ES modules come back with their default export on `default`, CommonJS ones as `module.exports`
+  const exported = typeof module === "object" && module !== null && "default" in module ? module.default : module;
   const result = hyperFetchConfigSchema.safeParse(exported);
 
   if (!result.success) {

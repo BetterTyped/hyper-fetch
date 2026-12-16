@@ -24,6 +24,8 @@ export type GenerateSdkOptions = {
   cwd: string;
   /** Headers sent when `source` is a URL */
   headers?: Record<string, string>;
+  /** The `sha256-<base64>` hash the schema text must match. A mismatch throws and writes nothing. */
+  integrity?: string;
   /** The files to generate next to the SDK. By default only the SDK is generated. */
   emit?: EmitOptions;
 };
@@ -70,9 +72,10 @@ export const generateSdk = async ({
   output,
   cwd,
   headers,
+  integrity,
   emit = {},
 }: GenerateSdkOptions): Promise<GenerateSdkResult> => {
-  const { format, document } = await loadDocument({ source, cwd, headers });
+  const { format, document } = await loadDocument({ source, cwd, headers, integrity });
   const directory = path.resolve(cwd, output);
   const sdkImport = `./${name}.sdk`;
 
