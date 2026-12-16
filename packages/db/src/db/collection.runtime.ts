@@ -585,7 +585,10 @@ export class CollectionRuntime {
     }
   };
 
-  /** Loads one row by key without a query, for example for an incomplete sync event */
+  /**
+   * Loads one row by key without a query, for an incomplete sync event or a `changes` refetch. The loaded row is told
+   * to the lists like a row a sync inserted, so a paginated list takes in a row that moved into its pages.
+   */
   fetchByKey = (key: RowKey) => {
     const loaderIndex = this.config.loaders.findIndex((loader) => loader.kind !== "list");
     if (loaderIndex === -1) {
@@ -594,7 +597,15 @@ export class CollectionRuntime {
     const subset = this.getKeySubset(key, loaderIndex);
     const observer = { onSubsetChange: () => {} };
     subset.attach(observer);
-    return subset.load().then(() => subset.detach(observer));
+    return subset.load().then(() => {
+      if (this.store.hasServerRow(key)) {
+        this.db.batch(() => {
+          this.noteInsert(key);
+          this.db.markRowChanged(this, key);
+        });
+      }
+      subset.detach(observer);
+    });
   };
 
   /** Loads a key subset's row, batched with the other keys requested in the same tick */
