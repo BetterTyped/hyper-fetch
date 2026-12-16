@@ -15,8 +15,7 @@ every model and operation, and you keep your own client for the base URL, auth a
 </Lead>
 
 ```bash title="terminal"
-npx @hyper-fetch/cli@latest generate --template openapi --url ./openapi.json \
-  --fileName api.sdk.ts
+npx @hyper-fetch/cli@latest generate --url ./openapi.json --fileName api.sdk.ts
 ```
 
 ```ts title="src/api/index.ts"
@@ -34,7 +33,7 @@ const { data, error } = await sdk.pet.$petId.$get.send({
 
 <Flow caption="Regenerate when the API changes, and the compiler shows every call that broke.">
   <FlowStep title="Schema" icon="file">
-    OpenAPI 3 or Swagger JSON
+    OpenAPI 3 or Swagger 2.0, JSON or YAML
   </FlowStep>
   <FlowStep title="generate" icon="terminal" active>
     Reads it once
@@ -56,7 +55,7 @@ const { data, error } = await sdk.pet.$petId.$get.send({
 
 <Tiles>
   <Tile title="generate" icon="terminal" meta="command" to="/docs/cli/commands/generate">
-    Writes the SDK file from a schema URL or a local JSON file.
+    Writes SDK files from a schema URL, a local file or `hyper-fetch.config.ts`.
   </Tile>
   <Tile title="init" icon="wrench" meta="command" to="/docs/cli/commands/init">
     Creates `api.json` and the folder generated files go to.
@@ -72,7 +71,7 @@ scripts and CI.
 ## Before you start
 
 - A `package.json` and a `tsconfig.json` in the working directory (`--cwd`).
-- A schema in JSON. Convert YAML before generating.
+- An OpenAPI 3 or Swagger 2.0 schema, in JSON or YAML.
 - `@hyper-fetch/core` in your dependencies, since the generated file imports it.
 
 Install the CLI as a dev dependency to pin its version, so regenerated output does not change between releases. The

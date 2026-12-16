@@ -86,7 +86,7 @@ await app.listen({ port: 3000 });
 Run the CLI in the frontend project while the server is running:
 
 ```bash title="frontend"
-npx hyper-fetch generate --template openapi --fileName fastify.sdk.ts \
+npx hyper-fetch generate --fileName fastify.sdk.ts \
   --overwrite --url http://localhost:3000/openapi.json
 ```
 
@@ -135,7 +135,7 @@ Add a script so regenerating is one command locally and in CI. `-o` overwrites t
 ```json title="frontend/package.json"
 {
   "scripts": {
-    "api:generate": "hyper-fetch generate -t openapi -u http://localhost:3000/openapi.json -f fastify.sdk.ts -o"
+    "api:generate": "hyper-fetch generate -u http://localhost:3000/openapi.json -f fastify.sdk.ts -o"
   }
 }
 ```
