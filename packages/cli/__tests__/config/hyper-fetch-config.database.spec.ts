@@ -81,9 +81,52 @@ describe("Config [ hyper-fetch.config ] database entries", () => {
     );
     await expect(
       load({
-        sdks: [{ ...entry, emit: { collections: { preset: "postgrest", tables: { posts: { pageSize: 10 } } } } }],
+        sdks: [{ ...entry, emit: { collections: { preset: "postgrest", tables: { posts: { compare: "id" } } } } }],
       }),
-    ).rejects.toThrow('Unrecognized key: "pageSize"');
+    ).rejects.toThrow('Unrecognized key: "compare"');
+  });
+
+  it("should read a trailbase entry and default its config to traildepot/config.textproto", async () => {
+    const config = await load({
+      sdks: [
+        {
+          name: "trail",
+          reader: "trailbase",
+          source: "http://localhost:4000",
+          output: "src/db",
+          headers: { Authorization: "Bearer token" },
+          emit: { collections: { preset: "trailbase", tables: { todos: { key: "id", pageSize: 50 } } } },
+        },
+      ],
+    });
+
+    expect(config.sdks[0]).toStrictEqual({
+      name: "trail",
+      reader: "trailbase",
+      source: "http://localhost:4000",
+      config: "traildepot/config.textproto",
+      output: "src/db",
+      headers: { Authorization: "Bearer token" },
+      emit: { collections: { preset: "trailbase", tables: { todos: { key: "id", pageSize: 50 } } } },
+    });
+  });
+
+  it("should take only the presets of the entry's backend", async () => {
+    const postgresEntry = { name: "app", reader: "postgres", source: "postgres://localhost/app", output: "src/db" };
+    const trailbaseEntry = { name: "app", reader: "trailbase", source: "http://localhost:4000", output: "src/db" };
+
+    await expect(
+      load({ sdks: [{ ...postgresEntry, emit: { collections: { preset: "trailbase" } } }] }),
+    ).rejects.toThrow("sdks[0].emit.collections.preset");
+    await expect(
+      load({ sdks: [{ ...trailbaseEntry, emit: { collections: { preset: "supabase" } } }] }),
+    ).rejects.toThrow("sdks[0].emit.collections.preset");
+  });
+
+  it("should say what to set when the TrailBase URL is missing", async () => {
+    await expect(load({ sdks: [{ name: "trail", reader: "trailbase", output: "src/db" }] })).rejects.toThrow(
+      "Set it to the server's URL, such as process.env.TRAILBASE_URL. The variable may be missing.\n  → at sdks[0].source",
+    );
   });
 
   it("should reject a reader it does not know", async () => {

@@ -152,7 +152,7 @@ describe("Vite plugin [ hyperFetch ]", () => {
       expect(readSdk()).toContain("export const createSdk = ");
       expect(fs.existsSync(path.join(root, "src/db"))).toBeFalse();
       expect(messages(info)).toContain(
-        "[hyper-fetch] app reads a database, run `hyper-fetch generate` to write its files",
+        "[hyper-fetch] app reads postgres, run `hyper-fetch generate` to write its files",
       );
     });
 

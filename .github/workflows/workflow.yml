@@ -280,6 +280,8 @@ jobs:
       # The `tests` job runs the specs that mock TrailBase. These start a TrailBase server in Docker and run against it.
       - name: Test against TrailBase
         run: pnpm test:trailbase
+      - name: Test the CLI's TrailBase reader
+        run: pnpm --filter @hyper-fetch/cli test:trailbase
 
 
 

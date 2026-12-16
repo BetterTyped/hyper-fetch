@@ -1,0 +1,20 @@
+# The record APIs the reader specs read. `kitchen` and `notes` hand out their schema, `secret` does not.
+# Schema: https://github.com/trailbaseio/trailbase/blob/main/crates/core/proto/config.proto
+server {
+  application_name: "hyper-fetch-cli-specs"
+}
+record_apis: [{
+  name: "kitchen"
+  table_name: "kitchen"
+  acl_world: [CREATE, READ, UPDATE, DELETE, SCHEMA]
+  enable_subscriptions: true
+}, {
+  name: "notes"
+  table_name: "notes"
+  acl_world: [READ, SCHEMA]
+}]
+record_apis {
+  name: "secret"
+  table_name: "notes"
+  acl_world: [READ]
+}

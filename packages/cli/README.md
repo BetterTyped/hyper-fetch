@@ -243,6 +243,28 @@ The reader reads the system catalog only, never a row, so connect with a role th
 `version` and `stable` are never inferred, and tables without a single-column primary key are listed with the reason.
 See [Collections from Postgres](https://hyperfetch.bettertyped.com/docs/cli/database-collections).
 
+### Collections from TrailBase
+
+An entry with `reader: "trailbase"` takes the record APIs from the server's `traildepot/config.textproto` and reads each
+one's schema from the running server. Each record API needs `SCHEMA` in its ACL. The schema does not mark the key, so
+name it per record API to get a collection.
+
+```ts
+export default defineConfig({
+  sdks: [
+    {
+      name: "trail",
+      reader: "trailbase",
+      source: "http://localhost:4000",
+      output: "src/db",
+      emit: { collections: { preset: "trailbase", tables: { todos: { key: "id" } } } },
+    },
+  ],
+});
+```
+
+See [Collections from TrailBase](https://hyperfetch.bettertyped.com/docs/cli/trailbase-collections).
+
 ### `api.json`
 
 `init` writes `api.json`, which the flags use to decide where the file goes.

@@ -147,7 +147,7 @@ export const readPostgres = async ({ connectionString, schema }: ReadPostgresOpt
       }),
     );
 
-    return { source, tables, enums };
+    return { source: `schema "${schema}" of ${source}`, tables, enums };
   } catch (error) {
     throw new Error(`Cannot read schema "${schema}" of ${source}: ${getErrorMessage(error as Error)}`, {
       cause: error,

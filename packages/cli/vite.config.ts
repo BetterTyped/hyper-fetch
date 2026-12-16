@@ -54,7 +54,7 @@ export default defineConfig({
     globals: true,
     include: ["__tests__/**/*.spec.{ts,tsx}", "src/**/*.spec.{ts,tsx}"],
     // Specs against real databases run with `pnpm test:backend`, see vitest.backend.config.ts
-    exclude: [...configDefaults.exclude, "__tests__/backend/**"],
+    exclude: [...configDefaults.exclude, "__tests__/backend/**", "__tests__/trailbase/**"],
     setupFiles: ["./__tests__/vitest.setup.ts"],
   },
 });
