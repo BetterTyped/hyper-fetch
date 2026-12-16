@@ -1,0 +1,318 @@
+/**
+ * @vitest-environment node
+ */
+import { createClient } from "@hyper-fetch/core";
+import { createDb } from "@hyper-fetch/db";
+import type { CollectionOverrides } from "codegen/emitters/collections/collections";
+import { generateSdk } from "codegen/generate-sdk";
+import { execa } from "execa";
+import * as fs from "fs-extra";
+import * as path from "node:path";
+
+const schemas = path.resolve(__dirname, "../../openapi/schemas");
+const temp = path.resolve(__dirname, "../../__temp__/collections");
+
+const fixtures = {
+  "petstore-v3": path.join(schemas, "v3/petstore-expanded.json"),
+  "petstore-v2": path.join(schemas, "v2/petstore-expanded.json"),
+  "no-operation-id": path.join(schemas, "v3/no-operation-id.json"),
+  library: path.join(schemas, "v3/library.json"),
+  resources: path.join(schemas, "v3/resources.json"),
+};
+
+/** The config the resources fixture needs for what its schema cannot tell */
+const resourcesConfig: Record<string, CollectionOverrides> = {
+  feed: { version: "updatedAt", list: { rows: "data.entries", cursor: "meta.next", cursorParam: "cursor" } },
+};
+
+type FixtureName = keyof typeof fixtures;
+const fixtureNames = Object.keys(fixtures) as FixtureName[];
+
+const generate = (name: FixtureName, output: string, collections?: Record<string, CollectionOverrides>) =>
+  generateSdk({
+    name,
+    source: fixtures[name],
+    output,
+    cwd: temp,
+    emit: { mocks: true, collections: true },
+    collections,
+  });
+
+const read = (file: string) => fs.readFileSync(path.join(temp, file), "utf8");
+
+/** The `.resource()` options of one generated collection, without line breaks */
+const resourceOf = (code: string, name: string) => {
+  const start = code.indexOf(`  ${name}: collection(`);
+  const end = code.indexOf("\n  }),", start);
+  return code.slice(start, end).replaceAll(/\s+/g, " ").trim();
+};
+
+describe("Codegen [ Collections emitter ]", () => {
+  afterAll(() => {
+    fs.removeSync(temp);
+  });
+
+  describe("When finding resources", () => {
+    let code: string;
+    let skipped: string[];
+
+    beforeAll(async () => {
+      ({ skipped } = await generate("resources", "rules", resourcesConfig));
+      code = read("rules/resources.db.ts");
+    });
+
+    it("should type rows with the response of GET P/{param} and use the SDK node of P", () => {
+      expect(resourceOf(code, "posts")).toStartWith(
+        'posts: collection(rowType<GetPostResponseType>(), { key: "id" }).resource(sdk.teams.$teamId.posts, { item: "$postId",',
+      );
+      expect(code).toContain('import { collection, rowType } from "@hyper-fetch/db";');
+    });
+
+    it("should read the rows of a list that wraps them in one array field", () => {
+      expect(resourceOf(code, "posts")).toContain("list: { rows: (response) => response.items,");
+    });
+
+    it("should send only the query params that are row fields of the same type as where filters", () => {
+      // `authorId` is a string param for a number field, `limit` is not a field
+      expect(resourceOf(code, "posts")).toContain('where: ["status"] }');
+    });
+
+    it("should update with $put when the item has no $patch", () => {
+      expect(resourceOf(code, "posts")).toContain('update: { method: "$put" }');
+    });
+
+    it("should refetch after writes whose response is not the row", () => {
+      // POST /comments answers 202 without a body, PATCH answers 204
+      expect(resourceOf(code, "comments")).toContain(
+        'insert: { onSuccess: "refetch" }, update: { onSuccess: "refetch" }',
+      );
+      expect(resourceOf(code, "posts")).not.toContain("onSuccess");
+    });
+
+    it("should leave out the list of another shape and say why", () => {
+      expect(resourceOf(code, "comments")).toContain("list: false");
+      expect(skipped).toContain(
+        "comments: no list, GET /comments does not return rows of GET /comments/{commentId}. " +
+          "Declare the collection of its rows by hand, or set collections.comments.list.rows",
+      );
+    });
+
+    it("should leave out the list of a resource without GET P", () => {
+      expect(resourceOf(code, "tags")).toContain("list: false");
+    });
+
+    it("should name a resource after its path when the last segment is taken", () => {
+      expect(resourceOf(code, "adminPosts")).toContain(".resource(sdk.admin.posts,");
+    });
+
+    it.each([
+      ["the field named like the param", "tags", "slug"],
+      ["id for a param that names an id", "posts", "id"],
+      ["the x-hyperfetch-key extension", "items", "sku"],
+    ])("should take %s as the key", (_, name, key) => {
+      expect(resourceOf(code, name)).toContain(`{ key: ${JSON.stringify(key)} }`);
+    });
+
+    it("should skip what cannot become a collection and say why", () => {
+      expect(skipped).toStrictEqual([
+        "GET /avatars/{userId}: the response is not an object",
+        "comments: no list, GET /comments does not return rows of GET /comments/{commentId}. " +
+          "Declare the collection of its rows by hand, or set collections.comments.list.rows",
+        'files: no key, the row has no string or number field "fileId" or "id". Set collections.files.key',
+      ]);
+      expect(code).not.toContain("files:");
+      expect(code).not.toContain("avatars");
+    });
+  });
+
+  describe("When the config sets what the schema cannot tell", () => {
+    it("should write the rows, cursor, page and version of the config", async () => {
+      await generate("resources", "config", resourcesConfig);
+
+      expect(resourceOf(read("config/resources.db.ts"), "feed")).toBe(
+        'feed: collection(rowType<GetEntryResponseType>(), { key: "id", version: "updatedAt" }).resource(sdk.feed, ' +
+          '{ item: "$entryId", list: { rows: (response) => response.data.entries, ' +
+          "cursor: (response) => response.meta?.next, " +
+          "page: (cursor) => ({ queryParams: { cursor: cursor } }), },",
+      );
+    });
+
+    it("should let the config key, list and where win over the schema", async () => {
+      const { skipped } = await generate("resources", "overrides", {
+        posts: { key: "title", list: { where: ["authorId"] } },
+        files: { key: "name" },
+        tags: { list: false },
+        items: { key: "missing" },
+      });
+      const code = read("overrides/resources.db.ts");
+
+      expect(resourceOf(code, "posts")).toContain('{ key: "title" }');
+      expect(resourceOf(code, "posts")).toContain('where: ["authorId"]');
+      expect(resourceOf(code, "files")).toContain('{ key: "name" }');
+      expect(skipped).toContain(
+        'items: "missing" is not a string or number field of the row. Set collections.items.key',
+      );
+    });
+
+    it("should write paths that are not identifiers as quoted keys", async () => {
+      await generate("resources", "quoted", {
+        feed: { list: { rows: "data.entries", cursor: "meta.next-page", cursorParam: "page-cursor" } },
+      });
+
+      const feed = resourceOf(read("quoted/resources.db.ts"), "feed");
+      expect(feed).toContain('cursor: (response) => response.meta?.["next-page"]');
+      expect(feed).toContain('queryParams: { "page-cursor": cursor }');
+    });
+  });
+
+  describe("When generating twice", () => {
+    it("should give identical files", async () => {
+      await Promise.all(
+        fixtureNames.map(async (name) => {
+          await generate(name, "first", resourcesConfig);
+          await generate(name, "second", resourcesConfig);
+
+          expect(read(`second/${name}.db.ts`)).toBe(read(`first/${name}.db.ts`));
+        }),
+      );
+    });
+  });
+
+  describe("When type-checking the collections against their SDK and the db", () => {
+    it("should compile the collections of every fixture", async () => {
+      const directory = path.join(temp, "typecheck");
+      await Promise.all(
+        fixtureNames.map(async (name) => {
+          await generate(name, `typecheck/${name}`, resourcesConfig);
+          fs.writeFileSync(
+            path.join(directory, name, "usage.ts"),
+            [
+              `import { createClient } from "@hyper-fetch/core";`,
+              `import { createDb } from "@hyper-fetch/db";`,
+              `import { createSdk } from "./${name}.sdk";`,
+              `import { mocks } from "./${name}.mocks";`,
+              `import { createCollections } from "./${name}.db";`,
+              `const sdk = createSdk(createClient({ url: "http://localhost" })).$configure(mocks);`,
+              `export const db = createDb(createCollections(sdk));`,
+            ].join("\n"),
+          );
+        }),
+      );
+      fs.writeFileSync(
+        path.join(directory, "resources/assertions.ts"),
+        `import { eq } from "@hyper-fetch/db";
+import { db } from "./usage";
+
+export const team = db.posts.where((post) => eq(post.teamId, 1));
+export const published = db.posts.where((post) => eq(post.teamId, 1)).where((post) => eq(post.status, "published"));
+export const replaced = db.posts.update(1, { title: "Next" });
+export const removed = db.posts.delete(1);
+export const tag = db.tags.findOne("news");
+// @ts-expect-error tags have no list
+export const tags = db.tags.where((tag) => eq(tag.label, "news")).get();
+// @ts-expect-error an item cannot be updated, the API has no PATCH or PUT for it
+db.items.update("sku-1", { id: 2 });
+`,
+      );
+      fs.writeJsonSync(path.join(directory, "tsconfig.json"), {
+        compilerOptions: {
+          strict: true,
+          noEmit: true,
+          skipLibCheck: true,
+          target: "ES2022",
+          module: "ESNext",
+          moduleResolution: "Bundler",
+          lib: ["ES2022", "DOM"],
+          types: [],
+        },
+        include: ["**/*.ts"],
+      });
+
+      const { exitCode, stdout } = await execa("tsgo", ["-p", directory], {
+        preferLocal: true,
+        localDir: __dirname,
+        reject: false,
+      });
+
+      expect(stdout).toBe("");
+      expect(exitCode).toBe(0);
+    });
+  });
+
+  describe("When a db runs the Petstore collections against the generated mocks", () => {
+    type Generated = {
+      sdk: { createSdk: (client: unknown) => { $configure: (defaults: unknown) => unknown } };
+      mocks: { mocks: unknown; mockData: Record<string, any> };
+      db: { createCollections: (sdk: unknown) => Parameters<typeof createDb>[0] };
+    };
+    const load = async (name: FixtureName): Promise<Generated> => {
+      await generate(name, "runtime");
+      return {
+        sdk: await import(path.join(temp, `runtime/${name}.sdk.ts`)),
+        mocks: await import(path.join(temp, `runtime/${name}.mocks.ts`)),
+        db: await import(path.join(temp, `runtime/${name}.db.ts`)),
+      };
+    };
+    type LooseQuery = { get: () => Promise<{ data: unknown }>; local: () => LooseQuery };
+    type LooseCollection = {
+      orderBy: (field: (row: Record<string, unknown>) => unknown) => LooseQuery;
+      findOne: (key: unknown) => LooseQuery;
+      insert: (row: unknown) => Promise<unknown>;
+      update: (key: unknown, changes: unknown) => Promise<unknown>;
+      delete: (key: unknown) => Promise<unknown>;
+    };
+    const createPetstoreDb = ({ sdk, mocks, db }: Generated) => {
+      const client = createClient({ url: "http://petstore.test" });
+      const instance = createDb(db.createCollections(sdk.createSdk(client).$configure(mocks.mocks)));
+      // The generated types are checked by the type-check spec, the modules are loaded here at runtime
+      return { collections: instance as unknown as Record<string, LooseCollection>, destroy: () => instance.destroy() };
+    };
+
+    it("should list the rows of the list mock", async () => {
+      const generated = await load("petstore-v2");
+      const db = createPetstoreDb(generated);
+
+      const state = await db.collections.pets.orderBy((pet) => pet.id).get();
+
+      const rows: { id: number }[] = generated.mocks.mockData["pets.$get"];
+      expect(state.data).toStrictEqual(rows.toSorted((left, right) => left.id - right.id));
+      db.destroy();
+    });
+
+    it("should find a row by key from the item mock", async () => {
+      const generated = await load("petstore-v3");
+      const db = createPetstoreDb(generated);
+      const pet = generated.mocks.mockData["pet.$petId.$get"];
+
+      const state = await db.collections.pet.findOne(pet.id).get();
+
+      expect(state.data).toStrictEqual(pet);
+      db.destroy();
+    });
+
+    it("should insert, update and delete through the mocked requests", async () => {
+      const generated = await load("petstore-v3");
+      const db = createPetstoreDb(generated);
+      const user = generated.mocks.mockData["user.$username.$get"];
+      const order = generated.mocks.mockData["store.order.$post"];
+
+      const inserted = await db.collections.order.insert(order);
+      expect(inserted).toMatchObject({ success: true, data: order });
+      const found = await db.collections.order.findOne(order.id).local().get();
+      expect(found.data).toStrictEqual(order);
+
+      await db.collections.user.findOne(user.username).get();
+      // PUT /user/{username} answers without the row, so the row is loaded again from the item mock
+      const updated = await db.collections.user.update(user.username, { firstName: "Ada" });
+      expect(updated).toMatchObject({ success: true });
+      const refetched = await db.collections.user.findOne(user.username).local().get();
+      expect(refetched.data).toStrictEqual(user);
+
+      const deleted = await db.collections.order.delete(order.id);
+      expect(deleted).toMatchObject({ success: true });
+      const removed = await db.collections.order.findOne(order.id).local().get();
+      expect(removed.data).toBeUndefined();
+      db.destroy();
+    });
+  });
+});

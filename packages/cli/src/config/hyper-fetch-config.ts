@@ -17,9 +17,35 @@ const sdkEntrySchema = z.object({
   emit: z
     .object({
       mocks: z.boolean().optional().describe("Writes `<name>.mocks.ts` with a mock of every operation"),
+      collections: z
+        .boolean()
+        .optional()
+        .describe("Writes `<name>.db.ts` with a `@hyper-fetch/db` collection for every resource"),
     })
     .optional()
     .describe("The files to generate next to `<name>.sdk.ts`, which is always generated"),
+  collections: z
+    .record(
+      z.string(),
+      z.object({
+        key: z.string().optional().describe("The row field that is the key"),
+        version: z.string().optional().describe("The row field that grows with every change, the `version`"),
+        list: z
+          .union([
+            z.literal(false),
+            z.object({
+              rows: z.string().optional().describe("Dot path of the rows in the list response, such as `data.items`"),
+              cursor: z.string().optional().describe("Dot path of the next page's cursor, such as `meta.next`"),
+              cursorParam: z.string().optional().describe("The query param the cursor is sent in"),
+              where: z.array(z.string()).optional().describe("Query params sent as `eq` filters"),
+            }),
+          ])
+          .optional()
+          .describe("The list loader, or `false` to leave it out"),
+      }),
+    )
+    .optional()
+    .describe("What the schema does not tell about each collection of `<name>.db.ts`, by collection name"),
 });
 
 const hyperFetchConfigSchema = z.object({

@@ -42,6 +42,7 @@ const generateFromConfig = async (configFile: string) => {
           .map((file) => `${path.relative(cwd, file.path)} ${file.changed ? "written" : "unchanged"}`)
           .join(", "),
       );
+      result.skipped.forEach((reason) => logger.warn(`  ${reason}`));
     } catch (error) {
       sdkSpinner.fail(`${sdk.name} could not be generated from ${sdk.source}`);
       throw error;
