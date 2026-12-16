@@ -1,0 +1,324 @@
+---
+sidebar_position: 1
+title: MCP Client for TypeScript and React with Caching and Hooks
+description: Call the tools and read the resources of MCP servers as typed HyperFetch requests, with caching, deduplication, retries, progress and React hooks.
+sidebar_label: Overview
+---
+
+# MCP client for TypeScript and React
+
+`@hyper-fetch/mcp` calls the tools and reads the resources of [MCP](https://modelcontextprotocol.io) servers as
+HyperFetch requests. It speaks the stateless HTTP transport of the `2026-07-28` revision: every call is one `POST`, with
+no session and no handshake. Use it when your app, not a model, calls an MCP server: a docs search box, a dashboard of
+issues or a deploy button, with the caching, deduplication, retries and hooks of every other request.
+
+:::tip Purpose
+
+1. **Call MCP tools** with `send()` or the React hooks, typed from their `inputSchema` and `outputSchema`.
+2. **Read MCP resources** and resource templates, with the template variables as request params.
+3. **Tell failures apart**: protocol errors, failed tools and requests for more input resolve through the response.
+4. **Follow long calls** with progress events, and cancel them on the server with `request.abort()`.
+
+:::
+
+---
+
+## Install
+
+The adapter has no dependency other than `@hyper-fetch/core`. It doesn't use the MCP SDK.
+
+```bash npm2yarn2pnpm
+npm install @hyper-fetch/core @hyper-fetch/mcp
+```
+
+---
+
+## Setup
+
+1. Point the client at the MCP endpoint of the server.
+
+```ts title="api/client.ts"
+import { createClient } from "@hyper-fetch/core";
+import { McpAdapter } from "@hyper-fetch/mcp";
+
+export const client = createClient({
+  url: "https://mcp.example.com/mcp",
+}).setAdapter(McpAdapter({ clientInfo: { name: "my-app", version: "1.0.0" } }));
+```
+
+2. Describe the tools and resources with `McpSchema` and create the SDK with `mcpSdkOptions`. `arguments` comes from the
+   `inputSchema` of a tool and `output` from its `outputSchema`. `pathSegments` maps a key to the tool name or the
+   resource URI when they differ. In a template URI, write each `{name}` as `:name`.
+
+```ts title="api/sdk.ts"
+import { createSdk } from "@hyper-fetch/core";
+import { mcpSdkOptions, type McpSchema } from "@hyper-fetch/mcp";
+
+import { client } from "./client";
+
+type Docs = McpSchema<{
+  tools: {
+    searchDocs: {
+      name: "search_docs";
+      arguments: { query: string; locale?: string };
+      output: { results: { title: string; url: string }[] };
+    };
+    summarize: { arguments: { url: string } };
+  };
+  resources: {
+    page: { uri: "docs://pages/:slug" };
+  };
+}>;
+
+export const api = createSdk<typeof client, Docs>(
+  client,
+  mcpSdkOptions({
+    pathSegments: { searchDocs: "search_docs", page: "docs://pages/:slug" },
+  }),
+);
+```
+
+3. Call tools with `$query` or `$mutation`, and read resources with `$read`.
+
+```tsx title="Search.tsx"
+import { useFetch } from "@hyper-fetch/react";
+
+import { api } from "./api/sdk";
+
+export const Search = ({ query }: { query: string }) => {
+  const { data, loading } = useFetch(
+    api.tools.searchDocs.$query.setPayload({ query }),
+  );
+
+  if (loading) return <p>Searching...</p>;
+
+  return (
+    <ul>
+      {data?.results.map((result) => (
+        <li key={result.url}>{result.title}</li>
+      ))}
+    </ul>
+  );
+};
+```
+
+```ts title="page.ts"
+const { data } = await api.resources.page.$read.send({ params: { slug: "intro" } });
+
+// [{ uri: "docs://pages/intro", mimeType: "text/markdown", text: "# Intro..." }]
+console.log(data);
+```
+
+A tool without `output` resolves with its content blocks, such as `[{ type: "text", text: "..." }]`. A resource
+resolves with its `contents`, each with `text` or a base64 `blob`.
+
+---
+
+## How it maps
+
+| MCP                                    | HyperFetch                                                                                  |
+| -------------------------------------- | ------------------------------------------------------------------------------------------- |
+| MCP endpoint (`https://.../mcp`)       | client `url`                                                                                |
+| Tool                                   | `endpoint` `/tools/<name>`, `api.tools.<key>` in the SDK                                    |
+| `tools/call` that only reads           | `$query`: method `QUERY`, deduplicated and cached by its arguments                          |
+| `tools/call` that changes something    | `$mutation`: method `MUTATION`, through the submit dispatcher                               |
+| Tool arguments                         | `payload`                                                                                   |
+| `structuredContent`, else `content`    | `data`                                                                                      |
+| Resource or resource template          | `endpoint` `/resources/<uri>`, `api.resources.<key>.$read`                                  |
+| Template variable `{owner}`            | param `:owner`, set with `setParams`                                                        |
+| `contents` of `resources/read`         | `data`                                                                                      |
+| The whole JSON-RPC `result`            | `extra.result`, with `_meta`, `ttlMs` and `cacheScope`                                      |
+| Response headers                       | `extra.headers`                                                                             |
+| `notifications/progress`               | download progress events                                                                    |
+| Closing the stream (cancellation)      | `request.abort()` or the request timeout                                                    |
+
+Every call is `POST {url}` with a JSON-RPC body. The adapter adds what the revision asks for: the `MCP-Protocol-Version`,
+`Mcp-Method` and `Mcp-Name` headers, and `_meta` with the protocol version, the client capabilities, the `clientInfo`
+when you set it, and a `progressToken`. It reads answers sent as JSON or as an event stream.
+
+The arguments and query params are part of the cache and query keys, so `{ query: "cache" }` and `{ query: "queue" }`
+are cached and deduplicated separately. The abort key has no arguments, so `request.abort()` stops every running call of
+the tool.
+
+Without the SDK, create the request yourself:
+
+```ts title="api/tools.ts"
+import type { McpErrorType } from "@hyper-fetch/mcp";
+
+export const searchDocs = client.createRequest<{
+  response: { results: { title: string; url: string }[] };
+  payload: { query: string };
+  error: McpErrorType;
+}>()({
+  endpoint: "/tools/search_docs",
+  method: "QUERY",
+});
+```
+
+---
+
+## Options
+
+| Adapter option | Default | Description                                                                                       |
+| -------------- | ------- | ------------------------------------------------------------------------------------------------- |
+| `clientInfo`   | -       | `{ name, version, title? }` of your app, sent in `_meta` of every call.                           |
+| `capabilities` | `{}`    | Client capabilities sent in `_meta`. A server asks for input only of the kinds declared here.     |
+
+Request `options` are passed to `fetch` (except `method`, `headers`, `body` and `signal`), plus:
+
+| Request option    | Default | Description                                                                                       |
+| ----------------- | ------- | ------------------------------------------------------------------------------------------------- |
+| `timeout`         | `60000` | Milliseconds before the call is aborted. `0` turns it off.                                        |
+| `argumentHeaders` | -       | Arguments also sent as `Mcp-Param-{Name}` headers, for the ones the tool marks with `x-mcp-header`. |
+
+A tool that marks an argument with `x-mcp-header` wants it repeated in a header, so gateways can route on it. Map the
+argument name to the header name, once in the SDK `defaults` or on one request. Values that aren't plain ASCII are base64
+encoded, as the spec asks.
+
+```ts title="search.ts"
+const { data } = await api.tools.searchDocs.$query
+  .setOptions({ argumentHeaders: { locale: "Locale" } })
+  .send({ payload: { query: "cache", locale: "en" } });
+// sends "Mcp-Param-Locale: en"
+```
+
+---
+
+## Errors
+
+A failed call resolves with an `error` of type `McpErrorType`. Its `kind` says what went wrong:
+
+| `kind`           | When                                                                                    | Fields                                  |
+| ---------------- | --------------------------------------------------------------------------------------- | --------------------------------------- |
+| `protocol`       | The server answered with a JSON-RPC error, like `-32602` for an unknown tool.            | `code`, `message`, `data`               |
+| `tool`           | The tool ran and failed: its result has `isError: true`.                                | `content`, `structuredContent`          |
+| `input_required` | The server needs more input first, like a confirmation (`resultType: "input_required"`). | `inputRequests`, `requestState`         |
+| `transport`      | No JSON-RPC answer: the network failed, the server answered `401`, or the answer wasn't MCP. | `message`, `cause`                  |
+
+```ts title="search.ts"
+import { McpErrorCodes } from "@hyper-fetch/mcp";
+
+const { data, error, status } = await api.tools.searchDocs.$query
+  .setPayload({ query: "cache" })
+  .send();
+
+// `error` also includes the client's global error (`Error` by default), so
+// check for the MCP shape first
+if (error && "kind" in error) {
+  if (error.kind === "tool") {
+    console.log("The tool failed:", error.content);
+  }
+  if (error.kind === "protocol" && error.code === McpErrorCodes.InvalidParams) {
+    console.log("Wrong arguments or no such tool:", error.message);
+  }
+  if (error.kind === "transport" && status === 401) {
+    console.log("Sign in first");
+  }
+}
+```
+
+A server that doesn't speak `2026-07-28` answers with code `-32022` (`McpErrorCodes.UnsupportedProtocolVersion`) and
+the versions it supports in `data.supported`. Servers on older revisions, which expect a session, get the same error
+with an empty `supported` list.
+
+---
+
+## Progress and cancellation
+
+A server that sends `notifications/progress` for the call has them reported as download progress, with `loaded` set to
+the progress and `total` to the total when the server sends one.
+
+```ts title="summarize.ts"
+const { data } = await api.tools.summarize.$mutation.send({
+  payload: { url: "https://example.com/docs/cache" },
+  onDownloadProgress: ({ loaded, total }) => console.log(`${loaded} of ${total}`),
+});
+```
+
+`request.abort()` and the `timeout` close the stream of the call, which is how the spec cancels it on the server.
+
+---
+
+## Cache hints
+
+A result may carry `ttlMs` and `cacheScope`, the server's hint for how long it stays fresh and who may share it. The
+adapter doesn't turn them into a `staleTime`, because the hint is optional and a guess would cache answers the server
+never meant to share. Read them in `extra.result` and set `staleTime` yourself where they fit.
+
+```ts title="search.ts"
+const searchDocs = api.tools.searchDocs.$query.setStaleTime(60_000);
+```
+
+---
+
+## Browsers and CORS
+
+The spec doesn't define CORS, so whether a browser can call a server depends on the server. Checked in July 2026:
+
+- Some public servers, like DeepWiki, Hugging Face and Microsoft Learn, allow any origin.
+- Some allow a fixed list of headers. A preflight with `Mcp-Param-*` headers is refused there, so skip
+  `argumentHeaders` for them.
+- Some refuse preflights, and most don't expose `WWW-Authenticate`, so a browser can't see where to sign in.
+
+When a server doesn't allow your origin, or the call needs a secret, call it from your backend. See
+[calling an MCP server from a server route](/docs/integrations/adapter-mcp/server-route).
+
+---
+
+## Authorization
+
+Servers that need a user answer `401` with a `WWW-Authenticate` header that points to their OAuth metadata. The adapter
+resolves this as a `transport` error with status `401`, and the header is in `extra.headers` when the server exposes it.
+The OAuth flow itself is not part of the adapter. Get the token with your OAuth library or on your backend, then send it
+as a header:
+
+```ts title="api/client.ts"
+client.onAuth((request) => {
+  return request.setHeaders({ ...request.headers, Authorization: `Bearer ${getToken()}` });
+});
+```
+
+Keep tokens of other services off the browser: call those servers from a server route.
+
+---
+
+## Limits
+
+- Only the `2026-07-28` revision is supported. Servers on older revisions resolve with the `-32022` error.
+- Prompts, completions and the list methods (`tools/list`, `resources/list`) are not part of the SDK shape.
+- An `input_required` result resolves as an error. Answering it with `inputResponses` is not supported yet.
+- `ttlMs` and `cacheScope` are not applied, see [cache hints](#cache-hints).
+
+---
+
+:::secondary Summary
+
+- `McpAdapter()` calls tools and reads resources over the stateless HTTP transport of MCP `2026-07-28`.
+- `McpSchema` and `mcpSdkOptions` give `$query` and `$mutation` for every tool and `$read` for every resource.
+- Tools resolve with `structuredContent`, or their content blocks when they have no `outputSchema`.
+- Failures resolve with an `error` whose `kind` is `protocol`, `tool`, `input_required` or `transport`.
+
+:::
+
+## Next steps
+
+<LinkCard
+  type="docs"
+  title="Call an MCP server from a server route"
+  description="Keep tokens on the backend and avoid CORS."
+  to="/docs/integrations/adapter-mcp/server-route"
+/>
+
+<LinkCard
+  type="docs"
+  title="SDK"
+  description="How createSdk builds typed requests from a schema."
+  to="/docs/core/sdk"
+/>
+
+<LinkCard
+  type="api"
+  title="McpAdapter API reference"
+  description="The adapter factory and its option, error and extra types."
+  to="/docs/api/adapter-mcp/Functions/McpAdapter"
+/>
