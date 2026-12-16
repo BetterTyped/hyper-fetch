@@ -206,6 +206,12 @@ one line here in the same change.
 - **MCP tool**: a named operation of an MCP server, called as a request whose payload is its `arguments`.
 - **MCP snapshot**: the committed `<name>.mcp.json` copy of a server's tool and resource lists that an MCP SDK was
   generated from.
+- **Table model** (ADR 0008): a database table in the API model: its name, its key, and its `Row`, `Insert` and
+  `Update` types, read by the `postgres` or `trailbase` reader.
+- **Preset emitter** (ADR 0008): the emitter that writes one collection per table with a backend's collection preset,
+  such as `supabaseCollection`, taking the table and key from the schema and every other option from the config.
+- **Insert type**: the type a collection's `insert` accepts, the second type of `rowType<Row, Insert>()`. Columns with
+  defaults are optional in it.
 
 ## Tooling
 
