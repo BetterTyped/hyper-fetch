@@ -60,6 +60,7 @@
     "zod": "^4.0.2"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "@hyper-fetch/db": "workspace:*",
     "@hyper-fetch/postgrest": "workspace:*",
     "@hyper-fetch/sockets": "workspace:*",

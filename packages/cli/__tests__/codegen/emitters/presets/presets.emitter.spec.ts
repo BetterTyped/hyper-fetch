@@ -157,6 +157,12 @@ describe("Codegen [ Preset emitter ]", () => {
       expect(code).toContain("export type _2FaCodesRow = {");
     });
 
+    it("should name types of a table without letters or digits with an underscore", () => {
+      const code = emitTableTypes(createModel([table("$$")]), "// header");
+
+      expect(code).toContain("export type _Row = {");
+    });
+
     it("should throw when two tables would print types of the same name", () => {
       expect(() => emitTableTypes(createModel([table("post_titles"), table("postTitles")]), "// header")).toThrow(
         '"post_titles" and "postTitles" would both be typed as PostTitlesRow. Rename one of them.',

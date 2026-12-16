@@ -102,7 +102,6 @@ export const readPostgres = async ({ connectionString, schema }: ReadPostgresOpt
     connect_timeout: 10,
     // Poolers in transaction mode, such as Supavisor and PgBouncer, do not keep prepared statements
     prepare: false,
-    onnotice: () => {},
   });
 
   try {
@@ -150,16 +149,18 @@ export const readPostgres = async ({ connectionString, schema }: ReadPostgresOpt
 
     return { source, tables, enums };
   } catch (error) {
-    throw new Error(`Cannot read schema "${schema}" of ${source}: ${getErrorMessage(error)}`, { cause: error });
+    throw new Error(`Cannot read schema "${schema}" of ${source}: ${getErrorMessage(error as Error)}`, {
+      cause: error,
+    });
   } finally {
     await sql.end({ timeout: 5 });
   }
 };
 
 /** The message of a driver error. A refused connection has no message of its own, only a code. */
-const getErrorMessage = (error: unknown) => {
-  if (error instanceof Error && "code" in error && error.code === "ECONNREFUSED") {
+const getErrorMessage = (error: Error) => {
+  if ("code" in error && error.code === "ECONNREFUSED") {
     return "the connection was refused. Is the database running?";
   }
-  return error instanceof Error ? error.message : String(error);
+  return error.message;
 };

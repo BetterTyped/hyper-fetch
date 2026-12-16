@@ -3,26 +3,25 @@ import { readPostgres } from "codegen/readers/postgres/postgres.reader";
 import * as fs from "fs-extra";
 import { spawnSync } from "node:child_process";
 import * as path from "node:path";
-import postgres from "postgres";
+
+import { fixtures, startDatabase } from "../../../shared/database";
 
 /**
- * The `postgres` reader against the Postgres of the PostgREST adapter's stack, with the tables of `fixture.sql` in the
- * `codegen` schema. `pnpm test:backend` starts the stack and sets `POSTGRES_URL`.
+ * The `postgres` reader against the tables of `fixture.sql` in the `codegen` schema: in Postgres compiled to
+ * WebAssembly, and in the Docker Postgres of the PostgREST adapter's stack under `pnpm test:backend`.
  */
-const connectionString = process.env.POSTGRES_URL;
-if (!connectionString) {
-  throw new Error("POSTGRES_URL is not set. Run the backend specs with `pnpm test:backend`.");
-}
+let connectionString = "";
+let closeDatabase = async () => {};
 
 const temp = path.join(__dirname, "__temp__");
-const tsgo = path.resolve(__dirname, "../../../../node_modules/.bin/tsgo");
+const tsgo = path.resolve(__dirname, "../../../../../../node_modules/.bin/tsgo");
 
 /** Type-checks files in `__temp__` on their own, the way a project that imports the generated files would */
 const typecheck = (files: Record<string, string>) => {
   Object.entries(files).forEach(([name, code]) => fs.writeFileSync(path.join(temp, name), code));
   fs.writeJsonSync(path.join(temp, "tsconfig.json"), {
     compilerOptions: { strict: true, noEmit: true, module: "esnext", moduleResolution: "bundler", skipLibCheck: true },
-    include: ["*.ts", "../fixture.database.types.ts"],
+    include: ["*.ts", path.join(fixtures, "fixture.database.types.ts")],
   });
   return spawnSync(tsgo, ["-p", path.join(temp, "tsconfig.json")], { encoding: "utf8" });
 };
@@ -31,11 +30,11 @@ const typecheck = (files: Record<string, string>) => {
 const equalHelper = `type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
 const same = <A, B>(check: Equal<A, B>) => check;`;
 
-describe("Postgres reader [ Backend ]", () => {
+describe("Postgres reader", () => {
   beforeAll(async () => {
-    const sql = postgres(connectionString, { max: 1, onnotice: () => {} });
-    await sql.unsafe(fs.readFileSync(path.join(__dirname, "fixture.sql"), "utf8"));
-    await sql.end();
+    const database = await startDatabase();
+    connectionString = database.url;
+    closeDatabase = database.close;
   });
 
   beforeEach(() => {
@@ -43,8 +42,9 @@ describe("Postgres reader [ Backend ]", () => {
     fs.mkdirpSync(temp);
   });
 
-  afterAll(() => {
+  afterAll(async () => {
     fs.removeSync(temp);
+    await closeDatabase();
   });
 
   it("should read every table and view with its kind and primary key", async () => {
@@ -59,8 +59,12 @@ describe("Postgres reader [ Backend ]", () => {
       { name: "no_key", kind: "table", primaryKey: [] },
       { name: "pair", kind: "table", primaryKey: ["left_id", "right_id"] },
       { name: "serials", kind: "table", primaryKey: ["id"] },
+      { name: "tasks", kind: "table", primaryKey: ["id"] },
     ]);
-    expect(model.enums).toStrictEqual([{ name: "post_status", values: ["draft", "published", "archived"] }]);
+    expect(model.enums).toStrictEqual([
+      { name: "post_status", values: ["draft", "published", "archived"] },
+      { name: "priority", values: ["low", "high"] },
+    ]);
   });
 
   it("should read defaults, identity, generated columns and comments", async () => {
@@ -91,7 +95,7 @@ describe("Postgres reader [ Backend ]", () => {
       output: "__temp__",
       cwd: __dirname,
     });
-    const tables = ["by_uuid", "json_key", "kitchen", "no_key", "pair", "serials"];
+    const tables = ["by_uuid", "json_key", "kitchen", "no_key", "pair", "serials", "tasks"];
     const checks = tables.flatMap((table) => {
       const base = table.replaceAll(/(^|_)(\w)/g, (_, __, letter: string) => letter.toUpperCase());
       return ["Row", "Insert", "Update"].map(
@@ -101,7 +105,7 @@ describe("Postgres reader [ Backend ]", () => {
 
     const result = typecheck({
       "parity.ts": [
-        `import type { Database } from "../fixture.database.types";`,
+        `import type { Database } from "${path.join(fixtures, "fixture.database.types")}";`,
         `import type * as App from "./app.types";`,
         `type Tables = Database["codegen"]["Tables"];`,
         `type Views = Database["codegen"]["Views"];`,
@@ -109,6 +113,7 @@ describe("Postgres reader [ Backend ]", () => {
         equalHelper,
         ...checks,
         `same<App.PostStatus, Database["codegen"]["Enums"]["post_status"]>(true);`,
+        `same<App.Priority, Database["codegen"]["Enums"]["priority"]>(true);`,
         // A view's columns are nullable, as Postgres reports them. supabase gen types follows the view to its table.
         `same<App.KitchenTitlesRow, Nullable<Views["kitchen_titles"]["Row"]>>(true);`,
         `same<App.KitchenTitlesInsert, Views["kitchen_titles"]["Insert"]>(true);`,
