@@ -26,14 +26,40 @@ const sdkEntrySchema = z.object({
   emit: z
     .object({
       mocks: z.boolean().optional().describe("Writes `<name>.mocks.ts` with a mock of every operation"),
+      collections: z
+        .boolean()
+        .optional()
+        .describe("Writes `<name>.db.ts` with a `@hyper-fetch/db` collection for every resource"),
     })
     .optional()
     .describe("The files to generate next to `<name>.sdk.ts`, which is always generated"),
+  collections: z
+    .record(
+      z.string(),
+      z.object({
+        key: z.string().optional().describe("The row field that is the key"),
+        version: z.string().optional().describe("The row field that grows with every change, the `version`"),
+        list: z
+          .union([
+            z.literal(false),
+            z.object({
+              rows: z.string().optional().describe("Dot path of the rows in the list response, such as `data.items`"),
+              cursor: z.string().optional().describe("Dot path of the next page's cursor, such as `meta.next`"),
+              cursorParam: z.string().optional().describe("The query param the cursor is sent in"),
+              where: z.array(z.string()).optional().describe("Query params sent as `eq` filters"),
+            }),
+          ])
+          .optional()
+          .describe("The list loader, or `false` to leave it out"),
+      }),
+    )
+    .optional()
+    .describe("What the schema does not tell about each collection of `<name>.db.ts`, by collection name"),
 });
 
 /** A database read over a connection string, from which table types and collections are generated */
 const postgresEntrySchema = sdkEntrySchema
-  .omit({ headers: true, reader: true, integrity: true })
+  .omit({ headers: true, reader: true, integrity: true, collections: true })
   .extend({
     reader: z.literal("postgres").describe("Reads the tables of a Postgres schema from the catalog"),
     // Accepts `undefined` in its type, so `process.env.DATABASE_URL` needs no `!`, and says what to set when it is
@@ -54,7 +80,7 @@ const postgresEntrySchema = sdkEntrySchema
 
 /** The PostgREST root document, from which table types and collections are generated without a database connection */
 const postgrestEntrySchema = sdkEntrySchema
-  .omit({ reader: true, integrity: true })
+  .omit({ reader: true, integrity: true, collections: true })
   .extend({
     reader: z.literal("postgrest").describe("Reads the tables of the document PostgREST serves at its root"),
     source: z
@@ -85,7 +111,7 @@ const postgrestEntrySchema = sdkEntrySchema
 
 /** A TrailBase server, whose record APIs get types and collections */
 const trailbaseEntrySchema = sdkEntrySchema
-  .omit({ reader: true, integrity: true })
+  .omit({ reader: true, integrity: true, collections: true })
   .extend({
     reader: z.literal("trailbase").describe("Reads the record APIs of a TrailBase server"),
     source: z
@@ -132,7 +158,8 @@ export type DatabaseEntry =
 export type ConfigEntry = SdkEntry | DatabaseEntry;
 
 /** Whether an entry generates an SDK from a schema, rather than collections from a database */
-export const isSdkEntry = (entry: ConfigEntry): entry is SdkEntry => entry.reader === undefined || entry.reader === "openapi";
+export const isSdkEntry = (entry: ConfigEntry): entry is SdkEntry =>
+  entry.reader === undefined || entry.reader === "openapi";
 
 /** The contents of `hyper-fetch.config.ts`, as it is written */
 export type HyperFetchConfig = z.input<typeof hyperFetchConfigSchema>;

@@ -3,18 +3,23 @@ import * as path from "node:path";
 
 import { loadDocument } from "./document/document";
 import type { SchemaFormat } from "./document/document.types";
+import type { CollectionOverrides } from "./emitters/collections/collections";
+import { emitCollections } from "./emitters/collections/collections";
 import { emitMocks } from "./emitters/mocks/mocks";
 import { dereferenceDocument } from "./emitters/operations";
 import { OpenapiRequestGenerator } from "./openapi/generator";
+import type { Document } from "./openapi/openapi.types";
 
 /** The files generated next to the SDK. The SDK is always generated, the other files import it. */
 export type EmitOptions = {
   /** Writes `<name>.mocks.ts`: `mockData`, `mockErrors`, `createMocks` and `mocks` for the SDK's `$configure` */
   mocks?: boolean;
+  /** Writes `<name>.db.ts`: `createCollections(sdk)`, a `@hyper-fetch/db` collection for every resource */
+  collections?: boolean;
 };
 
 export type GenerateSdkOptions = {
-  /** Names the files: `<name>.sdk.ts`, `<name>.mocks.ts` */
+  /** Names the files: `<name>.sdk.ts`, `<name>.mocks.ts`, `<name>.db.ts` */
   name: string;
   /** A URL, or a path to a file relative to `cwd`. OpenAPI 3 or Swagger 2.0, in JSON or YAML. */
   source: string;
@@ -28,12 +33,14 @@ export type GenerateSdkOptions = {
   integrity?: string;
   /** The files to generate next to the SDK. By default only the SDK is generated. */
   emit?: EmitOptions;
+  /** What cannot be read from the schema for each collection of `<name>.db.ts`, by collection name */
+  collections?: Record<string, CollectionOverrides>;
 };
 
 /** One generated file */
 export type GeneratedFile = {
   /** What the file holds */
-  emitter: "sdk" | "mocks";
+  emitter: "sdk" | "mocks" | "collections";
   /** The absolute path of the file */
   path: string;
   /** False when the file already held the same code, so it was not written */
@@ -47,8 +54,12 @@ export type GenerateSdkResult = {
   format: SchemaFormat;
   /** False when the SDK file already held the same code, so it was not written */
   changed: boolean;
+  /** The schema as it was read, as an OpenAPI 3 document. Swagger 2.0 is converted. */
+  document: Document;
   /** Every generated file, the SDK first */
   files: GeneratedFile[];
+  /** Resources and lists that got no collection, with the reason, one line each */
+  skipped: string[];
 };
 
 /** Writes a file only when its code changed, and tells whether it did */
@@ -74,6 +85,7 @@ export const generateSdk = async ({
   headers,
   integrity,
   emit = {},
+  collections,
 }: GenerateSdkOptions): Promise<GenerateSdkResult> => {
   const { format, document } = await loadDocument({ source, cwd, headers, integrity });
   const directory = path.resolve(cwd, output);
@@ -83,17 +95,24 @@ export const generateSdk = async ({
     {
       emitter: "sdk",
       path: path.join(directory, `${name}.sdk.ts`),
-      code: await new OpenapiRequestGenerator(document).generateSource(),
+      // The generator adds `$id`s to the schemas it reads, the copy keeps `document` as it was read
+      code: await new OpenapiRequestGenerator(structuredClone(document)).generateSource(),
     },
   ];
 
+  const skipped: string[] = [];
+  const dereferenced = emit.mocks || emit.collections ? await dereferenceDocument(document) : document;
   if (emit.mocks) {
-    const dereferenced = await dereferenceDocument(document);
     codes.push({
       emitter: "mocks",
       path: path.join(directory, `${name}.mocks.ts`),
       code: await emitMocks({ document: dereferenced, sdkImport }),
     });
+  }
+  if (emit.collections) {
+    const result = await emitCollections({ document: dereferenced, sdkImport, collections });
+    skipped.push(...result.skipped);
+    codes.push({ emitter: "collections", path: path.join(directory, `${name}.db.ts`), code: result.code });
   }
 
   const files: GeneratedFile[] = [];
@@ -104,5 +123,5 @@ export const generateSdk = async ({
   }
 
   const [sdk] = files;
-  return { path: sdk.path, format, changed: sdk.changed, files };
+  return { path: sdk.path, format, changed: sdk.changed, files, skipped, document };
 };

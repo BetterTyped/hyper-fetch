@@ -2,6 +2,7 @@
 import { select } from "@inquirer/prompts";
 import { Command } from "commander";
 import { add } from "commands/add";
+import { diff } from "commands/diff";
 import { generate } from "commands/generate";
 import { init } from "commands/init";
 import { handleError } from "utils/handle-error";
@@ -16,6 +17,7 @@ const commands = {
   init,
   add,
   generate,
+  diff,
 };
 
 Object.values(commands).forEach((command) => {

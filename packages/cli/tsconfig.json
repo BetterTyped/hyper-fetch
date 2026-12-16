@@ -22,5 +22,5 @@
       "utils/*": ["./src/utils/*"]
     }
   },
-  "exclude": ["node_modules", "dist", "vite.config.ts", "__tests__"]
+  "exclude": ["node_modules", "dist", "vite.config.ts", "vitest.backend.config.ts", "__tests__"]
 }

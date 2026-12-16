@@ -1,4 +1,9 @@
+import { diffApiModels } from "codegen/diff/diff";
+import { formatDiffChanges } from "codegen/diff/diff.format";
 import { generateSdk } from "codegen/generate-sdk";
+import { createApiModel } from "codegen/model/model";
+import type { ApiModel } from "codegen/model/model.types";
+import type { Document } from "codegen/openapi/openapi.types";
 import { isUrl } from "codegen/openapi/utils";
 import type { SdkEntry } from "config/hyper-fetch-config";
 import { findConfigFile, isSdkEntry, loadConfigFile } from "config/hyper-fetch-config";
@@ -9,6 +14,8 @@ import type { Logger, Plugin, ViteDevServer } from "vite";
 import type { HyperFetchPluginOptions, RefreshInterval } from "./vite.types";
 
 const PREFIX = "[hyper-fetch]";
+/** The HMR event that carries a breaking change report to the browser console */
+const BREAKING_CHANGES_EVENT = "hyper-fetch:breaking-changes";
 const UNITS = { ms: 1, s: 1000, m: 60_000, h: 3_600_000 } as const;
 
 /** Milliseconds of a refresh interval such as `"30s"`. Anything else throws, so a typo does not poll every millisecond. */
@@ -31,9 +38,15 @@ type FailureHandler = (entry: SdkEntry, error: unknown) => void;
  * Generates the SDKs of `hyper-fetch.config.ts`, or of the `sdks` option, when Vite starts in dev and in build. Files
  * are real and written only when their code changed, so editors and `tsc` see them and HMR runs only for real changes.
  *
+ * Database entries (`reader: "postgres"`, `"postgrest"` or `"trailbase"`) are left to `hyper-fetch generate`, since a
+ * build may not reach the database.
+ *
  * In dev, local sources are watched and regenerated on change, and the config file restarts the server. Remote sources
  * are fetched once, or at the `refresh` interval. A source that cannot be read logs a warning and keeps the files on
  * disk. In build, a source that cannot be read fails the build, unless it is remote and `offline` is `"use-existing"`.
+ *
+ * When a regeneration in dev breaks SDK calls, such as a removed operation or a new required field, the plugin prints
+ * the breaking changes by SDK path in the terminal and in the browser console.
  *
  * @example
  * // vite.config.ts
@@ -57,6 +70,8 @@ export const hyperFetch = (options: HyperFetchPluginOptions = {}): Plugin => {
   const tasks = new Map<SdkEntry, Task>();
   /** Remote entries whose last refresh failed, so polling warns once per outage instead of on every attempt */
   const failing = new Set<SdkEntry>();
+  /** The API model each SDK was last generated from in dev, to tell what the next generation breaks */
+  const models = new Map<SdkEntry, ApiModel>();
 
   // The file `generateSdk` writes. Kept here to tell whether there is a file to fall back to when the source fails.
   const sdkFile = (entry: SdkEntry) => path.resolve(cwd, entry.output, `${entry.name}.sdk.ts`);
@@ -73,8 +88,31 @@ export const hyperFetch = (options: HyperFetchPluginOptions = {}): Plugin => {
     }
     cwd = path.dirname(configFile);
     const config = await loadConfigFile(configFile);
-    // Database entries are read by `hyper-fetch generate`: a database is no file the plugin can watch
+    // A database is read over a connection, which a build may not have, so `hyper-fetch generate` writes those files
+    const databases = config.sdks.filter((entry) => !isSdkEntry(entry));
+    databases.forEach((entry) => {
+      logger.info(`${PREFIX} ${entry.name} reads a database, run \`hyper-fetch generate\` to write its files`, {
+        timestamp: true,
+      });
+    });
     return config.sdks.filter(isSdkEntry);
+  };
+
+  const reportBreakingChanges = async (entry: SdkEntry, document: Document) => {
+    const model = await createApiModel(document);
+    const previous = models.get(entry);
+    models.set(entry, model);
+    if (!previous) {
+      return;
+    }
+    const { breaking } = diffApiModels(previous, model);
+    if (breaking.length === 0) {
+      return;
+    }
+    const count = `${breaking.length} breaking change${breaking.length === 1 ? "" : "s"}`;
+    const message = `${PREFIX} ${label(entry)} has ${count} from ${entry.source}:\n${formatDiffChanges(breaking)}`;
+    logger.warn(message, { timestamp: true });
+    server?.ws.send({ type: "custom", event: BREAKING_CHANGES_EVENT, data: { message } });
   };
 
   const generate = async (entry: SdkEntry) => {
@@ -84,6 +122,10 @@ export const hyperFetch = (options: HyperFetchPluginOptions = {}): Plugin => {
     }
     if (result.changed) {
       logger.info(`${PREFIX} ${label(entry)} written`, { timestamp: true });
+    }
+    // Reported in dev only. An unchanged file means an unchanged API, so there is nothing new to compare
+    if (server && (result.changed || !models.has(entry))) {
+      await reportBreakingChanges(entry, result.document);
     }
   };
 
@@ -173,6 +215,24 @@ export const hyperFetch = (options: HyperFetchPluginOptions = {}): Plugin => {
     },
     configureServer(devServer) {
       server = devServer;
+    },
+    transformIndexHtml() {
+      if (!server) {
+        return;
+      }
+      // Logs the breaking change reports in the browser console, through the HMR connection Vite already opened
+      const client = `${server.config.base}@vite/client`;
+      return [
+        {
+          tag: "script",
+          attrs: { type: "module" },
+          injectTo: "head",
+          children: [
+            `import { createHotContext } from ${JSON.stringify(client)};`,
+            `createHotContext("/@hyper-fetch/breaking-changes").on(${JSON.stringify(BREAKING_CHANGES_EVENT)}, ({ message }) => console.warn(message));`,
+          ].join("\n"),
+        },
+      ];
     },
     async buildStart() {
       entries = await loadEntries();

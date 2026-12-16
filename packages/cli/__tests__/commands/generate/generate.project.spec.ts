@@ -167,6 +167,31 @@ describe("cli commands [ Generate ] in a project", () => {
       expect(succeeded()).toStrictEqual(["src/api/petstore.sdk.ts written, src/api/petstore.mocks.ts written"]);
     });
 
+    it("should generate the collections of an SDK and print what was skipped", async () => {
+      fs.copyFileSync(
+        path.resolve(__dirname, "../../codegen/openapi/schemas/v3/resources.json"),
+        path.join(cwd, "resources.json"),
+      );
+      writeConfig(`export default {
+        sdks: [{
+          name: "api",
+          source: "./resources.json",
+          output: "src/api",
+          emit: { collections: true },
+          collections: { files: { key: "name" } },
+        }],
+      };`);
+
+      await run();
+
+      expect(fs.readFileSync(path.join(cwd, "src/api/api.db.ts"), "utf8")).toContain(
+        'files: collection(rowType<GetFileResponseType>(), { key: "name" })',
+      );
+      expect(succeeded()).toStrictEqual(["src/api/api.sdk.ts written, src/api/api.db.ts written"]);
+      expect(output.getOutput()).toContain("GET /avatars/{userId}: the response is not an object");
+      expect(output.getOutput()).not.toContain("files: no key");
+    });
+
     it("should report an invalid config with the file and the problem", async () => {
       writeConfig(`export default { sdks: [{ name: "pet store", source: "./openapi.json", output: "src/api" }] };`);
 

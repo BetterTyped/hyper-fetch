@@ -40,6 +40,8 @@ export default defineConfig({
   test: {
     alias: {
       "@hyper-fetch/core": path.resolve(__dirname, "../core/src/index.ts"),
+      // Generated collections import the db, the specs run them on its sources like core
+      "@hyper-fetch/db": path.resolve(__dirname, "../db/src/index.ts"),
     },
     coverage: {
       exclude: ["**/*.spec.*", "**/types.*", "**/constants.*", "**/index.ts"],

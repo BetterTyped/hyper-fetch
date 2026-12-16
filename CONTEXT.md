@@ -212,10 +212,15 @@ one line here in the same change.
   remote source is a URL, fetched once when Vite starts or again at the plugin's `refresh` interval.
 - **Resource** (codegen): a path whose `GET P/{param}` returns one object, from which a collection is generated with
   `.resource()`.
+- **Generated collections**: the `<name>.db.ts` the collections emitter writes next to an SDK: `createCollections(sdk)`,
+  one `@hyper-fetch/db` collection per resource, typed with `rowType<T>()`. Resources or lists it cannot derive are
+  reported as skipped, with the reason.
 - **Perspective**: which side an AsyncAPI document describes. By default the server, so its `send` operations become
   client listeners.
 - **Breaking change**: a schema change `hyper-fetch diff` reports because existing SDK calls stop compiling or stop
   matching the server, such as a removed operation or a new required field.
+- **SDK path**: an operation's keys in the SDK joined with dots, `pet.$petId.$get`. It keys SDK configuration maps,
+  and `hyper-fetch diff` reports changes by it, as `sdk.pet.$petId.$get`.
 - **Registry manifest**: a registry entry for `hyper-fetch add`: a pinned, integrity-checked document URL and generator
   overrides, never generated code.
 - **Registry index**: `registry/index.json`, the list of entries `hyper-fetch add` offers and the docs show, built from

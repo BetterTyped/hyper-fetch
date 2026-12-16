@@ -3,7 +3,8 @@
  * so regenerating an unchanged schema writes an identical mocks file.
  */
 
-type Schema = Record<string, unknown>;
+import type { Schema } from "../schema";
+import { getType, isSchema } from "../schema";
 
 /** A seeded source of numbers. Every value the generator makes comes from it, in the order the schema is read. */
 export type MockRandom = {
@@ -52,30 +53,7 @@ const LAST_NAMES = ["Lovelace", "Hopper", "Turing", "Liskov", "Knuth", "Ritchie"
 const BASE_DATE = Date.UTC(2024, 0, 1);
 const DAY = 86_400_000;
 
-const isSchema = (value: unknown): value is Schema => {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-};
-
 const asNumber = (value: unknown) => (typeof value === "number" ? value : undefined);
-
-/** The type a schema describes. OpenAPI 3.1 type arrays give their first type that is not `null`. */
-const getType = (schema: Schema): string | undefined => {
-  const { type } = schema;
-  if (Array.isArray(type)) {
-    const types = type.filter((item): item is string => typeof item === "string");
-    return types.find((item) => item !== "null") ?? types[0];
-  }
-  if (typeof type === "string") {
-    return type;
-  }
-  if (isSchema(schema.properties) || schema.additionalProperties !== undefined) {
-    return "object";
-  }
-  if (schema.items !== undefined || Array.isArray(schema.prefixItems)) {
-    return "array";
-  }
-  return undefined;
-};
 
 /**
  * Brings a string to the length limits of its schema, repeating it to grow and cutting it to shrink. Generated strings

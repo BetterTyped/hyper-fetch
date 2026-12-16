@@ -1,4 +1,4 @@
-import { CONFIG_FILE_NAMES, findConfigFile, loadConfigFile } from "config/hyper-fetch-config";
+import { CONFIG_FILE_NAMES, findConfigFile, isSdkEntry, loadConfigFile } from "config/hyper-fetch-config";
 import type { ConfigEntry, SdkEntry } from "config/hyper-fetch-config";
 import * as fs from "fs-extra";
 import { createRequire } from "node:module";
@@ -32,10 +32,16 @@ export const readProjectConfig = async (cwd: string): Promise<ProjectConfig> => 
   }
 };
 
-const getIntegrity = (entry: ConfigEntry) => ("integrity" in entry ? entry.integrity : undefined);
+/** A database entry has no integrity, the database is read live */
+const integrityOf = (entry: ConfigEntry) => (isSdkEntry(entry) ? entry.integrity : undefined);
 
 const isSameEntry = (a: ConfigEntry, b: ConfigEntry) => {
-  return a.source === b.source && getIntegrity(a) === getIntegrity(b) && a.output === b.output;
+  return (
+    isSdkEntry(a) === isSdkEntry(b) &&
+    a.source === b.source &&
+    integrityOf(a) === integrityOf(b) &&
+    a.output === b.output
+  );
 };
 
 /**
