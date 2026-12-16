@@ -250,6 +250,54 @@ describe("Vite plugin [ hyperFetch ]", () => {
 
       expect(restart).toHaveBeenCalledOnce();
     });
+
+    it("should log an error when the server cannot restart", async () => {
+      const configFile = path.join(root, "hyper-fetch.config.ts");
+      fs.writeFileSync(
+        configFile,
+        `export default { sdks: [{ name: "petstore", source: "./openapi.json", output: "src/api" }] };`,
+      );
+      const error = vi.spyOn(logger, "error");
+
+      const server = await startDev(
+        {},
+        {
+          plugins: [
+            spyPlugin((devServer) => {
+              vi.spyOn(devServer, "restart").mockRejectedValue(new Error("Port 5173 is in use"));
+            }),
+          ],
+        },
+      );
+      server.watcher.emit("change", configFile);
+
+      await vi.waitFor(() => expect(error).toHaveBeenCalledWith("[hyper-fetch] Port 5173 is in use"));
+    });
+
+    it("should generate once more for changes that arrive while it generates", async () => {
+      const server = await startDev({ sdks: local });
+      info.mockClear();
+
+      fs.writeFileSync(path.join(root, "openapi.json"), petstore({ removeLogout: true }));
+      server.watcher.emit("change", path.join(root, "openapi.json"));
+      server.watcher.emit("change", path.join(root, "openapi.json"));
+      server.watcher.emit("change", path.join(root, "openapi.json"));
+      await server.close();
+
+      expect(readSdk()).not.toContain(LOGOUT);
+      // One write for the new schema, and one more run for the changes that came in meanwhile, which finds nothing new
+      expect(messages(info)).toStrictEqual([expect.stringContaining("src/api/petstore.sdk.ts written")]);
+    });
+
+    it("should finish a running generation before the server closes", async () => {
+      const server = await startDev({ sdks: local });
+
+      fs.writeFileSync(path.join(root, "openapi.json"), petstore({ removeLogout: true }));
+      server.watcher.emit("change", path.join(root, "openapi.json"));
+      await server.close();
+
+      expect(readSdk()).not.toContain(LOGOUT);
+    });
   });
 
   describe("when the source is remote in dev", () => {

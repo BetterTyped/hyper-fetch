@@ -45,6 +45,9 @@ export default defineConfig({
       exclude: ["**/*.spec.*", "**/types.*", "**/constants.*", "**/index.ts"],
       include: ["src/**/*.{ts,tsx}"],
       provider: "v8",
+      thresholds: {
+        "src/vite/**": { 100: true },
+      },
     },
     environment: "node",
     globals: true,

@@ -21,16 +21,8 @@ export const parseRefreshInterval = (value: RefreshInterval): number => {
   return amount * UNITS[match[2] as keyof typeof UNITS];
 };
 
-/** Errors from a schema server are response bodies, not always `Error` instances */
-const describeError = (error: unknown): string => {
-  if (error instanceof Error) {
-    return error.message;
-  }
-  if (typeof error === "object" && error !== null && "message" in error) {
-    return String(error.message);
-  }
-  return typeof error === "string" ? error : JSON.stringify(error);
-};
+/** A schema server that answers with an error status rejects with the response text, not an `Error` */
+const describeError = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 type Task = { running: Promise<void>; again: boolean };
 type FailureHandler = (entry: SdkEntry, error: unknown) => void;
@@ -55,7 +47,6 @@ export const hyperFetch = (options: HyperFetchPluginOptions = {}): Plugin => {
   const refreshMs = options.refresh ? parseRefreshInterval(options.refresh) : undefined;
 
   let logger: Logger;
-  let isBuild = false;
   let root = process.cwd();
   /** The directory sources and outputs are relative to: the config file's, or the Vite root */
   let cwd = root;
@@ -176,7 +167,6 @@ export const hyperFetch = (options: HyperFetchPluginOptions = {}): Plugin => {
     name: "hyper-fetch",
     configResolved(config) {
       logger = config.logger;
-      isBuild = config.command === "build";
       root = config.root;
       cwd = root;
     },
@@ -186,12 +176,11 @@ export const hyperFetch = (options: HyperFetchPluginOptions = {}): Plugin => {
     async buildStart() {
       entries = await loadEntries();
 
-      if (!isBuild) {
+      // Vite runs `configureServer` before `buildStart` in dev, so a server means dev and none means a build
+      if (server) {
         await Promise.all(entries.map((entry) => schedule(entry, warnAndKeep)));
-        if (server) {
-          watch(server);
-          poll();
-        }
+        watch(server);
+        poll();
         return;
       }
 
