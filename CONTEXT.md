@@ -24,6 +24,8 @@ one line here in the same change.
   `{name}` variable is a request param written `:name`.
 - **MCP revision**: the version of the MCP spec a call speaks, sent as `MCP-Protocol-Version`. `@hyper-fetch/mcp` speaks
   only the stateless `2026-07-28` revision, one `POST` per call with no session.
+- **Listen request**: the `subscriptions/listen` request of MCP, answered with an event stream of notifications. All
+  listeners of an `McpSocketAdapter` share one; when they change, a new one replaces it after its acknowledgement.
 - **Input required**: an MCP result that asks for more input, such as a confirmation, before the server answers
   (`resultType: "input_required"`). It resolves as an error of kind `input_required`.
 - **Response**: the object `send()` resolves with: `data`, `error`, `status`, `success`, `extra`, `requestTimestamp` and
