@@ -240,14 +240,14 @@ This writes `src/api/pets.sdk.ts` and `src/api/billing.sdk.ts`.
   `written` or `unchanged` for each file.
 - Resources that get no collection, or no list, are printed under the files with the reason.
 - The SDKs are generated in the order of the list. The first one that fails stops the run with a non-zero exit code.
-- An SDK with `integrity` is generated only from that exact schema, so a changed upstream file never changes your
-  code unnoticed. [`add`](/docs/cli/commands/add) writes it for registry SDKs.
 - An entry with `reader: "postgres"` reads the tables of a database instead of a schema, and writes their types and db
   collections. See [Collections from Postgres](/docs/cli/database-collections).
 - An entry with `reader: "postgrest"` writes the same files from the document PostgREST serves at its root. See
   [Without a database connection](/docs/cli/database-collections#without-a-database-connection).
 - An entry with `reader: "trailbase"` reads the record APIs of a TrailBase server, and writes their types and db
   collections. See [Collections from TrailBase](/docs/cli/trailbase-collections).
+- An SDK with `integrity` is generated only from that exact schema, so a changed upstream file never changes your
+  code unnoticed. [`add`](/docs/cli/commands/add) writes it for registry SDKs.
 
 To generate them every time Vite starts, and again when a local schema changes, add the
 [Vite plugin](/docs/cli/vite-plugin). It reads the same file.

@@ -11,6 +11,12 @@ import type { ReadDocument, SchemaSource } from "./document.types";
 const YAML_EXTENSIONS = new Set([".yaml", ".yml"]);
 
 /**
+ * How long a schema download may take, body included. Public API documents run to megabytes, which the request
+ * default of 5 seconds does not cover on a slow or busy connection.
+ */
+export const SCHEMA_DOWNLOAD_TIMEOUT = 120_000;
+
+/**
  * Parses the text of a schema. Files named `.yaml` or `.yml` are YAML, anything else is JSON when it starts like JSON
  * and YAML otherwise, so a URL without an extension works in both formats.
  */
@@ -44,7 +50,10 @@ export const loadSchema = async ({ source, cwd, headers, integrity }: SchemaSour
 
   // The fetch adapter rejects with `TypeError("fetch failed")`, the network error code is on its `cause`
   const client = createClient<{ error: { message: string; cause?: { code?: string } } }>({ url: source });
-  const request = client.createRequest<{ response: string }>()({ endpoint: "", options: { responseType: "text" } });
+  const request = client.createRequest<{ response: string }>()({
+    endpoint: "",
+    options: { responseType: "text", timeout: SCHEMA_DOWNLOAD_TIMEOUT },
+  });
   const { data, error } = await (headers ? request.setHeaders(headers) : request).send();
 
   if (data) {

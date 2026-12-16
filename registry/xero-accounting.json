@@ -1,0 +1,15 @@
+{
+  "name": "xero-accounting",
+  "title": "Xero Accounting API",
+  "description": "Create and read invoices, contacts, payments, bank transactions and reports in Xero.",
+  "homepage": "https://developer.xero.com/documentation/api/accounting/overview",
+  "source": {
+    "url": "https://raw.githubusercontent.com/XeroAPI/Xero-OpenAPI/154bf85f474d233d4d65d224690774e5e2504b95/xero_accounting.yaml",
+    "integrity": "sha256-cjI0okNb8CqvMzcqNX3X56R1id/PZ2UxRYlKdRNX1UE=",
+    "version": "21.0.0"
+  },
+  "client": {
+    "url": "https://api.xero.com/api.xro/2.0",
+    "auth": "bearer"
+  }
+}

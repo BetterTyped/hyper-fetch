@@ -6,7 +6,7 @@ import type { ApiModel } from "codegen/model/model.types";
 import type { Document } from "codegen/openapi/openapi.types";
 import { isUrl } from "codegen/openapi/utils";
 import type { SdkEntry } from "config/hyper-fetch-config";
-import { findConfigFile, isSdkEntry, loadConfigFile } from "config/hyper-fetch-config";
+import { findConfigFile, isSchemaEntry, loadConfigFile } from "config/hyper-fetch-config";
 import * as fs from "fs-extra";
 import * as path from "node:path";
 import type { Logger, Plugin, ViteDevServer } from "vite";
@@ -38,8 +38,8 @@ type FailureHandler = (entry: SdkEntry, error: unknown) => void;
  * Generates the SDKs of `hyper-fetch.config.ts`, or of the `sdks` option, when Vite starts in dev and in build. Files
  * are real and written only when their code changed, so editors and `tsc` see them and HMR runs only for real changes.
  *
- * Database entries (`reader: "postgres"`, `"postgrest"` or `"trailbase"`) are left to `hyper-fetch generate`, since a
- * build may not reach the database.
+ * Entries with `reader: "postgres"` or `"trailbase"` are left to `hyper-fetch generate`, since a build may not reach
+ * the database or server.
  *
  * In dev, local sources are watched and regenerated on change, and the config file restarts the server. Remote sources
  * are fetched once, or at the `refresh` interval. A source that cannot be read logs a warning and keeps the files on
@@ -88,14 +88,15 @@ export const hyperFetch = (options: HyperFetchPluginOptions = {}): Plugin => {
     }
     cwd = path.dirname(configFile);
     const config = await loadConfigFile(configFile);
-    // A database is read over a connection, which a build may not have, so `hyper-fetch generate` writes those files
-    const databases = config.sdks.filter((entry) => !isSdkEntry(entry));
-    databases.forEach((entry) => {
-      logger.info(`${PREFIX} ${entry.name} reads a database, run \`hyper-fetch generate\` to write its files`, {
-        timestamp: true,
-      });
+    // A database or TrailBase server is read live, which a build may not reach, so `hyper-fetch generate` writes those
+    config.sdks.forEach((entry) => {
+      if (!isSchemaEntry(entry)) {
+        logger.info(`${PREFIX} ${entry.name} reads ${entry.reader}, run \`hyper-fetch generate\` to write its files`, {
+          timestamp: true,
+        });
+      }
     });
-    return config.sdks.filter(isSdkEntry);
+    return config.sdks.filter(isSchemaEntry);
   };
 
   const reportBreakingChanges = async (entry: SdkEntry, document: Document) => {

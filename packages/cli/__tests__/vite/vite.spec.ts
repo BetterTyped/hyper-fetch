@@ -152,7 +152,7 @@ describe("Vite plugin [ hyperFetch ]", () => {
       expect(readSdk()).toContain("export const createSdk = ");
       expect(fs.existsSync(path.join(root, "src/db"))).toBeFalse();
       expect(messages(info)).toContain(
-        "[hyper-fetch] app reads a database, run `hyper-fetch generate` to write its files",
+        "[hyper-fetch] app reads postgres, run `hyper-fetch generate` to write its files",
       );
     });
 
@@ -364,7 +364,9 @@ describe("Vite plugin [ hyperFetch ]", () => {
     });
 
     it("should not compare with the files on disk when the server starts", async () => {
-      await startDev({ sdks: local });
+      const first = await startDev({ sdks: local });
+      // A running server watches the schema and would report the change itself, so it stops before the schema changes
+      await first.close();
       fs.writeFileSync(path.join(root, "openapi.json"), petstore({ removeLogout: true }));
 
       await startDev({ sdks: local });

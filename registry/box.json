@@ -1,0 +1,15 @@
+{
+  "name": "box",
+  "title": "Box Platform API",
+  "description": "Store, share and manage files, folders, users and collaboration in Box.",
+  "homepage": "https://developer.box.com/reference",
+  "source": {
+    "url": "https://raw.githubusercontent.com/box/box-openapi/b04454c124b0042d966c54c0ef65f16f7709d315/openapi.json",
+    "integrity": "sha256-XR1YFKLqbb1zypPmBC8bcuFtrND+PjADHwIanVDSQR8=",
+    "version": "2024.0"
+  },
+  "client": {
+    "url": "https://api.box.com/2.0",
+    "auth": "bearer"
+  }
+}

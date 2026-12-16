@@ -148,18 +148,19 @@ const hyperFetchConfigSchema = z.object({
 /** One SDK generated from one schema */
 export type SdkEntry = z.infer<typeof sdkEntrySchema>;
 
+/** One entry of `sdks` once checked: an SDK from a schema, a database or a TrailBase server */
+export type ConfigEntry = LoadedHyperFetchConfig["sdks"][number];
+
+/** Whether an entry reads an OpenAPI or Swagger schema, rather than a database or a TrailBase server */
+export const isSchemaEntry = (entry: ConfigEntry): entry is SdkEntry => {
+  return entry.reader === undefined || entry.reader === "openapi";
+};
+
 /** Table types and collections generated from a database, as the generator reads it */
 export type DatabaseEntry =
   | z.output<typeof postgresEntrySchema>
   | z.output<typeof postgrestEntrySchema>
   | z.output<typeof trailbaseEntrySchema>;
-
-/** One entry of `sdks`: an SDK, or the table types and collections of a database */
-export type ConfigEntry = SdkEntry | DatabaseEntry;
-
-/** Whether an entry generates an SDK from a schema, rather than collections from a database */
-export const isSdkEntry = (entry: ConfigEntry): entry is SdkEntry =>
-  entry.reader === undefined || entry.reader === "openapi";
 
 /** The contents of `hyper-fetch.config.ts`, as it is written */
 export type HyperFetchConfig = z.input<typeof hyperFetchConfigSchema>;

@@ -1,0 +1,15 @@
+{
+  "name": "twilio",
+  "title": "Twilio API (2010-04-01)",
+  "description": "Send SMS and MMS, place and control voice calls, and manage Twilio account resources.",
+  "homepage": "https://www.twilio.com/docs/usage/api",
+  "source": {
+    "url": "https://raw.githubusercontent.com/twilio/twilio-oai/67eef840d6932e4cb5f6f43db59cda2bbfcd82bf/spec/json/twilio_api_v2010.json",
+    "integrity": "sha256-j45AxvDjyb2pjKywYQMWrC+GzrXvTLaEhrsvbJnjfzs=",
+    "version": "1.0.0"
+  },
+  "client": {
+    "url": "https://api.twilio.com",
+    "auth": "basic"
+  }
+}

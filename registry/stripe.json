@@ -1,0 +1,15 @@
+{
+  "name": "stripe",
+  "title": "Stripe API",
+  "description": "Accept payments, manage customers, subscriptions, invoices and payouts.",
+  "homepage": "https://docs.stripe.com/api",
+  "source": {
+    "url": "https://raw.githubusercontent.com/stripe/openapi/002b6a4168564072bd20f398dcd921407ce55ee7/latest/openapi.spec3.json",
+    "integrity": "sha256-4wJ4lZWDMdvEYOlJJGGuQ8ZxZU35Z1MCYOSjqN9UaMw=",
+    "version": "2026-12-16.endive"
+  },
+  "client": {
+    "url": "https://api.stripe.com",
+    "auth": "bearer"
+  }
+}

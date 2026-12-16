@@ -8,7 +8,7 @@ import { describeServer } from "codegen/readers/trailbase/trailbase.reader";
 /* eslint-disable no-param-reassign */
 import { Command } from "commander";
 import type { DatabaseEntry } from "config/hyper-fetch-config";
-import { findConfigFile, isSdkEntry, loadConfigFile } from "config/hyper-fetch-config";
+import { findConfigFile, loadConfigFile } from "config/hyper-fetch-config";
 import * as fs from "fs-extra";
 import * as path from "node:path";
 import { preFlightGenerate } from "preflights/preflight-generate";
@@ -69,7 +69,7 @@ const generateFromConfig = async (configFile: string) => {
 
   // One after another, so the output follows the order of the config
   for (const sdk of sdks) {
-    if (!isSdkEntry(sdk)) {
+    if (sdk.reader === "postgres" || sdk.reader === "postgrest" || sdk.reader === "trailbase") {
       // eslint-disable-next-line no-await-in-loop
       await generateDatabaseEntry(sdk, cwd);
       continue;

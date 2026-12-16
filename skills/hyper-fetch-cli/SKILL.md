@@ -214,7 +214,7 @@ document, checks its `integrity`, adds the entry to `hyper-fetch.config.ts` (cre
 `<name>.sdk.ts`. Then it prints a client setup snippet with the base URL and auth header.
 
 ```bash
-npx @hyper-fetch/cli@latest add github --yes
+npx @hyper-fetch/cli@latest add stripe --yes
 ```
 
 | Flag                     | Meaning                                                                         |

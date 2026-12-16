@@ -1,3 +1,74 @@
 {
-  "entries": []
+  "entries": [
+    {
+      "name": "adyen-checkout",
+      "title": "Adyen Checkout API",
+      "description": "Create payment sessions and make, capture and refund online payments with Adyen.",
+      "homepage": "https://docs.adyen.com/api-explorer/Checkout/72/overview",
+      "version": "72"
+    },
+    {
+      "name": "asana",
+      "title": "Asana API",
+      "description": "Manage tasks, projects, portfolios, goals and workspaces in Asana.",
+      "homepage": "https://developers.asana.com/reference/rest-api-reference",
+      "version": "1.0"
+    },
+    {
+      "name": "box",
+      "title": "Box Platform API",
+      "description": "Store, share and manage files, folders, users and collaboration in Box.",
+      "homepage": "https://developer.box.com/reference",
+      "version": "2024.0"
+    },
+    {
+      "name": "docker-engine",
+      "title": "Docker Engine API",
+      "description": "Manage containers, images, networks, volumes and builds on a Docker daemon.",
+      "homepage": "https://docs.docker.com/reference/api/engine/",
+      "version": "1.57"
+    },
+    {
+      "name": "figma",
+      "title": "Figma REST API",
+      "description": "Read Figma files, nodes, images, comments, components and projects, and manage webhooks and variables.",
+      "homepage": "https://developers.figma.com/docs/rest-api/",
+      "version": "0.47.0"
+    },
+    {
+      "name": "launchdarkly",
+      "title": "LaunchDarkly REST API",
+      "description": "Manage feature flags, projects, environments, segments and experiments in LaunchDarkly.",
+      "homepage": "https://launchdarkly.com/docs/api/overview",
+      "version": "2.0"
+    },
+    {
+      "name": "ory-kratos",
+      "title": "Ory Kratos API",
+      "description": "Manage identities, sessions, login, registration and recovery flows in Ory Kratos.",
+      "homepage": "https://www.ory.sh/docs/kratos/reference/api",
+      "version": "v26.2.0"
+    },
+    {
+      "name": "stripe",
+      "title": "Stripe API",
+      "description": "Accept payments, manage customers, subscriptions, invoices and payouts.",
+      "homepage": "https://docs.stripe.com/api",
+      "version": "2026-12-16.endive"
+    },
+    {
+      "name": "twilio",
+      "title": "Twilio API (2010-04-01)",
+      "description": "Send SMS and MMS, place and control voice calls, and manage Twilio account resources.",
+      "homepage": "https://www.twilio.com/docs/usage/api",
+      "version": "1.0.0"
+    },
+    {
+      "name": "xero-accounting",
+      "title": "Xero Accounting API",
+      "description": "Create and read invoices, contacts, payments, bank transactions and reports in Xero.",
+      "homepage": "https://developer.xero.com/documentation/api/accounting/overview",
+      "version": "21.0.0"
+    }
+  ]
 }
