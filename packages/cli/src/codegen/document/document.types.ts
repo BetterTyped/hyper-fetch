@@ -8,6 +8,8 @@ export type SchemaSource = {
   cwd: string;
   /** Headers sent when the source is a URL, such as `Authorization` for a private schema */
   headers?: Record<string, string>;
+  /** The `sha256-<base64>` hash the text must match. A mismatch throws before the text is parsed. */
+  integrity?: string;
 };
 
 /** The formats the generator reads */

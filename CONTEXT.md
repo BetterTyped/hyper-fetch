@@ -24,6 +24,8 @@ one line here in the same change.
   `{name}` variable is a request param written `:name`.
 - **MCP revision**: the version of the MCP spec a call speaks, sent as `MCP-Protocol-Version`. `@hyper-fetch/mcp` speaks
   only the stateless `2026-07-28` revision, one `POST` per call with no session.
+- **Listen request**: the `subscriptions/listen` request of MCP, answered with an event stream of notifications. All
+  listeners of an `McpSocketAdapter` share one; when they change, a new one replaces it after its acknowledgement.
 - **Input required**: an MCP result that asks for more input, such as a confirmation, before the server answers
   (`resultType: "input_required"`). It resolves as an error of kind `input_required`.
 - **Response**: the object `send()` resolves with: `data`, `error`, `status`, `success`, `extra`, `requestTimestamp` and
@@ -203,14 +205,28 @@ one line here in the same change.
   `postgres` reader reads a database's catalog instead of a document, and the `trailbase` reader the schemas of a
   TrailBase server's record APIs.
 - **Emitter**: turns the API model into one generated file, such as the SDK, the mocks or the db collections.
+- **Generated mocks**: the `<name>.mocks.ts` the mocks emitter writes next to an SDK: one success mock per operation
+  and one error mock per documented error status with a schema, as an SDK configuration map that calls `setMock()`.
+  Values are literals from the schema's examples, or generated with a seed taken from the operation id.
+- **Source** (codegen): where an SDK entry reads its schema. A local source is a path, which the Vite plugin watches. A
+  remote source is a URL, fetched once when Vite starts or again at the plugin's `refresh` interval.
 - **Resource** (codegen): a path whose `GET P/{param}` returns one object, from which a collection is generated with
   `.resource()`.
+- **Generated collections**: the `<name>.db.ts` the collections emitter writes next to an SDK: `createCollections(sdk)`,
+  one `@hyper-fetch/db` collection per resource, typed with `rowType<T>()`. Resources or lists it cannot derive are
+  reported as skipped, with the reason.
 - **Perspective**: which side an AsyncAPI document describes. By default the server, so its `send` operations become
   client listeners.
 - **Breaking change**: a schema change `hyper-fetch diff` reports because existing SDK calls stop compiling or stop
   matching the server, such as a removed operation or a new required field.
+- **SDK path**: an operation's keys in the SDK joined with dots, `pet.$petId.$get`. It keys SDK configuration maps,
+  and `hyper-fetch diff` reports changes by it, as `sdk.pet.$petId.$get`.
 - **Registry manifest**: a registry entry for `hyper-fetch add`: a pinned, integrity-checked document URL and generator
   overrides, never generated code.
+- **Registry index**: `registry/index.json`, the list of entries `hyper-fetch add` offers and the docs show, built from
+  the manifests by `registry/scripts/build-index.mjs`.
+- **Integrity**: the `sha256-<base64>` hash of a schema's text pinned in a manifest or a config entry. Generation stops,
+  writing nothing, when the text differs.
 - **MCP tool**: a named operation of an MCP server, called as a request whose payload is its `arguments`.
 - **MCP snapshot**: the committed `<name>.mcp.json` copy of a server's tool and resource lists that an MCP SDK was
   generated from.
@@ -221,8 +237,13 @@ one line here in the same change.
 - **Skip reason** (codegen): why a table got types but no collection, such as a view, a primary key of two columns, or a
   TrailBase record API, whose schema does not mark the key. `hyper-fetch generate` prints it, and the config can fill
   in what is missing.
-- **Insert type**: the type a collection's `insert` accepts, the second type of `rowType<Row, Insert>()`. Columns with
-  defaults are optional in it.
+- **Insert type**: the type a collection's `insert` accepts, the second type of `rowType<Row, Insert>()` or a schema's
+  input type. Columns with defaults are optional in it.
+- **Row type**: `rowType<Row, Insert>()` from `@hyper-fetch/db`, which declares a collection's rows and insert type
+  without a schema, so nothing is validated. `collection` and every collection preset take one in place of a schema.
+- **Generated schema** (ADRs 0005 and 0008): a dependency-free Standard Schema object the generator writes for a
+  collection's rows, with a printed `validate`. Generated collections use one by default; `validate: false` writes
+  `rowType` instead.
 
 ## Tooling
 

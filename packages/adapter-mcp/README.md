@@ -14,7 +14,7 @@
   <a href="https://github.com/BetterTyped/hyper-fetch"><img src="https://img.shields.io/github/stars/BetterTyped/hyper-fetch?style=flat&logo=github&color=333" alt="GitHub stars" /></a>
   <a href="https://www.npmjs.com/package/@hyper-fetch/mcp"><img src="https://img.shields.io/npm/v/@hyper-fetch/mcp?logo=npm&color=e76f51" alt="npm version" /></a>
   <a href="https://www.npmjs.com/package/@hyper-fetch/mcp"><img src="https://api.maciejpyrc.com/portfolio/npm/downloads.svg?packages=@hyper-fetch/mcp&color=fbc646" alt="Monthly downloads" /></a>
-  <a href="https://bundlejs.com/?q=@hyper-fetch/mcp"><img src="https://api.maciejpyrc.com/portfolio/npm/size.svg?package=@hyper-fetch/mcp&external=@hyper-fetch/core" alt="Bundle size" /></a>
+  <a href="https://bundlejs.com/?q=@hyper-fetch/mcp"><img src="https://api.maciejpyrc.com/portfolio/npm/size.svg?package=@hyper-fetch/mcp&external=@hyper-fetch/core,@hyper-fetch/sockets" alt="Bundle size" /></a>
   <a href="https://github.com/BetterTyped/hyper-fetch"><img src="https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white" alt="TypeScript" /></a>
   <a href="https://hyperfetch.bettertyped.com/docs/integrations/adapter-mcp/overview"><img src="https://img.shields.io/badge/MCP-2026--07--28-18181B" alt="Integration" /></a>
   <a href="https://github.com/BetterTyped/hyper-fetch/blob/main/License.md"><img src="https://img.shields.io/github/license/BetterTyped/hyper-fetch?color=blue" alt="License" /></a>
@@ -35,12 +35,13 @@ JSON-RPC client.
 - 🛡️ **Failures you can switch on** - Protocol errors, failed tools and `input_required` resolve with a typed `kind`
 - 📶 **Progress and cancellation** - `notifications/progress` as progress events, `abort()` closes the stream on the server
 - 🪶 **No MCP SDK needed** - One `POST` per call with the headers and `_meta` the spec asks for, JSON or event stream answers
+- 🔔 **Refresh on change** - `McpSocketAdapter` listens to `resources/updated` and list changes with `subscriptions/listen`
 - ⚛️ **React hooks** - `useFetch` on `$query`, `useSubmit` on `$mutation`
 
 ## 🚀 Quick Start
 
 ```bash
-npm install @hyper-fetch/core @hyper-fetch/mcp
+npm install @hyper-fetch/core @hyper-fetch/sockets @hyper-fetch/mcp
 ```
 
 ```ts
@@ -75,6 +76,7 @@ const { data, error } = await api.tools.searchDocs.$query.setPayload({ query: "c
 ## 📚 Documentation
 
 - **[MCP Adapter](https://hyperfetch.bettertyped.com/docs/integrations/adapter-mcp/overview)** - Setup, mapping, options, errors, CORS and authorization
+- **[Notifications](https://hyperfetch.bettertyped.com/docs/integrations/adapter-mcp/notifications)** - Resource updates and list changes over `subscriptions/listen`
 - **[Server Routes](https://hyperfetch.bettertyped.com/docs/integrations/adapter-mcp/server-route)** - Call MCP servers from your backend
 - **[SDK](https://hyperfetch.bettertyped.com/docs/core/sdk)** - How `createSdk` turns a schema into requests
 - **[API Reference](https://hyperfetch.bettertyped.com/docs/api/adapter-mcp/Functions/McpAdapter)** - Adapter, schema and types
@@ -119,6 +121,22 @@ const { data } = await api.tools.searchDocs.$mutation.send({
 const { data } = await api.tools.searchDocs.$query
   .setOptions({ argumentHeaders: { query: "Query" } })
   .send({ payload: { query: "cache" } });
+```
+
+### Refetch a resource when it changes
+
+```ts
+import { Socket } from "@hyper-fetch/sockets";
+import { McpSocketAdapter, McpTopics } from "@hyper-fetch/mcp";
+import type { McpResourceUpdatedPayloadType, McpResourceUpdatedType } from "@hyper-fetch/mcp";
+
+const socket = new Socket({ url: "https://mcp.example.com/mcp", adapter: McpSocketAdapter() });
+const onResourceUpdated = socket.createListener<McpResourceUpdatedType, McpResourceUpdatedPayloadType>()({
+  topic: McpTopics.resourceUpdated,
+});
+
+const read = api.resources.page.$read.setParams({ slug: "intro" });
+onResourceUpdated.setPayload({ uri: "docs://pages/intro" }).listen(() => client.cache.invalidate(read));
 ```
 
 ### Search from React

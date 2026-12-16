@@ -1,0 +1,194 @@
+{
+  "openapi": "3.0.3",
+  "info": { "title": "Library", "version": "1.0.0" },
+  "paths": {
+    "/books": {
+      "get": {
+        "operationId": "listBooks",
+        "parameters": [
+          { "name": "status", "in": "query", "schema": { "$ref": "#/components/schemas/BookStatus" } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Books",
+            "content": {
+              "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Book" } } }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createBook",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Book" } } }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Book" },
+                "examples": {
+                  "created": {
+                    "value": {
+                      "id": "4f6c1d55-5f43-4c6b-9a38-0b8d1d0f2b8e",
+                      "createdAt": "2024-05-01T10:00:00.000Z",
+                      "title": "Dune",
+                      "tags": ["sf", "classic", "desert"],
+                      "rating": 4.5,
+                      "pages": 412,
+                      "status": "available",
+                      "subtitle": null,
+                      "binding": "hardcover",
+                      "metadata": {}
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ValidationError" } } }
+          }
+        }
+      }
+    },
+    "/books/{bookId}": {
+      "parameters": [{ "name": "bookId", "in": "path", "required": true, "schema": { "type": "string" } }],
+      "get": {
+        "operationId": "getBook",
+        "responses": {
+          "200": {
+            "description": "A book",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Book" } } }
+          },
+          "404": {
+            "description": "Not found",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "5XX": {
+            "description": "Server error",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateBook",
+        "requestBody": {
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/BookChanges" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Book" } } }
+          },
+          "404": { "description": "Not found" }
+        }
+      },
+      "delete": {
+        "operationId": "deleteBook",
+        "responses": { "204": { "description": "Deleted" } }
+      }
+    },
+    "/authors/{authorId}": {
+      "get": {
+        "operationId": "getAuthor",
+        "parameters": [{ "name": "authorId", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": {
+          "200": {
+            "description": "An author",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Author" } } }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "getHealth",
+        "responses": {
+          "200": {
+            "description": "Healthy",
+            "content": { "text/plain": { "schema": { "type": "string", "enum": ["ok"] } } }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "BookStatus": { "type": "string", "enum": ["available", "borrowed", "lost"] },
+      "Entity": {
+        "type": "object",
+        "required": ["id", "createdAt"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "createdAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "Book": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Entity" },
+          {
+            "type": "object",
+            "required": ["title", "tags", "rating", "pages", "status", "binding"],
+            "properties": {
+              "title": { "type": "string", "minLength": 3, "maxLength": 5 },
+              "tags": { "type": "array", "minItems": 3, "items": { "type": "string" } },
+              "rating": { "type": "number", "minimum": 1, "maximum": 5, "multipleOf": 0.5 },
+              "pages": { "type": "integer", "minimum": 0, "exclusiveMinimum": true, "maximum": 2000 },
+              "status": { "$ref": "#/components/schemas/BookStatus" },
+              "subtitle": { "type": "string", "nullable": true },
+              "binding": { "type": "string", "enum": ["hardcover", "paperback"], "default": "paperback" },
+              "metadata": { "type": "object", "additionalProperties": { "type": "string" } },
+              "website": { "type": "string", "format": "uri" },
+              "cover": { "oneOf": [{ "$ref": "#/components/schemas/Image" }, { "type": "string" }] }
+            }
+          }
+        ]
+      },
+      "BookChanges": {
+        "type": "object",
+        "properties": { "title": { "type": "string" }, "status": { "$ref": "#/components/schemas/BookStatus" } }
+      },
+      "Image": {
+        "type": "object",
+        "required": ["url", "width"],
+        "properties": {
+          "url": { "type": "string", "format": "uri" },
+          "width": { "type": "integer", "minimum": 100, "maximum": 100 }
+        }
+      },
+      "Author": {
+        "type": "object",
+        "required": ["id", "name", "books"],
+        "properties": {
+          "id": { "type": "integer" },
+          "name": { "type": "string" },
+          "email": { "type": "string" },
+          "books": { "type": "array", "maxItems": 1, "items": { "$ref": "#/components/schemas/Book" } },
+          "mentor": { "$ref": "#/components/schemas/Author" }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": ["code", "message"],
+        "properties": { "code": { "type": "integer" }, "message": { "type": "string" } },
+        "example": { "code": 404, "message": "Not found" }
+      },
+      "ValidationError": {
+        "type": "object",
+        "required": ["fields"],
+        "properties": {
+          "fields": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    }
+  }
+}

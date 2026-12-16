@@ -1,0 +1,197 @@
+---
+sidebar_position: 4
+title: Add a public API SDK from the registry
+description: The add command finds a public API in the HyperFetch registry, downloads its pinned OpenAPI document, checks its hash, adds it to hyper-fetch.config.ts and generates a typed SDK.
+sidebar_label: Add
+---
+
+The `add` command sets up a typed SDK for a public API in one step. It reads the API's entry from the HyperFetch
+registry, downloads the OpenAPI document the entry pins, checks its hash, lists it in `hyper-fetch.config.ts` and
+generates the SDK with your own CLI.
+
+```bash
+npx @hyper-fetch/cli@latest add stripe
+```
+
+:::tip Purpose
+
+1.  **One command** from an API name to a typed SDK and a client setup.
+2.  **Pinned documents**: each entry names one exact version of the API's own OpenAPI document and its hash.
+3.  **Config file**: the SDK goes into `hyper-fetch.config.ts`, so `generate` keeps it up to date from then on.
+4.  **Your generator**: the registry holds no generated code, so the output always matches your CLI and core.
+
+:::
+
+---
+
+## What add does
+
+<Flow caption="A changed or replaced document stops add before anything is written.">
+  <FlowStep title="Resolve" icon="list">
+    Names from the registry index
+  </FlowStep>
+  <FlowStep title="Download" icon="file">
+    The pinned document
+  </FlowStep>
+  <FlowStep title="Check" icon="shield" active>
+    Its sha256 hash
+  </FlowStep>
+  <FlowStep title="Config" icon="wrench">
+    An entry in hyper-fetch.config.ts
+  </FlowStep>
+  <FlowStep title="Generate" icon="code">
+    The SDK and a setup snippet
+  </FlowStep>
+</Flow>
+
+1. Reads the registry index and resolves each name. An unknown name stops the command before anything is downloaded.
+2. Asks you to confirm, unless you pass `--yes`.
+3. Downloads each document and checks it against the hash in its entry, and that it is OpenAPI 3 or Swagger 2.0.
+4. Adds an entry to `hyper-fetch.config.ts`, or creates the file.
+5. Generates `<name>.sdk.ts` and prints the code that sets up a client for it.
+
+Run `add` without names to pick APIs from a list. The [registry page](/docs/cli/registry) lists every entry.
+
+---
+
+## The config entry
+
+For `add stripe`, the config gets one entry with the pinned document and its hash:
+
+```ts title="hyper-fetch.config.ts"
+export default {
+  sdks: [
+    {
+      name: "stripe",
+      // One commit of stripe/openapi
+      source: "https://raw.githubusercontent.com/stripe/openapi/<commit>/...",
+      integrity: "sha256-...",
+      output: "src/api",
+    },
+  ],
+};
+```
+
+- `integrity` makes every later `hyper-fetch generate` check the document too. See the
+  [config file fields](/docs/cli/commands/generate#generate-from-a-config-file).
+- A new config file imports `defineConfig` from `@hyper-fetch/cli` when your project has the package, and is a plain
+  object otherwise, so it loads when you run the CLI with `npx`.
+- An existing file is edited only when its `sdks` is a plain array literal, and only when it loads afterwards with the
+  new entries. Otherwise `add` leaves it as it was, prints the entries to paste, and still generates the SDK.
+- A name the config already uses for another source stops the command. Remove or rename that entry first.
+- Running `add` again for an SDK the config lists generates it again and changes nothing else.
+
+---
+
+## Set up the client
+
+`add` prints a setup snippet for each SDK, with the base URL and the auth header of the API. Save it next to the SDK:
+
+```ts title="src/api/stripe.client.ts"
+import { createClient } from "@hyper-fetch/core";
+import { createSdk } from "./stripe.sdk";
+
+export const stripeClient = createClient({ url: "https://api.stripe.com" });
+
+stripeClient.onAuth((request) =>
+  request.setHeaders({
+    ...request.headers,
+    Authorization: `Bearer ${process.env.STRIPE_TOKEN}`,
+  }),
+);
+
+export const stripe = createSdk(stripeClient);
+```
+
+The snippet is a starting point. Your client owns the base URL and auth, so change them as your app needs, for example
+to read the token from your own store. See [authentication](/docs/core/client#add-authentication).
+
+---
+
+## Flags
+
+| Flag         | Alias | Default                          | Description                                                   |
+| ------------ | ----- | -------------------------------- | ------------------------------------------------------------- |
+| `[names...]` |       | asked from a list                | Registry names, or URLs of manifests outside the registry     |
+| `--output`   | `-o`  | the config's folder, or `src/api` | The folder the SDKs are written to, relative to `--cwd`      |
+| `--registry` | `-r`  | the registry of your CLI version | `latest`, the URL of a registry folder, or a local folder     |
+| `--yes`      | `-y`  |                                  | Skip the confirmation                                         |
+| `--cwd`      | `-c`  | current directory                | The project folder, where `hyper-fetch.config.ts` lives       |
+| `--help`     | `-h`  |                                  | Print the flags                                               |
+
+Without `--output`, the SDKs go to the folder every SDK of your config already uses, or to `src/api`.
+
+---
+
+## Registry versions
+
+The registry is the `registry/` folder of the HyperFetch repository, served by jsDelivr. Each CLI version reads the
+registry as it was at its own release, so the same CLI always installs the same documents.
+
+```bash
+# The entries added since your CLI version was released
+npx @hyper-fetch/cli@latest add stripe --registry latest
+```
+
+`--registry` also takes the URL of a folder with an `index.json`, or a local folder, for a registry of your own. A
+manifest URL works as a name too, and the CLI prints the host it reads from:
+
+```bash
+npx @hyper-fetch/cli@latest add https://example.com/registry/billing.json
+```
+
+A manifest names the API, its pinned document and the client setup:
+
+```json title="registry/billing.json"
+{
+  "name": "billing",
+  "title": "Billing API",
+  "description": "Invoices and payments of the billing service.",
+  "homepage": "https://example.com/docs/billing",
+  "source": {
+    "url": "https://raw.githubusercontent.com/example/billing/<commit>/openapi.json",
+    "integrity": "sha256-...",
+    "version": "2.4.0"
+  },
+  "client": { "url": "https://billing.example.com", "auth": "bearer" }
+}
+```
+
+| Field                | Description                                                                       |
+| -------------------- | --------------------------------------------------------------------------------- |
+| `name`               | Lowercase letters, digits and `-`. Names the SDK file                             |
+| `source.url`         | An https URL of one exact copy of the document: a commit or a release asset       |
+| `source.integrity`   | `sha256-` and the base64 hash of the document                                     |
+| `source.version`     | The document's version, as its owner names it                                     |
+| `client.url`         | The base URL the setup snippet uses                                               |
+| `client.auth`        | `bearer`, `basic`, `none`, or `{ "header": "X-Api-Key" }` for an API key header   |
+
+Get the hash of a document with:
+
+```bash
+curl -sL "<source url>" | openssl dgst -sha256 -binary | base64
+```
+
+---
+
+## Troubleshooting
+
+| Problem                               | Cause and fix                                                                         |
+| ------------------------------------- | ------------------------------------------------------------------------------------- |
+| `Unknown SDK`                         | The name is not in the registry of your CLI version. Try `--registry latest`          |
+| `does not match its integrity hash`   | The document changed since it was pinned. Nothing was written. Report it on GitHub    |
+| `already has an SDK named`            | Your config uses the name for another source. Remove or rename that entry             |
+| `was not edited`                      | The config builds `sdks` in code. Paste the printed entries into it                   |
+| `Cannot reach the registry`           | jsDelivr is unreachable. Retry, or pass `--registry` with a local copy of the folder |
+
+---
+
+:::secondary Summary
+
+- `add <name>` downloads a pinned OpenAPI document, checks its hash, adds it to `hyper-fetch.config.ts` and
+  generates the SDK.
+- The registry holds documents, not code, so the SDK always matches your own CLI and core.
+- A changed document stops `add` and `generate` before anything is written.
+- Paste the printed setup snippet next to the SDK, then own the client's URL and auth in your code.
+
+:::

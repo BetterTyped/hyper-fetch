@@ -1,0 +1,55 @@
+name: Registry
+
+# Every registry entry is added with the built CLI, the way users run `hyper-fetch add`, and the generated SDK and
+# setup snippet are type-checked. An entry that stops generating is fixed or removed (ADR 0006).
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "registry/**"
+      - "packages/cli/src/**"
+      - "packages/core/src/**"
+      - ".github/workflows/registry.yml"
+  pull_request:
+    branches:
+      - main
+      - beta
+      - alpha
+    paths:
+      - "registry/**"
+      - "packages/cli/src/**"
+      - "packages/core/src/**"
+      - ".github/workflows/registry.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: registry-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  entries:
+    name: Generate and type-check registry entries
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.15.0"
+          cache: "pnpm"
+      - name: Install node_modules
+        run: pnpm install --frozen-lockfile
+      - name: Build core and cli
+        run: pnpm --filter @hyper-fetch/core build && pnpm --filter @hyper-fetch/cli build
+      - name: Check the index
+        run: node registry/scripts/build-index.mjs --check
+      - name: Generate and type-check every entry
+        run: node registry/scripts/check-entries.mjs

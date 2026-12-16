@@ -9,6 +9,24 @@
   "module": "dist/index.js",
   "types": "dist/index.d.ts",
   "source": "src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./vite": {
+      "types": "./dist/vite/index.d.ts",
+      "default": "./dist/vite.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "typesVersions": {
+    "*": {
+      "vite": [
+        "./dist/vite/index.d.ts"
+      ]
+    }
+  },
   "cli": "src/cli/index.ts",
   "climain": "dist/cli.js",
   "bin": {
@@ -59,6 +77,14 @@
     "react-dom": "^19.1.0",
     "yaml": "^2.9.1",
     "zod": "^4.0.2"
+  },
+  "peerDependencies": {
+    "vite": ">=5.0.0"
+  },
+  "peerDependenciesMeta": {
+    "vite": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.3",

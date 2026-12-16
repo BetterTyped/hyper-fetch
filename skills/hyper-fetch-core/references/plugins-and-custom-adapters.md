@@ -67,6 +67,7 @@ Most apps never write one: the default HTTP adapter (fetch) covers REST. Switch 
 | Firebase client / admin                                                                 | `hyper-fetch-firebase`, `hyper-fetch-firebase-admin` |
 | tRPC / oRPC routers                                                                     | `hyper-fetch-trpc`, `hyper-fetch-orpc`               |
 | Convex functions and live queries                                                       | `hyper-fetch-convex`                                 |
+| MCP servers (tools, resources, notifications)                                           | `@hyper-fetch/mcp`, `hyper-fetch-mcp`                |
 | Realtime                                                                                | `@hyper-fetch/sockets`, `hyper-fetch-sockets`        |
 
 Note: request defaults belong to an adapter. The `deduplicate: true` default for GET and QUERY is set by the HTTP
