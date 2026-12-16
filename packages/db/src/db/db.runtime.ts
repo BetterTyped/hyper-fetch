@@ -542,6 +542,9 @@ export class DbRuntime {
       return;
     }
     rows.forEach((keys, collection) => {
+      if (!collection.persisted) {
+        return;
+      }
       const entries = [...keys]
         .map((key) => [key, collection.store.getServerRow(key)] as const)
         .filter((entry): entry is readonly [RowKey, Record<string, unknown>] => Boolean(entry[1]));

@@ -149,6 +149,8 @@ one line here in the same change.
 - **Loaded subset**: the rows one loader or snapshot sync returned for one filter, order and range. It owns those rows
   until released, `gcTime` after the last query stopped using it.
 - **Outbox**: the persisted, ordered transactions written offline and replayed when the connection returns.
+- **Persistence opt-out**: a collection declared with `persist: false`, whose rows and loaded subsets the db never
+  stores or restores, because its backend keeps its own copy on the device.
 - **Pending write**: a write the server has not confirmed yet. Queries see it as an optimistic layer over its row, and
   it waits in the outbox until it is sent.
 - **Inspected row**: one row as `db.inspect({ rows: true })` shows it: the server row, the current row with pending
