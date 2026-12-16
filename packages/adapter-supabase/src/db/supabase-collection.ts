@@ -1,10 +1,10 @@
 import type {
   ComparisonNode,
-  InferSchemaInput,
-  InferSchemaOutput,
+  InferInsert,
+  InferRow,
   KeyFieldOf,
   RowKey,
-  StandardSchemaV1,
+  SchemaOrRowType,
   SyncConfig,
 } from "@hyper-fetch/db";
 import { Collection } from "@hyper-fetch/db";
@@ -55,6 +55,10 @@ const noChanges = { upsert: [], delete: [] } as const;
  * may read, as for any Realtime subscription. Rows read by key alone, such as with `findOne`, stay current through the
  * lists that hold them, not through a channel of their own.
  *
+ * Rows are declared with a Standard Schema, or with `rowType<Row, Insert>()` from `@hyper-fetch/db` for the types
+ * `supabase gen types` writes: `Database["public"]["Tables"]["posts"]["Row"]` and `["Insert"]`. A `rowType` collection
+ * validates nothing.
+ *
  * Import it from `@hyper-fetch/supabase/db`. The main entry never loads `@hyper-fetch/db`, so apps without the db do
  * not need it installed.
  *
@@ -76,18 +80,15 @@ const noChanges = { upsert: [], delete: [] } as const;
  * const Post = supabaseCollection(PostSchema, { client, socket, table: "posts", key: "id", stable: ["team_id"] });
  * const db = createDb({ post: Post });
  */
-export const supabaseCollection = <
-  Schema extends StandardSchemaV1,
-  KeyField extends KeyFieldOf<InferSchemaOutput<Schema>>,
->(
+export const supabaseCollection = <Schema extends SchemaOrRowType, KeyField extends KeyFieldOf<InferRow<Schema>>>(
   schema: Schema,
-  options: SupabaseCollectionOptions<InferSchemaOutput<Schema>, KeyField>,
+  options: SupabaseCollectionOptions<InferRow<Schema>, KeyField>,
 ): Collection<
-  InferSchemaOutput<Schema>,
-  InferSchemaInput<Schema>,
+  InferRow<Schema>,
+  InferInsert<Schema>,
   KeyField,
-  PostgrestLoaders<InferSchemaOutput<Schema>>,
-  PostgrestMutations<InferSchemaInput<Schema>, InferSchemaOutput<Schema>>
+  PostgrestLoaders<InferRow<Schema>>,
+  PostgrestMutations<InferInsert<Schema>, InferRow<Schema>>
 > => {
   const { socket, stable = [], ...postgrest } = options;
   const { table, key, select } = postgrest;

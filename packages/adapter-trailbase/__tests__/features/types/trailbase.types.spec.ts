@@ -1,5 +1,5 @@
 import { Client } from "@hyper-fetch/core";
-import { and, createDb, eq, gt, inArray, or } from "@hyper-fetch/db";
+import { and, createDb, eq, gt, inArray, or, rowType } from "@hyper-fetch/db";
 import { Socket } from "@hyper-fetch/sockets";
 import { z } from "zod";
 
@@ -51,6 +51,38 @@ describe("TrailBase [ Types ]", () => {
         trailbaseCollection(TodoSchema, { api: "todos", key: "id" });
       };
       expectTypeOf(declare).toBeFunction();
+    });
+  });
+
+  describe("when declaring a collection with rowType", () => {
+    type Record = { id: number; team: string; title: string; priority: number | null; tags: string[] };
+    type NewRecord = Omit<Record, "id" | "priority"> & { id?: number; priority?: number | null };
+
+    it("should type rows and updates with the row type, and inserts with the insert type", () => {
+      const Todo = trailbaseCollection(rowType<Record, NewRecord>(), { client, socket, api: "todos", key: "id" });
+      type Types = NonNullable<typeof Todo.__types>;
+      expectTypeOf<Types["row"]>().toEqualTypeOf<Record>();
+      expectTypeOf<Types["key"]>().toEqualTypeOf<"id">();
+      const db = createDb({ todo: Todo });
+      expectTypeOf(db.todo.insert).parameter(0).toEqualTypeOf<NewRecord>();
+      expectTypeOf(db.todo.update).parameter(0).toEqualTypeOf<number>();
+      expectTypeOf(db.todo.update).parameter(1).toEqualTypeOf<Partial<Record>>();
+      expectTypeOf(db.todo.findOne(1).getSnapshot().data).toEqualTypeOf<Record | undefined>();
+      db.todo.insert({ team: "a", title: "New", tags: [] });
+      // @ts-expect-error `title` is required on insert
+      db.todo.insert({ team: "a", tags: [] });
+    });
+
+    it("should keep the row type as the insert type of rowType<Row>()", () => {
+      const db = createDb({ todo: trailbaseCollection(rowType<Record>(), { client, api: "todos", key: "id" }) });
+      expectTypeOf(db.todo.insert).parameter(0).toEqualTypeOf<Record>();
+    });
+
+    it("should check the key and the version against the row type", () => {
+      // @ts-expect-error `tags` is not a string or number
+      trailbaseCollection(rowType<Record>(), { client, api: "todos", key: "tags" });
+      // @ts-expect-error the key cannot be the version
+      trailbaseCollection(rowType<Record>(), { client, api: "todos", key: "id", version: "id" });
     });
   });
 

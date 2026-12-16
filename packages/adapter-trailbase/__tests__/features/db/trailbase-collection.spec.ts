@@ -1,7 +1,7 @@
 import type { RequestInstance } from "@hyper-fetch/core";
 import { Client } from "@hyper-fetch/core";
 import type { DbErrorEvent } from "@hyper-fetch/db";
-import { and, createDb, eq, gt, inArray } from "@hyper-fetch/db";
+import { and, createDb, eq, gt, inArray, rowType } from "@hyper-fetch/db";
 import { Socket } from "@hyper-fetch/sockets";
 import { z } from "zod";
 
@@ -66,7 +66,10 @@ describe("trailbaseCollection", () => {
 
     const [list, read] = Todo.config.loaders.map((loader) => loader.request as RequestInstance);
     const { insert, update, delete: remove } = Todo.config.mutations!;
-    const mock = (request: RequestInstance, answer: (request: RequestInstance) => { data: unknown; status: number }) => {
+    const mock = (
+      request: RequestInstance,
+      answer: (request: RequestInstance) => { data: unknown; status: number },
+    ) => {
       request.setMock(({ request: received }) => {
         sent.push(describeRequest(received));
         return answer(received);
@@ -183,7 +186,9 @@ describe("trailbaseCollection", () => {
       }
 
       expect(query.getSnapshot().data).toStrictEqual([todo(1, 5), todo(2, 5), todo(3, 4)]);
-      const after = sent.map(({ query: sentQuery }) => sentQuery!.replace(/filter\[\$and\]\[0\]\[team\]\[\$eq\]=a&/, ""));
+      const after = sent.map(({ query: sentQuery }) =>
+        sentQuery!.replace(/filter\[\$and\]\[0\]\[team\]\[\$eq\]=a&/, ""),
+      );
       expect(after).toStrictEqual([
         "order=-priority,id&limit=2",
         [
@@ -241,6 +246,43 @@ describe("trailbaseCollection", () => {
       await vi.waitFor(() => expect(query.getSnapshot().data).toStrictEqual([]));
       expect(context.errors).toStrictEqual([]);
       unsubscribe();
+    });
+  });
+
+  describe("when declared with rowType", () => {
+    it("should load and insert records of the row and insert types, without a schema", async () => {
+      type Record = { id: number; team: string; title: string; priority: number | null };
+      type NewRecord = Omit<Record, "id" | "priority"> & { id?: number; priority?: number | null };
+      const client = new Client({ url });
+      const Typed = trailbaseCollection(rowType<Record, NewRecord>(), { client, api: "todos", key: "id" });
+      const db = createDb({ todo: Typed });
+      const errors: DbErrorEvent[] = [];
+      db.onError((event) => errors.push(event));
+      const [list] = Typed.config.loaders.map((loader) => loader.request as RequestInstance);
+      const insert = Typed.config.mutations!.insert!.request as RequestInstance;
+      const stored = { id: 7, team: "a", title: "New", priority: null };
+      let lists = 0;
+      list.setMock(() => {
+        lists += 1;
+        return { data: { records: lists === 1 ? [] : [stored] }, status: 200 };
+      });
+      insert.setMock(({ request }) => {
+        sent.push(describeRequest(request));
+        return { data: { ids: ["7"] }, status: 200 };
+      });
+
+      const query = db.todo.where((row) => eq(row.team, "a"));
+      const unsubscribe = query.subscribe(() => {});
+      await vi.waitFor(() => expect(query.getSnapshot().status).toBe("ready"));
+      expect(await db.todo.insert({ team: "a", title: "New" })).toMatchObject({ success: true });
+
+      expect(sent).toStrictEqual([
+        { method: "POST", endpoint: "/api/records/v1/todos", payload: { team: "a", title: "New" } },
+      ]);
+      await vi.waitFor(() => expect(query.getSnapshot().data).toStrictEqual([stored]));
+      expect(errors).toStrictEqual([]);
+      unsubscribe();
+      db.destroy();
     });
   });
 

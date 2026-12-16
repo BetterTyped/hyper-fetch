@@ -385,31 +385,68 @@ const emptyConfig = (options: CollectionOptions<any, string>, schema?: StandardS
   mutations: {},
 });
 
-/** A row type without a schema, for `collection(rowType<Post>(), { key: "id" })`. Rows are not validated. */
-export type RowType<Row> = { readonly kind: "row-type"; readonly __row?: Row };
+/**
+ * A row type without a schema, for `collection(rowType<Post>(), { key: "id" })`. `Row` types the rows the collection
+ * holds and queries return, and `Insert` types what `insert` accepts. Rows are not validated.
+ */
+export type RowType<Row, Insert = Row> = {
+  readonly kind: "row-type";
+  readonly __row?: Row;
+  readonly __insert?: Insert;
+};
 
-/** Declares a collection's row type without a schema, so writes are not validated */
-export const rowType = <Row>(): RowType<Row> => ({ kind: "row-type" });
+/**
+ * Declares a collection's row type without a schema, so rows are not validated. `Row` types the rows the collection
+ * holds, and `Insert` types what `insert` accepts, the way a schema's input type does. `Insert` defaults to `Row`. Give
+ * it to let inserts leave out the columns the backend fills in, such as a generated key or a column with a default.
+ *
+ * @example
+ * collection(rowType<Post>(), { key: "id" });
+ * collection(rowType<typeof posts.$inferSelect, typeof posts.$inferInsert>(), { key: "id" });
+ */
+export const rowType = <Row, Insert = Row>(): RowType<Row, Insert> => ({ kind: "row-type" });
+
+/** What a collection's rows are declared with: a Standard Schema, or `rowType<Row, Insert>()` */
+export type SchemaOrRowType = StandardSchemaV1<any, any> | RowType<any, any>;
+
+/** The rows a schema or row type declares: the schema's output type, or `Row` of `rowType<Row, Insert>()` */
+export type InferRow<Declared> = Declared extends StandardSchemaV1
+  ? InferSchemaOutput<Declared>
+  : Declared extends RowType<infer Row, any>
+    ? Row
+    : never;
+
+/** What `insert` accepts for a schema or row type: the schema's input type, or `Insert` of `rowType<Row, Insert>()` */
+export type InferInsert<Declared> = Declared extends StandardSchemaV1
+  ? InferSchemaInput<Declared>
+  : Declared extends RowType<any, infer Insert>
+    ? Insert
+    : never;
+
+/** The schema rows are validated with, or `undefined` for `rowType<Row, Insert>()`, whose rows are not validated */
+export const schemaOf = (declared: SchemaOrRowType): StandardSchemaV1 | undefined =>
+  "~standard" in declared ? declared : undefined;
 
 /**
  * Creates a collection from a Standard Schema, such as a Zod, Valibot or ArkType schema, or from `rowType<Row>()`.
+ * With a schema, `insert` accepts the schema's input type. With `rowType<Row, Insert>()`, it accepts `Insert`, and rows
+ * are not validated.
  *
  * @example
  * const Post = collection(PostSchema, { key: "id", version: "updatedAt" });
- * const Draft = collection(rowType<Draft>(), { key: "id" });
+ * const Draft = collection(rowType<Draft, NewDraft>(), { key: "id" });
  */
 export function collection<Schema extends StandardSchemaV1, KeyField extends KeyFieldOf<InferSchemaOutput<Schema>>>(
   schema: Schema,
   options: CollectionOptions<InferSchemaOutput<Schema>, KeyField>,
 ): Collection<InferSchemaOutput<Schema>, InferSchemaInput<Schema>, KeyField>;
-export function collection<Row, KeyField extends KeyFieldOf<Row>>(
-  type: RowType<Row>,
+export function collection<Row, Insert, KeyField extends KeyFieldOf<Row>>(
+  type: RowType<Row, Insert>,
   options: CollectionOptions<Row, KeyField>,
-): Collection<Row, Row, KeyField>;
+): Collection<Row, Insert, KeyField>;
 export function collection(
-  schemaOrType: StandardSchemaV1 | RowType<unknown>,
+  schemaOrType: StandardSchemaV1 | RowType<unknown, unknown>,
   options: CollectionOptions<any, string>,
 ): CollectionInstance {
-  const schema = "~standard" in schemaOrType ? schemaOrType : undefined;
-  return new Collection(emptyConfig(options, schema));
+  return new Collection(emptyConfig(options, schemaOf(schemaOrType)));
 }
