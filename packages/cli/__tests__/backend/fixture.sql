@@ -1,5 +1,5 @@
--- Every kind of column the `postgres` reader maps, in a schema of its own so PostgREST's `api` schema stays as its
--- specs expect. `fixture.database.types.ts` is what `supabase gen types` writes for it, to compare the mapping with.
+-- Every kind of column the `postgres` and `postgrest` readers map, in a schema of its own so PostgREST's `api` schema
+-- stays as its specs expect. It runs when the database starts, so PostgREST finds the schema, and again before the specs. `fixture.database.types.ts` is what `supabase gen types` writes for it, to compare the mapping with.
 drop schema if exists codegen cascade;
 create schema codegen;
 
@@ -65,3 +65,8 @@ create table codegen.json_key (
 );
 
 create view codegen.kitchen_titles as select id, title from codegen.kitchen;
+
+-- PostgREST lists the tables its anonymous role can read, and reloads its schema cache on this notification
+grant usage on schema codegen to web_anon;
+grant select on all tables in schema codegen to web_anon;
+notify pgrst, 'reload schema';

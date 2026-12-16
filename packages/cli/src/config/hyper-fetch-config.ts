@@ -40,6 +40,37 @@ const postgresEntrySchema = sdkEntrySchema
   })
   .strict();
 
+/** The PostgREST root document, from which table types and collections are generated without a database connection */
+const postgrestEntrySchema = sdkEntrySchema
+  .omit({ reader: true })
+  .extend({
+    reader: z.literal("postgrest").describe("Reads the tables of the document PostgREST serves at its root"),
+    source: z
+      .string()
+      .min(1)
+      .describe("The URL of the PostgREST root, or a saved copy of its document relative to the config file"),
+    columns: z
+      .record(
+        z.string(),
+        z
+          .object({
+            readOnly: z
+              .array(z.string().min(1))
+              .optional()
+              .describe("Identity `ALWAYS` and generated columns, which inserts and updates cannot set"),
+            hasDefault: z
+              .array(z.string().min(1))
+              .optional()
+              .describe("Columns the database fills in that show no default, such as identity and serial columns"),
+          })
+          .strict(),
+      )
+      .optional()
+      .describe("What the document leaves out, per table"),
+    emit: postgresEmitSchema.optional(),
+  })
+  .strict();
+
 /** A TrailBase server, whose record APIs get types and collections */
 const trailbaseEntrySchema = sdkEntrySchema
   .omit({ reader: true })
@@ -69,14 +100,21 @@ const trailbaseEntrySchema = sdkEntrySchema
   .strict();
 
 const hyperFetchConfigSchema = z.object({
-  sdks: z.array(z.discriminatedUnion("reader", [sdkEntrySchema, postgresEntrySchema, trailbaseEntrySchema])).min(1),
+  sdks: z
+    .array(
+      z.discriminatedUnion("reader", [sdkEntrySchema, postgresEntrySchema, postgrestEntrySchema, trailbaseEntrySchema]),
+    )
+    .min(1),
 });
 
 /** One SDK generated from one schema */
 export type SdkEntry = z.infer<typeof sdkEntrySchema>;
 
 /** Table types and collections generated from a database, as the generator reads it */
-export type DatabaseEntry = z.output<typeof postgresEntrySchema> | z.output<typeof trailbaseEntrySchema>;
+export type DatabaseEntry =
+  | z.output<typeof postgresEntrySchema>
+  | z.output<typeof postgrestEntrySchema>
+  | z.output<typeof trailbaseEntrySchema>;
 
 /** The contents of `hyper-fetch.config.ts`, as it is written */
 export type HyperFetchConfig = z.input<typeof hyperFetchConfigSchema>;
@@ -86,8 +124,9 @@ export type LoadedHyperFetchConfig = z.output<typeof hyperFetchConfigSchema>;
 
 /**
  * Types the contents of `hyper-fetch.config.ts`, the SDKs `hyper-fetch generate` writes. An entry with
- * `reader: "postgres"` reads the tables of a database, and one with `reader: "trailbase"` the record APIs of a
- * TrailBase server, and both write their types and db collections.
+ * `reader: "postgres"` reads the tables of a database, one with `reader: "postgrest"` the document PostgREST serves
+ * at its root, and one with `reader: "trailbase"` the record APIs of a TrailBase server, and all write their types and
+ * db collections.
  *
  * @example
  * import { defineConfig } from "@hyper-fetch/cli";

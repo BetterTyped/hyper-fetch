@@ -123,6 +123,28 @@ describe("Config [ hyper-fetch.config ] database entries", () => {
     ).rejects.toThrow("sdks[0].emit.collections.preset");
   });
 
+  it("should read a postgrest entry with the columns the document leaves out", async () => {
+    const entry = {
+      name: "app",
+      reader: "postgrest",
+      source: "http://localhost:3000",
+      headers: { "Accept-Profile": "api" },
+      output: "src/db",
+      columns: { posts: { readOnly: ["id"], hasDefault: ["tags"] } },
+      emit: { collections: { preset: "postgrest", tables: { posts: { version: "updated_at" } } } },
+    };
+
+    const config = await load({ sdks: [entry] });
+
+    expect(config.sdks[0]).toStrictEqual(entry);
+    await expect(load({ sdks: [{ ...entry, columns: { posts: { generated: ["id"] } } }] })).rejects.toThrow(
+      'Unrecognized key: "generated"',
+    );
+    await expect(load({ sdks: [{ ...entry, emit: { collections: { preset: "trailbase" } } }] })).rejects.toThrow(
+      "sdks[0].emit.collections.preset",
+    );
+  });
+
   it("should say what to set when the TrailBase URL is missing", async () => {
     await expect(load({ sdks: [{ name: "trail", reader: "trailbase", output: "src/db" }] })).rejects.toThrow(
       "Set it to the server's URL, such as process.env.TRAILBASE_URL. The variable may be missing.\n  → at sdks[0].source",
