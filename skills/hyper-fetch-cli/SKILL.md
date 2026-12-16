@@ -2,7 +2,8 @@
 name: hyper-fetch-cli
 description:
   Using @hyper-fetch/cli (the hyper-fetch binary) to generate a fully typed HyperFetch SDK from an OpenAPI 3 or Swagger
-  2.0 schema in JSON or YAML. Covers hyper-fetch.config.ts (defineConfig, sdks with name, source, output and headers),
+  2.0 schema in JSON or YAML. Covers hyper-fetch.config.ts (defineConfig, sdks with name, source, output, headers and
+  emit), generated mocks (<name>.mocks.ts with mockData, mockErrors, createMocks and mocks),
   the init command and api.json config (aliases, tsx, tsconfig paths), the generate command and its exact flags (--url
   remote URL or local path, --fileName, --overwrite, --cwd, --template kept for compatibility), the generateSdk
   function, non-interactive and CI usage, regenerating and keeping types in sync with the backend, what the generated
@@ -65,6 +66,7 @@ npx hyper-fetch generate   # writes src/api/pets.sdk.ts and src/api/billing.sdk.
 | `source`  | URL or path relative to the config file; OpenAPI 3 or Swagger 2.0, JSON or YAML |
 | `output`  | Folder relative to the config file                                              |
 | `headers` | Optional headers sent when `source` is a URL (protected schemas)                |
+| `emit`    | Optional files next to the SDK: `{ mocks: true }` writes `<name>.mocks.ts`      |
 
 - Looked up in `--cwd` as `hyper-fetch.config.ts`, `.mts`, `.js`, `.mjs`, in that order. TypeScript is transpiled.
 - Used only when none of `--url`, `--fileName`, `--template` is passed; any of them switches to single-schema mode.
@@ -73,8 +75,36 @@ npx hyper-fetch generate   # writes src/api/pets.sdk.ts and src/api/billing.sdk.
 - SDKs run in list order; the first failure stops the run with a non-zero exit code.
 - A wrong config fails with `Invalid config in <file>:` and one line per field to fix.
 
-The same generation is available as a function: `generateSdk({ name, source, output, cwd, headers })` from
-`@hyper-fetch/cli` resolves to `{ path, format: "openapi" | "swagger", changed }`.
+The same generation is available as a function: `generateSdk({ name, source, output, cwd, headers, emit })` from
+`@hyper-fetch/cli` resolves to `{ path, format: "openapi" | "swagger", changed, files }`, where `files` lists every
+written file as `{ emitter: "sdk" | "mocks", path, changed }`.
+
+## Generated mocks
+
+`emit: { mocks: true }` writes `<name>.mocks.ts` next to `<name>.sdk.ts`. It imports `SdkSchema` from the SDK file and
+only types from `@hyper-fetch/core`, so it costs nothing until imported.
+
+```ts
+import { createMocks, mockData, mockErrors, mocks } from "./api/pets.mocks";
+
+// Every operation answers its success mock through request.setMock()
+const sdk = createSdk(client).$configure(mocks);
+
+// getPet answers its documented 404, every mock waits 300 ms on each side
+const failing = createSdk(client).$configure(
+  createMocks({ "pets.$petId.$get": 404 }, { requestTime: 300, responseTime: 300 }),
+);
+
+mockData["pets.$petId.$get"]; // typed as the operation's response, the same object the mock returns
+mockErrors["pets.$petId.$get"][404]; // typed as the operation's error
+```
+
+- Keys are SDK paths (`"pets.$petId.$get"`), the keys `$configure` accepts.
+- The success mock uses the first 2xx with a body, else the first 2xx, else `default` as 200. No body is `null`.
+- `mockErrors` holds only 4xx/5xx statuses that have a schema; `createMocks` accepts only those statuses.
+- Data: media `example` / first `examples`, then the schema's `const`, `example`, `examples[0]`, `default`, first
+  `enum`, then generated values (formats, limits, two array items), seeded by the operation id. Two runs give the same
+  file; never edit it by hand, change the schema's examples instead.
 
 ## `init`
 

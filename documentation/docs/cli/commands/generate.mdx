@@ -229,12 +229,13 @@ This writes `src/api/pets.sdk.ts` and `src/api/billing.sdk.ts`.
 | `source`  | A URL, or a path relative to the config file. OpenAPI 3 or Swagger 2.0, JSON or YAML |
 | `output`  | The folder the file is written to, relative to the config file                       |
 | `headers` | Headers sent when `source` is a URL, for a schema behind auth                        |
+| `emit`    | Files written next to the SDK. `{ mocks: true }` adds [`<name>.mocks.ts`](/docs/cli/mocks) |
 
 - The command looks for `hyper-fetch.config.ts`, `.mts`, `.js` and `.mjs` in `--cwd`, in that order.
 - It runs when you pass none of `--url`, `--fileName` and `--template`. Pass any of them to generate one schema instead.
 - It needs no `api.json`, since `output` sets the folder.
 - A file whose code did not change is not written again, so watchers and bundlers stay quiet. The command reports
-  `written` or `unchanged` for each SDK.
+  `written` or `unchanged` for each file.
 - The SDKs are generated in the order of the list. The first one that fails stops the run with a non-zero exit code.
 
 ---
