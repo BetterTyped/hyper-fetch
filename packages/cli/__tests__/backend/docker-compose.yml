@@ -1,0 +1,6 @@
+# Postgres and PostgREST from the PostgREST adapter's specs, with Postgres published too, so the `postgres` reader can
+# read its catalog. `pnpm test:backend` starts it.
+services:
+  db:
+    ports:
+      - "${POSTGRES_PORT:-54390}:5432"

@@ -3,6 +3,8 @@ import { createJiti } from "jiti";
 import * as path from "node:path";
 import { z } from "zod";
 
+import { tablesEmitSchema } from "../codegen/emitters/presets/presets.config";
+
 const sdkEntrySchema = z.object({
   name: z
     .string()
@@ -14,26 +16,58 @@ const sdkEntrySchema = z.object({
     .describe("A URL, or a path relative to the config file. OpenAPI 3 or Swagger 2.0, JSON or YAML."),
   output: z.string().min(1).describe("The directory the SDK is written to, relative to the config file"),
   headers: z.record(z.string(), z.string()).optional().describe("Headers sent when `source` is a URL"),
+  reader: z.literal("openapi").optional().describe("The default: OpenAPI 3 or Swagger 2.0, told apart by the document"),
 });
 
+/** A database read over a connection string, from which table types and collections are generated */
+const postgresEntrySchema = sdkEntrySchema
+  .omit({ headers: true, reader: true })
+  .extend({
+    reader: z.literal("postgres").describe("Reads the tables of a Postgres schema from the catalog"),
+    // Accepts `undefined` in its type, so `process.env.DATABASE_URL` needs no `!`, and says what to set when it is
+    source: z
+      .string()
+      .min(1)
+      .optional()
+      .pipe(
+        z.string({
+          error: "Set it to a connection string, such as process.env.DATABASE_URL. The variable may be missing.",
+        }),
+      )
+      .describe("A connection string. A role that can only connect is enough, the reader never reads rows."),
+    schema: z.string().min(1).default("public").describe("The schema whose tables are read"),
+    emit: tablesEmitSchema.optional(),
+  })
+  .strict();
+
 const hyperFetchConfigSchema = z.object({
-  sdks: z.array(sdkEntrySchema).min(1),
+  sdks: z.array(z.discriminatedUnion("reader", [sdkEntrySchema, postgresEntrySchema])).min(1),
 });
 
 /** One SDK generated from one schema */
 export type SdkEntry = z.infer<typeof sdkEntrySchema>;
 
-/** The contents of `hyper-fetch.config.ts` */
-export type HyperFetchConfig = z.infer<typeof hyperFetchConfigSchema>;
+/** Table types and collections generated from a database, as the generator reads it */
+export type DatabaseEntry = z.output<typeof postgresEntrySchema>;
+
+/** The contents of `hyper-fetch.config.ts`, as it is written */
+export type HyperFetchConfig = z.input<typeof hyperFetchConfigSchema>;
+
+/** The contents of `hyper-fetch.config.ts` once checked, with defaults filled in */
+export type LoadedHyperFetchConfig = z.output<typeof hyperFetchConfigSchema>;
 
 /**
- * Types the contents of `hyper-fetch.config.ts`, the SDKs `hyper-fetch generate` writes.
+ * Types the contents of `hyper-fetch.config.ts`, the SDKs `hyper-fetch generate` writes. An entry with
+ * `reader: "postgres"` reads the tables of a database and writes their types and db collections.
  *
  * @example
  * import { defineConfig } from "@hyper-fetch/cli";
  *
  * export default defineConfig({
- *   sdks: [{ name: "petstore", source: "./openapi.yaml", output: "src/api" }],
+ *   sdks: [
+ *     { name: "petstore", source: "./openapi.yaml", output: "src/api" },
+ *     { name: "app", reader: "postgres", source: process.env.DATABASE_URL, output: "src/db" },
+ *   ],
  * });
  */
 export const defineConfig = (config: HyperFetchConfig): HyperFetchConfig => config;
@@ -55,7 +89,7 @@ export const findConfigFile = (cwd: string): string | undefined => {
  * Loads and checks a config file. TypeScript is transpiled on the fly, so the file needs no build step. Invalid content
  * throws an error that names the file and every problem in it.
  */
-export const loadConfigFile = async (file: string): Promise<HyperFetchConfig> => {
+export const loadConfigFile = async (file: string): Promise<LoadedHyperFetchConfig> => {
   const jiti = createJiti(file, { moduleCache: false });
   const exported = await jiti.import(file, { default: true });
   const result = hyperFetchConfigSchema.safeParse(exported);

@@ -4373,6 +4373,9 @@ importers:
       ora:
         specifier: ^8.2.0
         version: 8.2.0
+      postgres:
+        specifier: ^3.4.11
+        version: 3.4.11
       react:
         specifier: 19.2.5
         version: 19.2.5
@@ -4386,6 +4389,18 @@ importers:
         specifier: ^4.0.2
         version: 4.4.1
     devDependencies:
+      '@hyper-fetch/db':
+        specifier: workspace:*
+        version: link:../db
+      '@hyper-fetch/postgrest':
+        specifier: workspace:*
+        version: link:../adapter-postgrest
+      '@hyper-fetch/sockets':
+        specifier: workspace:*
+        version: link:../sockets
+      '@hyper-fetch/supabase':
+        specifier: workspace:*
+        version: link:../adapter-supabase
       '@types/fs-extra':
         specifier: ^11.0.4
         version: 11.0.4
@@ -20751,6 +20766,10 @@ packages:
   postgres-interval@1.2.0:
     resolution: {integrity: sha512-9ZhXKM/rw350N1ovuWHbGxnGh/SNJ4cnxHiM0rxE4VN41wsg8P8zWn9hv/buK00RP4WvlOyr/RBDiptyxVbkZQ==}
     engines: {node: '>=0.10.0'}
+
+  postgres@3.4.11:
+    resolution: {integrity: sha512-Nq+91BoO4YpEuINyPO+Vq61gyZSqLnhYxxlmTM4yFnJNljC8awbwLlIfUyWlLFLb05Vkx3pPfv6FSvCu/CA2CA==}
+    engines: {node: '>=12'}
 
   posthog-js@1.372.5:
     resolution: {integrity: sha512-0Wq4yRTX8rg2/SOTo3T/0tt2EIE0usBDJKxWPY6eRTGxWAajNmPWZwK4vREn2ANZGdPhUHQ+hg4kLEUdQnzs/Q==}
@@ -44949,6 +44968,8 @@ snapshots:
   postgres-interval@1.2.0:
     dependencies:
       xtend: 4.0.2
+
+  postgres@3.4.11: {}
 
   posthog-js@1.372.5:
     dependencies:
