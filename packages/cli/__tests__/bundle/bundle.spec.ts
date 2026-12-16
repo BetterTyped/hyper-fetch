@@ -103,8 +103,9 @@ describe("cli bundle", () => {
       expect(status).toBe(0);
       expect(stdout).toInclude("Init");
       expect(stdout).toInclude("Generate");
+      expect(stdout).toInclude("Diff");
     });
-    it.each(["init", "generate"])("should print help for %s command", (command) => {
+    it.each(["init", "generate", "diff"])("should print help for %s command", (command) => {
       const { status, stdout, stderr } = run([command, "--help"]);
 
       expect(stderr).not.toInclude("Error");

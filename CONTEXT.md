@@ -203,6 +203,8 @@ one line here in the same change.
   client listeners.
 - **Breaking change**: a schema change `hyper-fetch diff` reports because existing SDK calls stop compiling or stop
   matching the server, such as a removed operation or a new required field.
+- **SDK path**: an operation's keys in the SDK joined with dots, `pet.$petId.$get`. It keys SDK configuration maps,
+  and `hyper-fetch diff` reports changes by it, as `sdk.pet.$petId.$get`.
 - **Registry manifest**: a registry entry for `hyper-fetch add`: a pinned, integrity-checked document URL and generator
   overrides, never generated code.
 - **MCP tool**: a named operation of an MCP server, called as a request whose payload is its `arguments`.
