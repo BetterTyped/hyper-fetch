@@ -236,6 +236,8 @@ This writes `src/api/pets.sdk.ts` and `src/api/billing.sdk.ts`.
 - A file whose code did not change is not written again, so watchers and bundlers stay quiet. The command reports
   `written` or `unchanged` for each SDK.
 - The SDKs are generated in the order of the list. The first one that fails stops the run with a non-zero exit code.
+- An entry with `reader: "postgres"` reads the tables of a database instead of a schema, and writes their types and db
+  collections. See [Collections from Postgres](/docs/cli/database-collections).
 
 ---
 

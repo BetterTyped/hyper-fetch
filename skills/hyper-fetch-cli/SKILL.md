@@ -76,6 +76,45 @@ npx hyper-fetch generate   # writes src/api/pets.sdk.ts and src/api/billing.sdk.
 The same generation is available as a function: `generateSdk({ name, source, output, cwd, headers })` from
 `@hyper-fetch/cli` resolves to `{ path, format: "openapi" | "swagger", changed }`.
 
+## Collections from a Postgres database
+
+An entry with `reader: "postgres"` reads tables from the Postgres catalog (PostgREST, Supabase, Neon) instead of a
+schema document:
+
+```ts
+{
+  name: "app",
+  reader: "postgres",
+  source: process.env.DATABASE_URL, // connection string; undefined fails with "Set it to a connection string"
+  schema: "public", // default
+  output: "src/db",
+  emit: {
+    collections: {
+      preset: "supabase", // or "postgrest"
+      include: ["*"], exclude: ["audit_*"], // names or globs (* and ?)
+      tables: { posts: { version: "updated_at", stable: ["team_id"] }, post_titles: { key: "id" } },
+    },
+  },
+}
+```
+
+- Writes `<name>.types.ts`: `Json`, one union per enum, and `<Table>Row`, `<Table>Insert`, `<Table>Update` per table
+  and view (PascalCase: `post_titles` -> `PostTitlesRow`). Types match `supabase gen types`: `int8`/`numeric` ->
+  `number`, `json`/`jsonb` -> `Json`, unknown types such as `inet` -> `unknown`; inserts make columns with a default,
+  identity or `NULL` optional; generated and `GENERATED ALWAYS` columns are `?: never`. View columns are all nullable
+  (unlike `supabase gen types`).
+- With `emit.collections`, writes `<name>.db.ts`: `createCollections({ client })` (postgrest) or
+  `createCollections({ client, socket })` (supabase) returning `{ [table]: preset(rowType<Row, Insert>(), { table, key, ...config }) }`.
+  Use it as `createDb(createCollections({ client, socket }))`. Rows are not validated.
+- Table and key come from the schema. `version`, `stable` (supabase only), `select` and `gcTime` come only from
+  `tables.<name>` and are never inferred. `compare` cannot be written by the config: spread `createCollections(...)`
+  and declare that table by hand with the generated types.
+- Views, tables without a primary key, composite keys and non-string/number keys get types but no collection; the
+  command prints `<table>: no collection, <reason>`. `tables.<name>.key` fills the key in.
+- Unknown tables or columns in `tables`, and options the preset does not take, fail the run with the option's path.
+- Connect with a role that can only log in: the reader reads `pg_catalog` only, never rows. It uses no prepared
+  statements, so Supabase's poolers work. The password is never printed.
+
 ## `init`
 
 ```bash

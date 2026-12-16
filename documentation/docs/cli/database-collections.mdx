@@ -1,0 +1,321 @@
+---
+sidebar_position: 4
+title: Generate collections from a Postgres database
+description: The postgres reader reads your tables from the Postgres catalog and writes Row, Insert and Update types, the same as supabase gen types, plus one db collection per table made with postgrestCollection or supabaseCollection.
+sidebar_label: Collections from Postgres
+---
+
+# Generate collections from a Postgres database
+
+The `postgres` reader connects to your database, reads its tables from the catalog, and writes two files: the table
+types, the same ones `supabase gen types` writes, and one [db](/docs/db/overview) collection per table, made with the
+[PostgREST](/docs/db/postgrest) or [Supabase](/docs/db/supabase) preset. After a migration, run `hyper-fetch generate`
+again and the compiler shows every place the change breaks.
+
+:::tip Purpose
+
+1.  **No row schemas by hand**: `Row`, `Insert` and `Update` types come from the table, so they never drift.
+2.  **Inserts typed by the table**: columns with a default, an identity or `NULL` are optional, generated columns
+    cannot be set.
+3.  **One collection per table**: the table name and its primary key come from the schema.
+4.  **Same types as Supabase**: Postgres types map to TypeScript the way `supabase gen types` maps them.
+
+:::
+
+---
+
+## Configure the database
+
+Add an entry with `reader: "postgres"` to `hyper-fetch.config.ts`. `source` is a connection string:
+
+```ts title="hyper-fetch.config.ts"
+import { defineConfig } from "@hyper-fetch/cli";
+
+export default defineConfig({
+  sdks: [
+    {
+      name: "app",
+      reader: "postgres",
+      source: process.env.DATABASE_URL,
+      schema: "public",
+      output: "src/db",
+      emit: {
+        collections: {
+          preset: "supabase",
+          tables: { posts: { version: "updated_at", stable: ["team_id"] } },
+        },
+      },
+    },
+  ],
+});
+```
+
+```bash
+DATABASE_URL=postgres://codegen:password@localhost:54322/postgres npx hyper-fetch generate
+```
+
+This writes `src/db/app.types.ts` and `src/db/app.db.ts`. Without `emit.collections`, it writes only the types.
+
+| Field              | Description                                                                              |
+| ------------------ | ---------------------------------------------------------------------------------------- |
+| `name`             | Names the files `<name>.types.ts` and `<name>.db.ts`                                     |
+| `reader`           | `"postgres"`                                                                             |
+| `source`           | A connection string. A missing environment variable fails with a message that says so    |
+| `schema`           | The schema whose tables are read. Defaults to `public`                                   |
+| `output`           | The folder the files are written to, relative to the config file                         |
+| `emit.collections` | Writes `<name>.db.ts`. See [Collections](#collections)                                   |
+
+---
+
+## Which role to connect with
+
+The reader runs `SELECT` on the system catalog (`pg_class`, `pg_attribute`, `pg_type` and the like) and never reads a
+row of your tables. Every role can read the catalog, so give the CLI a role that can only log in:
+
+```sql
+create role codegen login password 'change-me';
+-- Optional: make sure it can never change anything
+alter role codegen set default_transaction_read_only = on;
+```
+
+- **Local Supabase**: `supabase status` prints the database URL, `postgres://postgres:postgres@127.0.0.1:54322/postgres`.
+  The local `postgres` user is fine on your own machine.
+- **Hosted Supabase**: copy the connection string from the dashboard and swap in the read-only role. The session pooler
+  and the transaction pooler both work, since the reader uses no prepared statements.
+- **CI**: run the migrations against a throwaway database, then generate from it. The connection string is a secret,
+  and the CLI never prints its password.
+
+---
+
+## What it writes
+
+For this table:
+
+```sql
+create type post_status as enum ('draft', 'published');
+
+create table posts (
+  id bigint generated always as identity primary key,
+  team_id integer not null,
+  title text not null,
+  body text,
+  status post_status not null default 'draft',
+  tags text[] not null default '{}',
+  meta jsonb,
+  updated_at timestamptz not null default now()
+);
+comment on column posts.title is 'Shown in lists';
+```
+
+```ts title="src/db/app.types.ts (excerpt)"
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
+
+export type PostStatus = "draft" | "published";
+
+export type PostsRow = {
+  id: number;
+  team_id: number;
+  /** Shown in lists */
+  title: string;
+  body: string | null;
+  status: PostStatus;
+  tags: string[];
+  meta: Json | null;
+  updated_at: string;
+};
+
+export type PostsInsert = {
+  id?: never;
+  team_id: number;
+  title: string;
+  body?: string | null;
+  status?: PostStatus;
+  tags?: string[];
+  meta?: Json | null;
+  updated_at?: string;
+};
+
+export type PostsUpdate = {
+  id?: never;
+  team_id?: number;
+  // ...every column optional
+};
+```
+
+```ts title="src/db/app.db.ts"
+import type { ClientInstance } from "@hyper-fetch/core";
+import { rowType } from "@hyper-fetch/db";
+import type { SocketInstance } from "@hyper-fetch/sockets";
+import { supabaseCollection } from "@hyper-fetch/supabase/db";
+
+import type { PostsInsert, PostsRow } from "./app.types";
+
+export const createCollections = ({ client, socket }: { client: ClientInstance; socket: SocketInstance }) => ({
+  posts: supabaseCollection(rowType<PostsRow, PostsInsert>(), {
+    client,
+    socket,
+    table: "posts",
+    key: "id",
+    version: "updated_at",
+    stable: ["team_id"],
+  }),
+});
+```
+
+Create the db from it:
+
+```ts title="src/db/index.ts"
+import { createDb } from "@hyper-fetch/db";
+
+import { createCollections } from "./app.db";
+import { client, socket } from "./client";
+
+export const db = createDb(createCollections({ client, socket }));
+```
+
+Collections typed with `rowType` do not validate rows. Write a schema for the tables whose rows you want checked.
+
+---
+
+## Types
+
+`Insert` and `Update` follow the same rules as `supabase gen types`:
+
+| Column                                      | `Row`             | `Insert`         | `Update`          |
+| ------------------------------------------- | ----------------- | ---------------- | ----------------- |
+| `NOT NULL`, no default                      | `T`               | `T`, required    | `T`, optional     |
+| Nullable                                    | `T \| null`       | optional         | optional          |
+| With a default, a serial or `BY DEFAULT` identity | `T`         | optional         | optional          |
+| `GENERATED ALWAYS` identity or generated column | `T`           | `?: never`       | `?: never`        |
+| Column of a view                            | `T \| null`       | optional, `\| null` | optional, `\| null` |
+
+| Postgres                                                                                                   | TypeScript                 |
+| ---------------------------------------------------------------------------------------------------------- | -------------------------- |
+| `bool`                                                                                                     | `boolean`                  |
+| `int2`, `int4`, `int8`, `float4`, `float8`, `numeric`                                                      | `number`                   |
+| `text`, `varchar`, `char`, `citext`, `uuid`, `date`, `time`, `timetz`, `timestamp`, `timestamptz`, `interval`, `bytea`, `vector` | `string` |
+| `json`, `jsonb`                                                                                            | `Json`                     |
+| Enum                                                                                                       | Union of its labels        |
+| Array                                                                                                      | `T[]`                      |
+| Domain                                                                                                     | The type it is defined on  |
+| Anything else, such as `inet`, `point` or a range                                                          | `unknown`                  |
+
+:::caution Large numbers
+
+`int8` and `numeric` are typed as `number`, as `supabase gen types` types them. PostgREST sends them as JSON numbers, so
+values past 2^53 lose precision. Keep such values in a `text` column, or cast them to `text` in a view.
+
+:::
+
+Table and enum names become PascalCase type names: `post_titles` gives `PostTitlesRow`, `PostTitlesInsert` and
+`PostTitlesUpdate`. Comments on tables and columns become TSDoc.
+
+---
+
+## Collections
+
+`emit.collections` writes `<name>.db.ts` with one collection per table:
+
+| Field     | Description                                                                                 |
+| --------- | ------------------------------------------------------------------------------------------- |
+| `preset`  | `"postgrest"` for `postgrestCollection`, `"supabase"` for `supabaseCollection` with a socket |
+| `include` | Tables to write collections for, by name or glob (`*` and `?`). Every table by default       |
+| `exclude` | Tables to leave out, by name or glob                                                        |
+| `tables`  | Options per table, by table name                                                            |
+
+The table name and key come from the schema. Everything else comes from `tables`, because a wrong guess fails without
+an error: a wrong `version` column drops writes, and a wrong `stable` column misses changes.
+
+| Option    | Presets                 | Description                                                                 |
+| --------- | ----------------------- | --------------------------------------------------------------------------- |
+| `key`     | both                    | The key column of a view, or of a table without a single-column primary key |
+| `version` | both                    | A column that grows with every change, such as `updated_at`                 |
+| `stable`  | `supabase`              | Columns that never change after insert, for filtered Realtime channels      |
+| `select`  | both                    | The columns and embedded resources to read, such as `*,author:users(*)`     |
+| `gcTime`  | both                    | How long a loaded subset is kept after the last query stopped using it      |
+
+A table name, key, `version` or `stable` column that does not exist fails the run with the option's path, so a
+migration that renames a column shows up at generation.
+
+`compare` takes functions, which the config cannot write into a file. Declare that table yourself, with the generated
+types, and it replaces the generated collection:
+
+```ts
+const db = createDb({
+  ...createCollections({ client, socket }),
+  posts: supabaseCollection(rowType<PostsRow, PostsInsert>(), {
+    client,
+    socket,
+    table: "posts",
+    key: "id",
+    compare: { title: (a, b) => a.localeCompare(b) },
+  }),
+});
+```
+
+### Tables without a collection
+
+A collection keys rows by one column. These tables get types but no collection, and `generate` lists each with the
+reason:
+
+- A view, because it has no primary key.
+- A table without a primary key.
+- A table whose primary key has more than one column, such as a join table.
+- A table whose key is neither a string nor a number column.
+
+Name the key in `tables.<table>.key` to write a collection for any of them. Pick a column whose values are unique, since
+the collection keeps one row per key.
+
+```txt
+✔ src/db/app.types.ts written, src/db/app.db.ts written
+⚠ warn   team_members: no collection, its primary key has 2 columns (team_id, user_id), and a collection keys rows by one. Name its key in emit.collections.tables.team_members.key, if one column is unique.
+```
+
+Row level security does not change the types. Each collection reads what your policies let its user read, like any
+PostgREST request.
+
+---
+
+## Differences from `supabase gen types`
+
+- **Views**: Postgres reports every view column as nullable, and the reader keeps that. `supabase gen types` follows a
+  view's columns to its table, so a view of `NOT NULL` columns is not nullable there.
+- **Column order**: columns are in table order, not sorted by name. The types are the same.
+- **Shape**: there is no `Database` type, only one type per table, view and enum.
+
+---
+
+## Troubleshooting
+
+| Problem                                       | Cause and fix                                                               |
+| --------------------------------------------- | --------------------------------------------------------------------------- |
+| `Set it to a connection string`               | `source` is empty. The environment variable is not set where the CLI runs   |
+| `the connection was refused`                  | The database is not running, or the host or port is wrong                   |
+| `password authentication failed`              | Wrong role or password in the connection string                            |
+| `it has no tables or views`                   | `schema` names a schema that does not exist or is empty                     |
+| `names a table the schema does not have`      | A key of `tables` is not a table of the schema. Check for renames           |
+| `would both be typed as`                      | Two tables or enums give the same type name. Rename one                     |
+| `Expected 1 type arguments` on `rowType`      | Update `@hyper-fetch/db` to a version with `rowType<Row, Insert>`           |
+
+---
+
+:::secondary Summary
+
+- `reader: "postgres"` reads tables from the catalog over a connection string. A role that can only log in is enough.
+- `<name>.types.ts` holds `Row`, `Insert` and `Update` for each table, typed like `supabase gen types`.
+- `<name>.db.ts` holds one collection per table, with the table and key from the schema and every other option from
+  the config.
+- Views and tables without a single-column key get types, and a collection once you name their key.
+
+:::
+
+## Next steps
+
+<LinkCard
+  type="docs"
+  title="Generate"
+  description="The generate command and the config file."
+  to="/docs/cli/commands/generate"
+/>
+
+<LinkCard type="docs" title="Supabase" description="supabaseCollection and Realtime." to="/docs/db/supabase" />

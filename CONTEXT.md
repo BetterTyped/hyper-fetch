@@ -193,7 +193,8 @@ one line here in the same change.
 
 - **API model**: the plain data every schema reader produces and every emitter reads: operations, channels and models as
   JSON Schema 2020-12.
-- **Reader**: turns one kind of document into the API model, such as `openapi`, `swagger`, `asyncapi` or `mcp`.
+- **Reader**: turns one kind of document into the API model, such as `openapi`, `swagger`, `asyncapi` or `mcp`. The
+  `postgres` reader reads a database's catalog instead of a document.
 - **Emitter**: turns the API model into one generated file, such as the SDK, the mocks or the db collections.
 - **Resource** (codegen): a path whose `GET P/{param}` returns one object, from which a collection is generated with
   `.resource()`.
@@ -210,6 +211,8 @@ one line here in the same change.
   `Update` types, read by the `postgres` or `trailbase` reader.
 - **Preset emitter** (ADR 0008): the emitter that writes one collection per table with a backend's collection preset,
   such as `supabaseCollection`, taking the table and key from the schema and every other option from the config.
+- **Skip reason** (codegen): why a table got types but no collection, such as a view or a primary key of two columns.
+  `hyper-fetch generate` prints it, and the config can fill in what is missing.
 - **Insert type**: the type a collection's `insert` accepts, the second type of `rowType<Row, Insert>()`. Columns with
   defaults are optional in it.
 

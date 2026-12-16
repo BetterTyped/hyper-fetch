@@ -124,6 +124,30 @@ export default defineConfig({
 | `output`  | The folder the file is written to, relative to the config file                       |
 | `headers` | Headers sent when `source` is a URL                                                  |
 
+### Collections from Postgres
+
+An entry with `reader: "postgres"` reads the tables of a database from its catalog, over a connection string. It writes
+`<name>.types.ts` with `Row`, `Insert` and `Update` per table, typed like `supabase gen types`, and with
+`emit.collections`, `<name>.db.ts` with one `@hyper-fetch/db` collection per table.
+
+```ts
+export default defineConfig({
+  sdks: [
+    {
+      name: "app",
+      reader: "postgres",
+      source: process.env.DATABASE_URL,
+      output: "src/db",
+      emit: { collections: { preset: "supabase", tables: { posts: { version: "updated_at" } } } },
+    },
+  ],
+});
+```
+
+The reader reads the system catalog only, never a row, so connect with a role that can only log in. Options such as
+`version` and `stable` are never inferred, and tables without a single-column primary key are listed with the reason.
+See [Collections from Postgres](https://hyperfetch.bettertyped.com/docs/cli/database-collections).
+
 ### `api.json`
 
 `init` writes `api.json`, which the flags use to decide where the file goes.
