@@ -54,16 +54,17 @@ export default defineConfig({
 DATABASE_URL=postgres://codegen:password@localhost:54322/postgres npx hyper-fetch generate
 ```
 
-This writes `src/db/app.types.ts` and `src/db/app.db.ts`. Without `emit.collections`, it writes only the types.
+This writes `src/db/app.types.ts`, `src/db/app.schemas.ts` and `src/db/app.db.ts`. Without `emit.collections`, it
+writes only the types.
 
 | Field              | Description                                                                              |
 | ------------------ | ---------------------------------------------------------------------------------------- |
-| `name`             | Names the files `<name>.types.ts` and `<name>.db.ts`                                     |
+| `name`             | Names the files `<name>.types.ts`, `<name>.schemas.ts` and `<name>.db.ts`                |
 | `reader`           | `"postgres"`, or `"postgrest"` to read [the PostgREST document](#without-a-database-connection) |
 | `source`           | A connection string. A missing environment variable fails with a message that says so    |
 | `schema`           | The schema whose tables are read. Defaults to `public`                                   |
 | `output`           | The folder the files are written to, relative to the config file                         |
-| `emit.collections` | Writes `<name>.db.ts`. See [Collections](#collections)                                   |
+| `emit.collections` | Writes `<name>.db.ts` and `<name>.schemas.ts`. See [Collections](#collections)           |
 
 ---
 
@@ -184,16 +185,30 @@ export type PostsUpdate = {
 };
 ```
 
+```ts title="src/db/app.schemas.ts (excerpt)"
+import type { PostsInsert, PostsRow } from "./app.types";
+
+/** Returns the value unchanged, or the issues with their paths */
+export const postsSchema: StandardSchemaV1<PostsInsert, PostsRow> = {
+  "~standard": {
+    version: 1,
+    vendor: "hyper-fetch",
+    validate: (value) => {
+      // ...the printed checks
+    },
+  },
+};
+```
+
 ```ts title="src/db/app.db.ts"
 import type { ClientInstance } from "@hyper-fetch/core";
-import { rowType } from "@hyper-fetch/db";
 import type { SocketInstance } from "@hyper-fetch/sockets";
 import { supabaseCollection } from "@hyper-fetch/supabase/db";
 
-import type { PostsInsert, PostsRow } from "./app.types";
+import { postsSchema } from "./app.schemas";
 
 export const createCollections = ({ client, socket }: { client: ClientInstance; socket: SocketInstance }) => ({
-  posts: supabaseCollection(rowType<PostsRow, PostsInsert>(), {
+  posts: supabaseCollection(postsSchema, {
     client,
     socket,
     table: "posts",
@@ -215,7 +230,23 @@ import { client, socket } from "./client";
 export const db = createDb(createCollections({ client, socket }));
 ```
 
-Collections typed with `rowType` do not validate rows. Write a schema for the tables whose rows you want checked.
+### Validation
+
+Each collection checks the rows you insert and update with its table's generated schema, before they are sent. A
+collection with a `select` also checks the rows the server returns, since the schema cannot tell what a `select` reads.
+The schemas are printed code with no dependency, and implement [Standard Schema](https://standardschema.dev), like a Zod
+or Valibot schema.
+
+- A column's value must have the column's type. A nullable column also takes `null`, and an enum column takes its
+  labels only.
+- An insert must set every column that is not nullable and has no default, so `PostsInsert` is the schema's input type
+  and `PostsRow` its output type.
+- Other fields pass, so rows with resources embedded by `select` are kept.
+- Values are not changed: a `timestamptz` stays a string.
+
+A write that fails is not sent, and its issues name the column. Set `validate: false` to type the collections with
+`rowType<PostsRow, PostsInsert>()` instead. Then nothing is checked, `<name>.schemas.ts` is not written, and the
+database is left to reject wrong values.
 
 ---
 
@@ -264,6 +295,7 @@ Table and enum names become PascalCase type names: `post_titles` gives `PostTitl
 | `include` | Tables to write collections for, by name or glob (`*` and `?`). Every table by default       |
 | `exclude` | Tables to leave out, by name or glob                                                        |
 | `tables`  | Options per table, by table name                                                            |
+| `validate` | Check rows with generated schemas, `true` by default. `false` writes `rowType` instead      |
 | `types`   | `{ supabase: "<file>" }`: type the collections with Supabase's `Database` type               |
 
 The table name and key come from the schema. Everything else comes from `tables`, because a wrong guess fails without
@@ -280,13 +312,15 @@ an error: a wrong `version` column drops writes, and a wrong `stable` column mis
 A table name, key, `version` or `stable` column that does not exist fails the run with the option's path, so a
 migration that renames a column shows up at generation.
 
-`compare` takes functions, which the config cannot write into a file. Declare that table yourself, with the generated
-types, and it replaces the generated collection:
+`compare` takes functions, which the config cannot write into a file. Declare that table yourself, with its generated
+schema, and it replaces the generated collection:
 
 ```ts
+import { postsSchema } from "./app.schemas";
+
 const db = createDb({
   ...createCollections({ client, socket }),
-  posts: supabaseCollection(rowType<PostsRow, PostsInsert>(), {
+  posts: supabaseCollection(postsSchema, {
     client,
     socket,
     table: "posts",
@@ -309,16 +343,19 @@ emit: {
 ```
 
 ```ts
-// src/db/app.db.ts
+// src/db/app.schemas.ts
 import type { Database } from "../database.types";
 
-export const createCollections = ({ client, socket }: { client: ClientInstance; socket: SocketInstance }) => ({
-  posts: supabaseCollection(
-    rowType<Database["public"]["Tables"]["posts"]["Row"], Database["public"]["Tables"]["posts"]["Insert"]>(),
-    { client, socket, table: "posts", key: "id" },
-  ),
-});
+export const postsSchema: StandardSchemaV1<
+  Database["public"]["Tables"]["posts"]["Insert"],
+  Database["public"]["Tables"]["posts"]["Row"]
+> = {
+  // ...
+};
 ```
+
+With `validate: false` the collections take the same types through
+`rowType<Database["public"]["Tables"]["posts"]["Row"], Database["public"]["Tables"]["posts"]["Insert"]>()`.
 
 - The schema is the entry's `schema`. A `postgrest` entry takes the one its `Accept-Profile` header names, and
   `public` without one.
@@ -341,7 +378,7 @@ Name the key in `tables.<table>.key` to write a collection for any of them. Pick
 the collection keeps one row per key.
 
 ```txt
-✔ src/db/app.types.ts written, src/db/app.db.ts written
+✔ src/db/app.types.ts written, src/db/app.schemas.ts written, src/db/app.db.ts written
 ⚠ warn   team_members: no collection, its primary key has 2 columns (team_id, user_id), and a collection keys rows by one. Name its key in emit.collections.tables.team_members.key, if one column is unique.
 ```
 
@@ -379,6 +416,7 @@ PostgREST request.
 - `reader: "postgres"` reads tables from the catalog over a connection string. A role that can only log in is enough.
 - `reader: "postgrest"` reads PostgREST's root document instead, with `columns` for what the document leaves out.
 - `<name>.types.ts` holds `Row`, `Insert` and `Update` for each table, typed like `supabase gen types`.
+- `<name>.schemas.ts` holds a generated schema per collection, which checks rows. `validate: false` leaves it out.
 - `<name>.db.ts` holds one collection per table, with the table and key from the schema and every other option from
   the config.
 - Views and tables without a single-column key get types, and a collection once you name their key.

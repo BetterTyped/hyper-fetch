@@ -45,7 +45,7 @@ export type DatabaseReaderOptions =
     };
 
 export type GenerateDatabaseOptions = DatabaseReaderOptions & {
-  /** Names the files: `<name>.types.ts` and `<name>.db.ts` */
+  /** Names the files: `<name>.types.ts`, `<name>.schemas.ts` and `<name>.db.ts` */
   name: string;
   /** The directory the files are written to, relative to `cwd` */
   output: string;

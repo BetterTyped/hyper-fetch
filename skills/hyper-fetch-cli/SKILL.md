@@ -262,8 +262,11 @@ schema document:
   `supabase gen types`).
 - With `emit.collections`, writes `<name>.db.ts`: `createCollections({ client })` (postgrest) or
   `createCollections({ client, socket })` (supabase) returning
-  `{ [table]: preset(rowType<Row, Insert>(), { table, key, ...config }) }`. Use it as
-  `createDb(createCollections({ client, socket }))`. Rows are not validated.
+  `{ [table]: preset(<table>Schema, { table, key, ...config }) }`, and `<name>.schemas.ts` with one dependency-free
+  Standard Schema per collection (`postsSchema: StandardSchemaV1<PostsInsert, PostsRow>`). Use it as
+  `createDb(createCollections({ client, socket }))`. The schemas check client writes (column types, `null` only on
+  nullable columns, enum labels, insert-required columns) and, with `select`, server rows; extra fields pass, values
+  are not transformed. `collections.validate: false` writes `preset(rowType<Row, Insert>(), ...)` and no schemas file.
 - `collections.types: { supabase: "./src/database.types.ts" }` (postgres and postgrest entries, path relative to the
   config) types the collections with `Database[schema]["Tables"][table]["Row"]` and `["Insert"]` (views: `Row` alone)
   and writes no `<name>.types.ts`. `schema` is the entry's, or the postgrest `Accept-Profile`, else `public`. A missing
@@ -307,7 +310,8 @@ An entry with `reader: "trailbase"` reads the record APIs of a running TrailBase
 - The schema does not mark the key: `tables.<api>.key` is required for a collection, otherwise
   `<api>: no collection, the backend does not say which column is its primary key`.
 - `<name>.db.ts` exports `createCollections({ client, socket })`, `socket` optional; only record APIs with
-  `enable_subscriptions: true` get it. Options: `key`, `version`, `pageSize`.
+  `enable_subscriptions: true` get it. Options: `key`, `version`, `pageSize`. Collections take `<api>Schema` from
+  `<name>.schemas.ts`, which checks client writes; `validate: false` writes `rowType<Row, Insert>()` and no schemas.
 
 ## `init`
 
