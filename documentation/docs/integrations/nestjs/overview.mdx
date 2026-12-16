@@ -74,7 +74,7 @@ reads the JSON one.
 Run the CLI in the frontend project while the NestJS app is running:
 
 ```bash title="frontend"
-npx hyper-fetch generate --template openapi --fileName nest.sdk.ts \
+npx hyper-fetch generate --fileName nest.sdk.ts \
   --overwrite --url http://localhost:3000/docs-json
 ```
 
@@ -134,7 +134,7 @@ Add a script so regenerating is one command locally and in CI. `-o` overwrites t
 ```json title="frontend/package.json"
 {
   "scripts": {
-    "api:generate": "hyper-fetch generate -t openapi -u http://localhost:3000/docs-json -f nest.sdk.ts -o"
+    "api:generate": "hyper-fetch generate -u http://localhost:3000/docs-json -f nest.sdk.ts -o"
   }
 }
 ```

@@ -2,23 +2,24 @@
 name: hyper-fetch-cli
 description:
   Using @hyper-fetch/cli (the hyper-fetch binary) to generate a fully typed HyperFetch SDK from an OpenAPI 3 or Swagger
-  JSON schema. Covers the init command and api.json config (aliases, tsx, tsconfig paths), the generate command and its
-  exact flags (--template openapi|swagger, --url remote URL or local .json path, --fileName, --overwrite, --cwd),
-  non-interactive and CI usage, regenerating and keeping types in sync with the backend, what the generated file
-  contains (Components and Paths namespaces, per-operation ResponseType, RequestBody, QueryParams, PathParams and
+  2.0 schema in JSON or YAML. Covers hyper-fetch.config.ts (defineConfig, sdks with name, source, output and headers),
+  the init command and api.json config (aliases, tsx, tsconfig paths), the generate command and its exact flags (--url
+  remote URL or local path, --fileName, --overwrite, --cwd, --template kept for compatibility), the generateSdk
+  function, non-interactive and CI usage, regenerating and keeping types in sync with the backend, what the generated
+  file contains (Components and Paths namespaces, per-operation ResponseType, RequestBody, QueryParams, PathParams and
   ErrorType aliases, the SdkSchema of RequestModel entries, a createSdk factory), how it plugs into createSdk generics,
   $configure, send(), useFetch and useSubmit, and type tests for generated SDKs. Use when a user wants to generate a
-  HyperFetch client or SDK from OpenAPI/Swagger, asks about npx @hyper-fetch/cli, api.json, sdk.$get / $post paths,
-  regenerating an API client, or codegen in CI.
+  HyperFetch client or SDK from OpenAPI/Swagger, asks about npx @hyper-fetch/cli, hyper-fetch.config.ts, api.json, YAML
+  schemas, protected schema URLs, sdk.$get / $post paths, regenerating an API client, or codegen in CI.
 ---
 
 # @hyper-fetch/cli: OpenAPI to typed SDK
 
-The CLI reads an OpenAPI 3.x (or Swagger) **JSON** document and writes one TypeScript file with every schema type, every
-operation's request/response types, an `SdkSchema` type and a `createSdk(client)` factory. You keep the `Client` in your
-own code (base URL, auth, adapters, plugins); the generated file contributes only types plus a thin wrapper over
-`createSdk` from `@hyper-fetch/core`. Runtime behavior is plain HyperFetch, so everything from the `hyper-fetch-core`
-and `hyper-fetch-react` skills applies to the generated requests.
+The CLI reads an OpenAPI 3.x or Swagger 2.0 document, in JSON or YAML, and writes one TypeScript file with every schema
+type, every operation's request/response types, an `SdkSchema` type and a `createSdk(client)` factory. You keep the
+`Client` in your own code (base URL, auth, adapters, plugins); the generated file contributes only types plus a thin
+wrapper over `createSdk` from `@hyper-fetch/core`. Runtime behavior is plain HyperFetch, so everything from the
+`hyper-fetch-core` and `hyper-fetch-react` skills applies to the generated requests.
 
 ## Install and run
 
@@ -32,6 +33,48 @@ works without installing. Pin the version in projects and CI so regenerated outp
 
 Requirements in the working directory (`--cwd`, default `process.cwd()`): a `package.json` and a `tsconfig.json`.
 `generate` exits with an error without them.
+
+## `hyper-fetch.config.ts`
+
+The simplest setup for a project: list every SDK in a config file and run `hyper-fetch generate` with no options.
+
+```ts
+// hyper-fetch.config.ts
+import { defineConfig } from "@hyper-fetch/cli";
+
+export default defineConfig({
+  sdks: [
+    { name: "pets", source: "./openapi.yaml", output: "src/api" },
+    {
+      name: "billing",
+      source: "https://billing.example.com/openapi.json",
+      output: "src/api",
+      headers: { Authorization: `Bearer ${process.env.BILLING_SCHEMA_TOKEN}` },
+    },
+  ],
+});
+```
+
+```bash
+npx hyper-fetch generate   # writes src/api/pets.sdk.ts and src/api/billing.sdk.ts
+```
+
+| Field     | Meaning                                                                         |
+| --------- | ------------------------------------------------------------------------------- |
+| `name`    | File name `<name>.sdk.ts`; letters, digits, `.`, `_`, `-`                       |
+| `source`  | URL or path relative to the config file; OpenAPI 3 or Swagger 2.0, JSON or YAML |
+| `output`  | Folder relative to the config file                                              |
+| `headers` | Optional headers sent when `source` is a URL (protected schemas)                |
+
+- Looked up in `--cwd` as `hyper-fetch.config.ts`, `.mts`, `.js`, `.mjs`, in that order. TypeScript is transpiled.
+- Used only when none of `--url`, `--fileName`, `--template` is passed; any of them switches to single-schema mode.
+- Needs no `api.json` and never prompts, so it is the right choice for scripts and CI.
+- A file whose code did not change is not rewritten (`unchanged` in the output), so watchers stay quiet.
+- SDKs run in list order; the first failure stops the run with a non-zero exit code.
+- A wrong config fails with `Invalid config in <file>:` and one line per field to fix.
+
+The same generation is available as a function: `generateSdk({ name, source, output, cwd, headers })` from
+`@hyper-fetch/cli` resolves to `{ path, format: "openapi" | "swagger", changed }`.
 
 ## `init`
 
@@ -73,26 +116,29 @@ It creates the API directory and writes `api.json`:
 
 ```bash
 npx hyper-fetch generate \
-  --template openapi \
   --url https://api.example.com/openapi.json \
   --fileName api.sdk.ts \
   --overwrite
 ```
 
-| Flag                      | Meaning                                                                             |
-| ------------------------- | ----------------------------------------------------------------------------------- |
-| `-t`, `--template <name>` | `openapi` or `swagger` (same generator; prefer OpenAPI 3.x input)                   |
-| `-u`, `--url <source>`    | `http(s)` URL fetched with a plain GET, or a local `.json` path relative to `--cwd` |
-| `-f`, `--fileName <name>` | File name inside the `api` directory (default prompt value `api-<template>.sdk.ts`) |
-| `-o`, `--overwrite`       | Replace an existing file without asking                                             |
-| `-c`, `--cwd <dir>`       | Working directory (default: current directory)                                      |
-| `-h`, `--help`            | Print options                                                                       |
+| Flag                      | Meaning                                                                     |
+| ------------------------- | --------------------------------------------------------------------------- |
+| `-u`, `--url <source>`    | `http(s)` URL fetched with a plain GET, or a local path relative to `--cwd` |
+| `-f`, `--fileName <name>` | File name inside the `api` directory (default prompt value `api.sdk.ts`)    |
+| `-t`, `--template <name>` | Kept for compatibility, ignored: the format is read from the schema         |
+| `-o`, `--overwrite`       | Replace an existing file without asking                                     |
+| `-c`, `--cwd <dir>`       | Working directory (default: current directory)                              |
+| `-h`, `--help`            | Print options                                                               |
 
 - There is **no `--output` flag** and `-o` means `--overwrite`. The output location comes from `api.json`; `--fileName`
   is only the file name.
-- Any missing value is asked interactively. Pass all of `-t`, `-u`, `-f` and `-o` in scripts and CI so it never prompts.
-- Remote schemas are fetched without auth headers. For protected schemas, download the JSON first (with your own auth)
-  and pass the local path. YAML is not supported; convert to JSON.
+- Any missing value is asked interactively. Pass `-u`, `-f` and `-o` in scripts and CI so it never prompts, or use a
+  config file.
+- The format comes from the document: `openapi: 3.x` is used as is, `swagger: "2.0"` is converted to OpenAPI 3 first
+  (body and formData parameters become the `payload`). AsyncAPI and other documents fail with a message naming the
+  source.
+- `.yaml`/`.yml` sources are YAML; other sources are JSON when they start with `{`, YAML otherwise.
+- The flags send no auth headers. For protected schemas set `headers` in `hyper-fetch.config.ts`.
 - Operations without `operationId` are included; their type names are derived from method and path
   (`GET /users/{userId}/posts-list` gives `GetUsers$userIdPostsList...`).
 
@@ -245,8 +291,8 @@ export function Posts({ userId }: { userId: string }) {
 ```json
 {
   "scripts": {
-    "api:generate": "hyper-fetch generate -t openapi -u ./openapi.json -f api.sdk.ts -o",
-    "api:check": "npm run api:generate && git diff --exit-code -- src/api/api.sdk.ts"
+    "api:generate": "hyper-fetch generate",
+    "api:check": "npm run api:generate && git diff --exit-code -- src/api"
   }
 }
 ```
@@ -259,8 +305,8 @@ CI job:
 - run: npx tsc --noEmit # fails when app code no longer matches the schema
 ```
 
-For a remote schema, fetch it into the repo first (`curl -fsSL "$SCHEMA_URL" -o openapi.json`, with any auth header your
-API needs), then generate from the local file so the job is deterministic and reviewable.
+`api:generate` reads `hyper-fetch.config.ts`. For a remote schema, consider committing a copy
+(`curl -fsSL "$SCHEMA_URL" -o openapi.json`) and pointing `source` at it, so the job is deterministic and reviewable.
 
 Add type tests for critical endpoints so a schema change that silently widens a type (for example a response turning
 into `any`) is caught:
@@ -286,9 +332,12 @@ it("matches the API contract", () => {
 | `error: unknown option '--output'`                      | No such flag. Set the folder in `api.json` (`aliases.api`), pass the name with `-f`                                               |
 | File written to an unexpected folder                    | `aliases.api` resolves through tsconfig `paths`; fix the alias or the paths mapping                                               |
 | `Failed to load tsconfig.json`                          | Add a `tsconfig.json` to `--cwd`                                                                                                  |
-| CI hangs or fails on a prompt                           | A flag is missing; pass `-t`, `-u`, `-f` and `-o`                                                                                 |
+| CI hangs or fails on a prompt                           | A flag is missing; pass `-u`, `-f` and `-o`, or use `hyper-fetch.config.ts`                                                       |
 | Existing SDK replaced without a prompt                  | The overwrite prompt checks `<cwd>/<fileName>`, not the `api` folder. Always decide with `-o` explicitly and keep the file in git |
 | `Cannot reach the server`                               | Schema URL unreachable; download it and use a local path                                                                          |
+| Protected schema URL returns 401/403                    | Set `headers` for that SDK in `hyper-fetch.config.ts`                                                                             |
+| `... is not an OpenAPI 3 or Swagger 2.0 document`       | The source has no `openapi`/`swagger` field; check the URL returns the schema, not an HTML page                                   |
+| Config file ignored                                     | `-u`, `-f` or `-t` was passed, or the file is not in `--cwd`                                                                      |
 | `Schema validation failed ... cannot end with '/'`      | Broken `$ref` in the schema; fix the document                                                                                     |
 | Docs or README show `sdk.users.get` or `sdk.users.list` | Generated keys are `$get`, `$post`, ... on path nodes: `sdk.users.$get`                                                           |
 
