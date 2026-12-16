@@ -1,0 +1,136 @@
+---
+sidebar_position: 2
+title: Call an MCP Server from a Server Route
+description: Call MCP tools from a Next.js route handler or any backend, so tokens stay on the server and CORS doesn't block the browser.
+sidebar_label: Server routes
+---
+
+# Call an MCP server from a server route
+
+Many MCP servers need a token, and many don't allow browser origins. Call those from your backend: the route holds the
+token, calls the tool with `@hyper-fetch/mcp`, and returns only the data your page needs. The same SDK works in a
+Next.js route handler, a Hono or Express route, a server action or a job.
+
+:::tip Purpose
+
+1. **Keep tokens on the server**: the browser never sees the credentials of the MCP server.
+2. **Avoid CORS**: server-to-server calls don't need the MCP server to allow your origin.
+3. **Return what the page needs**: map the tool result to your own response, with your own status codes.
+
+:::
+
+---
+
+## Create the client on the server
+
+Create the client in a module that only the server imports, and send the token with `onAuth`.
+
+```ts title="server/mcp.ts"
+import { createClient, createSdk } from "@hyper-fetch/core";
+import { McpAdapter, mcpSdkOptions, type McpSchema } from "@hyper-fetch/mcp";
+
+type Issues = McpSchema<{
+  tools: {
+    searchIssues: {
+      name: "search_issues";
+      arguments: { query: string };
+      output: { issues: { id: string; title: string; state: string }[] };
+    };
+  };
+}>;
+
+const client = createClient({ url: "https://mcp.issues.example.com/mcp" })
+  .setAdapter(McpAdapter({ clientInfo: { name: "my-app", version: "1.0.0" } }))
+  .onAuth((request) => {
+    return request.setHeaders({
+      ...request.headers,
+      Authorization: `Bearer ${process.env.ISSUES_MCP_TOKEN}`,
+    });
+  });
+
+export const mcp = createSdk<typeof client, Issues>(
+  client,
+  mcpSdkOptions({ pathSegments: { searchIssues: "search_issues" } }),
+);
+```
+
+---
+
+## Call the tool from the route
+
+The route reads its input, calls the tool and turns each error `kind` into a status your page understands.
+
+```ts title="app/api/issues/route.ts"
+import { mcp } from "../../../server/mcp";
+
+export async function GET(request: Request) {
+  const query = new URL(request.url).searchParams.get("q") ?? "";
+
+  const { data, error, status } = await mcp.tools.searchIssues.$query
+    .setPayload({ query })
+    .send();
+
+  if (data) {
+    return Response.json(data.issues);
+  }
+
+  if (error && "kind" in error && error.kind === "tool") {
+    // The tool ran and failed, for example on a query it can't parse
+    return Response.json({ message: "Search failed" }, { status: 422 });
+  }
+
+  if (status === 401) {
+    // The token is missing or expired: fix the server's credentials
+    return Response.json({ message: "Issues are unavailable" }, { status: 503 });
+  }
+
+  return Response.json({ message: "Issues are unavailable" }, { status: 502 });
+}
+```
+
+`send()` resolves for every outcome, so the route needs no `try`/`catch`. The page calls `/api/issues?q=...` like any
+other endpoint of your app, for example with the fetch adapter and `useFetch`.
+
+---
+
+## Caching on the server
+
+On the server the client runs in `"server"` mode: nothing is cached unless the request has a scope, so one user's answer
+never reaches another. Set a scope to cache a tool result, the session id for answers that depend on the user's token,
+or one shared name for answers that are the same for everyone.
+
+```ts title="app/api/issues/route.ts"
+const { data } = await mcp.tools.searchIssues.$query
+  .setPayload({ query })
+  .setScope("public")
+  .setStaleTime(60_000)
+  .send();
+```
+
+See [cache safely on the server](/docs/core/client#cache-safely-on-the-server).
+
+---
+
+:::secondary Summary
+
+- Call MCP servers that need tokens, or don't allow your origin, from a server route.
+- Create the client in a server-only module and send the token with `onAuth`.
+- Map the error `kind` and status to the response your page expects.
+
+:::
+
+## Next steps
+
+<LinkCard
+  type="docs"
+  title="MCP overview"
+  description="Tools, resources, errors and options of the adapter."
+  to="/docs/integrations/adapter-mcp/overview"
+/>
+
+<LinkCard
+  type="docs"
+  title="Client"
+  description="Modes, interceptors and onAuth."
+  to="/docs/core/client"
+/>
