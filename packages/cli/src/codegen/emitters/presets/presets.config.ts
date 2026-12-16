@@ -54,6 +54,12 @@ const createCollectionsConfigSchema = <const Presets extends readonly [Collectio
         .record(z.string(), tableConfigSchema)
         .optional()
         .describe("Options per table, by table name. They are never inferred from the schema."),
+      validate: z
+        .boolean()
+        .optional()
+        .describe(
+          "Checks rows with a generated schema per table, written to `<name>.schemas.ts` (the default). `false` types the collections with `rowType<Row, Insert>()` and checks nothing.",
+        ),
     })
     .strict();
 

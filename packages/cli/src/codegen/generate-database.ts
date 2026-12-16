@@ -4,9 +4,10 @@ import * as prettier from "prettier";
 
 import type { CollectionsConfig } from "./emitters/presets/presets.config";
 import type { CollectionTypes, SkippedTable } from "./emitters/presets/presets.emitter";
-import { emitCollections, emitTableTypes } from "./emitters/presets/presets.emitter";
+import { emitCollections, emitTableTypes, getTableSchemas } from "./emitters/presets/presets.emitter";
 import { printDoc } from "./emitters/presets/presets.utils";
 import type { DatabaseModel } from "./emitters/presets/table-model.types";
+import { emitSchemas } from "./emitters/schema/schema";
 import { readPostgres } from "./readers/postgres/postgres.reader";
 import { readPostgrest } from "./readers/postgrest/postgrest.reader";
 import type { ColumnFixes } from "./readers/postgrest/postgrest.types";
@@ -134,7 +135,8 @@ const getSupabaseTypesModule = (file: string, { cwd, directory }: { cwd: string;
 
 /**
  * Generates the files of a database entry: `<name>.types.ts` with `Row`, `Insert` and `Update` types per table, and,
- * with `emit.collections`, `<name>.db.ts` with one collection per table made with the preset. With
+ * with `emit.collections`, `<name>.db.ts` with one collection per table made with the preset, and `<name>.schemas.ts`
+ * with the generated schema each collection checks rows with, unless `validate` is `false`. With
  * `emit.collections.types.supabase` the collections are typed with Supabase's `Database` type instead, and no types
  * file is written.
  */
@@ -169,7 +171,17 @@ export const generateDatabase = async ({
         schema: getDatabaseSchema(reader),
       }
     : { from: "generated", module: `./${name}.types` };
-  const collections = emitCollections({ model, config: emit.collections, types, header });
+  const collections = emitCollections({
+    model,
+    config: emit.collections,
+    types,
+    schemasModule: `./${name}.schemas`,
+    header,
+  });
+  if (emit.collections.validate !== false && collections.tables.length > 0) {
+    const schemas = await emitSchemas(getTableSchemas({ model, tables: collections.tables, types }));
+    files.push(await writeIfChanged(path.join(directory, `${name}.schemas.ts`), schemas));
+  }
   const code = await prettier.format(collections.code, prettierOptions);
   files.push(await writeIfChanged(path.join(directory, `${name}.db.ts`), code));
   return { files, skipped: collections.skipped, unread };
