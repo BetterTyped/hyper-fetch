@@ -115,9 +115,85 @@ describe("Swagger 2.0 [ Conversion ]", () => {
         properties: { discriminator: { type: "string" }, "x-nullable": { type: "boolean" } },
       });
     });
+
+    it("should keep references to other documents and drop x-nullable: false", () => {
+      const document = convertSwagger2(
+        swagger({
+          definitions: {
+            Pet: {
+              type: "object",
+              properties: { owner: { $ref: "users.json#/User" }, name: { type: "string", "x-nullable": false } },
+            },
+          },
+        }),
+      );
+
+      expect(document.components?.schemas?.Pet).toStrictEqual({
+        type: "object",
+        properties: { owner: { $ref: "users.json#/User" }, name: { type: "string" } },
+      });
+    });
   });
 
   describe("when parameters are converted", () => {
+    it("should write the style of every collection format where it differs from the default", () => {
+      const document = convertSwagger2(
+        swagger({
+          paths: {
+            "/pets/{ids}": {
+              get: {
+                parameters: [
+                  { name: "ids", in: "path", required: true, type: "array", items: { type: "integer" } },
+                  { name: "tags", in: "query", type: "array", items: { type: "string" }, collectionFormat: "ssv" },
+                  { name: "kinds", in: "query", type: "array", items: { type: "string" }, collectionFormat: "pipes" },
+                  { name: "X-Ids", in: "header", type: "array", items: { type: "string" }, collectionFormat: "csv" },
+                ],
+                responses: { 200: { description: "Pets" } },
+              },
+            },
+          },
+        }),
+      );
+
+      expect(operation(document, "/pets/{ids}", "get").parameters).toStrictEqual([
+        { name: "ids", in: "path", required: true, schema: { type: "array", items: { type: "integer" } } },
+        {
+          name: "tags",
+          in: "query",
+          style: "spaceDelimited",
+          explode: false,
+          schema: { type: "array", items: { type: "string" } },
+        },
+        {
+          name: "kinds",
+          in: "query",
+          style: "pipeDelimited",
+          explode: false,
+          schema: { type: "array", items: { type: "string" } },
+        },
+        { name: "X-Ids", in: "header", schema: { type: "array", items: { type: "string" } } },
+      ]);
+    });
+
+    it("should keep allowEmptyValue and x-nullable on a parameter", () => {
+      const document = convertSwagger2(
+        swagger({
+          paths: {
+            "/pets": {
+              get: {
+                parameters: [{ name: "name", in: "query", type: "string", allowEmptyValue: true, "x-nullable": true }],
+                responses: { 200: { description: "Pets" } },
+              },
+            },
+          },
+        }),
+      );
+
+      expect(operation(document, "/pets", "get").parameters).toStrictEqual([
+        { name: "name", in: "query", allowEmptyValue: true, schema: { type: "string", nullable: true } },
+      ]);
+    });
+
     it("should move the schema of a parameter into schema", () => {
       const document = convertSwagger2(
         swagger({
@@ -353,6 +429,36 @@ describe("Swagger 2.0 [ Conversion ]", () => {
 
       expect(operation(document, "/pets/{id}", "delete").responses).toStrictEqual({ 204: { description: "Deleted" } });
     });
+
+    it("should give a response without a description an empty one, which OpenAPI 3 requires", () => {
+      const document = convertSwagger2(swagger({ paths: { "/pets/{id}": { delete: { responses: { 204: {} } } } } }));
+
+      expect(operation(document, "/pets/{id}", "delete").responses).toStrictEqual({ 204: { description: "" } });
+    });
+  });
+
+  describe("when path items are converted", () => {
+    it("should keep the summary, description and extensions of the path", () => {
+      const document = convertSwagger2(
+        swagger({
+          paths: {
+            "/pets": {
+              summary: "Pets",
+              description: "Every pet",
+              "x-internal": true,
+              get: { responses: { 200: { description: "Pets" } } },
+            },
+          },
+        }),
+      );
+
+      expect(document.paths["/pets"]).toStrictEqual({
+        summary: "Pets",
+        description: "Every pet",
+        "x-internal": true,
+        get: { responses: { 200: { description: "Pets" } } },
+      });
+    });
   });
 
   describe("when security definitions are converted", () => {
@@ -391,6 +497,25 @@ describe("Swagger 2.0 [ Conversion ]", () => {
           type: "oauth2",
           flows: { clientCredentials: { tokenUrl: "https://example.com/token", scopes: {} } },
         },
+      });
+    });
+
+    it("should read an oauth2 scheme without a known flow as implicit and keep unknown types", () => {
+      const document = convertSwagger2(
+        swagger({
+          securityDefinitions: {
+            legacy: { type: "oauth2", authorizationUrl: "https://example.com/authorize", scopes: {} },
+            custom: { type: "x-signature", "x-header": "X-Signature" },
+          },
+        }),
+      );
+
+      expect(document.components?.securitySchemes).toStrictEqual({
+        legacy: {
+          type: "oauth2",
+          flows: { implicit: { authorizationUrl: "https://example.com/authorize", scopes: {} } },
+        },
+        custom: { type: "x-signature", "x-header": "X-Signature" },
       });
     });
   });
