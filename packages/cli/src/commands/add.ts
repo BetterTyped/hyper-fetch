@@ -87,7 +87,7 @@ const reportConfigUpdate = (update: ConfigUpdate, cwd: string) => {
     logger.success(`Added the SDKs to ${highlighter.info(file)}`);
   } else if (update.status === "unchanged") {
     logger.info(`${highlighter.info(file)} already lists these SDKs`);
-  } else if (update.status === "manual") {
+  } else {
     logger.warn(`${highlighter.info(file)} was not edited. ${update.reason}`);
     logger.warn(`Add these entries to its ${highlighter.info("sdks")} array:`);
     logger.break();

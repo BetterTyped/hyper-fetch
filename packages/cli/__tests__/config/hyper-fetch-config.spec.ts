@@ -77,6 +77,15 @@ describe("Config [ hyper-fetch.config ]", () => {
       },
     );
 
+    it("should read a CommonJS config", async () => {
+      const file = path.join(cwd, "hyper-fetch.config.js");
+      fs.writeFileSync(file, `module.exports = { sdks: [{ name: "a", source: "a.json", output: "src" }] };`);
+
+      await expect(loadConfigFile(file)).resolves.toStrictEqual({
+        sdks: [{ name: "a", source: "a.json", output: "src" }],
+      });
+    });
+
     it("should read the integrity of an SDK", async () => {
       const integrity = `sha256-${"A".repeat(43)}=`;
       const file = path.join(cwd, "hyper-fetch.config.ts");

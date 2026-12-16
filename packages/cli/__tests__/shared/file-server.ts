@@ -1,12 +1,16 @@
 import { createServer } from "node:http";
+import type { ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
+
+/** Answers one request itself, for error responses, dropped connections or content that changes between requests */
+export type FileHandler = (response: ServerResponse) => void;
 
 /**
  * Serves fixed files over HTTP on a free local port, the way jsDelivr and GitHub serve the registry and the documents.
  * Paths without a file answer 404. `requests` records every path asked for.
  */
 export const createFileServer = () => {
-  let files: Record<string, string> = {};
+  let files: Record<string, string | FileHandler> = {};
   const requests: string[] = [];
 
   const server = createServer((request, response) => {
@@ -17,13 +21,17 @@ export const createFileServer = () => {
       response.writeHead(404, { "Content-Type": "text/plain" }).end("Not found");
       return;
     }
+    if (typeof body === "function") {
+      body(response);
+      return;
+    }
     response.writeHead(200, { "Content-Type": "text/plain; charset=utf-8" }).end(body);
   });
 
   return {
     requests,
     /** Replaces the served files, keyed by path such as `/registry/index.json` */
-    setFiles: (next: Record<string, string>) => {
+    setFiles: (next: Record<string, string | FileHandler>) => {
       files = next;
       requests.length = 0;
     },
