@@ -17,6 +17,9 @@ one line here in the same change.
   the options of a request win over both.
 - **Procedure**: a typed remote function of an RPC router such as oRPC. Its path is the endpoint and its input is the
   payload.
+- **Convex function**: a query, mutation or action of a Convex deployment. Its path in Convex's generated `api` is the
+  endpoint or listener topic, its kind is the request method and its arguments are the payload. A query function is
+  also a listener, whose events are its whole result each time it changes.
 - **Response**: the object `send()` resolves with: `data`, `error`, `status`, `success`, `extra`, `requestTimestamp` and
   `responseTimestamp`.
 - **Typed endpoint**: an endpoint that carries its response and payload types in the `__apiType` decoration, like a
@@ -103,6 +106,9 @@ one line here in the same change.
   transports and report them `ready`, `lost` or `interrupted`.
 - **Outage**: the reconnection attempts between losing a connection and having one that stayed up for `minUptime`.
   `reconnect` limits the attempts of one outage, `reconnectDelay` receives the attempt number and time within it.
+- **Sequence number**: the position of an event in one subscription, counted from 1, such as `seq` in TrailBase's
+  change events. A gap means events were lost, and since TrailBase keeps no history, the adapter reconnects so the data
+  loads again.
 
 ## Database (proposed, `@hyper-fetch/db`, see ADR 0002)
 
@@ -156,7 +162,7 @@ one line here in the same change.
 - **Inspected row**: one row as `db.inspect({ rows: true })` shows it: the server row, the current row with pending
   writes applied, and those pending writes.
 - **Collection preset**: a function that returns a collection fully declared for one backend, such as
-  `firestoreCollection`. Not a "connector", which is the socket adapter's connection in `@hyper-fetch/sockets`.
+  `firestoreCollection` or `trailbaseCollection`. Not a "connector", which is the socket adapter's connection in `@hyper-fetch/sockets`.
 - **Sync engine** (proposed, ADR 0004): a service that keeps a local copy of server data current, such as ElectricSQL,
   PowerSync or RxDB. HyperFetch supports one through a collection preset.
 - **Stable field**: a field a collection declares never changes after insert, such as `team_id`, with
@@ -174,6 +180,10 @@ one line here in the same change.
   list of pairs with every repeated name kept, because PostgREST applies each filter on a column.
 - **Embedded resource**: rows of another table that PostgREST returns inside a row, named in `select`, such as
   `author:users(*)`. `postgrestCollection` reads them and leaves them out of writes; `normalize` stores them.
+- **Record API**: a TrailBase endpoint over one table or view, `/api/records/v1/<name>`, named in TrailBase's config.
+  `trailbaseCollection` takes its name as `api`, and the socket adapter's topic starts with it.
+- **Keyset page**: a page that starts after the last loaded row in the query's order, sent as conditions on the ordered
+  fields and the key instead of an offset, so rows added meanwhile are never skipped or repeated.
 - **Database change**: one row's insert, update or delete as Supabase Realtime sends it (`postgres_changes`), typed as
   `SupabaseChange<Row>`. `SupabaseSocketAdapter` delivers them to listeners whose topic is the table.
 - **Realtime channel**: one Supabase Realtime subscription to a table's database changes, with one event and at most one

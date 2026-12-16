@@ -17,6 +17,9 @@
       "path": "./packages/adapter-orpc"
     },
     {
+      "path": "./packages/adapter-trailbase"
+    },
+    {
       "path": "./packages/adapter-trpc"
     },
     {

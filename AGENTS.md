@@ -19,8 +19,10 @@ dependents.
 | `packages/adapter-axios`          | `@hyper-fetch/axios`           | `axios`           |
 | `packages/adapter-graphql`        | `@hyper-fetch/graphql`         | `graphql`         |
 | `packages/adapter-orpc`           | `@hyper-fetch/orpc`            | `orpc`            |
+| `packages/adapter-convex`         | `@hyper-fetch/convex`          | `convex`          |
 | `packages/adapter-postgrest`      | `@hyper-fetch/postgrest`       | `postgrest`       |
 | `packages/adapter-supabase`       | `@hyper-fetch/supabase`        | `supabase`        |
+| `packages/adapter-trailbase`      | `@hyper-fetch/trailbase`       | `trailbase`       |
 | `packages/adapter-firebase`       | `@hyper-fetch/firebase`        | `firebase`        |
 | `packages/adapter-firebase-admin` | `@hyper-fetch/firebase-admin`  | `firebase-admin`  |
 | `packages/hono`                   | `@hyper-fetch/hono`            | `hono`            |
@@ -77,10 +79,26 @@ pnpm --filter @hyper-fetch/elysia test:bun
 pnpm test:firebase
 ```
 
+- `trailbase` specs in `__tests__/backend` run against a TrailBase server in Docker, outside the package's `test`
+  target, so the affected command skips them. When `packages/adapter-trailbase`, `core`, `sockets` or `db` change, run
+  them too. They need Docker running, and CI runs them in the `trailbase-tests` job:
+
+```bash
+pnpm test:trailbase
+```
+
 - To run one Firebase spec, wrap vitest in the emulators from the package directory:
 
 ```bash
 pnpm exec firebase emulators:exec "npx vitest run __tests__/features/constraints/constraints.base.spec.ts"
+```
+
+- `packages/adapter-convex/__backend__` holds specs that run on a self-hosted Convex backend in Docker, so the affected
+  command skips them. When `packages/adapter-convex`, `core`, `sockets` or `db` change, run them too. CI runs them in
+  the `convex-tests` job:
+
+```bash
+packages/adapter-convex/__backend__/start.sh && pnpm test:convex
 ```
 
 - Fix every error you introduced before reporting the work as complete. Never report a check you did not run.

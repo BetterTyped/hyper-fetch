@@ -1,0 +1,60 @@
+---
+title: Live todos on TrailBase
+sidebar_label: TrailBase todos
+sidebar_position: 7
+description:
+  A live todo list on a TrailBase record API. Filters run on the server, other clients' changes arrive over the
+  subscription, and a lost event reloads the list.
+sidebar_custom_props:
+  path: db/trailbase
+  level: intermediate
+  tags: [useLiveQuery, realtime, optimistic, mocking]
+---
+
+import { Example } from "@site/src/components";
+import dbFile from "!!raw-loader!@examples/db/trailbase/src/db.ts";
+import app from "!!raw-loader!@examples/db/trailbase/src/App.tsx";
+import server from "!!raw-loader!@examples/db/trailbase/src/server.ts";
+
+A todo list on one TrailBase record API. Switch tabs to see the filters TrailBase receives, use **Another client** to
+change records this page never wrote, and **Lose the next event** to see the list reload when the sequence numbers show
+a gap.
+
+<Example
+  files={{ "src/db.ts": dbFile, "src/App.tsx": app, "src/server.ts": server }}
+/>
+
+:::tip What it shows
+
+1. **One call per record API**: `trailbaseCollection` declares the loads, reads by key, writes and live changes of
+   `todos`.
+2. **Filters on the server**: `eq(todo.done, 0)` and `orderBy` reach TrailBase as `filter[$and][0][done][$eq]=0` and
+   `order=-created,id`, so each tab loads only its records.
+3. **Live from one subscription**: a todo another client completes leaves the Open tab and joins the Done tab, with no
+   request from this page.
+4. **Nothing missed**: after a lost event, the next one arrives with a sequence number that skips one. The socket
+   reconnects and both tabs load again.
+5. **Any TrailBase**: set `VITE_TRAILBASE_URL` and the same code runs on your own server. Without it, `server.ts` answers
+   in the browser.
+
+:::
+
+---
+
+## How it works
+
+1. `db.ts` declares `Todo` with `trailbaseCollection`. The client uses the default fetch adapter, and the socket uses
+   `TrailBaseSocketAdapter`, which reads the record API's server-sent event stream.
+2. `TodoSchema` is the record type. `id` is optional because TrailBase assigns it, and `done` is a number because SQLite
+   stores booleans as `0` and `1`.
+3. `App.tsx` builds one query per tab. `useLiveQuery` renders it. An insert shows at once, and since it has no id yet,
+   the db loads the lists it belongs to again to find the id TrailBase assigned. Updates and deletes are confirmed by
+   their change events, with no request.
+4. `server.ts` answers the record API with `setMock` and gives the socket a `fetch` that streams changes with a sequence
+   number, as TrailBase does.
+
+## Related
+
+- [TrailBase collections](/docs/db/trailbase)
+- [Realtime feed](/examples/db/realtime-feed)
+- [Todos with a live query](/examples/db/todos)

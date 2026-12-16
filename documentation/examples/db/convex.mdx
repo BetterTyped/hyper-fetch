@@ -1,0 +1,79 @@
+---
+title: A Convex chat on a db collection
+sidebar_label: Convex chat
+sidebar_position: 7
+description:
+  Channels are live Convex queries in one db collection. Sends, likes and deletes show at once, go through mutation
+  functions and reach every open window.
+sidebar_custom_props:
+  path: db/convex
+  level: intermediate
+  tags: [useLiveQuery, realtime, sync, optimistic]
+---
+
+import { Example } from "@site/src/components";
+import dbFile from "!!raw-loader!@examples/db/convex/src/db.ts";
+import app from "!!raw-loader!@examples/db/convex/src/App.tsx";
+import messages from "!!raw-loader!@examples/db/convex/convex/messages.ts";
+import schema from "!!raw-loader!@examples/db/convex/convex/schema.ts";
+
+A chat on one db collection whose rows come from a Convex query function. Each channel is a live subscription, and a
+message you send, like or delete shows at once, then reaches every other open window when Convex pushes the new result.
+It needs a Convex deployment: the app shows how to create one until `VITE_CONVEX_URL` is set.
+
+<Example
+  files={{
+    "src/db.ts": dbFile,
+    "src/App.tsx": app,
+    "convex/messages.ts": messages,
+    "convex/schema.ts": schema,
+  }}
+/>
+
+:::tip What it shows
+
+1. **A query function as a collection**: `convexQueryCollection` reads `messages.list`, and its `channel` argument is a
+   `where` field.
+2. **One subscription per channel**: switching channels is a different query with its own `onUpdate` subscription.
+3. **Optimistic writes**: `send`, `like` and `remove` mutation functions save the changes, which show before Convex
+   answers.
+4. **Server keys**: an insert has no `_id` until Convex stores it, so the db holds it under a temporary key, and
+   `renderKey` keeps the row mounted when the key changes.
+
+:::
+
+---
+
+## How it works
+
+1. `convex/` holds the backend: a `messages` table indexed by channel, the `list` query and the `send`, `like` and
+   `remove` mutations. `npx convex dev` deploys them and generates `convex/_generated`, which types the client.
+2. `db.ts` creates one `ConvexClient`, a client with the `ConvexAdapter` and a socket with the `ConvexSocketAdapter`,
+   then `createConvexSdk(api, { client, socket })`.
+3. `convexQueryCollection(MessageSchema, { query: sdk.messages.list.$listener, where: { channel: "channel" } })` makes
+   the collection, and `.mutate()` declares the writes. `send` and `like` return the stored message, so the db writes it
+   at once. `remove` returns nothing, so it confirms with the query's next result through `onSuccess: "sync"`.
+4. `App.tsx` reads `db.message.where((message) => eq(message.channel, channel))` with `useLiveQuery`.
+
+:::note When to use it
+
+- Chats, comments and boards on Convex that several people change at once.
+- Several views over the same Convex data, kept in one place.
+
+:::
+
+---
+
+## Related
+
+- [DB Convex](/docs/db/convex)
+- [Convex adapter](/docs/integrations/adapter-convex/overview)
+- [Optimistic writes](/docs/guides/db/basics/optimistic-writes)
+- [useLiveQuery](/docs/react/db/use-live-query)
+
+:::secondary Summary
+
+You made a Convex query function a db collection, kept each channel live with its own subscription, and saved sends,
+likes and deletes through mutation functions that show at once.
+
+:::

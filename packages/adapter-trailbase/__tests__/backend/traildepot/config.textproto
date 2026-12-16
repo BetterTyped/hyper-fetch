@@ -1,0 +1,16 @@
+# The record APIs of the specs. Anyone may read and write, so the specs need no user.
+# Schema: https://github.com/trailbaseio/trailbase/blob/main/crates/core/proto/config.proto
+server {
+  application_name: "hyper-fetch-trailbase-specs"
+}
+record_apis: [{
+  name: "todos"
+  table_name: "todos"
+  acl_world: [CREATE, READ, UPDATE, DELETE]
+  enable_subscriptions: true
+}, {
+  name: "notes"
+  table_name: "notes"
+  acl_world: [CREATE, READ, UPDATE, DELETE]
+  enable_subscriptions: true
+}]

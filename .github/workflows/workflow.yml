@@ -213,6 +213,72 @@ jobs:
       - name: Test against PostgREST
         run: pnpm --filter @hyper-fetch/postgrest test:backend
 
+  convex-tests:
+    name: Run Convex backend tests
+    runs-on: ubuntu-latest
+    needs: prepare-environment
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24.15.0"
+          cache: "pnpm"
+      - name: Restore node_modules
+        uses: actions/cache/restore@v3
+        id: cache-node-modules
+        with:
+          path: |
+            **/node_modules
+          key: ${{ runner.os }}-pnpm-${{ hashFiles('**/pnpm-lock.yaml') }}
+      - name: Install node_modules on cache miss
+        if: steps.cache-node-modules.outputs.cache-hit != 'true'
+        run: pnpm install --frozen-lockfile
+      # Starts the self-hosted backend in Docker and deploys the test functions to it
+      - name: Start the Convex backend
+        run: packages/adapter-convex/__backend__/start.sh
+      - name: Test on the Convex backend
+        run: pnpm test:convex
+
+  trailbase-tests:
+    name: Run TrailBase tests
+    runs-on: ubuntu-latest
+    needs: prepare-environment
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24.15.0"
+          cache: "pnpm"
+      - name: Restore node_modules
+        uses: actions/cache/restore@v3
+        id: cache-node-modules
+        with:
+          path: |
+            **/node_modules
+          key: ${{ runner.os }}-pnpm-${{ hashFiles('**/pnpm-lock.yaml') }}
+      - name: Install node_modules on cache miss
+        if: steps.cache-node-modules.outputs.cache-hit != 'true'
+        run: pnpm install --frozen-lockfile
+      # The `tests` job runs the specs that mock TrailBase. These start a TrailBase server in Docker and run against it.
+      - name: Test against TrailBase
+        run: pnpm test:trailbase
+
+
+
   supabase-tests:
     name: Run Supabase tests
     runs-on: ubuntu-latest
@@ -248,11 +314,12 @@ jobs:
       - name: Test against Supabase
         run: pnpm --filter @hyper-fetch/supabase test:backend
 
+
   release:
     name: Release
     if: ${{ github.ref == 'refs/heads/main' || github.ref == 'refs/heads/beta' || github.ref == 'refs/heads/alpha' }}
     runs-on: ubuntu-latest
-    needs: [tests, bun-tests, firebase-tests, postgrest-tests, supabase-tests]
+    needs: [tests, bun-tests, firebase-tests, postgrest-tests, convex-tests, trailbase-tests, supabase-tests]
     # Releases of one branch run one at a time, and a running release is never cancelled.
     concurrency:
       group: release-${{ github.ref }}

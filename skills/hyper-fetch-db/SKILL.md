@@ -9,12 +9,13 @@ description:
   (insert/update/delete, onSuccess keep/refetch/sync), db.transaction with named mutationFn, dependsOn, offline outbox,
   persistence with codecs, tabs, dehydrate/state for server rendering, inspect/onChange for devtools, relayConnection
   for GraphQL, firestoreCollection from @hyper-fetch/firebase/db, postgrestCollection from @hyper-fetch/postgrest/db for
-  Supabase, Neon and PostgREST, supabaseCollection from @hyper-fetch/supabase/db for live Supabase tables, and
-  useLiveQuery, useLiveInfiniteQuery, DbProvider and useDb from @hyper-fetch/react.
-  Use when code imports @hyper-fetch/db or calls collection, createDb, useLiveQuery, or when the task is normalized or
-  shared client data, a list and detail that must stay in step, related records or joins, live updates from sockets or
-  Firestore into lists, a collection loaded from WebSocket snapshots with no REST endpoint, optimistic updates without
-  rollback code, or offline writes.
+  Supabase, Neon and PostgREST, supabaseCollection from @hyper-fetch/supabase/db for live Supabase tables,
+  convexQueryCollection from @hyper-fetch/convex/db, trailbaseCollection from @hyper-fetch/trailbase/db, and
+  useLiveQuery, useLiveInfiniteQuery, DbProvider and useDb from @hyper-fetch/react. Use when code imports
+  @hyper-fetch/db or calls collection, createDb, useLiveQuery, or when the task is normalized or shared client data, a
+  list and detail that must stay in step, related records or joins, live updates from sockets, Firestore, Supabase,
+  Convex or TrailBase into lists, a collection loaded from WebSocket snapshots with no REST endpoint, optimistic updates
+  without rollback code, or offline writes.
 ---
 
 # HyperFetch DB
@@ -373,6 +374,43 @@ const Post = supabaseCollection(PostSchema, { client, socket, table: "posts", ke
 The PostgREST preset plus syncs on Realtime's `postgres_changes`: inserts, updates and deletes keep every list live,
 and a reconnect reloads them. Lists that set a `stable` column with `eq` or `inArray` listen through a channel filtered
 on it; declare only columns that never change. See the `hyper-fetch-supabase` skill.
+
+### Convex
+
+```ts
+import { convexQueryCollection } from "@hyper-fetch/convex/db";
+
+const Message = convexQueryCollection(MessageSchema, {
+  query: sdk.messages.list.$listener, // from createConvexSdk(api, { client, socket })
+  where: { channel: "channel" }, // row field: query function argument
+  key: "_id",
+}).mutate({
+  insert: {
+    request: sdk.messages.send.$mutation, // returns the stored document
+    map: ({ channel, author, body }) => ({ payload: { channel, author, body } }),
+  },
+});
+```
+
+A snapshot sync over one Convex query function: each result replaces the rows of its arguments, so there is no loader.
+Every required argument must be a `where` field, and queries set each with `eq`. Writes go through mutation functions on
+the db's optimistic layer and outbox; one that does not return the written document needs `onSuccess: "sync"`. Convex
+assigns `_id`, so the schema marks it optional and keyless inserts get a temporary key. See `hyper-fetch-convex`.
+
+### TrailBase
+
+```ts
+import { TrailBaseSocketAdapter } from "@hyper-fetch/trailbase";
+import { trailbaseCollection } from "@hyper-fetch/trailbase/db";
+
+const socket = createSocketClient({ url: TRAILBASE_URL, adapter: TrailBaseSocketAdapter() });
+const Todo = trailbaseCollection(TodoSchema, { client, socket, api: "todos", key: "id" });
+```
+
+`client` uses the default fetch adapter and `api` is the record API's name. Every operator except `or`/`not` and every
+`orderBy` is sent as TrailBase's `filter[...]`/`order` params, lists are keyset pages of `pageSize` (default 50), one
+unfiltered subscription keeps subsets live and reloads them after a gap in the event sequence, and writes use the
+optimistic layer and outbox, confirmed by the change event (`onSuccess: "sync"`). See the `hyper-fetch-trailbase` skill.
 
 ### REST resources and GraphQL
 
