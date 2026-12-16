@@ -129,23 +129,21 @@ const compareSchemas = (
 
   const leftEnum = Array.isArray(left.enum) ? left.enum.map(stringify) : undefined;
   const rightEnum = Array.isArray(right.enum) ? right.enum.map(stringify) : undefined;
-  if (rightEnum && (!leftEnum || leftEnum.some((value) => !rightEnum.includes(value)))) {
-    const removed = leftEnum ? leftEnum.filter((value) => !rightEnum.includes(value)) : [];
-    report(
-      "breaking",
-      "enum-narrowed",
-      leftEnum
-        ? `${subject} no longer allows ${removed.join(", ")}`
-        : `${subject} only allows ${rightEnum.join(", ")} now`,
-    );
+  if (!leftEnum && rightEnum) {
+    report("breaking", "enum-narrowed", `${subject} only allows ${rightEnum.join(", ")} now`);
   }
-  if (leftEnum && (!rightEnum || rightEnum.some((value) => !leftEnum.includes(value)))) {
-    const added = rightEnum ? rightEnum.filter((value) => !leftEnum.includes(value)) : [];
-    report(
-      "non-breaking",
-      "enum-widened",
-      rightEnum ? `${subject} allows ${added.join(", ")} too` : `${subject} allows any value now`,
-    );
+  if (leftEnum && !rightEnum) {
+    report("non-breaking", "enum-widened", `${subject} allows any value now`);
+  }
+  if (leftEnum && rightEnum) {
+    const removed = leftEnum.filter((value) => !rightEnum.includes(value));
+    const added = rightEnum.filter((value) => !leftEnum.includes(value));
+    if (removed.length > 0) {
+      report("breaking", "enum-narrowed", `${subject} no longer allows ${removed.join(", ")}`);
+    }
+    if (added.length > 0) {
+      report("non-breaking", "enum-widened", `${subject} allows ${added.join(", ")} too`);
+    }
   }
 
   ["oneOf", "anyOf"].forEach((keyword) => {

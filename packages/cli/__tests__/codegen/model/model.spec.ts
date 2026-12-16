@@ -154,5 +154,58 @@ describe("Codegen [ API model ]", () => {
 
       expect(node).toHaveProperty("properties.children.items", node);
     });
+
+    it("should read an OpenAPI 3.1 document without paths as no operations", async () => {
+      const { operations } = await createApiModel({
+        openapi: "3.1.0",
+        info: { title: "Webhooks only", version: "1.0.0" },
+        webhooks: {},
+      });
+
+      expect(operations).toStrictEqual([]);
+    });
+
+    it("should skip empty path items and read empty responses as responses without a body", async () => {
+      // An empty key in YAML, such as `/legacy:` or `"204":` with nothing under it, is read as null
+      const { operations } = await createApiModel(
+        document({
+          "/legacy": null,
+          "/pets": {
+            get: { responses: { "204": null } },
+            delete: {},
+          },
+        } as unknown as OpenAPIV3.PathsObject),
+      );
+
+      expect(operations.map(({ sdkPath, responses }) => ({ sdkPath, responses }))).toStrictEqual([
+        { sdkPath: "pets.$get", responses: { "204": undefined } },
+        { sdkPath: "pets.$delete", responses: {} },
+      ]);
+    });
+
+    it("should read a body without a schema and a param described by content as any value", async () => {
+      const { operations } = await createApiModel(
+        document({
+          "/files": {
+            post: {
+              parameters: [
+                {
+                  name: "filter",
+                  in: "query",
+                  content: { "application/json": { schema: { type: "object" } } },
+                },
+              ],
+              requestBody: { content: { "application/octet-stream": {} } },
+              responses: {},
+            },
+          },
+        }),
+      );
+
+      expect(operations[0]).toMatchObject({
+        parameters: [{ name: "filter", in: "query", required: false, deprecated: false, schema: {} }],
+        body: { mediaType: "application/octet-stream", schema: {}, required: false },
+      });
+    });
   });
 });

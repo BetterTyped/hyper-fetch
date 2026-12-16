@@ -47,6 +47,9 @@ export default defineConfig({
       provider: "v8",
       thresholds: {
         "src/vite/**": { 100: true },
+        "src/codegen/model/**": { 100: true },
+        "src/codegen/diff/**": { 100: true },
+        "src/commands/diff.ts": { 100: true },
       },
     },
     environment: "node",

@@ -68,6 +68,18 @@ describe("Codegen [ Diff format ]", () => {
     expect(formatDiffReport(empty, "text")).toBe("No API changes.");
   });
 
+  it("should print only the sections that have changes", () => {
+    expect(formatDiffReport({ breaking: [], nonBreaking: report.nonBreaking }, "text")).toBe(
+      [
+        "0 breaking changes, 1 non-breaking change",
+        "",
+        "Non-breaking:",
+        "  sdk.pets.$petId.$delete (DELETE /pets/{petId})",
+        "    - the operation was added",
+      ].join("\n"),
+    );
+  });
+
   it("should print Markdown tables, escaping pipes in messages", () => {
     expect(formatDiffReport(report, "md")).toBe(
       [

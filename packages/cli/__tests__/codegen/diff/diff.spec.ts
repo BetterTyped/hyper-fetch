@@ -379,5 +379,158 @@ describe("Codegen [ Diff ]", () => {
         "sdk.nodes.$get field-removed: response 200 field `label` was removed",
       ]);
     });
+
+    it("should report a new required response field as non-breaking", async () => {
+      const report = await diff(({ pet }) => {
+        pet.properties!.age = { type: "integer" };
+        pet.required = ["id", "name", "age"];
+      });
+
+      expect(summary(report)).toStrictEqual({
+        breaking: [],
+        nonBreaking: [
+          "sdk.pets.$get field-added: response 200 field `[].age` was added",
+          "sdk.pets.$post field-added: response 201 field `age` was added",
+          "sdk.pets.$petId.$get field-added: response 200 field `age` was added",
+        ],
+      });
+    });
+
+    it("should report a deprecated response field as non-breaking", async () => {
+      const report = await diff(({ pet }) => {
+        pet.properties!.tag = { type: "string", deprecated: true };
+      });
+
+      expect(summary(report)).toStrictEqual({
+        breaking: [],
+        nonBreaking: [
+          "sdk.pets.$get field-deprecated: response 200 field `[].tag` is deprecated",
+          "sdk.pets.$post field-deprecated: response 201 field `tag` is deprecated",
+          "sdk.pets.$petId.$get field-deprecated: response 200 field `tag` is deprecated",
+        ],
+      });
+    });
+
+    it("should report a response without a body now as breaking for success and not for errors", async () => {
+      const report = await diff(({ createPet, getPet }) => {
+        getPet.responses["200"] = { description: "The pet" };
+        createPet.responses["422"] = { description: "Invalid" };
+      });
+
+      expect(summary(report)).toStrictEqual({
+        breaking: ["sdk.pets.$petId.$get field-removed: response 200 has no body now"],
+        nonBreaking: ["sdk.pets.$post field-removed: response 422 has no body now"],
+      });
+    });
+  });
+
+  describe("when the payload becomes required or optional", () => {
+    const required = () => createDocument().document;
+    const optional = () => {
+      const { document, createPet } = createDocument();
+      createPet.requestBody = { content: json({ $ref: "#/components/schemas/NewPet" }) };
+      return document;
+    };
+
+    it("should report a payload that became required as breaking", async () => {
+      const report = diffApiModels(await createApiModel(optional()), await createApiModel(required()));
+
+      expect(summary(report)).toStrictEqual({
+        breaking: ["sdk.pets.$post body-required: payload is required now"],
+        nonBreaking: [],
+      });
+    });
+
+    it("should report a payload that became optional as non-breaking", async () => {
+      const report = diffApiModels(await createApiModel(required()), await createApiModel(optional()));
+
+      expect(summary(report)).toStrictEqual({
+        breaking: [],
+        nonBreaking: ["sdk.pets.$post body-optional: payload is optional now"],
+      });
+    });
+
+    it("should report a new required payload as breaking", async () => {
+      const report = await diff(({ getPet }) => {
+        getPet.requestBody = { required: true, content: json({ type: "object" }) };
+      });
+
+      expect(summary(report)).toStrictEqual({
+        breaking: ["sdk.pets.$petId.$get body-added: payload was added and is required"],
+        nonBreaking: [],
+      });
+    });
+  });
+
+  describe("when a schema changes its form", () => {
+    it("should report a new enum as breaking and a removed enum as non-breaking", async () => {
+      const added = await diff(({ newPet }) => {
+        newPet.properties!.tag = { type: "string", enum: ["cat", "dog"] };
+      });
+      const removedFromResponse = await diff(({ pet }) => {
+        pet.properties!.status = { type: "string" };
+      });
+
+      expect(summary(added)).toStrictEqual({
+        breaking: ['sdk.pets.$post enum-narrowed: payload field `tag` only allows "cat", "dog" now'],
+        nonBreaking: [],
+      });
+      expect(summary(removedFromResponse).nonBreaking).toContain(
+        "sdk.pets.$petId.$get enum-widened: response 200 field `status` allows any value now",
+      );
+    });
+
+    it("should read OpenAPI 3.1 type arrays like nullable", async () => {
+      const report = await diff(({ pet }) => {
+        pet.properties!.tag = { type: ["string", "null"] } as unknown as Schema;
+      });
+
+      expect(summary(report).breaking).toContain(
+        "sdk.pets.$petId.$get type-changed: response 200 field `tag` type changed from string to string | null",
+      );
+    });
+
+    it("should read a schema without a type as an object or an array by its keywords", async () => {
+      const report = await diff(({ newPet, listPets }) => {
+        delete newPet.type;
+        listPets.responses["200"] = {
+          description: "Pets",
+          content: json({ items: { $ref: "#/components/schemas/Pet" } } as Schema),
+        };
+      });
+
+      expect(report).toStrictEqual({ breaking: [], nonBreaking: [] });
+    });
+
+    it("should compare circular oneOf variants without reporting a change", async () => {
+      const tree = (): OpenAPIV3.Document => ({
+        openapi: "3.0.3",
+        info: { title: "Tree", version: "1.0.0" },
+        paths: {
+          "/nodes": {
+            get: {
+              responses: { "200": { description: "Tree", content: json({ $ref: "#/components/schemas/Node" }) } },
+            },
+          },
+        },
+        components: {
+          schemas: {
+            Node: {
+              oneOf: [
+                { type: "string" },
+                {
+                  type: "object",
+                  properties: { children: { type: "array", items: { $ref: "#/components/schemas/Node" } } },
+                },
+              ],
+            },
+          },
+        },
+      });
+
+      const report = diffApiModels(await createApiModel(tree()), await createApiModel(tree()));
+
+      expect(report).toStrictEqual({ breaking: [], nonBreaking: [] });
+    });
   });
 });

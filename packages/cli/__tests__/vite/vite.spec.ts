@@ -363,6 +363,44 @@ describe("Vite plugin [ hyperFetch ]", () => {
       expect(html).toContain('import { createHotContext } from "/@vite/client";');
       expect(html).toContain('.on("hyper-fetch:breaking-changes", ({ message }) => console.warn(message));');
     });
+
+    it("should count every breaking change", async () => {
+      const server = await startDev({ sdks: local });
+      const schema = JSON.parse(petstore({ removeLogout: true }));
+      delete schema.paths["/user/login"];
+
+      fs.writeFileSync(path.join(root, "openapi.json"), JSON.stringify(schema));
+      server.watcher.emit("change", path.join(root, "openapi.json"));
+
+      await vi.waitFor(() =>
+        expect(messages(warn)).toStrictEqual([
+          expect.stringMatching(
+            /^\[hyper-fetch\] src\/api\/petstore\.sdk\.ts has 2 breaking changes from openapi\.json:/,
+          ),
+        ]),
+      );
+    });
+
+    it("should leave the pages of a build without the browser listener", async () => {
+      fs.writeFileSync(
+        path.join(root, "index.html"),
+        `<html><head></head><body><script type="module">console.log("app");</script></body></html>`,
+      );
+
+      const output = await build({
+        root,
+        configFile: false,
+        customLogger: logger,
+        logLevel: "silent",
+        plugins: [hyperFetch({ sdks: local })],
+        build: { write: false },
+      });
+      const files = [output].flat().flatMap((result) => ("output" in result ? result.output : []));
+      const page = files.find((file) => file.fileName === "index.html");
+
+      expect(page).toMatchObject({ type: "asset" });
+      expect(page?.type === "asset" && String(page.source)).not.toContain("hyper-fetch:breaking-changes");
+    });
   });
 
   describe("when the source is remote in dev", () => {

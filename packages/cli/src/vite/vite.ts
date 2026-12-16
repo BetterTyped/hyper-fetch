@@ -113,8 +113,8 @@ export const hyperFetch = (options: HyperFetchPluginOptions = {}): Plugin => {
     if (result.changed) {
       logger.info(`${PREFIX} ${label(entry)} written`, { timestamp: true });
     }
-    // An unchanged file means an unchanged API, so there is nothing new to compare
-    if (!isBuild && (result.changed || !models.has(entry))) {
+    // Reported in dev only. An unchanged file means an unchanged API, so there is nothing new to compare
+    if (server && (result.changed || !models.has(entry))) {
       await reportBreakingChanges(entry, result.document);
     }
   };
@@ -207,7 +207,7 @@ export const hyperFetch = (options: HyperFetchPluginOptions = {}): Plugin => {
       server = devServer;
     },
     transformIndexHtml() {
-      if (isBuild || !server) {
+      if (!server) {
         return;
       }
       // Logs the breaking change reports in the browser console, through the HMR connection Vite already opened
