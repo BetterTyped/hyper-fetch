@@ -42,6 +42,7 @@ overrides:
   '@hyper-fetch/cli': workspace:*
   eslint-plugin-hyper-fetch: workspace:*
   '@hyper-fetch/orpc': workspace:*
+  '@hyper-fetch/mcp': workspace:*
   '@hyper-fetch/postgrest': workspace:*
   '@hyper-fetch/supabase': workspace:*
   '@hyper-fetch/trailbase': workspace:*
@@ -4224,6 +4225,19 @@ importers:
       ws:
         specifier: ^8.18.0
         version: 8.23.0(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+
+  packages/adapter-mcp:
+    dependencies:
+      '@hyper-fetch/core':
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
+      '@modelcontextprotocol/server':
+        specifier: ^2.5.0
+        version: 2.5.0
+      zod:
+        specifier: ^4.4.1
+        version: 4.6.7
 
   packages/adapter-orpc:
     dependencies:
@@ -8762,6 +8776,14 @@ packages:
 
   '@microsoft/tsdoc@0.16.0':
     resolution: {integrity: sha512-xgAyonlVVS+q7Vc7qLW0UrJU7rSFcETRWsqdXZtjzRU8dF+6CkozTK4V4y1LwOX7j8r/vHphjDeMeGI4tNGeGA==}
+
+  '@modelcontextprotocol/core@2.5.0':
+    resolution: {integrity: sha512-rnEcZtyZm/TLb0jmeeHpq4vRGFqUWjwx/6Jrlp3Bd41xAIDD6V27h8E+551bI6NjRIBybN74dUA5rWdKlKeD4A==}
+    engines: {node: '>=20'}
+
+  '@modelcontextprotocol/server@2.5.0':
+    resolution: {integrity: sha512-+dFfxiExDbgLF9rvHgEHbgXUwtl2aGjHNcnPZpnlakm8CSqGj6a47tOJhHAvyk2dwiwZurvtszEtmfrfn3iI5g==}
+    engines: {node: '>=20'}
 
   '@module-federation/bridge-react-webpack-plugin@2.4.0':
     resolution: {integrity: sha512-yxDv/FJoLiKo2eqIcEWvSnSpJgyYkCzJvNaFsQ2QE3rNv68IeAarlSzCo+d0QyQoPJnTETyHsOh1SSBazIzecw==}
@@ -30364,6 +30386,16 @@ snapshots:
       resolve: 1.22.12
 
   '@microsoft/tsdoc@0.16.0': {}
+
+  '@modelcontextprotocol/core@2.5.0':
+    dependencies:
+      zod: 4.6.7
+
+  '@modelcontextprotocol/server@2.5.0':
+    dependencies:
+      '@modelcontextprotocol/core': 2.5.0
+      '@opentelemetry/api': 1.9.1
+      zod: 4.6.7
 
   '@module-federation/bridge-react-webpack-plugin@2.4.0(node-fetch@2.7.0(encoding@0.1.13))':
     dependencies:
