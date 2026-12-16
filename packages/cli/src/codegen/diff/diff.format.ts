@@ -14,18 +14,21 @@ const groupByOperation = (changes: DiffChange[]) => {
   return [...groups.values()];
 };
 
+/** Changes as indented lines, grouped by operation: the SDK path, then one line per change */
+export const formatDiffChanges = (changes: DiffChange[]): string => {
+  return groupByOperation(changes)
+    .flatMap((group) => [
+      `  ${group[0]!.sdkPath} (${group[0]!.method} ${group[0]!.path})`,
+      ...group.map((change) => `    - ${change.message}`),
+    ])
+    .join("\n");
+};
+
 const formatTextSection = (title: string, changes: DiffChange[]) => {
   if (changes.length === 0) {
     return [];
   }
-  return [
-    "",
-    `${title}:`,
-    ...groupByOperation(changes).flatMap((group) => [
-      `  ${group[0]!.sdkPath} (${group[0]!.method} ${group[0]!.path})`,
-      ...group.map((change) => `    - ${change.message}`),
-    ]),
-  ];
+  return ["", `${title}:`, formatDiffChanges(changes)];
 };
 
 /** A table cell: a pipe would end the cell and a line break the row */

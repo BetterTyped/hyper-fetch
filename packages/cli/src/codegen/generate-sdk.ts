@@ -4,6 +4,7 @@ import * as path from "node:path";
 import { loadDocument } from "./document/document";
 import type { SchemaFormat } from "./document/document.types";
 import { OpenapiRequestGenerator } from "./openapi/generator";
+import type { Document } from "./openapi/openapi.types";
 
 export type GenerateSdkOptions = {
   /** Names the file: `<name>.sdk.ts` */
@@ -25,6 +26,8 @@ export type GenerateSdkResult = {
   format: SchemaFormat;
   /** False when the file already held the same code, so it was not written */
   changed: boolean;
+  /** The schema as it was read, as an OpenAPI 3 document. Swagger 2.0 is converted. */
+  document: Document;
 };
 
 /**
@@ -39,7 +42,8 @@ export const generateSdk = async ({
   headers,
 }: GenerateSdkOptions): Promise<GenerateSdkResult> => {
   const { format, document } = await loadDocument({ source, cwd, headers });
-  const code = await new OpenapiRequestGenerator(document).generateSource();
+  // The generator adds `$id`s to the schemas it reads, the copy keeps `document` as it was read
+  const code = await new OpenapiRequestGenerator(structuredClone(document)).generateSource();
   const filePath = path.resolve(cwd, output, `${name}.sdk.ts`);
 
   const changed = !fs.existsSync(filePath) || fs.readFileSync(filePath, "utf8") !== code;
@@ -48,5 +52,5 @@ export const generateSdk = async ({
     await fs.writeFile(filePath, code);
   }
 
-  return { path: filePath, format, changed };
+  return { path: filePath, format, changed, document };
 };
