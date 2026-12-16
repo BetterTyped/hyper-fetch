@@ -145,12 +145,13 @@ const maskLiterals = (code: string) => {
  */
 const insertEntries = (code: string, entries: SdkEntry[]): string | undefined => {
   const masked = maskLiterals(code);
-  const matches = [...masked.matchAll(/(^|[{,\s])sdks\s*:\s*\[/g)];
-  if (matches.length !== 1) {
+  const pattern = /(^|[{,\s])sdks\s*:\s*\[/g;
+  if (masked.match(pattern)?.length !== 1) {
     return undefined;
   }
 
-  const open = matches[0].index + matches[0][0].length - 1;
+  // The character before `sdks` is never `[`, so the first `[` from the match is the array's
+  const open = masked.indexOf("[", masked.search(pattern));
   // The file loaded before it is edited, so the array is closed
   let close = open + 1;
   for (let depth = 1; ; close += 1) {
