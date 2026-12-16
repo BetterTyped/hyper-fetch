@@ -77,6 +77,19 @@ describe("Config [ hyper-fetch.config ]", () => {
       },
     );
 
+    it("should read the integrity of an SDK", async () => {
+      const integrity = `sha256-${"A".repeat(43)}=`;
+      const file = path.join(cwd, "hyper-fetch.config.ts");
+      fs.writeFileSync(
+        file,
+        `export default { sdks: [{ name: "a", source: "a.json", output: "src", integrity: "${integrity}" }] };`,
+      );
+
+      await expect(loadConfigFile(file)).resolves.toStrictEqual({
+        sdks: [{ name: "a", source: "a.json", output: "src", integrity }],
+      });
+    });
+
     it.each([
       ["no SDKs", "{ sdks: [] }", "sdks"],
       [
@@ -85,6 +98,11 @@ describe("Config [ hyper-fetch.config ]", () => {
         "it names the file",
       ],
       ["an SDK without a source", '{ sdks: [{ name: "pets", output: "src" }] }', "source"],
+      [
+        "an integrity which is not sha256",
+        '{ sdks: [{ name: "pets", source: "a.json", output: "src", integrity: "md5-abc" }] }',
+        "Use `sha256-` followed by the base64 hash",
+      ],
       ["no default export", "undefined", "Invalid config"],
     ])("should name the file and the problem for %s", async (_, value, problem) => {
       const file = path.join(cwd, "hyper-fetch.config.ts");

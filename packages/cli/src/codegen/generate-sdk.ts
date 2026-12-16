@@ -16,6 +16,8 @@ export type GenerateSdkOptions = {
   cwd: string;
   /** Headers sent when `source` is a URL */
   headers?: Record<string, string>;
+  /** The `sha256-<base64>` hash the schema text must match. A mismatch throws and writes nothing. */
+  integrity?: string;
 };
 
 export type GenerateSdkResult = {
@@ -37,8 +39,9 @@ export const generateSdk = async ({
   output,
   cwd,
   headers,
+  integrity,
 }: GenerateSdkOptions): Promise<GenerateSdkResult> => {
-  const { format, document } = await loadDocument({ source, cwd, headers });
+  const { format, document } = await loadDocument({ source, cwd, headers, integrity });
   const code = await new OpenapiRequestGenerator(document).generateSource();
   const filePath = path.resolve(cwd, output, `${name}.sdk.ts`);
 

@@ -3,6 +3,8 @@ import { createJiti } from "jiti";
 import * as path from "node:path";
 import { z } from "zod";
 
+import { INTEGRITY_PATTERN } from "../registry/integrity";
+
 const sdkEntrySchema = z.object({
   name: z
     .string()
@@ -14,6 +16,11 @@ const sdkEntrySchema = z.object({
     .describe("A URL, or a path relative to the config file. OpenAPI 3 or Swagger 2.0, JSON or YAML."),
   output: z.string().min(1).describe("The directory the SDK is written to, relative to the config file"),
   headers: z.record(z.string(), z.string()).optional().describe("Headers sent when `source` is a URL"),
+  integrity: z
+    .string()
+    .regex(INTEGRITY_PATTERN, "Use `sha256-` followed by the base64 hash")
+    .optional()
+    .describe("The `sha256-<base64>` hash the schema must match, checked before every generation"),
 });
 
 const hyperFetchConfigSchema = z.object({
