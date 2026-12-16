@@ -33,7 +33,7 @@ const generateFromConfig = async (configFile: string) => {
 
   // One after another, so the output follows the order of the config
   for (const sdk of sdks) {
-    const sdkSpinner = spinner(`Generating ${sdk.name} from ${sdk.source}...`).start();
+    const sdkSpinner = spinner(`Generating ${sdk.name}.sdk.ts from ${sdk.source}...`).start();
     try {
       // eslint-disable-next-line no-await-in-loop
       const result = await generateSdk({ ...sdk, cwd });
@@ -43,7 +43,7 @@ const generateFromConfig = async (configFile: string) => {
           .join(", "),
       );
     } catch (error) {
-      sdkSpinner.fail(`${sdk.name} could not be generated from ${sdk.source}`);
+      sdkSpinner.fail(`${sdk.name}.sdk.ts could not be generated from ${sdk.source}`);
       throw error;
     }
   }
