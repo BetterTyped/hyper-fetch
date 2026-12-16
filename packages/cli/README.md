@@ -111,7 +111,8 @@ npx @hyper-fetch/cli add github
 | `-y`, `--yes`             | Skip the confirmation                                                            |
 | `-c`, `--cwd <path>`      | Working directory (default: the current directory)                               |
 
-A document that does not match its hash stops the command before anything is written. An existing config is edited
+See the [registry](https://hyperfetch.bettertyped.com/docs/cli/registry/) for the APIs you can add. A document that
+does not match its hash stops the command before anything is written. An existing config is edited
 only when its `sdks` is a plain array, otherwise the entries are printed for you to paste.
 
 ## ⚙️ Configuration
