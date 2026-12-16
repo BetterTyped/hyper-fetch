@@ -3,6 +3,7 @@
  */
 import { createClient } from "@hyper-fetch/core";
 import { createDb } from "@hyper-fetch/db";
+import { emitCollections } from "codegen/emitters/collections/collections";
 import type { CollectionOverrides } from "codegen/emitters/collections/collections";
 import { generateSdk } from "codegen/generate-sdk";
 import { execa } from "execa";
@@ -162,6 +163,143 @@ describe("Codegen [ Collections emitter ]", () => {
       const feed = resourceOf(read("quoted/resources.db.ts"), "feed");
       expect(feed).toContain('cursor: (response) => response.meta?.["next-page"]');
       expect(feed).toContain('queryParams: { "page-cursor": cursor }');
+    });
+  });
+
+  describe("When the schema has edge cases", () => {
+    let code: string;
+    let skipped: string[];
+
+    beforeAll(async () => {
+      const json = (schema: unknown) => ({ description: "ok", content: { "application/json": { schema } } });
+      const object = (properties: Record<string, unknown>, required: string[] = []) => ({
+        type: "object",
+        properties,
+        required,
+      });
+      const node = (name: string) => ({
+        type: "object",
+        required: ["id"],
+        properties: {
+          id: { type: "string" },
+          children: { type: "array", items: { $ref: `#/components/schemas/${name}` } },
+        },
+      });
+      fs.outputJsonSync(path.join(temp, "edge/openapi.json"), {
+        openapi: "3.0.0",
+        info: { title: "Edge", version: "1.0.0" },
+        components: { schemas: { Node: node("Node"), NodeCopy: node("NodeCopy") } },
+        paths: {
+          "/blobs/{blobId}": { get: { operationId: "getBlob", responses: { "200": { description: "no body" } } } },
+          "/{id}": { get: { operationId: "getRoot", responses: { "200": json(object({ id: { type: "string" } })) } } },
+          "/mixed/{id}": {
+            get: { operationId: "getMixed", responses: { "200": json({ allOf: [{ type: "string" }] }) } },
+          },
+          "/users": {
+            get: { operationId: "listUsers", responses: { "200": { description: "no body" } } },
+            post: { operationId: "createUser" },
+          },
+          "/users/{userId}": {
+            get: {
+              operationId: "getUser",
+              responses: {
+                "201": json(object({ other: { type: "string" } })),
+                "200": json({
+                  allOf: [object({ userId: { type: "string" } }, ["userId"]), object({ name: { type: "string" } })],
+                }),
+              },
+            },
+          },
+          "/nodes": {
+            get: {
+              operationId: "listNodes",
+              responses: { "200": json({ type: "array", items: { $ref: "#/components/schemas/NodeCopy" } }) },
+            },
+          },
+          "/nodes/{id}": {
+            get: { operationId: "getNode", responses: { "200": json({ $ref: "#/components/schemas/Node" }) } },
+          },
+          "/posts/{postId}": {
+            get: { operationId: "getPost", responses: { "200": json(object({ id: { type: "integer" } })) } },
+          },
+          "/admin/posts/{postId}": {
+            get: { operationId: "getAdminPost", responses: { "200": json(object({ id: { type: "integer" } })) } },
+          },
+          "/admin-posts/{postId}": {
+            get: { operationId: "getAdminPostAlias", responses: { "200": json(object({ id: { type: "integer" } })) } },
+          },
+          "/v1.0/widgets/{widgetId}": {
+            get: { operationId: "getWidget", responses: { "200": json(object({ id: { type: "integer" } })) } },
+          },
+        },
+      });
+      ({ skipped } = await generateSdk({
+        name: "edge",
+        source: "edge/openapi.json",
+        output: "edge",
+        cwd: temp,
+        emit: { collections: true },
+      }));
+      code = read("edge/edge.db.ts");
+    });
+
+    it("should skip reads without a body, without a name or with a response that is not an object", () => {
+      expect(skipped).toContain("GET /blobs/{blobId}: the response has no schema");
+      expect(skipped).toContain("GET /{id}: the resource has no path segment to name it after");
+      expect(skipped).toContain("GET /mixed/{id}: the response is not an object");
+    });
+
+    it("should skip a resource whose short and long names are both taken", () => {
+      expect(resourceOf(code, "posts")).toContain("sdk.posts");
+      expect(resourceOf(code, "adminPosts")).toContain("sdk.admin.posts");
+      expect(skipped).toContain('GET /admin-posts/{postId}: another resource has the name "adminPosts"');
+    });
+
+    it("should read the row of the lowest 2xx", () => {
+      expect(resourceOf(code, "users")).toContain('rowType<GetUserResponseType>(), { key: "userId" }');
+      expect(resourceOf(code, "users")).toContain("list: false");
+      expect(resourceOf(code, "users")).toContain('insert: { onSuccess: "refetch" }');
+      expect(skipped).toContain(
+        "users: no list, GET /users does not return rows of GET /users/{userId}. Declare the collection of its rows by hand, or set collections.users.list.rows",
+      );
+    });
+
+    it("should match a list of an equal schema that contains itself, whatever its $id", () => {
+      expect(resourceOf(code, "nodes")).not.toContain("list:");
+      expect(skipped.filter((reason) => reason.startsWith("nodes"))).toStrictEqual([]);
+    });
+
+    it("should quote SDK keys that are not identifiers", () => {
+      expect(resourceOf(code, "widgets")).toContain('.resource(sdk["v1.0"].widgets, {');
+    });
+  });
+
+  describe("When the row is an allOf of objects", () => {
+    it("should read the key and required fields of every part, and skip allOf with a part that is not an object", async () => {
+      const part = (properties: Record<string, unknown>, required: string[]) => ({
+        type: "object",
+        properties,
+        required,
+      });
+      const row = { allOf: [part({ userId: { type: "string" } }, ["userId"]), part({ name: { type: "string" } }, [])] };
+      const ok = (schema: unknown) => ({ "200": { description: "ok", content: { "application/json": { schema } } } });
+
+      // emitCollections reads allOf itself, for documents whose allOf the SDK generator did not merge
+      const { code, skipped } = await emitCollections({
+        sdkImport: "./users.sdk",
+        document: {
+          openapi: "3.0.0",
+          info: { title: "Users", version: "1.0.0" },
+          paths: {
+            "/users/{userId}": { get: { operationId: "getUser", responses: ok(row) }, put: { responses: ok(row) } },
+            "/mixed/{id}": { get: { operationId: "getMixed", responses: ok({ allOf: [row, { type: "string" }] }) } },
+          },
+        },
+      });
+
+      expect(resourceOf(code, "users")).toContain('{ key: "userId" }');
+      expect(resourceOf(code, "users")).toContain('update: { method: "$put" }');
+      expect(skipped).toStrictEqual(["GET /mixed/{id}: the response is not an object"]);
     });
   });
 

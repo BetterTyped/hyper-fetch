@@ -94,7 +94,7 @@ const isObject = (schema: Schema): boolean => {
   return getType(schema) === "object";
 };
 
-/** Whether two dereferenced schemas are the same: one object, or equal in every part */
+/** Whether two dereferenced schemas are the same: one object, or equal in every part but their `$id` */
 const isSameSchema = (left: unknown, right: unknown, seen = new Set<unknown>()): boolean => {
   if (left === right) {
     return true;
@@ -110,9 +110,10 @@ const isSameSchema = (left: unknown, right: unknown, seen = new Set<unknown>()):
     return true;
   }
   seen.add(left);
-  const keys = Object.keys(left);
+  // The SDK generator names response schemas with `$id`, which says where a schema is, not what it is
+  const keys = Object.keys(left).filter((key) => key !== "$id");
   return (
-    keys.length === Object.keys(right).length &&
+    keys.length === Object.keys(right).filter((key) => key !== "$id").length &&
     keys.every((key) => key in right && isSameSchema(left[key], right[key], seen))
   );
 };
