@@ -3,7 +3,7 @@ import { createJiti } from "jiti";
 import * as path from "node:path";
 import { z } from "zod";
 
-import { tablesEmitSchema } from "../codegen/emitters/presets/presets.config";
+import { postgresEmitSchema, trailbaseEmitSchema } from "../codegen/emitters/presets/presets.config";
 import { INTEGRITY_PATTERN } from "../registry/integrity";
 
 const sdkEntrySchema = z.object({
@@ -71,7 +71,7 @@ const sdkEntrySchema = z.object({
 
 /** A database read over a connection string, from which table types and collections are generated */
 const postgresEntrySchema = sdkEntrySchema
-  .omit({ headers: true, reader: true, integrity: true })
+  .omit({ headers: true, reader: true, integrity: true, collections: true })
   .extend({
     reader: z.literal("postgres").describe("Reads the tables of a Postgres schema from the catalog"),
     // Accepts `undefined` in its type, so `process.env.DATABASE_URL` needs no `!`, and says what to set when it is
@@ -86,22 +86,93 @@ const postgresEntrySchema = sdkEntrySchema
       )
       .describe("A connection string. A role that can only connect is enough, the reader never reads rows."),
     schema: z.string().min(1).default("public").describe("The schema whose tables are read"),
-    emit: tablesEmitSchema.optional(),
+    emit: postgresEmitSchema.optional(),
+  })
+  .strict();
+
+/** The PostgREST root document, from which table types and collections are generated without a database connection */
+const postgrestEntrySchema = sdkEntrySchema
+  .omit({ reader: true, integrity: true, collections: true })
+  .extend({
+    reader: z.literal("postgrest").describe("Reads the tables of the document PostgREST serves at its root"),
+    source: z
+      .string()
+      .min(1)
+      .describe("The URL of the PostgREST root, or a saved copy of its document relative to the config file"),
+    columns: z
+      .record(
+        z.string(),
+        z
+          .object({
+            readOnly: z
+              .array(z.string().min(1))
+              .optional()
+              .describe("Identity `ALWAYS` and generated columns, which inserts and updates cannot set"),
+            hasDefault: z
+              .array(z.string().min(1))
+              .optional()
+              .describe("Columns the database fills in that show no default, such as identity and serial columns"),
+          })
+          .strict(),
+      )
+      .optional()
+      .describe("What the document leaves out, per table"),
+    emit: postgresEmitSchema.optional(),
+  })
+  .strict();
+
+/** A TrailBase server, whose record APIs get types and collections */
+const trailbaseEntrySchema = sdkEntrySchema
+  .omit({ reader: true, integrity: true, collections: true })
+  .extend({
+    reader: z.literal("trailbase").describe("Reads the record APIs of a TrailBase server"),
+    source: z
+      .string()
+      .min(1)
+      .optional()
+      .pipe(
+        z.string({
+          error: "Set it to the server's URL, such as process.env.TRAILBASE_URL. The variable may be missing.",
+        }),
+      )
+      .describe("The server's URL, such as `http://localhost:4000`"),
+    config: z
+      .string()
+      .min(1)
+      .default("traildepot/config.textproto")
+      .describe("The server's config file, relative to the config file. Its `record_apis` are the APIs read."),
+    headers: z
+      .record(z.string(), z.string())
+      .optional()
+      .describe("Headers sent with every schema request, such as a user's `Authorization`"),
+    emit: trailbaseEmitSchema.optional(),
   })
   .strict();
 
 const hyperFetchConfigSchema = z.object({
-  sdks: z.array(z.discriminatedUnion("reader", [sdkEntrySchema, postgresEntrySchema])).min(1),
+  sdks: z
+    .array(
+      z.discriminatedUnion("reader", [sdkEntrySchema, postgresEntrySchema, postgrestEntrySchema, trailbaseEntrySchema]),
+    )
+    .min(1),
 });
 
 /** One SDK generated from one schema */
 export type SdkEntry = z.infer<typeof sdkEntrySchema>;
 
-/** One entry of `sdks` once checked: an SDK from a schema, or a database */
+/** One entry of `sdks` once checked: an SDK from a schema, a database or a TrailBase server */
 export type ConfigEntry = LoadedHyperFetchConfig["sdks"][number];
 
+/** Whether an entry reads an OpenAPI or Swagger schema, rather than a database or a TrailBase server */
+export const isSchemaEntry = (entry: ConfigEntry): entry is SdkEntry => {
+  return entry.reader === undefined || entry.reader === "openapi";
+};
+
 /** Table types and collections generated from a database, as the generator reads it */
-export type DatabaseEntry = z.output<typeof postgresEntrySchema>;
+export type DatabaseEntry =
+  | z.output<typeof postgresEntrySchema>
+  | z.output<typeof postgrestEntrySchema>
+  | z.output<typeof trailbaseEntrySchema>;
 
 /** The contents of `hyper-fetch.config.ts`, as it is written */
 export type HyperFetchConfig = z.input<typeof hyperFetchConfigSchema>;
@@ -111,7 +182,9 @@ export type LoadedHyperFetchConfig = z.output<typeof hyperFetchConfigSchema>;
 
 /**
  * Types the contents of `hyper-fetch.config.ts`, the SDKs `hyper-fetch generate` writes. An entry with
- * `reader: "postgres"` reads the tables of a database and writes their types and db collections.
+ * `reader: "postgres"` reads the tables of a database, one with `reader: "postgrest"` the document PostgREST serves
+ * at its root, and one with `reader: "trailbase"` the record APIs of a TrailBase server, and all write their types and
+ * db collections.
  *
  * @example
  * import { defineConfig } from "@hyper-fetch/cli";
@@ -120,6 +193,7 @@ export type LoadedHyperFetchConfig = z.output<typeof hyperFetchConfigSchema>;
  *   sdks: [
  *     { name: "petstore", source: "./openapi.yaml", output: "src/api", emit: { mocks: true } },
  *     { name: "app", reader: "postgres", source: process.env.DATABASE_URL, output: "src/db" },
+ *     { name: "trail", reader: "trailbase", source: "http://localhost:4000", output: "src/db" },
  *   ],
  * });
  */

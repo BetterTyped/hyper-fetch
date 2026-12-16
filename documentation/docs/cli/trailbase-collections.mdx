@@ -1,0 +1,253 @@
+---
+sidebar_position: 5
+title: Generate collections from a TrailBase server
+description: The trailbase reader reads the record APIs of a TrailBase server and writes Row, Insert and Update types for each, plus one db collection per record API made with trailbaseCollection.
+sidebar_label: Collections from TrailBase
+---
+
+# Generate collections from a TrailBase server
+
+The `trailbase` reader takes the record APIs from your server's `config.textproto`, asks the running server for each
+one's JSON schema, and writes two files: the `Row`, `Insert` and `Update` types of every record API, and one
+[db](/docs/db/overview) collection per record API, made with [`trailbaseCollection`](/docs/db/trailbase). After a
+migration, run `hyper-fetch generate` again and the compiler shows every place the change breaks.
+
+:::tip Purpose
+
+1.  **No row schemas by hand**: `Row`, `Insert` and `Update` types come from the record API's schema, so they never
+    drift from the table.
+2.  **Inserts typed by the table**: columns with a default, the integer key and nullable columns are optional.
+3.  **One collection per record API**: live when the record API enables subscriptions.
+
+:::
+
+---
+
+## Configure the server
+
+Add an entry with `reader: "trailbase"` to `hyper-fetch.config.ts`. `source` is the server's URL:
+
+```ts title="hyper-fetch.config.ts"
+import { defineConfig } from "@hyper-fetch/cli";
+
+export default defineConfig({
+  sdks: [
+    {
+      name: "trail",
+      reader: "trailbase",
+      source: "http://localhost:4000",
+      config: "traildepot/config.textproto",
+      output: "src/db",
+      emit: {
+        collections: {
+          preset: "trailbase",
+          tables: { todos: { key: "id" }, notes: { key: "id", pageSize: 100 } },
+        },
+      },
+    },
+  ],
+});
+```
+
+```bash
+npx hyper-fetch generate
+```
+
+This writes `src/db/trail.types.ts` and `src/db/trail.db.ts`. Without `emit.collections`, it writes only the types.
+
+| Field              | Description                                                                                  |
+| ------------------ | -------------------------------------------------------------------------------------------- |
+| `name`             | Names the files `<name>.types.ts` and `<name>.db.ts`                                         |
+| `reader`           | `"trailbase"`                                                                                |
+| `source`           | The server's URL. A missing environment variable fails with a message that says so          |
+| `config`           | The server's config, relative to the config file. Defaults to `traildepot/config.textproto`  |
+| `headers`          | Headers sent with every schema request, such as a user's `Authorization`                     |
+| `output`           | The folder the files are written to, relative to the config file                             |
+| `emit.collections` | Writes `<name>.db.ts`. See [Collections](#collections)                                       |
+
+TrailBase has no endpoint that lists record APIs, so the reader takes their names from `record_apis` in the config the
+server runs with. The server has to be running.
+
+---
+
+## Let the CLI read the schema
+
+A record API hands out its schema only when its ACL grants `SCHEMA`. Add it next to the permissions the record API
+already has:
+
+```txt title="traildepot/config.textproto"
+record_apis: [{
+  name: "todos"
+  table_name: "todos"
+  acl_world: [CREATE, READ, UPDATE, DELETE, SCHEMA]
+  enable_subscriptions: true
+}]
+```
+
+`SCHEMA` lets a request read the columns and their types, never a row. To keep it from anonymous requests, grant it in
+`acl_authenticated` instead, and send a user's token:
+
+```ts
+{
+  name: "trail",
+  reader: "trailbase",
+  source: process.env.TRAILBASE_URL,
+  headers: { Authorization: `Bearer ${process.env.TRAILBASE_TOKEN}` },
+  output: "src/db",
+}
+```
+
+A record API that refuses gets no types, and `generate` lists it. The run fails only when no record API hands out its
+schema.
+
+---
+
+## What it writes
+
+For this table, served by the `todos` record API:
+
+```sql
+CREATE TABLE todos (
+  id INTEGER PRIMARY KEY,
+  title TEXT NOT NULL,
+  priority INTEGER,
+  done INTEGER NOT NULL DEFAULT 0
+) STRICT;
+```
+
+```ts title="src/db/trail.types.ts (excerpt)"
+export type TodosRow = {
+  done: number;
+  id: number;
+  priority: number | null;
+  title: string;
+};
+
+export type TodosInsert = {
+  done?: number;
+  id?: number;
+  priority?: number | null;
+  title: string;
+};
+
+export type TodosUpdate = {
+  done?: number;
+  id?: number;
+  priority?: number | null;
+  title?: string;
+};
+```
+
+```ts title="src/db/trail.db.ts"
+import type { ClientInstance } from "@hyper-fetch/core";
+import { rowType } from "@hyper-fetch/db";
+import type { SocketInstance } from "@hyper-fetch/sockets";
+import { trailbaseCollection } from "@hyper-fetch/trailbase/db";
+
+import type { TodosInsert, TodosRow } from "./trail.types";
+
+export const createCollections = ({ client, socket }: { client: ClientInstance; socket?: SocketInstance }) => ({
+  todos: trailbaseCollection(rowType<TodosRow, TodosInsert>(), { client, socket, api: "todos", key: "id" }),
+});
+```
+
+Create the db from it:
+
+```ts title="src/db/index.ts"
+import { createDb } from "@hyper-fetch/db";
+
+import { createCollections } from "./trail.db";
+import { client, socket } from "./client";
+
+export const db = createDb(createCollections({ client, socket }));
+```
+
+Only record APIs with `enable_subscriptions: true` get the socket. When none has it, `createCollections` takes only the
+client. Collections typed with `rowType` do not validate rows. Write a schema for the record APIs whose rows you want
+checked.
+
+---
+
+## Types
+
+| Column                                       | `Row`       | `Insert`      | `Update`  |
+| -------------------------------------------- | ----------- | ------------- | --------- |
+| `NOT NULL`, no default                       | `T`         | `T`, required | optional  |
+| Nullable                                     | `T \| null` | optional      | optional  |
+| With a default, or the `INTEGER` primary key | `T`         | optional      | optional  |
+
+| SQLite                                                         | TypeScript |
+| -------------------------------------------------------------- | ---------- |
+| `INTEGER`, `REAL`                                              | `number`   |
+| `TEXT`, a UUID `BLOB` key, and other `BLOB` columns (base64)   | `string`   |
+| A column checked with `jsonschema(...)`                        | `Json`     |
+| `ANY`                                                          | `unknown`  |
+
+A `TEXT` column checked with `json_valid` stays a `string`, as the schema reports it. Record API names become PascalCase
+type names: `todo_lists` gives `TodoListsRow`, `TodoListsInsert` and `TodoListsUpdate`. Columns are sorted by name.
+
+---
+
+## Collections
+
+`emit.collections` writes `<name>.db.ts` with one collection per record API:
+
+| Field     | Description                                                                          |
+| --------- | ------------------------------------------------------------------------------------ |
+| `preset`  | `"trailbase"` for `trailbaseCollection`                                              |
+| `include` | Record APIs to write collections for, by name or glob (`*` and `?`). Every one by default |
+| `exclude` | Record APIs to leave out, by name or glob                                            |
+| `tables`  | Options per record API, by its name                                                  |
+
+| Option     | Description                                                                       |
+| ---------- | --------------------------------------------------------------------------------- |
+| `key`      | The primary key column. Required: the schema does not say which column it is      |
+| `version`  | A column that grows with every change, such as `updated_at`                       |
+| `pageSize` | How many records one list request asks for                                       |
+
+A record API without `key` gets types but no collection, and `generate` lists it:
+
+```txt
+✔ src/db/trail.types.ts written, src/db/trail.db.ts written
+⚠ warn   audit: not read, the server refused to hand out its schema. Add SCHEMA to its acl_world in traildepot/config.textproto, or to its acl_authenticated and send a user's Authorization in headers.
+⚠ warn   notes: no collection, the backend does not say which column is its primary key. Name its key in emit.collections.tables.notes.key.
+```
+
+A record API name, key or `version` column that does not exist fails the run with the option's path, so a migration
+that renames a column shows up at generation.
+
+---
+
+## Troubleshooting
+
+| Problem                                         | Cause and fix                                                                    |
+| ----------------------------------------------- | -------------------------------------------------------------------------------- |
+| `Set it to the server's URL`                    | `source` is empty. The environment variable is not set where the CLI runs         |
+| `Cannot find the TrailBase config`              | `config` does not point at the server's `config.textproto`                       |
+| `the connection was refused`                    | The server is not running, or the URL is wrong                                   |
+| `not read, the server refused`                  | The record API does not grant `SCHEMA` to the request. See [Let the CLI read the schema](#let-the-cli-read-the-schema) |
+| `not read, the server has no such record API`   | The config lists a record API the running server does not have. Restart the server, or point `config` at its depot |
+| `Expected 1 type arguments` on `rowType`        | Update `@hyper-fetch/db` to a version with `rowType<Row, Insert>`                |
+
+---
+
+:::secondary Summary
+
+- `reader: "trailbase"` takes the record APIs from `config.textproto` and reads each one's schema from the running
+  server. Each record API needs `SCHEMA` in its ACL.
+- `<name>.types.ts` holds `Row`, `Insert` and `Update` for each record API.
+- `<name>.db.ts` holds one collection per record API whose key the config names, with the socket for record APIs that
+  enable subscriptions.
+
+:::
+
+## Next steps
+
+<LinkCard
+  type="docs"
+  title="Collections from Postgres"
+  description="The postgres reader, for PostgREST and Supabase."
+  to="/docs/cli/database-collections"
+/>
+
+<LinkCard type="docs" title="TrailBase" description="trailbaseCollection and subscriptions." to="/docs/db/trailbase" />

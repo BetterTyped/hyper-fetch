@@ -1,5 +1,6 @@
 import { CONFIG_FILE_NAMES, findConfigFile, loadConfigFile } from "config/hyper-fetch-config";
 import type { ConfigEntry, SdkEntry } from "config/hyper-fetch-config";
+import { isSchemaEntry } from "config/hyper-fetch-config";
 import * as fs from "fs-extra";
 import { createRequire } from "node:module";
 import * as path from "node:path";
@@ -32,12 +33,12 @@ export const readProjectConfig = async (cwd: string): Promise<ProjectConfig> => 
   }
 };
 
-/** A database entry has no integrity, the database is read live */
-const integrityOf = (entry: ConfigEntry) => (entry.reader === "postgres" ? undefined : entry.integrity);
+/** A database or TrailBase entry has no integrity, it is read live */
+const integrityOf = (entry: ConfigEntry) => (isSchemaEntry(entry) ? entry.integrity : undefined);
 
 const isSameEntry = (a: ConfigEntry, b: ConfigEntry) => {
   return (
-    (a.reader === "postgres") === (b.reader === "postgres") &&
+    isSchemaEntry(a) === isSchemaEntry(b) &&
     a.source === b.source &&
     integrityOf(a) === integrityOf(b) &&
     a.output === b.output

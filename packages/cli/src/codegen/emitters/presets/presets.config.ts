@@ -1,7 +1,10 @@
 import { z } from "zod";
 
 /** The collection presets the emitter writes collections with */
-export const collectionPresets = ["postgrest", "supabase"] as const;
+export const collectionPresets = ["postgrest", "supabase", "trailbase"] as const;
+
+/** A collection preset */
+export type CollectionPreset = (typeof collectionPresets)[number];
 
 const tableConfigSchema = z
   .object({
@@ -32,35 +35,48 @@ const tableConfigSchema = z
       .nonnegative()
       .optional()
       .describe("How long a loaded subset is kept after the last query stopped using it, in milliseconds"),
+    pageSize: z.number().int().positive().optional().describe("How many records one list request asks for (trailbase)"),
   })
   .strict();
 
-const collectionsConfigSchema = z
-  .object({
-    preset: z.enum(collectionPresets).describe("The collection preset the collections are made with"),
-    include: z
-      .array(z.string().min(1))
-      .optional()
-      .describe("Tables to write collections for, by name or glob (`*`). Every table with a key by default."),
-    exclude: z.array(z.string().min(1)).optional().describe("Tables to leave out, by name or glob (`*`)"),
-    tables: z
-      .record(z.string(), tableConfigSchema)
-      .optional()
-      .describe("Options per table, by table name. They are never inferred from the schema."),
-  })
-  .strict();
+const createCollectionsConfigSchema = <const Presets extends readonly [CollectionPreset, ...CollectionPreset[]]>(
+  presets: Presets,
+) =>
+  z
+    .object({
+      preset: z.enum(presets).describe("The collection preset the collections are made with"),
+      include: z
+        .array(z.string().min(1))
+        .optional()
+        .describe("Tables to write collections for, by name or glob (`*`). Every table with a key by default."),
+      exclude: z.array(z.string().min(1)).optional().describe("Tables to leave out, by name or glob (`*`)"),
+      tables: z
+        .record(z.string(), tableConfigSchema)
+        .optional()
+        .describe("Options per table, by table name. They are never inferred from the schema."),
+    })
+    .strict();
 
-/** What a database entry writes besides its types */
-export const tablesEmitSchema = z
-  .object({
-    collections: collectionsConfigSchema
-      .optional()
-      .describe("Writes `<name>.db.ts` with one collection per table, made with the preset"),
-  })
-  .strict();
+/** What a database entry writes besides its types, with the presets its reader's backend serves */
+const createTablesEmitSchema = <const Presets extends readonly [CollectionPreset, ...CollectionPreset[]]>(
+  presets: Presets,
+) =>
+  z
+    .object({
+      collections: createCollectionsConfigSchema(presets)
+        .optional()
+        .describe("Writes `<name>.db.ts` with one collection per table, made with the preset"),
+    })
+    .strict();
+
+/** The `emit` options of a `postgres` entry: its tables are served by PostgREST, alone or in Supabase */
+export const postgresEmitSchema = createTablesEmitSchema(["postgrest", "supabase"]);
+
+/** The `emit` options of a `trailbase` entry */
+export const trailbaseEmitSchema = createTablesEmitSchema(["trailbase"]);
 
 /** The `emit.collections` options of a database entry */
-export type CollectionsConfig = z.infer<typeof collectionsConfigSchema>;
+export type CollectionsConfig = z.infer<ReturnType<typeof createCollectionsConfigSchema<typeof collectionPresets>>>;
 
 /** The options of one table in `emit.collections.tables` */
 export type TableConfig = z.infer<typeof tableConfigSchema>;

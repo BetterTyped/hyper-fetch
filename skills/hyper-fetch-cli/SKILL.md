@@ -281,6 +281,38 @@ schema document:
 - Unknown tables or columns in `tables`, and options the preset does not take, fail the run with the option's path.
 - Connect with a role that can only log in: the reader reads `pg_catalog` only, never rows. It uses no prepared
   statements, so Supabase's poolers work. The password is never printed.
+- Without a connection, `reader: "postgrest"` reads PostgREST's root document (Swagger 2.0, URL or saved file) and
+  writes the same files: `{ name, reader: "postgrest", source: "http://localhost:3000/", headers?, output,
+  columns?: { posts: { readOnly: ["id"], hasDefault: ["tags"] } }, emit }`. Keys come from the `<pk/>` notes. The
+  document does not mark identity, serial or generated columns, nor `'{}'` defaults: fill them in with `columns`, or
+  inserts require them. `Accept-Profile` in `headers` picks a schema other than the first. Views get the key of their
+  table.
+
+## Collections from a TrailBase server
+
+An entry with `reader: "trailbase"` reads the record APIs of a running TrailBase server:
+
+```ts
+{
+  name: "trail",
+  reader: "trailbase",
+  source: "http://localhost:4000", // undefined fails with "Set it to the server's URL"
+  config: "traildepot/config.textproto", // default; its record_apis are the APIs read
+  headers: { Authorization: "Bearer <token>" }, // optional, for SCHEMA granted in acl_authenticated
+  output: "src/db",
+  emit: { collections: { preset: "trailbase", tables: { todos: { key: "id", version: "updated_at", pageSize: 100 } } } },
+}
+```
+
+- Each record API needs `SCHEMA` in `acl_world` (or `acl_authenticated` plus `headers`). One that refuses gets no
+  types; the command prints `<api>: not read, <reason>`. The run fails only when none can be read.
+- Writes `<Api>Row`, `<Api>Insert`, `<Api>Update` per record API, columns sorted by name: `INTEGER`/`REAL` ->
+  `number`, `TEXT`/`BLOB`/UUID -> `string`, `jsonschema(...)` columns -> `Json`, `ANY` -> `unknown`. Inserts make
+  columns optional unless the Insert schema requires them (defaults, nullable columns and the `INTEGER` key are optional).
+- The schema does not mark the key: `tables.<api>.key` is required for a collection, otherwise
+  `<api>: no collection, the backend does not say which column is its primary key`.
+- `<name>.db.ts` exports `createCollections({ client, socket })`, `socket` optional; only record APIs with
+  `enable_subscriptions: true` get it. Options: `key`, `version`, `pageSize`.
 
 ## `init`
 

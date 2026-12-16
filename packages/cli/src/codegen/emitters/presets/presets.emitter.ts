@@ -11,8 +11,12 @@ type PresetName = CollectionsConfig["preset"];
 type Preset = {
   module: string;
   factory: string;
-  /** Whether the preset takes a socket */
-  socket: boolean;
+  /** The option that names the table: `table`, or `api` for a TrailBase record API */
+  tableOption: "table" | "api";
+  /**
+   * Whether the preset takes a socket: every collection gets it, only collections of live tables get it, or none
+   */
+  socket: "required" | "optional" | "none";
   /** The per-table options of the config the preset accepts, besides `key` */
   options: readonly (keyof TableConfig)[];
 };
@@ -21,14 +25,23 @@ const presets: Record<PresetName, Preset> = {
   postgrest: {
     module: "@hyper-fetch/postgrest/db",
     factory: "postgrestCollection",
-    socket: false,
+    tableOption: "table",
+    socket: "none",
     options: ["version", "select", "gcTime"],
   },
   supabase: {
     module: "@hyper-fetch/supabase/db",
     factory: "supabaseCollection",
-    socket: true,
+    tableOption: "table",
+    socket: "required",
     options: ["version", "stable", "select", "gcTime"],
+  },
+  trailbase: {
+    module: "@hyper-fetch/trailbase/db",
+    factory: "trailbaseCollection",
+    tableOption: "api",
+    socket: "optional",
+    options: ["version", "pageSize"],
   },
 };
 
@@ -143,6 +156,9 @@ const resolveKey = (table: TableModel, config: TableConfig | undefined): { key: 
   if (table.kind === "view") {
     return { reason: `it is a view, and views have no primary key. ${configHint}.` };
   }
+  if (!table.primaryKey) {
+    return { reason: `the backend does not say which column is its primary key. ${configHint}.` };
+  }
   if (table.primaryKey.length === 0) {
     return { reason: `it has no primary key. ${configHint}.` };
   }
@@ -182,12 +198,16 @@ const assertTableConfig = (preset: PresetName, table: TableModel, config: TableC
   config.stable?.forEach((column) => assertColumn("stable", column));
 };
 
+/** Whether the collection of a table gets the socket */
+const takesSocket = (preset: Preset, table: TableModel) =>
+  preset.socket === "required" || (preset.socket === "optional" && table.live === true);
+
 /** The options object of one collection: the table and key from the schema, every other option from the config */
-const printOptions = (preset: Preset, { table, key }: { table: string; key: string }, config?: TableConfig) => {
+const printOptions = (preset: Preset, { table, key }: { table: TableModel; key: string }, config?: TableConfig) => {
   const entries = [
     "client",
-    ...(preset.socket ? ["socket"] : []),
-    `table: ${JSON.stringify(table)}`,
+    ...(takesSocket(preset, table) ? ["socket"] : []),
+    `${preset.tableOption}: ${JSON.stringify(table.name)}`,
     `key: ${JSON.stringify(key)}`,
     ...preset.options.flatMap((option) =>
       config?.[option] === undefined ? [] : [`${option}: ${JSON.stringify(config[option])}`],
@@ -236,7 +256,7 @@ export const emitCollections = ({
   );
 
   const skipped: SkippedTable[] = [];
-  const collections: { table: string; key: string }[] = [];
+  const collections: { table: TableModel; key: string }[] = [];
   selected.forEach((table) => {
     const result = resolveKey(table, getTableConfig(table.name));
     if ("reason" in result) {
@@ -248,20 +268,24 @@ export const emitCollections = ({
       skipped.push({ table: table.name, reason: `its primary key "${result.key}" is not a string or a number.` });
       return;
     }
-    collections.push({ table: table.name, key: result.key });
+    collections.push({ table, key: result.key });
   });
 
   const typeImports = collections.flatMap(({ table }) => {
-    const names = getTableTypeNames(table);
+    const names = getTableTypeNames(table.name);
     return [names.insert, names.row];
   });
-  const params = preset.socket
-    ? "{ client, socket }: { client: ClientInstance; socket: SocketInstance }"
-    : "{ client }: { client: ClientInstance }";
+  // A preset whose socket is optional takes one only when a collection subscribes with it
+  const socket = collections.some(({ table }) => takesSocket(preset, table)) ? preset.socket : "none";
+  const params = {
+    required: "{ client, socket }: { client: ClientInstance; socket: SocketInstance }",
+    optional: "{ client, socket }: { client: ClientInstance; socket?: SocketInstance }",
+    none: "{ client }: { client: ClientInstance }",
+  }[socket];
   const members = collections.map(({ table, key }) => {
-    const names = getTableTypeNames(table);
-    const options = printOptions(preset, { table, key }, getTableConfig(table));
-    return `  ${printLiteralKey(table)}: ${preset.factory}(rowType<${names.row}, ${names.insert}>(), ${options}),`;
+    const names = getTableTypeNames(table.name);
+    const options = printOptions(preset, { table, key }, getTableConfig(table.name));
+    return `  ${printLiteralKey(table.name)}: ${preset.factory}(rowType<${names.row}, ${names.insert}>(), ${options}),`;
   });
 
   const code = [
@@ -269,7 +293,7 @@ export const emitCollections = ({
     [
       `import type { ClientInstance } from "@hyper-fetch/core";`,
       `import { rowType } from "@hyper-fetch/db";`,
-      ...(preset.socket ? [`import type { SocketInstance } from "@hyper-fetch/sockets";`] : []),
+      ...(socket === "none" ? [] : [`import type { SocketInstance } from "@hyper-fetch/sockets";`]),
       `import { ${preset.factory} } from "${preset.module}";`,
     ].join("\n"),
     ...(typeImports.length > 0 ? [`import type { ${typeImports.join(", ")} } from "${typesModule}";`] : []),
@@ -278,7 +302,7 @@ export const emitCollections = ({
       ` * One collection per table, made with \`${preset.factory}\`. Pass the result to \`createDb\`.`,
       ` *`,
       ` * @example`,
-      ` * const db = createDb(createCollections(${preset.socket ? "{ client, socket }" : "{ client }"}));`,
+      ` * const db = createDb(createCollections(${socket === "none" ? "{ client }" : "{ client, socket }"}));`,
       ` */`,
       `export const createCollections = (${params}) => ({`,
       ...members,
