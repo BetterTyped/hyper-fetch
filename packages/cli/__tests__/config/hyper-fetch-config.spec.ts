@@ -72,12 +72,15 @@ describe("Config [ hyper-fetch.config ]", () => {
         output: "src",
         emit: { collections: true },
         collections: {
-          post: {
-            key: "id",
-            version: "updatedAt",
-            list: { rows: "items", cursor: "meta.next", cursorParam: "cursor" },
+          validate: false,
+          resources: {
+            post: {
+              key: "id",
+              version: "updatedAt",
+              list: { rows: "items", cursor: "meta.next", cursorParam: "cursor" },
+            },
+            comment: { list: false },
           },
-          comment: { list: false },
         },
       };
       fs.writeFileSync(file, `export default { sdks: [${JSON.stringify(entry)}] };`);
@@ -152,8 +155,13 @@ describe("Config [ hyper-fetch.config ]", () => {
       ],
       [
         "a list that is neither false nor options",
-        '{ sdks: [{ name: "pets", source: "a.json", output: "src", collections: { pet: { list: true } } }] }',
-        "collections.pet.list",
+        '{ sdks: [{ name: "pets", source: "a.json", output: "src", collections: { resources: { pet: { list: true } } } }] }',
+        "collections.resources.pet.list",
+      ],
+      [
+        "a validate that is not on or off",
+        '{ sdks: [{ name: "pets", source: "a.json", output: "src", collections: { validate: "all" } }] }',
+        "collections.validate",
       ],
       ["no default export", "undefined", "Invalid config"],
     ])("should name the file and the problem for %s", async (_, value, problem) => {

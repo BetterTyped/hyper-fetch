@@ -3,10 +3,11 @@ import * as prettier from "prettier";
 
 import type { Document } from "../../openapi/openapi.types";
 import { createTypeBaseName } from "../../openapi/utils";
+import type { Schema } from "../json-schema";
+import { getType, isSchema } from "../json-schema";
 import type { EmitterOperation } from "../operations";
 import { getEmitterOperations, getMediaType } from "../operations";
-import type { Schema } from "../schema";
-import { getType, isSchema } from "../schema";
+import { emitSchemas } from "../schema/schema";
 
 /** What the config sets for one generated collection. Explicit values win over everything the emitter reads. */
 export type CollectionOverrides = {
@@ -29,18 +30,33 @@ export type CollectionOverrides = {
       };
 };
 
+/** The `collections` config of an SDK entry */
+export type ResourceCollectionsConfig = {
+  /**
+   * Validates rows with generated schemas, written to `<name>.schemas.ts`. `false` types them with `rowType<T>()`
+   * instead: no runtime checks and a smaller output.
+   * @default true
+   */
+  validate?: boolean;
+  /** What the schema does not tell about each collection, by collection name */
+  resources?: Record<string, CollectionOverrides>;
+};
+
 export type EmitCollectionsOptions = {
   /** The document the SDK was generated from, with every `$ref` resolved */
   document: Document;
   /** The module the SDK is imported from, as in `./petstore.sdk` */
   sdkImport: string;
-  /** Overrides by collection name */
-  collections?: Record<string, CollectionOverrides>;
+  /** The module the generated schemas are imported from, as in `./petstore.schemas` */
+  schemasImport: string;
+  collections?: ResourceCollectionsConfig;
 };
 
 export type EmitCollectionsResult = {
   /** The code of `<name>.db.ts` */
   code: string;
+  /** The code of `<name>.schemas.ts`, when the collections validate rows and there is at least one */
+  schemas?: string;
   /** Why a resource got no collection, or a part of one, one line each */
   skipped: string[];
 };
@@ -229,7 +245,7 @@ const getList = ({
     if (wrapped.length !== 1) {
       skipped.push(
         `${resource.name}: no list, GET ${list.path} does not return rows of GET ${resource.read.path}. ` +
-          `Declare the collection of its rows by hand, or set collections.${resource.name}.list.rows`,
+          `Declare the collection of its rows by hand, or set collections.resources.${resource.name}.list.rows`,
       );
       return "false";
     }
@@ -255,9 +271,20 @@ const getList = ({
   return options.length > 0 ? `{ ${options.join(", ")} }` : "";
 };
 
+/** `posts` to `postsSchema`, an identifier no other schema of the file has */
+const getSchemaName = (collectionName: string, taken: Set<string>) => {
+  const base = `${collectionName.replaceAll(/[^\w$]/g, "_").replace(/^(?=\d)/, "_")}Schema`;
+  let name = base;
+  for (let index = 2; taken.has(name); index += 1) {
+    name = `${base}${index}`;
+  }
+  return name;
+};
+
 /**
  * Writes the code of `<name>.db.ts`: `createCollections(sdk)`, a collection for every resource of the document, built
- * with `.resource()` and typed with `rowType<T>()`. A resource is a path whose `GET P/{param}` returns an object. Its
+ * with `.resource()`. Rows are checked by the generated schemas of `<name>.schemas.ts`, or typed with `rowType<T>()`
+ * when `validate` is false. A resource is a path whose `GET P/{param}` returns an object. Its
  * `GET P` becomes the list when it returns the same rows, `POST P` inserts, `PATCH` or `PUT P/{param}` updates and
  * `DELETE P/{param}` deletes. What cannot be read from the document comes from `collections`, and every resource or
  * list left out is listed in `skipped` with the reason.
@@ -265,18 +292,20 @@ const getList = ({
 export const emitCollections = async ({
   document,
   sdkImport,
-  collections = {},
+  schemasImport,
+  collections: { validate = true, resources = {} } = {},
 }: EmitCollectionsOptions): Promise<EmitCollectionsResult> => {
   const skipped: string[] = [];
   const operations = getEmitterOperations(document);
   const find = (keys: string[]) => operations.find((operation) => operation.sdkPath === keys.join("."));
   const rowTypes: string[] = [];
+  const schemas: { name: string; schema: Schema; type: string }[] = [];
 
   const entries = findResources(operations, skipped).flatMap((resource) => {
-    const override = collections[resource.name] ?? {};
+    const override = resources[resource.name] ?? {};
     const { key, reason } = findKey(resource, override.key);
     if (!key) {
-      skipped.push(`${resource.name}: ${reason}. Set collections.${resource.name}.key`);
+      skipped.push(`${resource.name}: ${reason}. Set collections.resources.${resource.name}.key`);
       return [];
     }
 
@@ -304,6 +333,11 @@ export const emitCollections = async ({
 
     const rowType = `${createTypeBaseName(resource.read.id)}ResponseType`;
     rowTypes.push(rowType);
+    let rows = `rowType<${rowType}>()`;
+    if (validate) {
+      rows = getSchemaName(resource.name, new Set(schemas.map(({ name }) => name)));
+      schemas.push({ name: rows, schema: resource.row, type: rowType });
+    }
     const collectionOptions = [`key: ${JSON.stringify(key)}`];
     if (override.version) {
       collectionOptions.push(`version: ${JSON.stringify(override.version)}`);
@@ -311,17 +345,23 @@ export const emitCollections = async ({
     const node = `sdk${resource.keys.map((name) => (/^[A-Za-z_$][\w$]*$/.test(name) ? `.${name}` : `[${JSON.stringify(name)}]`)).join("")}`;
 
     return [
-      `  ${JSON.stringify(resource.name)}: collection(rowType<${rowType}>(), { ${collectionOptions.join(", ")} }).resource(${node}, {
+      `  ${JSON.stringify(resource.name)}: collection(${rows}, { ${collectionOptions.join(", ")} }).resource(${node}, {
     ${options.join(",\n    ")},
   }),`,
     ];
   });
 
+  const typeImports = validate ? ["SdkSchema"] : [...new Set(rowTypes), "SdkSchema"];
+  const schemaImport =
+    schemas.length > 0
+      ? `import { ${schemas.map(({ name }) => name).join(", ")} } from ${JSON.stringify(schemasImport)};`
+      : "";
   const code = `// Generated by @hyper-fetch/cli from the API schema. Changes are overwritten when the SDK is generated again.
 import type { SdkInstance } from "@hyper-fetch/core";
-import { collection, rowType } from "@hyper-fetch/db";
+import { ${validate ? "collection" : "collection, rowType"} } from "@hyper-fetch/db";
 
-import type { ${[...new Set(rowTypes), "SdkSchema"].join(", ")} } from ${JSON.stringify(sdkImport)};
+import type { ${typeImports.join(", ")} } from ${JSON.stringify(sdkImport)};
+${schemaImport}
 
 /**
  * Creates a collection for every resource of the API, built with \`.resource()\` on the SDK. Pass them to \`createDb\`.
@@ -334,5 +374,15 @@ ${entries.join("\n")}
 });
 `;
 
-  return { code: await prettier.format(code, PRETTIER_OPTIONS), skipped };
+  const result: EmitCollectionsResult = { code: await prettier.format(code, PRETTIER_OPTIONS), skipped };
+  if (schemas.length > 0) {
+    // The input is the row: `.resource()` inserts complete rows, so the insert type is the row type
+    result.schemas = await emitSchemas({
+      imports: [
+        `import type { ${[...new Set(schemas.map(({ type }) => type))].join(", ")} } from ${JSON.stringify(sdkImport)};`,
+      ],
+      schemas: schemas.map(({ name, schema, type }) => ({ name, schema, input: type, output: type })),
+    });
+  }
+  return result;
 };

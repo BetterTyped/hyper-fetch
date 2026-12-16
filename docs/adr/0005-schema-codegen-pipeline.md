@@ -184,8 +184,11 @@ const db = createDb(createCollections(sdk));
   `page` and `version` are never guessed. They come from the config:
 
 ```ts
-{ collections: { pet: { version: "updatedAt", list: { rows: "items", cursor: "meta.next", cursorParam: "cursor" } } } }
+{ collections: { resources: { pet: { version: "updatedAt", list: { rows: "items", cursor: "meta.next" } } } } }
 ```
+
+The per-collection options sit under `resources`, next to `validate`, so a collection named `validate` stays
+configurable.
 
 - Rows are validated by default with **generated schemas** (see "Generated schemas" below), so the file adds no
   validation library and still checks every row. `validate: false` in the entry's `collections` config writes

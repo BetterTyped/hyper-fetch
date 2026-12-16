@@ -178,16 +178,19 @@ describe("cli commands [ Generate ] in a project", () => {
           source: "./resources.json",
           output: "src/api",
           emit: { collections: true },
-          collections: { files: { key: "name" } },
+          collections: { resources: { files: { key: "name" } } },
         }],
       };`);
 
       await run();
 
       expect(fs.readFileSync(path.join(cwd, "src/api/api.db.ts"), "utf8")).toContain(
-        'files: collection(rowType<GetFileResponseType>(), { key: "name" })',
+        'files: collection(filesSchema, { key: "name" })',
       );
-      expect(succeeded()).toStrictEqual(["src/api/api.sdk.ts written, src/api/api.db.ts written"]);
+      expect(fs.readFileSync(path.join(cwd, "src/api/api.schemas.ts"), "utf8")).toContain("export const filesSchema");
+      expect(succeeded()).toStrictEqual([
+        "src/api/api.sdk.ts written, src/api/api.db.ts written, src/api/api.schemas.ts written",
+      ]);
       expect(output.getOutput()).toContain("GET /avatars/{userId}: the response is not an object");
       expect(output.getOutput()).not.toContain("files: no key");
     });
