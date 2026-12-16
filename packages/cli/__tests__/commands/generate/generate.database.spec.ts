@@ -6,7 +6,7 @@ import ora from "ora";
 
 import { captureOutput, mockExit } from "../../shared/cli";
 import { startDatabase } from "../../shared/database";
-import { postgrestHeaders, startPostgrest } from "../../shared/postgrest-server";
+import { postgrestHeaders, recordedDocument, startPostgrest } from "../../shared/postgrest-server";
 import { createSpinnerMock } from "../../shared/ora.mock";
 
 vi.mock("ora", () => ({ default: vi.fn(() => createSpinnerMock()) }));
@@ -102,6 +102,32 @@ describe("cli commands [ Generate ] from a database", () => {
     );
     expect(fs.readFileSync(path.join(cwd, "src/db/app.db.ts"), "utf8")).toContain("kitchen: postgrestCollection(");
     expect(output.getOutput()).toContain("warn   pair: no collection, its primary key has 2 columns");
+  });
+
+  it.each([
+    ["the schema of Accept-Profile", { source: "postgrest", headers: { "accept-profile": "codegen" } }, "codegen"],
+    ["public for a saved document", { source: "postgrest.json" }, "public"],
+  ])("should read Supabase's types in %s", async (_, given, schema) => {
+    fs.writeJsonSync(path.join(cwd, "postgrest.json"), recordedDocument);
+    fs.mkdirpSync(path.join(cwd, "src/db"));
+    // A declaration file, so the import drops `.d.ts`
+    fs.writeFileSync(path.join(cwd, "src/db/database.types.d.ts"), "export type Database = {};");
+    writeConfig({
+      name: "app",
+      reader: "postgrest",
+      output: "src/db",
+      ...given,
+      source: given.source === "postgrest" ? postgrestUrl : given.source,
+      emit: { collections: { preset: "supabase", types: { supabase: "src/db/database.types.d.ts" } } },
+    });
+
+    await run();
+
+    expect(exit).toHaveBeenCalledWith(0);
+    expect(fs.existsSync(path.join(cwd, "src/db/app.types.ts"))).toBeFalse();
+    const code = fs.readFileSync(path.join(cwd, "src/db/app.db.ts"), "utf8");
+    expect(code).toContain(`import type { Database } from "./database.types";`);
+    expect(code).toContain(`rowType<Database["${schema}"]["Tables"]["kitchen"]["Row"]`);
   });
 
   it("should leave the files of a schema that did not change", async () => {

@@ -124,6 +124,61 @@ describe("Postgres reader", () => {
     expect(result.status).toBe(0);
   });
 
+  it("should type collections with the Database type supabase gen types wrote, and write no types", async () => {
+    const result = await generateDatabase({
+      name: "app",
+      reader: "postgres",
+      source: connectionString,
+      schema: "codegen",
+      output: "__temp__",
+      cwd: __dirname,
+      emit: {
+        collections: {
+          preset: "supabase",
+          types: { supabase: path.relative(__dirname, path.join(fixtures, "fixture.database.types.ts")) },
+          tables: { kitchen_titles: { key: "id" } },
+        },
+      },
+    });
+
+    expect(result.files.map((file) => path.basename(file.path))).toStrictEqual(["app.db.ts"]);
+    const code = fs.readFileSync(path.join(temp, "app.db.ts"), "utf8");
+    expect(code).toContain(`import type { Database } from "../../../../backend/fixture.database.types";`);
+    const typed = typecheck({
+      "check.ts": [
+        `import type { Database } from "${path.join(fixtures, "fixture.database.types")}";`,
+        `import type { createCollections } from "./app.db";`,
+        `type Collections = ReturnType<typeof createCollections>;`,
+        `type Tables = Database["codegen"]["Tables"];`,
+        `type RowOf<C> = C extends { __types?: { row: infer Row } } ? Row : never;`,
+        `type InputOf<C> = C extends { __types?: { input: infer Input } } ? Input : never;`,
+        equalHelper,
+        `same<RowOf<Collections["kitchen"]>, Tables["kitchen"]["Row"]>(true);`,
+        `same<InputOf<Collections["kitchen"]>, Tables["kitchen"]["Insert"]>(true);`,
+        `same<RowOf<Collections["kitchen_titles"]>, Database["codegen"]["Views"]["kitchen_titles"]["Row"]>(true);`,
+      ].join("\n"),
+    });
+
+    expect(typed.stdout).toBe("");
+    expect(typed.status).toBe(0);
+  });
+
+  it("should fail when the Supabase types file does not exist", async () => {
+    const generating = generateDatabase({
+      name: "app",
+      reader: "postgres",
+      source: connectionString,
+      schema: "codegen",
+      output: "__temp__",
+      cwd: __dirname,
+      emit: { collections: { preset: "supabase", types: { supabase: "database.types.ts" } } },
+    });
+
+    await expect(generating).rejects.toThrow(
+      `Cannot find the Supabase types at ${path.join(__dirname, "database.types.ts")}. Set emit.collections.types.supabase to the file \`supabase gen types\` writes.`,
+    );
+  });
+
   it("should list the tables that get no collection, with the reason", async () => {
     const result = await generateDatabase({
       name: "app",
