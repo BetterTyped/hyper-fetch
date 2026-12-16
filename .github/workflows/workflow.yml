@@ -207,9 +207,10 @@ jobs:
       - name: Install node_modules on cache miss
         if: steps.cache-node-modules.outputs.cache-hit != 'true'
         run: pnpm install --frozen-lockfile
-      # The type specs read core and db from their builds, and nx builds them with the package
-      - name: Build the package and what it imports
-        run: pnpm exec nx run postgrest:build
+      # The type specs read core and db from their builds, and nx builds them with the package. The CLI's
+      # Postgres reader specs type-check files that import `@hyper-fetch/supabase/db`, so supabase is built too.
+      - name: Build the packages and what they import
+        run: pnpm exec nx run-many -t build -p postgrest supabase
       # The `tests` job runs these specs on a PostgREST fake. Here they run against Postgres and PostgREST in Docker.
       - name: Test against PostgREST
         run: pnpm --filter @hyper-fetch/postgrest test:backend
@@ -280,6 +281,10 @@ jobs:
       # The `tests` job runs the specs that mock TrailBase. These start a TrailBase server in Docker and run against it.
       - name: Test against TrailBase
         run: pnpm test:trailbase
+      # The reader's specs type-check files that import `@hyper-fetch/trailbase/db`, which resolves to the build.
+      # nx builds core, sockets and db with it.
+      - name: Build the TrailBase adapter and what it imports
+        run: pnpm exec nx run trailbase:build
       - name: Test the CLI's TrailBase reader
         run: pnpm --filter @hyper-fetch/cli test:trailbase
 
