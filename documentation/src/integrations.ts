@@ -15,7 +15,7 @@ const HonoIcon = isBrowser() ? require("../static/img/integration-hono.svg").def
 const ElysiaIcon = isBrowser() ? require("../static/img/integration-elysia.svg").default : () => null;
 const OrpcIcon = isBrowser() ? require("../static/img/integration-orpc.svg").default : () => null;
 const TrpcIcon = isBrowser() ? require("../static/img/integration-trpc.svg").default : () => null;
-// const RestIcon = isBrowser() ? require("../static/img/integration-rest.svg").default : () => null;
+const RestIcon = isBrowser() ? require("../static/img/integration-rest.svg").default : () => null;
 // const StrapiIcon = isBrowser() ? require("../static/img/integration-strapi.svg").default : () => null;
 // const HasuraIcon = isBrowser() ? require("../static/img/integration-hasura.svg").default : () => null;
 // const AppwriteIcon = isBrowser() ? require("../static/img/integration-appwrite.svg").default : () => null;
@@ -358,6 +358,18 @@ export const integrations: Section[] = [
     ...palette.pink,
     category: "Adapter",
     package: "orpc",
+    isNew: true,
+  },
+  {
+    label: "PostgREST",
+    description: "Query Supabase, Neon and self-hosted PostgREST with typed requests and live db collections.",
+    dir: "adapter-postgrest",
+    isPackage: true,
+    paths: ["adapter-postgrest"],
+    img: RestIcon,
+    ...palette.emerald,
+    category: "Adapter",
+    package: "postgrest",
     isNew: true,
   },
   {

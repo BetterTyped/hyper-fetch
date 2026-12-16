@@ -435,6 +435,96 @@ describe("db [ Offline ]", () => {
     });
   });
 
+  describe("when a collection opts out of persistence", () => {
+    const setupLocal = (options: DbOptions) => {
+      const client = createHttpClient();
+      const requests = createRequests(client);
+      const load = { rows: (response: { items: Post[] }) => response.items, where: byTeam };
+      const post = collection(rowType<Post>(), { key: "id" }).load(requests.getTeamFullPosts, load);
+      const local = collection(rowType<Post>(), { key: "id", persist: false }).load(requests.getTeamFullPosts, load);
+      const db = createDb({ post, local }, options);
+      return { client, db, api: createApi(server) };
+    };
+
+    const loadBoth = async (db: ReturnType<typeof setupLocal>["db"]) => {
+      const posts = db.post.where((post) => eq(post.teamId, 1));
+      const locals = db.local.where((post) => eq(post.teamId, 1));
+      const stops = [posts.subscribe(() => {}), locals.subscribe(() => {})];
+      await vi.waitFor(() => expect(locals.getSnapshot().status).toBe("ready"));
+      await vi.waitFor(() => expect(posts.getSnapshot().status).toBe("ready"));
+      return () => stops.forEach((stop) => stop());
+    };
+
+    it("never stores or restores its rows, while the other collections persist", async () => {
+      const storage = createMemoryStorage();
+      const first = setupLocal({ persistence: { storage }, tabs: false });
+      first.api.get("/teams/:teamId/full-posts", () => ({ data: { items: [createPost(1)] } }));
+      const stop = await loadBoth(first.db);
+      await flush();
+      expect([...storage.items.keys()].filter((key) => key.includes(":rows:"))).toStrictEqual([
+        "hf-db:default:rows:post",
+      ]);
+      stop();
+      first.db.destroy();
+
+      const second = setupLocal({ persistence: { storage }, tabs: false });
+      await second.db.ready;
+      expect(second.db.post.local().getSnapshot().data?.map((post) => post.id)).toStrictEqual([1]);
+      expect(second.db.local.local().getSnapshot().data).toStrictEqual([]);
+      second.db.destroy();
+    });
+
+    it("waits for the network without the restore's timeout", async () => {
+      const storage = createMemoryStorage();
+      const { db, api } = setupLocal({ persistence: { storage, networkTimeout: 1 }, tabs: false });
+      const release = deferred();
+      api.get("/teams/:teamId/full-posts", async () => {
+        await release.promise;
+        return { data: { items: [createPost(1)] } };
+      });
+      const posts = db.post.where((post) => eq(post.teamId, 1));
+      const locals = db.local.where((post) => eq(post.teamId, 1));
+      const stops = [posts.subscribe(() => {}), locals.subscribe(() => {})];
+      await vi.waitFor(() => expect(posts.getSnapshot()).toMatchObject({ status: "ready", data: [] }));
+      expect(locals.getSnapshot().status).toBe("loading");
+      release.resolve();
+      await vi.waitFor(() => expect(locals.getSnapshot().data).toHaveLength(1));
+      stops.forEach((stop) => stop());
+      db.destroy();
+    });
+
+    it("leaves its storage key alone on clear and drops its rows from memory", async () => {
+      const storage = createMemoryStorage({ "hf-db:default:rows:local": "kept" });
+      const { db, api } = setupLocal({ persistence: { storage }, tabs: false });
+      api.get("/teams/:teamId/full-posts", () => ({ data: { items: [createPost(1)] } }));
+      const stop = await loadBoth(db);
+      stop();
+      await db.clear();
+      expect(storage.items.get("hf-db:default:rows:local")).toBe("kept");
+      expect(storage.items.has("hf-db:default:rows:post")).toBeFalse();
+      expect(db.local.local().getSnapshot().data).toStrictEqual([]);
+      db.destroy();
+    });
+
+    it("never forwards its rows to the tab that persists", async () => {
+      const storage = createMemoryStorage();
+      const hub = createChannelHub();
+      const locks = createLocks();
+      const leader = setupLocal({ persistence: { storage }, tabs: { locks, channel: hub.create() } });
+      const follower = setupLocal({ persistence: { storage }, tabs: { locks, channel: hub.create() } });
+      await leader.db.ready;
+      await follower.db.ready;
+      follower.api.get("/teams/:teamId/full-posts", () => ({ data: { items: [createPost(1)] } }));
+      const stop = await loadBoth(follower.db);
+      await vi.waitFor(() => expect(leader.db.post.findOne(1).local().getSnapshot().data?.id).toBe(1));
+      await flush();
+      expect(leader.db.local.local().getSnapshot().data).toStrictEqual([]);
+      stop();
+      leader.db.destroy();
+      follower.db.destroy();
+    });
+  });
+
   describe("when several tabs share the storage", () => {
     it("lets one tab replay the outbox and tells the others the outcome", async () => {
       const storage = createMemoryStorage();

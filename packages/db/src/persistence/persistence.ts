@@ -14,7 +14,8 @@ type PersistedOutbox = { format: number; entries: TransactionRecord[] };
 
 /**
  * Persists server rows, loaded subsets and the outbox under a scope, such as the user id. Rows of another db version
- * are cleared, because the server holds a copy. The outbox is never cleared with them.
+ * are cleared, because the server holds a copy. The outbox is never cleared with them. Collections declared with
+ * `persist: false` are left out.
  */
 export class Persistence {
   readonly networkTimeout: number;
@@ -41,7 +42,7 @@ export class Persistence {
 
   /** Restores every collection and returns the persisted outbox */
   restore = async (): Promise<TransactionRecord[]> => {
-    await Promise.all([...this.db.collections.values()].map((collection) => this.restoreCollection(collection)));
+    await Promise.all(this.persistedCollections().map((collection) => this.restoreCollection(collection)));
     return this.loadOutbox();
   };
 
@@ -93,7 +94,11 @@ export class Persistence {
     if (!this.db.isLeader || !this.db.isReady) {
       return;
     }
-    [...collections].forEach((collection) => this.scheduled.add(collection));
+    [...collections].forEach((collection) => {
+      if (collection.persisted) {
+        this.scheduled.add(collection);
+      }
+    });
     if (this.timer || this.scheduled.size === 0) {
       return;
     }
@@ -117,7 +122,7 @@ export class Persistence {
     this.scheduled.clear();
     await Promise.all([
       this.remove(`${this.prefix}:outbox`),
-      ...[...this.db.collections.keys()].map((name) => this.remove(`${this.prefix}:rows:${name}`)),
+      ...this.persistedCollections().map(({ name }) => this.remove(`${this.prefix}:rows:${name}`)),
     ]);
   };
 
@@ -125,6 +130,8 @@ export class Persistence {
     clearTimeout(this.timer);
     this.timer = undefined;
   };
+
+  private persistedCollections = () => [...this.db.collections.values()].filter((collection) => collection.persisted);
 
   private restoreCollection = async (collection: CollectionRuntime) => {
     const key = `${this.prefix}:rows:${collection.name}`;

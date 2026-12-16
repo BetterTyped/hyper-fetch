@@ -8,12 +8,12 @@ description:
   eq/gt/gte/lt/lte/inArray/and/or/not, op server-only operators), explain(), optimistic writes with mutate
   (insert/update/delete, onSuccess keep/refetch/sync), db.transaction with named mutationFn, dependsOn, offline outbox,
   persistence with codecs, tabs, dehydrate/state for server rendering, inspect/onChange for devtools, relayConnection
-  for GraphQL, firestoreCollection from @hyper-fetch/firebase/db, convexQueryCollection from
-  @hyper-fetch/convex/db, and useLiveQuery, useLiveInfiniteQuery, DbProvider and
-  useDb from @hyper-fetch/react. Use when code imports @hyper-fetch/db or calls collection, createDb, useLiveQuery, or
-  when the task is normalized or shared client data, a list and detail that must stay in step, related records or joins,
-  live updates from sockets, Firestore or Convex into lists, a collection loaded from WebSocket snapshots with no REST endpoint,
-  optimistic updates without rollback code, or offline writes.
+  for GraphQL, firestoreCollection from @hyper-fetch/firebase/db, postgrestCollection from @hyper-fetch/postgrest/db for
+  Supabase, Neon and PostgREST, convexQueryCollection from @hyper-fetch/convex/db, and useLiveQuery,
+  useLiveInfiniteQuery, DbProvider and useDb from @hyper-fetch/react. Use when code imports @hyper-fetch/db or calls
+  collection, createDb, useLiveQuery, or when the task is normalized or shared client data, a list and detail that must
+  stay in step, related records or joins, live updates from sockets, Firestore or Convex into lists, a collection loaded
+  from WebSocket snapshots with no REST endpoint, optimistic updates without rollback code, or offline writes.
 ---
 
 # HyperFetch DB
@@ -265,6 +265,10 @@ const post = db.post.insert(draft);
 db.comment.insert(comment, { dependsOn: [post] });
 ```
 
+`collection(schema, { key: "id", persist: false })` leaves a collection out of `persistence`, for a backend that keeps
+its own copy on the device: its rows and subsets are never stored or restored, and `db.clear()` only drops them from
+memory. The outbox still persists its writes.
+
 ### Infinite lists
 
 ```tsx
@@ -339,6 +343,21 @@ const Post = firestoreCollection(PostSchema, { client, socket, path: "posts", ke
 document id. Every operator except `or`/`not` and every `orderBy` is sent as a Firestore constraint, `onSnapshot` keeps
 subsets live, and writes use `setDoc`/`updateDoc`/`deleteDoc` with Firestore's own local writes (no optimistic layer, no
 outbox). Inserts need the key.
+
+### PostgREST, Supabase and Neon
+
+```ts
+import { PostgrestAdapter } from "@hyper-fetch/postgrest";
+import { postgrestCollection } from "@hyper-fetch/postgrest/db";
+
+const client = createClient({ url: POSTGREST_URL }).setAdapter(PostgrestAdapter());
+const Post = postgrestCollection(PostSchema, { client, table: "posts", key: "id", select: "*,author:users(*)" });
+```
+
+`client` must use `PostgrestAdapter()`. Every operator except `or`/`not`, every `orderBy` and `limit` is sent as a
+PostgREST filter, reads by key batch into `in.(...)`, and writes return the stored row (`Prefer: return=representation`)
+with the optimistic layer and outbox on. No syncs: PostgREST has no change stream. See the `hyper-fetch-postgrest`
+skill.
 
 ### Convex
 

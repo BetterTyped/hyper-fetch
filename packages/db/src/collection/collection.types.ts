@@ -545,6 +545,8 @@ export type CollectionConfig = {
   version?: string;
   validate: "client" | "all";
   gcTime?: number;
+  /** `false` when the collection's rows and loaded subsets are never persisted */
+  persist?: boolean;
   compare?: Partial<Record<string, (left: any, right: any) => number>>;
   loaders: readonly LoaderConfig[];
   syncs: readonly SyncConfig[];
@@ -567,6 +569,13 @@ export type CollectionOptions<Row, KeyField extends string> = {
    * destroyed.
    */
   gcTime?: number;
+  /**
+   * Whether the db's `persistence` stores this collection's rows and loaded subsets, `true` by default. `false` suits a
+   * collection whose backend keeps its own copy on the device, such as a local database that syncs itself: its rows
+   * are never stored, restored or forwarded to the tab that persists, and `db.clear()` removes them from memory only.
+   * Writes that go through the outbox are still persisted with it.
+   */
+  persist?: boolean;
   /**
    * How to order the values of a field the client would order differently from the backend. `gt`, `gte`, `lt`, `lte`
    * and `orderBy` on the field use it, and so does `version`. Without it, numbers compare by value, strings by code

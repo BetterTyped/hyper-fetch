@@ -377,6 +377,7 @@ const emptyConfig = (options: CollectionOptions<any, string>, schema?: StandardS
   version: options.version,
   validate: options.validate ?? "client",
   gcTime: options.gcTime,
+  persist: options.persist,
   compare: options.compare,
   loaders: [],
   syncs: [],

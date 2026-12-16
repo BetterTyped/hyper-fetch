@@ -223,10 +223,9 @@ export abstract class BaseSubset {
     }
   };
 
-  /** With persistence, a subset that restored no rows shows an empty result once the network took too long */
+  /** In a persisted collection, a subset that restored no rows shows an empty result once the network took too long */
   protected startNetworkTimeout = () => {
-    const { persistence } = this.collection.db;
-    if (!persistence || this.hasLoaded) {
+    if (!this.collection.persisted || this.hasLoaded) {
       return;
     }
     return setTimeout(() => {
@@ -237,7 +236,7 @@ export abstract class BaseSubset {
       this.loadedAt = 0;
       this.invalidated = true;
       this.notify();
-    }, persistence.networkTimeout);
+    }, this.collection.db.persistence!.networkTimeout);
   };
 
   /** Whether the load in flight loads the whole subset, rather than its next page */

@@ -20,6 +20,7 @@ dependents.
 | `packages/adapter-graphql`        | `@hyper-fetch/graphql`         | `graphql`         |
 | `packages/adapter-orpc`           | `@hyper-fetch/orpc`            | `orpc`            |
 | `packages/adapter-convex`         | `@hyper-fetch/convex`          | `convex`          |
+| `packages/adapter-postgrest`      | `@hyper-fetch/postgrest`       | `postgrest`       |
 | `packages/adapter-firebase`       | `@hyper-fetch/firebase`        | `firebase`        |
 | `packages/adapter-firebase-admin` | `@hyper-fetch/firebase-admin`  | `firebase-admin`  |
 | `packages/hono`                   | `@hyper-fetch/hono`            | `hono`            |

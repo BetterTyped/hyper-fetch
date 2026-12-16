@@ -1,0 +1,118 @@
+---
+sidebar_position: 1
+title: PostgREST Adapter for HyperFetch, with Supabase and Neon
+description:
+  Send PostgREST requests from HyperFetch to Supabase, Neon or self-hosted PostgREST, with repeated filters, caching and
+  React hooks.
+sidebar_label: Overview
+---
+
+# PostgREST Adapter for HyperFetch
+
+`@hyper-fetch/postgrest` sends HyperFetch requests to [PostgREST](https://postgrest.org), the REST API over Postgres
+behind Supabase and Neon's Data API. It is the fetch adapter with one addition: query params written as PostgREST reads
+them, so one column can carry several filters.
+
+:::tip Purpose
+
+1. **PostgREST filters as written**: `[["likes", "gte.3"], ["likes", "lt.8"]]` sends both filters on `likes`.
+2. **Every PostgREST server**: Supabase, Neon's Data API and self-hosted PostgREST, with authentication on your client.
+3. **Live db collections**: [`postgrestCollection`](/docs/db/postgrest) declares a `@hyper-fetch/db` collection for a
+   table.
+
+:::
+
+---
+
+## Install
+
+`@hyper-fetch/core` is a peer dependency, and `@hyper-fetch/db` is one too when you use `@hyper-fetch/postgrest/db`.
+
+```bash npm2yarn2pnpm
+npm install @hyper-fetch/core @hyper-fetch/postgrest
+```
+
+---
+
+## Setup
+
+1. Set the adapter on your client and add the headers your server needs.
+
+```ts title="client.ts"
+import { createClient } from "@hyper-fetch/core";
+import { PostgrestAdapter } from "@hyper-fetch/postgrest";
+
+export const client = createClient({ url: "https://<project>.supabase.co/rest/v1" })
+  .setAdapter(PostgrestAdapter())
+  .onAuth((request) =>
+    request.setHeaders({ ...request.headers, apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${getToken()}` }),
+  );
+```
+
+2. Create a request with `PostgrestQueryParams` as its query params.
+
+```ts title="api/posts.ts"
+import type { PostgrestQueryParams } from "@hyper-fetch/postgrest";
+
+import { client } from "./client";
+
+export const getPosts = client.createRequest<{ response: Post[]; queryParams: PostgrestQueryParams }>()({
+  endpoint: "/posts",
+});
+```
+
+3. Send it, or pass it to a hook such as [`useFetch`](/docs/react/hooks/use-fetch).
+
+```ts title="send.ts"
+const { data, error } = await getPosts.send({
+  queryParams: [
+    ["select", "id,title"],
+    ["likes", "gte.3"],
+    ["likes", "lt.8"],
+    ["order", "likes.desc"],
+  ],
+});
+// GET /posts?select=id%2Ctitle&likes=gte.3&likes=lt.8&order=likes.desc
+```
+
+---
+
+## How it maps
+
+| PostgREST                           | HyperFetch                                                  |
+| ----------------------------------- | ----------------------------------------------------------- |
+| table or view path, `/rpc/<name>`   | request `endpoint`                                          |
+| filters, `select`, `limit`          | `queryParams` as `[name, value]` pairs, in order            |
+| repeated `order`                    | one `order` parameter, joined with commas                   |
+| `Prefer`, `apikey`, `Authorization` | request `headers`, or `onAuth` on the client                |
+| JSON body                           | `payload`                                                   |
+| error body (`code`, `message`)      | `error`, with `status`; `send()` resolves and never rejects |
+
+Query params that are not a list of pairs, such as `{ select: "id" }` or a string, are written as on the fetch adapter.
+
+---
+
+## Differences from the HTTP adapter
+
+- Only the query params change. Options, headers, timeouts, retries and the response are the fetch adapter's.
+- A list of pairs keeps every repeated name, so write each PostgREST filter as its own pair. Values are URL-encoded for
+  you, but quoting inside `in.(...)` lists is yours, as PostgREST defines it.
+
+:::secondary Summary
+
+- `PostgrestAdapter()` is the fetch adapter with PostgREST query params.
+- `PostgrestQueryParams` pairs keep repeated filters and join `order` entries.
+- `postgrestCollection` from `@hyper-fetch/postgrest/db` builds db collections on it.
+
+:::
+
+## Next steps
+
+<LinkCard
+  type="docs"
+  title="PostgREST collections"
+  description="Declare a @hyper-fetch/db collection for a Postgres table in one call."
+  to="/docs/db/postgrest"
+/>
+
+- Related: [Supabase Auth](/docs/integrations/supabase-auth/overview), [Headers](/docs/guides/core/basics/headers).

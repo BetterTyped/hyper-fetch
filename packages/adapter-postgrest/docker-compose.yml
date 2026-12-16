@@ -1,0 +1,33 @@
+# Postgres and PostgREST for `pnpm test:backend`. The seed creates the `api` schema, its roles and a `reset` function
+# the specs call before each test.
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - ./__tests__/backend/seed.sql:/docker-entrypoint-initdb.d/seed.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+  postgrest:
+    image: postgrest/postgrest:v16.8
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGRST_DB_URI: postgres://authenticator:authenticator@db:5432/postgres
+      PGRST_DB_SCHEMAS: api
+      PGRST_DB_ANON_ROLE: web_anon
+      # The health check asks the admin server on the container's own localhost
+      PGRST_ADMIN_SERVER_HOST: localhost
+      PGRST_ADMIN_SERVER_PORT: "3001"
+    ports:
+      - "3790:3000"
+    healthcheck:
+      test: ["CMD", "postgrest", "--ready"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
