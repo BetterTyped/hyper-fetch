@@ -1,0 +1,200 @@
+---
+sidebar_position: 4.6
+title: DB TrailBase
+description:
+  "trailbaseCollection declares a live @hyper-fetch/db collection for a TrailBase record API: filters run on the server,
+  and its subscription streams every change."
+sidebar_label: TrailBase
+---
+
+# TrailBase
+
+`trailbaseCollection` from `@hyper-fetch/trailbase/db` declares a whole db collection for a
+[TrailBase](https://trailbase.io) record API in one call. Queries become TrailBase filters, a subscription keeps every
+loaded query live, and writes are optimistic and wait in the outbox while offline.
+
+:::tip Purpose
+
+1. **One call**: list loads, reads by key, writes and live changes come from the record API, schema and key.
+2. **Every operator on the server**: `eq`, `gt`, `gte`, `lt`, `lte`, `inArray` and `orderBy` become TrailBase's
+   `filter[...]` and `order` params.
+3. **Live by default**: one subscription to the record API updates every loaded query, also when a row leaves a filter.
+4. **Nothing missed**: a gap in the event sequence reconnects the socket, and every live query loads again.
+
+:::
+
+---
+
+## Setup
+
+```bash npm2yarn2pnpm
+npm install @hyper-fetch/core @hyper-fetch/sockets @hyper-fetch/db @hyper-fetch/trailbase
+```
+
+```ts title="db.ts"
+import { Client } from "@hyper-fetch/core";
+import { Socket } from "@hyper-fetch/sockets";
+import { createDb } from "@hyper-fetch/db";
+import { TrailBaseSocketAdapter } from "@hyper-fetch/trailbase";
+import { trailbaseCollection } from "@hyper-fetch/trailbase/db";
+
+const client = new Client({ url: "http://localhost:4000" });
+const socket = new Socket({
+  url: "http://localhost:4000",
+  adapter: TrailBaseSocketAdapter(),
+});
+
+const Todo = trailbaseCollection(TodoSchema, {
+  client,
+  socket,
+  api: "todos",
+  key: "id",
+});
+
+export const db = createDb({ todo: Todo });
+```
+
+- `api` is the name of the record API in TrailBase's config, not the table. Enable `enable_subscriptions` on it for the
+  socket.
+- `key` is the primary key column: an `INTEGER` or a UUID. Make it optional in the schema to let TrailBase assign it.
+- The client uses the default fetch adapter. Without `socket`, the collection loads and refetches, but other clients'
+  changes reach it only on the next load.
+- Signed-in users send their auth token in the client's `onAuth` and in the socket's `adapterOptions.headers`.
+
+---
+
+## Queries
+
+```ts title="Query todos"
+const query = db.todo
+  .where((todo) => and(eq(todo.done, 0), inArray(todo.priority, [1, 2])))
+  .orderBy((todo) => todo.priority, "desc");
+// GET /api/records/v1/todos?filter[$and][0][done][$eq]=0
+//   &filter[$and][1][$or][0][priority][$eq]=1&filter[$and][1][$or][1][priority][$eq]=2
+//   &order=-priority,id&limit=50
+```
+
+| db                       | TrailBase                                                  |
+| ------------------------ | ---------------------------------------------------------- |
+| `eq(field, value)`       | `filter[field][$eq]=value`, `[$is]=NULL` for null          |
+| `gt`, `gte`, `lt`, `lte` | `[$gt]`, `[$gte]`, `[$lt]`, `[$lte]`                       |
+| `inArray(field, values)` | `$or` of `$eq`, since TrailBase has no `in`                |
+| `orderBy(field, "desc")` | `order=-field`, always ending with the key                 |
+| pages, `fetchNextPage`   | the records after the last one, as conditions on the order |
+| `limit(n)`               | `limit=n&count=true`                                       |
+| `findOne(key)`           | `GET /api/records/v1/todos/<key>`, a 404 finds nothing     |
+
+- Conditions joined by a top-level `and` are sent to the server. `or` and `not` run on the rows the db holds, so the
+  types refuse them on a list that is not loaded whole.
+- Booleans are sent as `1` and `0` and dates as ISO text, the way SQLite stores them. `null` sorts first ascending and
+  last descending on the server and on the client.
+
+---
+
+## Pages
+
+Every list loads in pages, default 50 records, change it with `pageSize`. `fetchNextPage` loads the records after the
+last one in the query's order, as conditions on the ordered fields (keyset pagination), so a list pages in any order,
+not only by key, and never skips or repeats a record when others are added.
+
+```ts title="A feed by date"
+const feed = db.todo
+  .orderBy((todo) => todo.created, "desc")
+  .infinite({ pageSize: 20 });
+await feed.fetchNextPage();
+```
+
+- A page with fewer records than `pageSize` is the last.
+- A query with `limit(n)` loads pages of `n` and asks TrailBase to count the records that follow (`count=true`), which
+  costs a `COUNT` on the server for each page.
+- TrailBase sends at most 1,024 records a request.
+
+---
+
+## Live changes
+
+With `socket`, the collection subscribes once to `GET /api/records/v1/<api>/subscribe/*`, and every insert, update and
+delete updates the queries it belongs to.
+
+- The subscription is not filtered. TrailBase checks a subscription's filter against the new record only, so a record
+  that stops matching would never leave the query.
+- TrailBase keeps no history of events. A gap in the event sequence, a loss reported by the server, or a stream that
+  breaks means events may be missing, so the socket reconnects and every live query loads again.
+- A refused subscription, for example without read access, ends with a `TrailBaseSubscriptionError` in `db.onError`.
+
+---
+
+## Writes
+
+```ts title="Write todos"
+await db.todo.insert({ title: "New", priority: 1, done: 0 });
+await db.todo.update(id, { done: 1 });
+await db.todo.delete(id);
+```
+
+| db                 | TrailBase                           | Confirmed by                                   |
+| ------------------ | ----------------------------------- | ---------------------------------------------- |
+| `insert(row)`      | `POST /api/records/v1/todos`        | the change event, or without a key a list load |
+| `update(id, data)` | `PATCH /api/records/v1/todos/<id>`  | the record's change event                      |
+| `delete(id)`       | `DELETE /api/records/v1/todos/<id>` | the record's change event                      |
+
+- Writes show at once and wait in the db's outbox while offline. Without a socket, the db confirms them by loading the
+  record again.
+- An insert without the key leaves it to TrailBase, which answers with the new id only. The db then loads the lists the
+  row belongs to again to find it.
+- To insert with the key, give an integer for an `INTEGER` key, or for a UUID key the URL-safe base64 of its 16 bytes,
+  which is how TrailBase writes UUIDs in JSON.
+- Like every db write, they resolve with `{ success, data, error }` and never reject.
+
+---
+
+## Changes without the db
+
+`TrailBaseSocketAdapter` works without the db. The topic is the record API, or the API and a record id, and each
+change arrives with its sequence number in `extra.seq`.
+
+```ts title="Listen to changes"
+import type { TrailBaseChangeEvent } from "@hyper-fetch/trailbase";
+
+const onTodo = socket.createListener<TrailBaseChangeEvent<Todo>>()({
+  topic: "todos",
+});
+
+onTodo.listen(({ data, extra }) => {
+  if ("Insert" in data) console.log(extra.seq, data.Insert.title);
+});
+```
+
+- `topic: "todos/12"` listens to one record. Listener `queryParams` are TrailBase filters, such as
+  `{ "filter[done][$eq]": 0 }`, with the caveat above: a record leaving the filter sends nothing.
+- The adapter only receives, so `emit` throws.
+
+:::note When to use it
+
+- Use it when several views read the same TrailBase records and every view has to stay live.
+- Use plain requests to the record API when one screen reads its own data once.
+
+:::
+
+---
+
+:::secondary Summary
+
+- `trailbaseCollection(schema, { client, socket, api, key })` declares loads, pages, live changes and writes.
+- Conditions and orders run on the server, and pages follow any order.
+- One subscription keeps every query live, and a missed event reloads them.
+
+:::
+
+## Next steps
+
+<LinkCard
+  type="docs"
+  title="DB overview"
+  description="Collections, loaders, syncs and live queries."
+  to="/docs/db/overview"
+/>
+
+- Runnable example: [TrailBase todos](/examples/db/trailbase) shows live changes from another client and a reload
+  after missed events.
+- Related: [`useLiveQuery`](/docs/react/db/use-live-query), [Listeners](/docs/sockets/listener).

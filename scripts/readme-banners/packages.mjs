@@ -246,6 +246,32 @@ if (error?.defined && error.code === "NOT_FOUND") {
 }`,
   },
   {
+    id: "trailbase",
+    pkg: "@hyper-fetch/trailbase",
+    logo: "integration-trailbase.svg",
+    accent: "#0273aa",
+    accentTo: "#fbc646",
+    headline: ["TrailBase records.", "Live in one call."],
+    description:
+      "Record APIs as live db collections. Filters and orders run on the server, every change streams in, and missed events reload.",
+    chips: [
+      ["database", "Record APIs"],
+      ["activity", "Live changes"],
+      ["list-filter", "Server filters"],
+    ],
+    file: "db.ts",
+    language: "typescript",
+    code: `const Todo = trailbaseCollection(TodoSchema, {
+  client,
+  socket,
+  api: "todos",
+  key: "id",
+});
+const db = createDb({ todo: Todo });
+
+const open = db.todo.where((todo) => eq(todo.done, 0));`,
+  },
+  {
     id: "hono",
     pkg: "@hyper-fetch/hono",
     logo: "integration-hono.svg",

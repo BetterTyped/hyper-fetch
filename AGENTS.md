@@ -21,6 +21,7 @@ dependents.
 | `packages/adapter-orpc`           | `@hyper-fetch/orpc`            | `orpc`            |
 | `packages/adapter-convex`         | `@hyper-fetch/convex`          | `convex`          |
 | `packages/adapter-postgrest`      | `@hyper-fetch/postgrest`       | `postgrest`       |
+| `packages/adapter-trailbase`      | `@hyper-fetch/trailbase`       | `trailbase`       |
 | `packages/adapter-firebase`       | `@hyper-fetch/firebase`        | `firebase`        |
 | `packages/adapter-firebase-admin` | `@hyper-fetch/firebase-admin`  | `firebase-admin`  |
 | `packages/hono`                   | `@hyper-fetch/hono`            | `hono`            |
@@ -75,6 +76,14 @@ pnpm --filter @hyper-fetch/elysia test:bun
 
 ```bash
 pnpm test:firebase
+```
+
+- `trailbase` specs in `__tests__/backend` run against a TrailBase server in Docker, outside the package's `test`
+  target, so the affected command skips them. When `packages/adapter-trailbase`, `core`, `sockets` or `db` change, run
+  them too. They need Docker running, and CI runs them in the `trailbase-tests` job:
+
+```bash
+pnpm test:trailbase
 ```
 
 - To run one Firebase spec, wrap vitest in the emulators from the package directory:
