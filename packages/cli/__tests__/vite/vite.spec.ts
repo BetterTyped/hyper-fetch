@@ -132,6 +132,24 @@ describe("Vite plugin [ hyperFetch ]", () => {
       expect(readSdk()).toContain("export const createSdk = ");
     });
 
+    it("should leave database entries of the config to hyper-fetch generate", async () => {
+      fs.writeFileSync(
+        path.join(root, "hyper-fetch.config.ts"),
+        `export default { sdks: [
+          { name: "petstore", source: "./openapi.json", output: "src/api" },
+          { name: "app", reader: "postgres", source: "postgres://localhost:1/app", output: "src/db" },
+        ] };`,
+      );
+
+      await startDev({});
+
+      expect(readSdk()).toContain("export const createSdk = ");
+      expect(fs.existsSync(path.join(root, "src/db"))).toBeFalse();
+      expect(messages(info)).toContain(
+        "[hyper-fetch] app reads a database, run `hyper-fetch generate` to write its files",
+      );
+    });
+
     it("should prefer the sdks option over the config file", async () => {
       fs.writeFileSync(
         path.join(root, "hyper-fetch.config.ts"),

@@ -31,6 +31,8 @@ type FailureHandler = (entry: SdkEntry, error: unknown) => void;
  * Generates the SDKs of `hyper-fetch.config.ts`, or of the `sdks` option, when Vite starts in dev and in build. Files
  * are real and written only when their code changed, so editors and `tsc` see them and HMR runs only for real changes.
  *
+ * Entries with `reader: "postgres"` are left to `hyper-fetch generate`, since a build may not reach the database.
+ *
  * In dev, local sources are watched and regenerated on change, and the config file restarts the server. Remote sources
  * are fetched once, or at the `refresh` interval. A source that cannot be read logs a warning and keeps the files on
  * disk. In build, a source that cannot be read fails the build, unless it is remote and `offline` is `"use-existing"`.
@@ -73,7 +75,14 @@ export const hyperFetch = (options: HyperFetchPluginOptions = {}): Plugin => {
     }
     cwd = path.dirname(configFile);
     const config = await loadConfigFile(configFile);
-    return config.sdks;
+    // A database is read over a connection, which a build may not have, so `hyper-fetch generate` writes those files
+    const databases = config.sdks.filter((entry) => entry.reader === "postgres");
+    databases.forEach((entry) => {
+      logger.info(`${PREFIX} ${entry.name} reads a database, run \`hyper-fetch generate\` to write its files`, {
+        timestamp: true,
+      });
+    });
+    return config.sdks.filter((entry): entry is SdkEntry => entry.reader !== "postgres");
   };
 
   const generate = async (entry: SdkEntry) => {

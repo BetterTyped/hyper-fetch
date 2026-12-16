@@ -1,5 +1,5 @@
 import { CONFIG_FILE_NAMES, findConfigFile, loadConfigFile } from "config/hyper-fetch-config";
-import type { SdkEntry } from "config/hyper-fetch-config";
+import type { ConfigEntry, SdkEntry } from "config/hyper-fetch-config";
 import * as fs from "fs-extra";
 import { createRequire } from "node:module";
 import * as path from "node:path";
@@ -7,7 +7,7 @@ import * as path from "node:path";
 /** The config file of a project as `add` found it */
 export type ProjectConfig =
   | { status: "missing"; file: string }
-  | { status: "loaded"; file: string; sdks: SdkEntry[] }
+  | { status: "loaded"; file: string; sdks: ConfigEntry[] }
   | { status: "invalid"; file: string; reason: string };
 
 /** What `add` did to the config file */
@@ -32,8 +32,16 @@ export const readProjectConfig = async (cwd: string): Promise<ProjectConfig> => 
   }
 };
 
-const isSameEntry = (a: SdkEntry, b: SdkEntry) => {
-  return a.source === b.source && a.integrity === b.integrity && a.output === b.output;
+/** A database entry has no integrity, the database is read live */
+const integrityOf = (entry: ConfigEntry) => (entry.reader === "postgres" ? undefined : entry.integrity);
+
+const isSameEntry = (a: ConfigEntry, b: ConfigEntry) => {
+  return (
+    (a.reader === "postgres") === (b.reader === "postgres") &&
+    a.source === b.source &&
+    integrityOf(a) === integrityOf(b) &&
+    a.output === b.output
+  );
 };
 
 /**

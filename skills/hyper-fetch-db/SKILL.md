@@ -448,6 +448,13 @@ collection(PostSchema, { key: "id" }).load(getPosts, {
   `subscriber`; nothing throws.
 - `db.clear()` clears every tab; responses to requests sent before it are never written.
 
+## Generated collections
+
+For a Postgres database (PostgREST, Supabase), `@hyper-fetch/cli` can write the row types and one preset collection per
+table from the catalog: `reader: "postgres"` with `emit.collections` in `hyper-fetch.config.ts`. The output is
+`createCollections({ client, socket })`, used as `createDb(createCollections({ client, socket }))`. See the
+`hyper-fetch-cli` skill.
+
 ## Testing
 
 Mock requests with `request.setMock()` or at the network level. Collections run real requests, so any mock that answers

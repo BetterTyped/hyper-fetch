@@ -34,6 +34,7 @@
   },
   "scripts": {
     "test": "vitest run",
+    "test:backend": "docker compose -p hyper-fetch-cli-backend -f ../adapter-postgrest/docker-compose.yml -f __tests__/backend/docker-compose.yml up -d --wait && POSTGRES_URL=postgres://postgres:postgres@localhost:54390/postgres vitest run --config vitest.backend.config.ts; status=$?; docker compose -p hyper-fetch-cli-backend down; exit $status",
     "dev": "npx tsx ./src/cli/index.ts",
     "prebuild": "pnpm update:version",
     "build": "vite build",
@@ -70,6 +71,7 @@
     "lodash": "^4.17.21",
     "openapi-types": "^12.1.3",
     "ora": "^8.2.0",
+    "postgres": "^3.4.11",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "yaml": "^2.9.1",
@@ -84,6 +86,11 @@
     }
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "@hyper-fetch/db": "workspace:*",
+    "@hyper-fetch/postgrest": "workspace:*",
+    "@hyper-fetch/sockets": "workspace:*",
+    "@hyper-fetch/supabase": "workspace:*",
     "@types/fs-extra": "^11.0.4",
     "abortcontroller-polyfill": "^1.7.5"
   },
