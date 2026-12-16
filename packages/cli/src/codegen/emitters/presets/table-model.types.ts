@@ -36,8 +36,13 @@ export type TableModel = {
   name: string;
   /** Views have no key of their own, and their inserts and updates leave every column optional */
   kind: "table" | "view";
-  /** The primary key columns in key order, empty when there is none */
-  primaryKey: string[];
+  /** The primary key columns in key order, empty when there is none, and unset when the backend does not say */
+  primaryKey?: string[];
+  /**
+   * The backend pushes this table's changes, so presets whose socket is optional, such as `trailbase`, pass it the
+   * socket
+   */
+  live?: boolean;
   columns: ColumnModel[];
   /** The table's comment, printed as TSDoc */
   description?: string;
@@ -52,7 +57,10 @@ export type EnumModel = {
 
 /** Everything a database reader found, in the order the emitter prints it */
 export type DatabaseModel = {
-  /** Where the model was read from, without credentials, for the header of the generated files */
+  /**
+   * Where the model was read from, without credentials, for the header of the generated files, such as
+   * `schema "public" of postgres://reader@localhost/app`
+   */
   source: string;
   tables: TableModel[];
   enums: EnumModel[];

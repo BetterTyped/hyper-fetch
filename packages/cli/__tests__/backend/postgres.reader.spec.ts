@@ -50,7 +50,7 @@ describe("Postgres reader [ Backend ]", () => {
   it("should read every table and view with its kind and primary key", async () => {
     const model = await readPostgres({ connectionString, schema: "codegen" });
 
-    expect(model.source).toBe(`postgres://postgres@${new URL(connectionString).host}/postgres`);
+    expect(model.source).toBe(`schema "codegen" of postgres://postgres@${new URL(connectionString).host}/postgres`);
     expect(model.tables.map(({ name, kind, primaryKey }) => ({ name, kind, primaryKey }))).toStrictEqual([
       { name: "by_uuid", kind: "table", primaryKey: ["id"] },
       { name: "json_key", kind: "table", primaryKey: ["doc"] },

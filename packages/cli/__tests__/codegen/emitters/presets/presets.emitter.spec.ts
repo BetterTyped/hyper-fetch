@@ -213,6 +213,46 @@ describe("Codegen [ Preset emitter ]", () => {
       );
     });
 
+    it("should pass the socket of the trailbase preset to record APIs that enable subscriptions", () => {
+      const model = createModel([table("todos", { live: true }), table("notes")]);
+
+      const { code } = emit(model, { preset: "trailbase", tables: { todos: { pageSize: 50 } } });
+
+      expect(code).toContain(`import { trailbaseCollection } from "@hyper-fetch/trailbase/db";`);
+      expect(code).toContain(
+        "export const createCollections = ({ client, socket }: { client: ClientInstance; socket?: SocketInstance }) => ({",
+      );
+      expect(code).toContain(
+        `todos: trailbaseCollection(rowType<TodosRow, TodosInsert>(), { client, socket, api: "todos", key: "id", pageSize: 50 }),`,
+      );
+      expect(code).toContain(
+        `notes: trailbaseCollection(rowType<NotesRow, NotesInsert>(), { client, api: "notes", key: "id" }),`,
+      );
+    });
+
+    it("should take no socket in the trailbase preset when no record API enables subscriptions", () => {
+      const { code } = emit(createModel([table("notes")]), { preset: "trailbase" });
+
+      expect(code).not.toContain("SocketInstance");
+      expect(code).toContain("export const createCollections = ({ client }: { client: ClientInstance }) => ({");
+      expect(code).toContain("const db = createDb(createCollections({ client }));");
+    });
+
+    it("should skip a table whose backend does not say its key, unless the config names it", () => {
+      const model = createModel([table("notes", { primaryKey: undefined }), table("todos", { primaryKey: undefined })]);
+
+      const { code, skipped } = emit(model, { preset: "trailbase", tables: { todos: { key: "id" } } });
+
+      expect(skipped).toStrictEqual([
+        {
+          table: "notes",
+          reason:
+            "the backend does not say which column is its primary key. Name its key in emit.collections.tables.notes.key.",
+        },
+      ]);
+      expect(code).toContain(`todos: trailbaseCollection(`);
+    });
+
     it("should write the options of the config and infer none", () => {
       const model = createModel([
         table("posts", {
@@ -370,6 +410,16 @@ describe("Codegen [ Preset emitter ]", () => {
           "an option the preset does not accept",
           { preset: "postgrest", tables: { posts: { stable: ["id"] } } },
           "emit.collections.tables.posts.stable is not an option of the postgrest preset.",
+        ],
+        [
+          "a page size outside the trailbase preset",
+          { preset: "postgrest", tables: { posts: { pageSize: 10 } } },
+          "emit.collections.tables.posts.pageSize is not an option of the postgrest preset.",
+        ],
+        [
+          "a select in the trailbase preset",
+          { preset: "trailbase", tables: { posts: { select: "*" } } },
+          "emit.collections.tables.posts.select is not an option of the trailbase preset.",
         ],
       ])("should throw for %s", (_, config, message) => {
         expect(() => emit(model, config)).toThrow(message);
