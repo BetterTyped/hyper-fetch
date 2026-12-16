@@ -72,7 +72,7 @@ It lands in `swagger/v1/openapi.json`, and `rswag-api` serves it on `/api-docs/v
 Run the CLI in the frontend project while the server is running:
 
 ```bash title="frontend"
-npx hyper-fetch generate --template openapi --fileName rails.sdk.ts \
+npx hyper-fetch generate --fileName rails.sdk.ts \
   --overwrite --url http://localhost:3000/api-docs/v1/openapi.json
 ```
 
@@ -106,7 +106,7 @@ Every entry is a regular [Request](/docs/core/request), so it also works with `u
 
 ## Framework quirks
 
-- **JSON only**: rswag writes YAML by default. Keep `openapi_format = :json`, because the CLI does not read YAML.
+- **YAML or JSON**: rswag writes YAML by default, and the CLI reads both. Point `--url` at the file you keep.
 - **No running server**: pass the path of `swagger/v1/openapi.json` to `--url`. A local path is resolved from the
   frontend project.
 
@@ -120,7 +120,7 @@ Add a script so regenerating is one command locally and in CI. This one reads th
 ```json title="frontend/package.json"
 {
   "scripts": {
-    "api:generate": "hyper-fetch generate -t openapi -u ../server/swagger/v1/openapi.json -f rails.sdk.ts -o"
+    "api:generate": "hyper-fetch generate -u ../server/swagger/v1/openapi.json -f rails.sdk.ts -o"
   }
 }
 ```

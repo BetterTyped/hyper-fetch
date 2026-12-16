@@ -17,7 +17,7 @@ names the main tools, and then walks through the HyperFetch CLI from schema to a
 :::tip Purpose
 
 1.  **Pick an approach**: types only, a full generated client, or typed requests for a data layer.
-2.  **Generate** a typed SDK from an OpenAPI JSON schema with `npx @hyper-fetch/cli generate`.
+2.  **Generate** a typed SDK from an OpenAPI or Swagger schema with `npx @hyper-fetch/cli generate`.
 3.  **Use it** with `send()`, `useFetch` and `useSubmit`, and regenerate it in CI.
 
 :::
@@ -85,12 +85,12 @@ Seven steps take you from a schema to typed requests in React and a CI script.
 ### 1. Point the CLI at your schema
 
 ```bash title="Terminal"
-npx @hyper-fetch/cli@latest generate --template openapi \
+npx @hyper-fetch/cli@latest generate \
   --url https://petstore3.swagger.io/api/v3/openapi.json \
   --fileName petstore.sdk.ts
 ```
 
-`--template` is `openapi` or `swagger`. `--url` takes an `http(s)` URL or a JSON file path relative to `--cwd`. Leave a
+`--url` takes an `http(s)` URL or a file path relative to `--cwd`, OpenAPI 3 or Swagger 2.0, in JSON or YAML. Leave a
 flag out and the CLI asks for it. The prompt only accepts URLs, so pass local files with `--url`.
 
 The first run in a project without an `api.json` runs [`init`](/docs/cli/commands/init) for you. It creates `api.json` and
@@ -215,7 +215,7 @@ Add a script that never prompts:
 ```json title="package.json"
 {
   "scripts": {
-    "api:generate": "hyper-fetch generate -t openapi -u https://api.example.com/openapi.json -f api.sdk.ts -o"
+    "api:generate": "hyper-fetch generate -u https://api.example.com/openapi.json -f api.sdk.ts -o"
   }
 }
 ```
@@ -227,8 +227,8 @@ in CI and fail the build on a diff, or let the typecheck that follows catch the 
 
 ## Limits to know about
 
-- **JSON only.** The CLI parses the schema as JSON. Convert a YAML spec to JSON before generating.
-- **No auth for the schema URL.** There is no flag for headers. Download a protected spec first and pass the local path.
+- **Schema auth goes in the config file.** There is no flag for headers. Set `headers` on the SDK in
+  [`hyper-fetch.config.ts`](/docs/cli/commands/generate#generate-from-a-config-file), or download the spec first.
 - **camelCase path segments are handled for you.** `createSdk` turns camelCase keys into kebab-case URLs by default,
   so the generated file also exports `sdkPathSegments`, a map of the keys whose segment in the schema differs (like
   `findByStatus` in `/pet/findByStatus`). The generated `createSdk` passes it as the `pathSegments` option, and your own

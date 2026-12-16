@@ -137,10 +137,10 @@ describe("cli bundle", () => {
   });
 
   describe("when requiring built package", () => {
-    it("should expose the public api", () => {
+    it.each(["OpenapiRequestGenerator", "generateSdk", "defineConfig"])("should expose %s", (name) => {
       const output = execFileSync(
         process.execPath,
-        ["-e", `process.stdout.write(typeof require(${JSON.stringify(indexFile)}).OpenapiRequestGenerator)`],
+        ["-e", `process.stdout.write(typeof require(${JSON.stringify(indexFile)})[${JSON.stringify(name)}])`],
         { encoding: "utf-8" },
       );
 

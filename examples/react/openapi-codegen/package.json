@@ -8,7 +8,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "generate": "hyper-fetch generate --template openapi --url openapi/petstore.json --fileName petstore.sdk.ts --overwrite",
+    "generate": "hyper-fetch generate --url openapi/petstore.json --fileName petstore.sdk.ts --overwrite",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

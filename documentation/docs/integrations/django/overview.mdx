@@ -65,7 +65,7 @@ python manage.py spectacular --format openapi-json --file openapi.json
 Run the CLI in the frontend project and point it at the file:
 
 ```bash title="frontend"
-npx hyper-fetch generate --template openapi --fileName django.sdk.ts \
+npx hyper-fetch generate --fileName django.sdk.ts \
   --overwrite --url ../server/openapi.json
 ```
 
@@ -109,8 +109,8 @@ Every entry is a regular [Request](/docs/core/request), so it also works with `u
 
 - **Trailing slashes**: the endpoint mapper above adds the slash Django expects, so `POST` requests do not hit the
   `APPEND_SLASH` redirect. Skip it when your router has none (`DefaultRouter(trailing_slash=False)`).
-- **Serving the document**: add `SpectacularAPIView` to `urls.py` to serve it over HTTP. It returns YAML by default, so
-  pass the URL with `?format=json` to `--url`.
+- **Serving the document**: add `SpectacularAPIView` to `urls.py` to serve it over HTTP. It returns YAML by default, which
+  the CLI reads as it is.
 
 ---
 
@@ -122,7 +122,7 @@ Add a script so regenerating is one command locally and in CI. Run the `spectacu
 ```json title="frontend/package.json"
 {
   "scripts": {
-    "api:generate": "hyper-fetch generate -t openapi -u ../server/openapi.json -f django.sdk.ts -o"
+    "api:generate": "hyper-fetch generate -u ../server/openapi.json -f django.sdk.ts -o"
   }
 }
 ```
