@@ -216,8 +216,11 @@ one line here in the same change.
   `Update` types, read by the `postgres` or `trailbase` reader.
 - **Preset emitter** (ADR 0008): the emitter that writes one collection per table with a backend's collection preset,
   such as `supabaseCollection`, taking the table and key from the schema and every other option from the config.
-- **Insert type**: the type a collection's `insert` accepts, the second type of `rowType<Row, Insert>()`. Columns with
-  defaults are optional in it.
+- **Insert type**: the type a collection's `insert` accepts, the second type of `rowType<Row, Insert>()` or a schema's
+  input type. Columns with defaults are optional in it.
+- **Generated schema** (ADRs 0005 and 0008): a dependency-free Standard Schema object the generator writes for a
+  collection's rows, with a printed `validate`. Generated collections use one by default; `validate: false` writes
+  `rowType` instead.
 
 ## Tooling
 
