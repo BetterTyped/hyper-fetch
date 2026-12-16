@@ -57,26 +57,42 @@ const createCollectionsConfigSchema = <const Presets extends readonly [Collectio
     })
     .strict();
 
-/** What a database entry writes besides its types, with the presets its reader's backend serves */
-const createTablesEmitSchema = <const Presets extends readonly [CollectionPreset, ...CollectionPreset[]]>(
-  presets: Presets,
-) =>
-  z
-    .object({
-      collections: createCollectionsConfigSchema(presets)
-        .optional()
-        .describe("Writes `<name>.db.ts` with one collection per table, made with the preset"),
-    })
-    .strict();
+/** Where the collections of a Postgres entry take their row types from */
+const postgresTypesSchema = z
+  .object({
+    supabase: z
+      .string()
+      .min(1)
+      .describe(
+        "The file `supabase gen types` wrote, relative to the project, such as `./src/database.types.ts`. Collections are typed with its `Database` type, and no types file is written.",
+      ),
+  })
+  .strict();
 
-/** The `emit` options of a `postgres` entry: its tables are served by PostgREST, alone or in Supabase */
-export const postgresEmitSchema = createTablesEmitSchema(["postgrest", "supabase"]);
+/** The `emit` options of a `postgres` or `postgrest` entry: its tables are served by PostgREST, alone or in Supabase */
+export const postgresEmitSchema = z
+  .object({
+    collections: createCollectionsConfigSchema(["postgrest", "supabase"])
+      .extend({ types: postgresTypesSchema.optional().describe("Where the collections take their row types from") })
+      .strict()
+      .optional()
+      .describe("Writes `<name>.db.ts` with one collection per table, made with the preset"),
+  })
+  .strict();
 
 /** The `emit` options of a `trailbase` entry */
-export const trailbaseEmitSchema = createTablesEmitSchema(["trailbase"]);
+export const trailbaseEmitSchema = z
+  .object({
+    collections: createCollectionsConfigSchema(["trailbase"])
+      .optional()
+      .describe("Writes `<name>.db.ts` with one collection per record API, made with the preset"),
+  })
+  .strict();
 
 /** The `emit.collections` options of a database entry */
-export type CollectionsConfig = z.infer<ReturnType<typeof createCollectionsConfigSchema<typeof collectionPresets>>>;
+export type CollectionsConfig = z.infer<ReturnType<typeof createCollectionsConfigSchema<typeof collectionPresets>>> & {
+  types?: z.infer<typeof postgresTypesSchema>;
+};
 
 /** The options of one table in `emit.collections.tables` */
 export type TableConfig = z.infer<typeof tableConfigSchema>;

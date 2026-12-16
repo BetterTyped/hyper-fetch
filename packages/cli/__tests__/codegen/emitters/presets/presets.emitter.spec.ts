@@ -26,7 +26,7 @@ const createModel = (tables: TableModel[], enums: DatabaseModel["enums"] = []): 
 });
 
 const emit = (model: DatabaseModel, config: CollectionsConfig) =>
-  emitCollections({ model, config, typesModule: "./app.types", header: "// header" });
+  emitCollections({ model, config, types: { from: "generated", module: "./app.types" }, header: "// header" });
 
 describe("Codegen [ Preset emitter ]", () => {
   describe("when printing types", () => {
@@ -372,6 +372,23 @@ describe("Codegen [ Preset emitter ]", () => {
       expect(code).toContain(`"a.b": postgrestCollection(`);
       expect(code).not.toContain("log12:");
       expect(code).not.toContain("axb:");
+    });
+
+    it("should type collections with Supabase's Database type, and a view with its Row alone", () => {
+      const { code } = emitCollections({
+        model: createModel([table("posts"), table("post titles", { kind: "view", primaryKey: undefined })]),
+        config: { preset: "supabase", tables: { "post titles": { key: "id" } } },
+        types: { from: "supabase", module: "../database.types", schema: "blog" },
+        header: "// header",
+      });
+
+      expect(code).toContain(`import type { Database } from "../database.types";`);
+      expect(code).toContain(
+        `posts: supabaseCollection(rowType<Database["blog"]["Tables"]["posts"]["Row"], Database["blog"]["Tables"]["posts"]["Insert"]>(), {`,
+      );
+      expect(code).toContain(
+        `"post titles": supabaseCollection(rowType<Database["blog"]["Views"]["post titles"]["Row"]>(), {`,
+      );
     });
 
     it("should write an empty object when no table gets a collection", () => {

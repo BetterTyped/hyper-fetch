@@ -2,6 +2,14 @@ import type { CollectionsConfig, TableConfig } from "./presets.config";
 import { matchesGlob, printDoc, printKey, printLiteralKey, toTypeName } from "./presets.utils";
 import type { ColumnModel, ColumnType, DatabaseModel, TableModel } from "./table-model.types";
 
+/**
+ * Where the row types of the collections come from: the types file the emitter wrote, or the `Database` type
+ * `supabase gen types` wrote, read in one of its schemas
+ */
+export type CollectionTypes =
+  | { from: "generated"; module: string }
+  | { from: "supabase"; module: string; schema: string };
+
 /** A table the emitter wrote no collection for, and why */
 export type SkippedTable = { table: string; reason: string };
 
@@ -217,8 +225,22 @@ const printOptions = (preset: Preset, { table, key }: { table: TableModel; key: 
 };
 
 /**
+ * The `Row` and `Insert` types of a collection. A view takes `Row` alone from `Database`, because `supabase gen types`
+ * prints no `Insert` for a view Postgres cannot update.
+ */
+const getRowTypes = (types: CollectionTypes, table: TableModel) => {
+  if (types.from === "generated") {
+    const names = getTableTypeNames(table.name);
+    return [names.row, names.insert];
+  }
+  const group = table.kind === "view" ? "Views" : "Tables";
+  const base = `Database[${JSON.stringify(types.schema)}]["${group}"][${JSON.stringify(table.name)}]`;
+  return table.kind === "view" ? [`${base}["Row"]`] : [`${base}["Row"]`, `${base}["Insert"]`];
+};
+
+/**
  * Prints `<name>.db.ts`: a `createCollections` function that returns one collection per table, made with the
- * preset, and typed with `rowType<Row, Insert>()` from the types file. The table and key come from the schema. Every
+ * preset, and typed with `rowType<Row, Insert>()` from the types file or from Supabase's `Database` type. The table and key come from the schema. Every
  * other option comes from the config, because a wrong guess, such as a `version` column, loses writes without an error.
  *
  * Tables are emitted when `include` matches them (every table by default), `exclude` does not, and they have a key.
@@ -227,13 +249,13 @@ const printOptions = (preset: Preset, { table, key }: { table: TableModel; key: 
 export const emitCollections = ({
   model,
   config,
-  typesModule,
+  types,
   header,
 }: {
   model: DatabaseModel;
   config: CollectionsConfig;
-  /** The module the types are imported from, such as `./app.types` */
-  typesModule: string;
+  /** Where the row types come from, such as `{ from: "generated", module: "./app.types" }` */
+  types: CollectionTypes;
   header: string;
 }): { code: string; skipped: SkippedTable[] } => {
   const preset = presets[config.preset];
@@ -271,10 +293,10 @@ export const emitCollections = ({
     collections.push({ table, key: result.key });
   });
 
-  const typeImports = collections.flatMap(({ table }) => {
-    const names = getTableTypeNames(table.name);
-    return [names.insert, names.row];
-  });
+  const typeImports =
+    types.from === "supabase"
+      ? ["Database"]
+      : collections.flatMap(({ table }) => getRowTypes(types, table).toReversed());
   // A preset whose socket is optional takes one only when a collection subscribes with it
   const socket = collections.some(({ table }) => takesSocket(preset, table)) ? preset.socket : "none";
   const params = {
@@ -283,9 +305,9 @@ export const emitCollections = ({
     none: "{ client }: { client: ClientInstance }",
   }[socket];
   const members = collections.map(({ table, key }) => {
-    const names = getTableTypeNames(table.name);
     const options = printOptions(preset, { table, key }, getTableConfig(table.name));
-    return `  ${printLiteralKey(table.name)}: ${preset.factory}(rowType<${names.row}, ${names.insert}>(), ${options}),`;
+    const rowTypes = getRowTypes(types, table).join(", ");
+    return `  ${printLiteralKey(table.name)}: ${preset.factory}(rowType<${rowTypes}>(), ${options}),`;
   });
 
   const code = [
@@ -296,7 +318,7 @@ export const emitCollections = ({
       ...(socket === "none" ? [] : [`import type { SocketInstance } from "@hyper-fetch/sockets";`]),
       `import { ${preset.factory} } from "${preset.module}";`,
     ].join("\n"),
-    ...(typeImports.length > 0 ? [`import type { ${typeImports.join(", ")} } from "${typesModule}";`] : []),
+    ...(collections.length > 0 ? [`import type { ${typeImports.join(", ")} } from "${types.module}";`] : []),
     [
       `/**`,
       ` * One collection per table, made with \`${preset.factory}\`. Pass the result to \`createDb\`.`,
