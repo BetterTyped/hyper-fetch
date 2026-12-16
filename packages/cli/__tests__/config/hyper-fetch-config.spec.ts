@@ -63,6 +63,20 @@ describe("Config [ hyper-fetch.config ]", () => {
       });
     });
 
+    it.each(["hyper-fetch.config.mjs", "hyper-fetch.config.js", "hyper-fetch.config.mts"])(
+      "should read %s again after it changed",
+      async (name) => {
+        const file = path.join(cwd, name);
+        fs.writeFileSync(file, `export default { sdks: [{ name: "a", source: "a.json", output: "src" }] };`);
+        await loadConfigFile(file);
+        fs.writeFileSync(file, `export default { sdks: [{ name: "b", source: "b.json", output: "src" }] };`);
+
+        await expect(loadConfigFile(file)).resolves.toStrictEqual({
+          sdks: [{ name: "b", source: "b.json", output: "src" }],
+        });
+      },
+    );
+
     it.each([
       ["no SDKs", "{ sdks: [] }", "sdks"],
       [

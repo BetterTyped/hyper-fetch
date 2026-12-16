@@ -57,7 +57,15 @@ export const findConfigFile = (cwd: string): string | undefined => {
  */
 export const loadConfigFile = async (file: string): Promise<HyperFetchConfig> => {
   const jiti = createJiti(file, { moduleCache: false });
-  const exported = await jiti.import(file, { default: true });
+  // `jiti.import` hands `.mjs` files to Node, which caches them for the life of the process, so an edited file would
+  // load stale. Evaluating the text reads every change.
+  const module: unknown = await jiti.evalModule(fs.readFileSync(file, "utf8"), {
+    filename: file,
+    async: true,
+    forceTranspile: true,
+  });
+  // ES modules come back with their default export on `default`, CommonJS ones as `module.exports`
+  const exported = typeof module === "object" && module !== null && "default" in module ? module.default : module;
   const result = hyperFetchConfigSchema.safeParse(exported);
 
   if (!result.success) {
