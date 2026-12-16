@@ -364,7 +364,9 @@ describe("Vite plugin [ hyperFetch ]", () => {
     });
 
     it("should not compare with the files on disk when the server starts", async () => {
-      await startDev({ sdks: local });
+      const first = await startDev({ sdks: local });
+      // A running server watches the schema and would report the change itself, so it stops before the schema changes
+      await first.close();
       fs.writeFileSync(path.join(root, "openapi.json"), petstore({ removeLogout: true }));
 
       await startDev({ sdks: local });
