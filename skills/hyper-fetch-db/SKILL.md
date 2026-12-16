@@ -1,18 +1,18 @@
 ---
 name: hyper-fetch-db
-description:
-  Collections and live queries for HyperFetch (@hyper-fetch/db) - collection() with a Standard Schema or rowType(),
+description: Collections and live queries for HyperFetch (@hyper-fetch/db) - collection() with a Standard Schema or rowType(),
   loaders (load with rows, where, orderBy, cursor, page, limit, fixed, serverOnly, byKey, byKeys), resource() from an
   SDK, syncs from socket listeners (insert, update, delete, snapshot, syncChanges), ingest of other responses, normalize of nested
   rows, createDb with links, queries (where/orderBy/select/limit/join/findOne/local/infinite,
   eq/gt/gte/lt/lte/inArray/and/or/not, op server-only operators), explain(), optimistic writes with mutate
   (insert/update/delete, onSuccess keep/refetch/sync), db.transaction with named mutationFn, dependsOn, offline outbox,
   persistence with codecs, tabs, dehydrate/state for server rendering, inspect/onChange for devtools, relayConnection
-  for GraphQL, firestoreCollection from @hyper-fetch/firebase/db, and useLiveQuery, useLiveInfiniteQuery, DbProvider and
-  useDb from @hyper-fetch/react. Use when code imports @hyper-fetch/db or calls collection, createDb, useLiveQuery, or
-  when the task is normalized or shared client data, a list and detail that must stay in step, related records or joins,
-  live updates from sockets or Firestore into lists, a collection loaded from WebSocket snapshots with no REST endpoint,
-  optimistic updates without rollback code, or offline writes.
+  for GraphQL, firestoreCollection from @hyper-fetch/firebase/db, trailbaseCollection from @hyper-fetch/trailbase/db,
+  and useLiveQuery, useLiveInfiniteQuery, DbProvider and useDb from @hyper-fetch/react. Use when code imports
+  @hyper-fetch/db or calls collection, createDb, useLiveQuery, or when the task is normalized or shared client data, a
+  list and detail that must stay in step, related records or joins, live updates from sockets, Firestore or TrailBase
+  into lists, a collection loaded from WebSocket snapshots with no REST endpoint, optimistic updates without rollback
+  code, or offline writes.
 ---
 
 # HyperFetch DB
@@ -338,6 +338,21 @@ const Post = firestoreCollection(PostSchema, { client, socket, path: "posts", ke
 document id. Every operator except `or`/`not` and every `orderBy` is sent as a Firestore constraint, `onSnapshot` keeps
 subsets live, and writes use `setDoc`/`updateDoc`/`deleteDoc` with Firestore's own local writes (no optimistic layer, no
 outbox). Inserts need the key.
+
+### TrailBase
+
+```ts
+import { TrailBaseSocketAdapter } from "@hyper-fetch/trailbase";
+import { trailbaseCollection } from "@hyper-fetch/trailbase/db";
+
+const socket = createSocketClient({ url: TRAILBASE_URL, adapter: TrailBaseSocketAdapter() });
+const Todo = trailbaseCollection(TodoSchema, { client, socket, api: "todos", key: "id" });
+```
+
+`client` uses the default fetch adapter and `api` is the record API's name. Every operator except `or`/`not` and every
+`orderBy` is sent as TrailBase's `filter[...]`/`order` params, lists are keyset pages of `pageSize` (default 50), one
+unfiltered subscription keeps subsets live and reloads them after a gap in the event sequence, and writes use the
+optimistic layer and outbox, confirmed by the change event (`onSuccess: "sync"`). See the `hyper-fetch-trailbase` skill.
 
 ### REST resources and GraphQL
 

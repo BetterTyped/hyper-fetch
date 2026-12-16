@@ -103,6 +103,9 @@ one line here in the same change.
   transports and report them `ready`, `lost` or `interrupted`.
 - **Outage**: the reconnection attempts between losing a connection and having one that stayed up for `minUptime`.
   `reconnect` limits the attempts of one outage, `reconnectDelay` receives the attempt number and time within it.
+- **Sequence number**: the position of an event in one subscription, counted from 1, such as `seq` in TrailBase's
+  change events. A gap means events were lost, and since TrailBase keeps no history, the adapter reconnects so the data
+  loads again.
 
 ## Database (proposed, `@hyper-fetch/db`, see ADR 0002)
 
@@ -153,6 +156,12 @@ one line here in the same change.
   it waits in the outbox until it is sent.
 - **Inspected row**: one row as `db.inspect({ rows: true })` shows it: the server row, the current row with pending
   writes applied, and those pending writes.
+- **Collection preset**: a function that returns a collection fully declared for one backend, such as
+  `firestoreCollection` or `trailbaseCollection`.
+- **Record API**: a TrailBase endpoint over one table or view, `/api/records/v1/<name>`, named in TrailBase's config.
+  `trailbaseCollection` takes its name as `api`, and the socket adapter's topic starts with it.
+- **Keyset page**: a page that starts after the last loaded row in the query's order, sent as conditions on the ordered
+  fields and the key instead of an offset, so rows added meanwhile are never skipped or repeated.
 
 ## Tooling
 
