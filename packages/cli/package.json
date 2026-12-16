@@ -34,7 +34,7 @@
   },
   "scripts": {
     "test": "vitest run",
-    "test:backend": "docker compose -p hyper-fetch-cli-backend -f ../adapter-postgrest/docker-compose.yml -f __tests__/backend/docker-compose.yml up -d --wait && POSTGRES_URL=postgres://postgres:postgres@localhost:54390/postgres vitest run --config vitest.backend.config.ts; status=$?; docker compose -p hyper-fetch-cli-backend down; exit $status",
+    "test:backend": "docker compose -p hyper-fetch-cli-backend -f ../adapter-postgrest/docker-compose.yml -f __tests__/backend/docker-compose.yml up -d --wait && POSTGRES_URL=postgres://postgres:postgres@localhost:54390/postgres POSTGREST_URL=http://localhost:3790 vitest run --config vitest.backend.config.ts; status=$?; docker compose -p hyper-fetch-cli-backend down; exit $status",
     "test:trailbase": "vitest run --config vitest.trailbase.config.ts",
     "dev": "npx tsx ./src/cli/index.ts",
     "prebuild": "pnpm update:version",

@@ -272,6 +272,12 @@ schema document:
 - Unknown tables or columns in `tables`, and options the preset does not take, fail the run with the option's path.
 - Connect with a role that can only log in: the reader reads `pg_catalog` only, never rows. It uses no prepared
   statements, so Supabase's poolers work. The password is never printed.
+- Without a connection, `reader: "postgrest"` reads PostgREST's root document (Swagger 2.0, URL or saved file) and
+  writes the same files: `{ name, reader: "postgrest", source: "http://localhost:3000/", headers?, output,
+  columns?: { posts: { readOnly: ["id"], hasDefault: ["tags"] } }, emit }`. Keys come from the `<pk/>` notes. The
+  document does not mark identity, serial or generated columns, nor `'{}'` defaults: fill them in with `columns`, or
+  inserts require them. `Accept-Profile` in `headers` picks a schema other than the first. Views get the key of their
+  table.
 
 ## Collections from a TrailBase server
 

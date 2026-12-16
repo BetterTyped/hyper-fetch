@@ -59,7 +59,7 @@ This writes `src/db/app.types.ts` and `src/db/app.db.ts`. Without `emit.collecti
 | Field              | Description                                                                              |
 | ------------------ | ---------------------------------------------------------------------------------------- |
 | `name`             | Names the files `<name>.types.ts` and `<name>.db.ts`                                     |
-| `reader`           | `"postgres"`                                                                             |
+| `reader`           | `"postgres"`, or `"postgrest"` to read [the PostgREST document](#without-a-database-connection) |
 | `source`           | A connection string. A missing environment variable fails with a message that says so    |
 | `schema`           | The schema whose tables are read. Defaults to `public`                                   |
 | `output`           | The folder the files are written to, relative to the config file                         |
@@ -84,6 +84,48 @@ alter role codegen set default_transaction_read_only = on;
   and the transaction pooler both work, since the reader uses no prepared statements.
 - **CI**: run the migrations against a throwaway database, then generate from it. The connection string is a secret,
   and the CLI never prints its password.
+
+---
+
+## Without a database connection
+
+When the CLI cannot reach the database, read the document PostgREST serves at its root instead, with
+`reader: "postgrest"`. It writes the same files, from a URL or from a saved copy of the document:
+
+```ts title="hyper-fetch.config.ts"
+export default defineConfig({
+  sdks: [
+    {
+      name: "app",
+      reader: "postgrest",
+      source: "http://localhost:3000/",
+      output: "src/db",
+      columns: {
+        posts: { readOnly: ["id", "title_upper"], hasDefault: ["tags"] },
+      },
+      emit: { collections: { preset: "postgrest" } },
+    },
+  ],
+});
+```
+
+| Field     | Description                                                                                     |
+| --------- | ----------------------------------------------------------------------------------------------- |
+| `source`  | The PostgREST root URL, or a saved copy of its document relative to the config file            |
+| `headers` | Headers sent with the request, such as `Accept-Profile` for a schema other than the first one   |
+| `columns` | What the document leaves out, per table: `readOnly` and `hasDefault` column lists              |
+
+The document leaves some things out, so the types are only as exact as `columns` makes them:
+
+- **Identity and serial columns** show no default, so inserts would require them. List them in `hasDefault`, or in
+  `readOnly` for `GENERATED ALWAYS` identity columns.
+- **Generated columns** look like plain columns. List them in `readOnly`.
+- **`'{}'` defaults** of array and JSON columns are dropped. List those columns in `hasDefault`.
+- **Views** have no `required` list, so their columns are nullable, as with the `postgres` reader. A view's column keeps
+  the primary key of its table, so views get a collection.
+
+PostgREST lists only the tables its anonymous role, or the role of the token in `headers`, can read. Prefer the
+`postgres` reader when you can connect: it reads all of this from the catalog.
 
 ---
 
@@ -302,6 +344,7 @@ PostgREST request.
 :::secondary Summary
 
 - `reader: "postgres"` reads tables from the catalog over a connection string. A role that can only log in is enough.
+- `reader: "postgrest"` reads PostgREST's root document instead, with `columns` for what the document leaves out.
 - `<name>.types.ts` holds `Row`, `Insert` and `Update` for each table, typed like `supabase gen types`.
 - `<name>.db.ts` holds one collection per table, with the table and key from the schema and every other option from
   the config.

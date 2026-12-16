@@ -8,6 +8,8 @@ import { emitCollections, emitTableTypes } from "./emitters/presets/presets.emit
 import { printDoc } from "./emitters/presets/presets.utils";
 import type { DatabaseModel } from "./emitters/presets/table-model.types";
 import { readPostgres } from "./readers/postgres/postgres.reader";
+import { readPostgrest } from "./readers/postgrest/postgrest.reader";
+import type { ColumnFixes } from "./readers/postgrest/postgrest.types";
 import { readTrailbase } from "./readers/trailbase/trailbase.reader";
 
 /** Where a database entry reads its tables from */
@@ -19,6 +21,16 @@ export type DatabaseReaderOptions =
       source: string;
       /** The schema whose tables are read */
       schema: string;
+    }
+  | {
+      /** Reads the document PostgREST serves at its root */
+      reader: "postgrest";
+      /** The URL of the PostgREST root, or a saved copy of its document relative to `cwd` */
+      source: string;
+      /** Headers sent when `source` is a URL */
+      headers?: Record<string, string>;
+      /** What the document leaves out, per table */
+      columns?: ColumnFixes;
     }
   | {
       /** Reads the record APIs of a TrailBase server */
@@ -73,6 +85,10 @@ const readModel = async (
 ): Promise<{ model: DatabaseModel; unread: SkippedTable[] }> => {
   if (options.reader === "postgres") {
     return { model: await readPostgres({ connectionString: options.source, schema: options.schema }), unread: [] };
+  }
+  if (options.reader === "postgrest") {
+    const { source, headers, columns } = options;
+    return { model: await readPostgrest({ source, cwd, headers, columns }), unread: [] };
   }
   const configPath = path.resolve(cwd, options.config);
   if (!fs.existsSync(configPath)) {
