@@ -284,7 +284,8 @@ loader would never be picked for a query that only filters by team. Use `list: f
 `.resource()` works with any SDK built by `createSdk`, as long as the routes follow REST conventions:
 
 - **OpenAPI or Swagger.** `npx @hyper-fetch/cli generate` writes an `SdkSchema` and a `createSdk` from your schema. See
-  [Generate a typed client](/docs/cli/openapi-typescript-client).
+  [Generate a typed client](/docs/cli/openapi-typescript-client). With `emit: { collections: true }` it also writes
+  the `.resource()` collections, see [Generate db collections](/docs/cli/collections).
 - **[Hono](/docs/integrations/hono/overview).** `HonoSchema<typeof app>` turns a chained Hono app into a schema.
   A route that returns error bodies through `c.json` has a union response type, which is not a row, so the collection
   does not compile until the list or the write maps it.

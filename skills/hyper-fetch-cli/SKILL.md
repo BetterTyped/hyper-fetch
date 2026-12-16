@@ -3,12 +3,13 @@ name: hyper-fetch-cli
 description:
   Using @hyper-fetch/cli (the hyper-fetch binary) to generate a fully typed HyperFetch SDK from an OpenAPI 3 or Swagger
   2.0 schema in JSON or YAML. Covers hyper-fetch.config.ts (defineConfig, sdks with name, source, output, headers and
-  emit, integrity), generated mocks (<name>.mocks.ts with mockData, mockErrors, createMocks and mocks), the Vite
-  plugin from @hyper-fetch/cli/vite (hyperFetch with sdks, refresh and offline), the add command that sets up a public
-  API from the HyperFetch registry, the init command and api.json config (aliases, tsx, tsconfig paths), the generate
-  command and its exact flags (--url remote URL or local path, --fileName, --overwrite, --cwd, --template kept for
-  compatibility), the generateSdk function, non-interactive and CI usage, regenerating and keeping types in sync with
-  the backend, what the generated file contains (Components and Paths namespaces, per-operation ResponseType,
+  emit, integrity), generated mocks (<name>.mocks.ts with mockData, mockErrors, createMocks and mocks), generated db
+  collections (<name>.db.ts with createCollections(sdk) for @hyper-fetch/db, resource detection, collections overrides),
+  the Vite plugin from @hyper-fetch/cli/vite (hyperFetch with sdks, refresh and offline), the add command that sets up a
+  public API from the HyperFetch registry, the init command and api.json config (aliases, tsx, tsconfig paths), the
+  generate command and its exact flags (--url remote URL or local path, --fileName, --overwrite, --cwd, --template kept
+  for compatibility), the generateSdk function, non-interactive and CI usage, regenerating and keeping types in sync
+  with the backend, what the generated file contains (Components and Paths namespaces, per-operation ResponseType,
   RequestBody, QueryParams, PathParams and ErrorType aliases, the SdkSchema of RequestModel entries, a createSdk
   factory), how it plugs into createSdk generics, $configure, send(), useFetch and useSubmit, and type tests for
   generated SDKs. Use when a user wants to generate a HyperFetch client or SDK from OpenAPI/Swagger, asks about npx
@@ -63,14 +64,15 @@ export default defineConfig({
 npx hyper-fetch generate   # writes src/api/pets.sdk.ts and src/api/billing.sdk.ts
 ```
 
-| Field     | Meaning                                                                         |
-| --------- | ------------------------------------------------------------------------------- |
-| `name`    | File name `<name>.sdk.ts`; letters, digits, `.`, `_`, `-`                       |
-| `source`  | URL or path relative to the config file; OpenAPI 3 or Swagger 2.0, JSON or YAML |
-| `output`  | Folder relative to the config file                                              |
-| `headers` | Optional headers sent when `source` is a URL (protected schemas)                |
-| `integrity` | Optional `sha256-<base64>` hash of the schema text; a mismatch throws and writes nothing |
-| `emit`    | Optional files next to the SDK: `{ mocks: true }` writes `<name>.mocks.ts`      |
+| Field         | Meaning                                                                                                 |
+| ------------- | ------------------------------------------------------------------------------------------------------- |
+| `name`        | File name `<name>.sdk.ts`; letters, digits, `.`, `_`, `-`                                               |
+| `source`      | URL or path relative to the config file; OpenAPI 3 or Swagger 2.0, JSON or YAML                         |
+| `output`      | Folder relative to the config file                                                                      |
+| `headers`     | Optional headers sent when `source` is a URL (protected schemas)                                        |
+| `integrity`   | Optional `sha256-<base64>` hash of the schema text; a mismatch throws and writes nothing                |
+| `emit`        | Optional files next to the SDK: `mocks: true` → `<name>.mocks.ts`, `collections: true` → `<name>.db.ts` |
+| `collections` | Optional per-collection overrides by name: `key`, `version`, `list` (see Generated db collections)      |
 
 - Looked up in `--cwd` as `hyper-fetch.config.ts`, `.mts`, `.js`, `.mjs`, in that order. TypeScript is transpiled.
 - Used only when none of `--url`, `--fileName`, `--template` is passed; any of them switches to single-schema mode.
@@ -79,9 +81,12 @@ npx hyper-fetch generate   # writes src/api/pets.sdk.ts and src/api/billing.sdk.
 - SDKs run in list order; the first failure stops the run with a non-zero exit code.
 - A wrong config fails with `Invalid config in <file>:` and one line per field to fix.
 
-The same generation is available as a function: `generateSdk({ name, source, output, cwd, headers, integrity, emit })` from
-`@hyper-fetch/cli` resolves to `{ path, format: "openapi" | "swagger", changed, files }`, where `files` lists every
-written file as `{ emitter: "sdk" | "mocks", path, changed }`.
+The same generation is available as a function:
+`generateSdk({ name, source, output, cwd, headers, integrity, emit, collections })` from `@hyper-fetch/cli` resolves to
+`{ path, format: "openapi" | "swagger", changed, files, skipped, document }`, where `files` lists every written file as
+`{ emitter: "sdk" | "mocks" | "collections", path, changed }`, `skipped` holds one line per resource or list that got no
+collection, with the reason, and `document` is the schema as read (OpenAPI 3). The `CollectionOverrides` type is
+exported too.
 
 ## Generated mocks
 
@@ -109,6 +114,39 @@ mockErrors["pets.$petId.$get"][404]; // typed as the operation's error
 - Data: media `example` / first `examples`, then the schema's `const`, `example`, `examples[0]`, `default`, first
   `enum`, then generated values (formats, limits, two array items), seeded by the operation id. Two runs give the same
   file; never edit it by hand, change the schema's examples instead.
+
+## Generated db collections
+
+`emit: { collections: true }` writes `<name>.db.ts`: `createCollections(sdk: SdkInstance<SdkSchema>)` returns one
+`@hyper-fetch/db` collection per REST resource, each
+`collection(rowType<ReadResponseType>(), { key }).resource(sdk.x, { item: "$param", ... })`. The project needs
+`@hyper-fetch/db` installed.
+
+```ts
+import { createDb, eq } from "@hyper-fetch/db";
+import { createCollections } from "./api/blog.db";
+import { mocks } from "./api/blog.mocks";
+
+const db = createDb(createCollections(createSdk(client)));
+const offline = createDb(createCollections(createSdk(client).$configure(mocks))); // runs on the generated mocks
+
+await db.posts.where((post) => eq(post.status, "published")).get();
+```
+
+- Resource: a path `P` whose `GET P/{param}` answers an object. Name: last static segment (`posts`); on a clash, all
+  static segments joined (`adminPosts`).
+- Key, first that is a string or number row field: config `key`, `x-hyperfetch-key` on the operation or row schema, the
+  field named like the path param (`slug`), then `id` when the param ends in `id`. No key: the resource is skipped.
+- List: `GET P` answering an array of the item schema, or an object with exactly one such array property (emitted as
+  `rows`). Anything else gets `list: false` and a printed reason; declare the summaries collection by hand.
+- `list.where`: query params of `GET P` that are row fields of the same type. Path params of `P` are required filters.
+- Writes come from `.resource()` (`$post`, `$patch` else `$put` with `method: "$put"`, `$delete`);
+  `onSuccess: "refetch"` is emitted when the response is not the full row.
+- Overrides in the `sdks` entry:
+  `collections: { feed: { key, version: "updatedAt", list: { rows: "data.entries", cursor: "meta.next", cursorParam: "cursor", where: ["status"] } }, tags: { list: false } }`.
+  Config wins over the schema.
+- `generate` prints every skipped resource or list under the written files. Do not edit `<name>.db.ts`; fix the schema
+  or the config.
 
 ## Vite plugin: `@hyper-fetch/cli/vite`
 
@@ -179,15 +217,16 @@ document, checks its `integrity`, adds the entry to `hyper-fetch.config.ts` (cre
 npx @hyper-fetch/cli@latest add github --yes
 ```
 
-| Flag                       | Meaning                                                                            |
-| -------------------------- | ---------------------------------------------------------------------------------- |
-| `[names...]`               | Registry names or manifest URLs; without them a checkbox prompt lists the index    |
-| `-o`, `--output <dir>`     | SDK folder; default is the one folder the config's SDKs share, else `src/api`      |
-| `-r`, `--registry <src>`   | `latest` (the `main` branch), a registry folder URL or a local folder              |
-| `-y`, `--yes`              | Skip the confirmation                                                              |
-| `-c`, `--cwd <dir>`        | Project folder with the config                                                     |
+| Flag                     | Meaning                                                                         |
+| ------------------------ | ------------------------------------------------------------------------------- |
+| `[names...]`             | Registry names or manifest URLs; without them a checkbox prompt lists the index |
+| `-o`, `--output <dir>`   | SDK folder; default is the one folder the config's SDKs share, else `src/api`   |
+| `-r`, `--registry <src>` | `latest` (the `main` branch), a registry folder URL or a local folder           |
+| `-y`, `--yes`            | Skip the confirmation                                                           |
+| `-c`, `--cwd <dir>`      | Project folder with the config                                                  |
 
-- The registry is the repo's `registry/` folder over jsDelivr, pinned by default to the CLI's own release tag `v<version>`.
+- The registry is the repo's `registry/` folder over jsDelivr, pinned by default to the CLI's own release tag
+  `v<version>`.
 - Unknown names fail before any download. A hash mismatch or a non-OpenAPI document fails before anything is written.
 - The registry holds manifests, never generated code: the SDK always comes from the user's own CLI.
 - A config whose `sdks` is not a plain array literal is not edited; the entries are printed to paste, and the SDK is
@@ -216,17 +255,18 @@ schema document:
 }
 ```
 
-- Writes `<name>.types.ts`: `Json`, one union per enum, and `<Table>Row`, `<Table>Insert`, `<Table>Update` per table
-  and view (PascalCase: `post_titles` -> `PostTitlesRow`). Types match `supabase gen types`: `int8`/`numeric` ->
-  `number`, `json`/`jsonb` -> `Json`, unknown types such as `inet` -> `unknown`; inserts make columns with a default,
-  identity or `NULL` optional; generated and `GENERATED ALWAYS` columns are `?: never`. View columns are all nullable
-  (unlike `supabase gen types`).
+- Writes `<name>.types.ts`: `Json`, one union per enum, and `<Table>Row`, `<Table>Insert`, `<Table>Update` per table and
+  view (PascalCase: `post_titles` -> `PostTitlesRow`). Types match `supabase gen types`: `int8`/`numeric` -> `number`,
+  `json`/`jsonb` -> `Json`, unknown types such as `inet` -> `unknown`; inserts make columns with a default, identity or
+  `NULL` optional; generated and `GENERATED ALWAYS` columns are `?: never`. View columns are all nullable (unlike
+  `supabase gen types`).
 - With `emit.collections`, writes `<name>.db.ts`: `createCollections({ client })` (postgrest) or
-  `createCollections({ client, socket })` (supabase) returning `{ [table]: preset(rowType<Row, Insert>(), { table, key, ...config }) }`.
-  Use it as `createDb(createCollections({ client, socket }))`. Rows are not validated.
+  `createCollections({ client, socket })` (supabase) returning
+  `{ [table]: preset(rowType<Row, Insert>(), { table, key, ...config }) }`. Use it as
+  `createDb(createCollections({ client, socket }))`. Rows are not validated.
 - Table and key come from the schema. `version`, `stable` (supabase only), `select` and `gcTime` come only from
-  `tables.<name>` and are never inferred. `compare` cannot be written by the config: spread `createCollections(...)`
-  and declare that table by hand with the generated types.
+  `tables.<name>` and are never inferred. `compare` cannot be written by the config: spread `createCollections(...)` and
+  declare that table by hand with the generated types.
 - Views, tables without a primary key, composite keys and non-string/number keys get types but no collection; the
   command prints `<table>: no collection, <reason>`. `tables.<name>.key` fills the key in.
 - Unknown tables or columns in `tables`, and options the preset does not take, fail the run with the option's path.
@@ -502,8 +542,12 @@ it("matches the API contract", () => {
 
 - `hyper-fetch-core`: `createSdk`, `$configure`, requests and the client.
 - `hyper-fetch-react`: `useFetch`, `useSubmit` with SDK requests.
+- `hyper-fetch-db`: `collection`, `.resource()`, `createDb` and live queries on the generated collections.
 
 Docs: https://hyperfetch.bettertyped.com/docs/cli/overview, https://hyperfetch.bettertyped.com/docs/cli/commands/init,
+https://hyperfetch.bettertyped.com/docs/cli/commands/generate, https://hyperfetch.bettertyped.com/docs/cli/mocks,
+https://hyperfetch.bettertyped.com/docs/cli/collections, https://hyperfetch.bettertyped.com/docs/core/sdk
+
 https://hyperfetch.bettertyped.com/docs/cli/commands/generate,
 https://hyperfetch.bettertyped.com/docs/cli/commands/diff, https://hyperfetch.bettertyped.com/docs/cli/vite-plugin,
 https://hyperfetch.bettertyped.com/docs/core/sdk

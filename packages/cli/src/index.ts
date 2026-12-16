@@ -4,3 +4,4 @@ export type { EmitOptions, GeneratedFile, GenerateSdkOptions, GenerateSdkResult 
 export type { SchemaFormat } from "codegen/document/document.types";
 export { defineConfig } from "config/hyper-fetch-config";
 export type { HyperFetchConfig, SdkEntry } from "config/hyper-fetch-config";
+export type { CollectionOverrides } from "codegen/emitters/collections/collections";

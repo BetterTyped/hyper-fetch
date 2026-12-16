@@ -34,6 +34,8 @@ one plain TypeScript file you own, so there is no runtime to adopt and nothing t
 - 📡 **Remote or local schemas** - A URL or a local file, JSON or YAML, OpenAPI 3 or Swagger 2.0
 - 🗂️ **Every SDK in one config** - List them in `hyper-fetch.config.ts` and run `hyper-fetch generate`
 - 🧪 **Mocks from the schema** - `emit: { mocks: true }` writes a mock of every operation, from the schema's examples
+- 🗃️ **Db collections from the schema** - `emit: { collections: true }` writes a `@hyper-fetch/db` collection for
+  every REST resource
 - 🧭 **Interactive or scripted** - Run it bare for prompts, or use the config file in CI
 - ⚡ **Vite plugin** - `@hyper-fetch/cli/vite` regenerates the SDK when Vite starts and when the schema changes
 - 🚨 **Breaking change reports** - `hyper-fetch diff` names every change that breaks SDK calls, for PRs and CI
@@ -155,14 +157,15 @@ export default defineConfig({
 });
 ```
 
-| Field     | Description                                                                          |
-| --------- | ------------------------------------------------------------------------------------ |
-| `name`    | Names the file `<name>.sdk.ts`                                                       |
-| `source`  | A URL, or a path relative to the config file. OpenAPI 3 or Swagger 2.0, JSON or YAML |
-| `output`  | The folder the file is written to, relative to the config file                       |
-| `headers` | Headers sent when `source` is a URL                                                  |
-| `integrity` | Optional `sha256-<base64>` hash. Generation stops when the schema does not match   |
-| `emit`    | Files written next to the SDK. `{ mocks: true }` adds `<name>.mocks.ts`              |
+| Field         | Description                                                                                     |
+| ------------- | ----------------------------------------------------------------------------------------------- |
+| `name`        | Names the file `<name>.sdk.ts`                                                                  |
+| `source`      | A URL, or a path relative to the config file. OpenAPI 3 or Swagger 2.0, JSON or YAML            |
+| `output`      | The folder the file is written to, relative to the config file                                  |
+| `headers`     | Headers sent when `source` is a URL                                                             |
+| `integrity`   | Optional `sha256-<base64>` hash. Generation stops when the schema does not match                |
+| `emit`        | Files written next to the SDK. `mocks: true` adds `<name>.mocks.ts`, `collections: true` adds `<name>.db.ts` |
+| `collections` | The key, version and list of each generated collection, where the schema cannot tell            |
 
 ### Mocks
 
@@ -175,6 +178,20 @@ import { createMocks, mocks } from "./api/pets.mocks";
 
 const sdk = createSdk(client).$configure(mocks);
 const failing = createSdk(client).$configure(createMocks({ "pets.$petId.$get": 404 }, { responseTime: 500 }));
+```
+
+### Db collections
+
+With `emit: { collections: true }`, `generate` also writes `<name>.db.ts`: `createCollections(sdk)`, a
+[`@hyper-fetch/db`](https://hyperfetch.bettertyped.com/docs/db/overview) collection for every REST resource. A resource
+is a `GET /posts/{postId}` that answers an object, and its list, writes and key come from the same paths. Resources the
+CLI cannot derive are printed with the reason, and `collections` in the config sets what the schema cannot tell.
+
+```ts
+import { createDb } from "@hyper-fetch/db";
+import { createCollections } from "./api/blog.db";
+
+const db = createDb(createCollections(createSdk(client)));
 ```
 
 ### Vite plugin
