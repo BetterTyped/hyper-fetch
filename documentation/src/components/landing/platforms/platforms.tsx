@@ -1,15 +1,10 @@
 import { HighlighterItem } from "@site/src/components";
 import { cn } from "@site/src/lib/utils";
 import {
-  Activity,
   Bot,
   Braces,
-  Database,
   Globe,
-  KeyRound,
-  Layers,
   Monitor,
-  Plus,
   Radio,
   Server,
   Smartphone,
@@ -29,7 +24,6 @@ type Item = {
   name: string;
   logo?: string;
   glyph?: React.ElementType;
-  more?: boolean;
 };
 
 const platforms: { title: string; icon: React.ElementType; items: Item[] }[] = [
@@ -89,52 +83,6 @@ const platforms: { title: string; icon: React.ElementType; items: Item[] }[] = [
       { name: "Codex", logo: "openai" },
     ],
   },
-  {
-    title: "TypeScript backends",
-    icon: Database,
-    items: [
-      { name: "NestJS", logo: "nest" },
-      { name: "Express", logo: "express-dark" },
-      { name: "Fastify", logo: "fastify-dark" },
-      { name: "Hono", logo: "hono" },
-      { name: "Elysia", logo: "elysia" },
-      { name: "more", more: true },
-    ],
-  },
-  {
-    title: "Any backend",
-    icon: Layers,
-    items: [
-      { name: "FastAPI", logo: "fastapi" },
-      { name: "Django", logo: "django-dark" },
-      { name: "Spring", logo: "spring" },
-      { name: ".NET", logo: "dotnet" },
-      { name: "Laravel", logo: "laravel" },
-      { name: "Rails", logo: "rails" },
-    ],
-  },
-  {
-    title: "Auth",
-    icon: KeyRound,
-    items: [
-      { name: "Auth.js", logo: "authjs" },
-      { name: "Better Auth", logo: "better-auth-dark" },
-      { name: "Clerk", logo: "clerk" },
-      { name: "Supabase", logo: "supabase" },
-      { name: "Auth0", logo: "auth0" },
-      { name: "Firebase", logo: "firebase" },
-    ],
-  },
-  {
-    title: "Tooling",
-    icon: Activity,
-    items: [
-      { name: "Sentry", logo: "sentry" },
-      { name: "ESLint", logo: "eslint" },
-      { name: "Oxlint", logo: "oxlint" },
-      { name: "Devtools", logo: "hyper-fetch" },
-    ],
-  },
 ];
 
 export const Platforms = () => (
@@ -170,22 +118,6 @@ export const Platforms = () => (
                   >
                     {p.items.map((item) => {
                       const Glyph = item.glyph;
-                      if (item.more) {
-                        return (
-                          <li key="more" className="!m-0 flex items-center">
-                            <a
-                              href="/docs/integrations"
-                              className="inline-flex items-center gap-3 text-[21px] font-bold tracking-tight !text-zinc-500 !no-underline transition-colors hover:!text-[#fbc646]"
-                            >
-                              <Plus
-                                className="size-6 shrink-0"
-                                strokeWidth={2}
-                              />
-                              more
-                            </a>
-                          </li>
-                        );
-                      }
                       return (
                         <li
                           key={item.name}
