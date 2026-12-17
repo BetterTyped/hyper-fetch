@@ -1,4 +1,4 @@
-import * as fs from "fs-extra";
+import * as fs from "node:fs";
 import * as http from "node:http";
 import type { AddressInfo } from "node:net";
 import * as os from "node:os";
@@ -7,11 +7,10 @@ import { build, createLogger, createServer } from "vite";
 import type { Logger, Plugin, ViteDevServer } from "vite";
 import type { MockInstance } from "vitest";
 
-// Relative, because `vite/...` is the Vite package
-import { hyperFetch } from "../../src/vite";
-import type { HyperFetchPluginOptions } from "../../src/vite";
+import { hyperFetch } from "../src";
+import type { HyperFetchPluginOptions } from "../src";
 
-const fixture = path.resolve(__dirname, "../codegen/openapi/schemas/v3/petstore-expanded.json");
+const fixture = path.resolve(__dirname, "fixtures/petstore-expanded.json");
 const LOGOUT = 'endpoint: "/user/logout"';
 
 /**
@@ -19,7 +18,7 @@ const LOGOUT = 'endpoint: "/user/logout"';
  * change is breaking. `addHealth` adds `/health`, a change that breaks nothing.
  */
 const petstore = ({ removeLogout = false, addHealth = false } = {}) => {
-  const schema = fs.readJsonSync(fixture);
+  const schema = JSON.parse(fs.readFileSync(fixture, "utf8"));
   if (removeLogout) {
     delete schema.paths["/user/logout"];
   }
@@ -116,7 +115,7 @@ describe("Vite plugin [ hyperFetch ]", () => {
     await schemaServer?.close();
     schemaServer = undefined;
     vi.useRealTimers();
-    fs.removeSync(root);
+    fs.rmSync(root, { recursive: true, force: true });
   });
 
   describe("when the dev server starts", () => {
@@ -150,7 +149,7 @@ describe("Vite plugin [ hyperFetch ]", () => {
       await startDev({});
 
       expect(readSdk()).toContain("export const createSdk = ");
-      expect(fs.existsSync(path.join(root, "src/db"))).toBeFalse();
+      expect(fs.existsSync(path.join(root, "src/db"))).toBe(false);
       expect(messages(info)).toContain(
         "[hyper-fetch] app reads postgres, run `hyper-fetch generate` to write its files",
       );
@@ -164,8 +163,8 @@ describe("Vite plugin [ hyperFetch ]", () => {
 
       await startDev({ sdks: local });
 
-      expect(fs.existsSync(sdkFile())).toBeTrue();
-      expect(fs.existsSync(path.join(root, "src/api/other.sdk.ts"))).toBeFalse();
+      expect(fs.existsSync(sdkFile())).toBe(true);
+      expect(fs.existsSync(path.join(root, "src/api/other.sdk.ts"))).toBe(false);
     });
 
     it("should fail to start without a config file or the sdks option", async () => {
@@ -192,8 +191,9 @@ describe("Vite plugin [ hyperFetch ]", () => {
 
   describe("when a local source changes in dev", () => {
     it("should watch every local source and the config file", async () => {
-      fs.mkdirpSync(path.join(root, "app"));
-      fs.moveSync(path.join(root, "openapi.json"), path.join(root, "schemas/openapi.json"));
+      fs.mkdirSync(path.join(root, "app"), { recursive: true });
+      fs.mkdirSync(path.join(root, "schemas"), { recursive: true });
+      fs.renameSync(path.join(root, "openapi.json"), path.join(root, "schemas/openapi.json"));
       fs.writeFileSync(
         path.join(root, "app/hyper-fetch.config.ts"),
         `export default { sdks: [{ name: "petstore", source: "../schemas/openapi.json", output: "src/api" }] };`,

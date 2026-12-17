@@ -3,8 +3,8 @@ title: OpenAPI Vite plugin
 sidebar_label: OpenAPI Vite plugin
 sidebar_position: 11
 description:
-  Generate a typed HyperFetch SDK from a local openapi.yaml with the @hyper-fetch/cli Vite plugin, regenerated whenever
-  the schema changes.
+  Generate a typed HyperFetch SDK from a local openapi.yaml with the @hyper-fetch/plugin-vite Vite plugin, regenerated
+  whenever the schema changes.
 sidebar_custom_props:
   path: react/openapi-vite-plugin
   level: intermediate
@@ -47,7 +47,7 @@ save of the schema. The app lists pets by status and looks one up by id.
 
 1. `hyper-fetch.config.ts` lists one SDK: its name, the schema and the folder it is written to. The CLI and the Vite
    plugin read the same file.
-2. `vite.config.ts` adds `hyperFetch()` from `@hyper-fetch/cli/vite`. When Vite starts, the terminal shows
+2. `vite.config.ts` adds `hyperFetch()` from `@hyper-fetch/plugin-vite`. When Vite starts, the terminal shows
    `[hyper-fetch] src/api/petstore.sdk.ts written`, or nothing when the file is already up to date.
 3. `openapi.yaml` is watched. Add `adopted` to the `status` enum of `Pet` and save: the plugin writes the SDK again, and
    the `Status` type in `App.tsx` gains the new value.
@@ -78,7 +78,7 @@ warning and keeps the last SDK until the next save.
 
 :::secondary Summary
 
-`hyperFetch()` from `@hyper-fetch/cli/vite` keeps a generated SDK in step with `openapi.yaml`. It writes real files on
+`hyperFetch()` from `@hyper-fetch/plugin-vite` keeps a generated SDK in step with `openapi.yaml`. It writes real files on
 every dev start, build and schema save, so the app and `tsc` always see the schema as it is.
 
 :::

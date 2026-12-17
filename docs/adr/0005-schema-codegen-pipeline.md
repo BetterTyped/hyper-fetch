@@ -259,9 +259,12 @@ hyper-fetch diff --base origin/main   # the sources in the config, at that git r
 
 ### Vite plugin
 
+Amended 2026-12-17: the plugin is its own package, `@hyper-fetch/plugin-vite`, instead of the `@hyper-fetch/cli/vite`
+subpath that shipped in 10.14 to 10.16.
+
 ```ts
 // vite.config.ts
-import { hyperFetch } from "@hyper-fetch/cli/vite";
+import { hyperFetch } from "@hyper-fetch/plugin-vite";
 
 export default defineConfig({ plugins: [hyperFetch()] });
 ```
@@ -277,8 +280,11 @@ export default defineConfig({ plugins: [hyperFetch()] });
   browser console.
 - When a remote source fails, dev warns and keeps the files on disk. Build fails, unless `offline: "use-existing"` is
   set for CI that cannot reach the API.
-- It is a subpath of `@hyper-fetch/cli` with `vite` as an optional peer dependency. People already install the CLI as a
-  dev dependency, and a new package would need its own first publish.
+- It is the `@hyper-fetch/plugin-vite` package, named like the other plugins so people find it on npm, with `vite` and
+  `@hyper-fetch/cli` as peer dependencies. It runs the pipeline through the CLI's main entry (`generateSdk`,
+  `createApiModel`, `diffApiModels`, `loadConfigFile`), so the generator stays in one place. The CLI does not re-export
+  the plugin: that would make the two packages depend on each other, so the subpath was removed and the docs say to
+  change the import.
 
 ## Consequences
 
@@ -312,8 +318,11 @@ export default defineConfig({ plugins: [hyperFetch()] });
   and the CLI would keep one printer per library. A library target can be added later as an option.
 - **Faker at runtime.** It adds a large dependency to the bundle and gives different data on every load.
 - **A generator per backend language.** Every one of those backends publishes OpenAPI.
-- **A separate `@hyper-fetch/vite` package.** It is easier to find, but it needs its own first publish and trust setup
-  for code that lives next to the generator anyway. A re-export package can be added later.
+- **A subpath of the CLI, `@hyper-fetch/cli/vite`.** Shipped first, since people already install the CLI and a new
+  package needs its own first publish. It was hard to find next to the other `plugin-*` packages, and it made `vite` an
+  optional peer of a command-line tool.
+- **A package that only re-exports the CLI's subpath.** Two import paths for one plugin, with the code still in the
+  CLI.
 
 ## Plan
 
@@ -337,7 +346,7 @@ Every phase ships with specs, TSDoc, docs pages under `documentation/docs/cli` a
 
 ### Phase 2: Vite plugin
 
-- `@hyper-fetch/cli/vite`, with specs that run it through Vite's `createServer` and `build` on fixtures: generate, write
+- `@hyper-fetch/plugin-vite` (first shipped as `@hyper-fetch/cli/vite`), with specs that run it through Vite's `createServer` and `build` on fixtures: generate, write
   only on change, regenerate on a schema change, remote failure in dev and in build.
 - A docs example in `examples/` that runs against a local `openapi.yaml`.
 

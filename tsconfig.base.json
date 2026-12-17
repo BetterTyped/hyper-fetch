@@ -53,6 +53,9 @@
       "path": "./packages/plugin-oxlint"
     },
     {
+      "path": "./packages/plugin-vite"
+    },
+    {
       "path": "./packages/react"
     },
     {

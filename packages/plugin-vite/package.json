@@ -1,0 +1,58 @@
+{
+  "name": "@hyper-fetch/plugin-vite",
+  "version": "0.0.0",
+  "description": "Vite plugin for HyperFetch: generates typed SDKs from OpenAPI schemas when Vite starts and whenever a schema changes",
+  "author": "Maciej Pyrc <maciekpyrc@gmail.com>, Kacper Skawina <kacper.skawina@gmail.com>",
+  "homepage": "https://hyperfetch.bettertyped.com/docs/cli/vite-plugin/",
+  "license": "Apache-2.0",
+  "main": "dist/index.mjs",
+  "module": "dist/index.mjs",
+  "types": "dist/index.d.ts",
+  "source": "src/index.ts",
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "vitest run",
+    "start": "pnpm build && npx run-when-changed --watch 'src/**/*.ts' --exec 'pnpm build'",
+    "build": "vite build",
+    "lint": "oxlint .",
+    "format": "oxfmt --write .",
+    "typecheck": "tsgo --noEmit --emitDeclarationOnly false && tsgo --noEmit -p __tests__/tsconfig.json",
+    "tests": "pnpm lint-staged"
+  },
+  "peerDependencies": {
+    "@hyper-fetch/cli": "*",
+    "vite": ">=5.0.0"
+  },
+  "devDependencies": {
+    "@hyper-fetch/cli": "workspace:*"
+  },
+  "lint-staged": {
+    "*.{js,jsx,ts,tsx}": [
+      "vitest related --run --passWithNoTests"
+    ]
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/BetterTyped/hyper-fetch.git",
+    "directory": "packages/plugin-vite"
+  },
+  "bugs": {
+    "url": "https://github.com/BetterTyped/hyper-fetch/issues"
+  },
+  "keywords": [
+    "vite",
+    "vite-plugin",
+    "openapi",
+    "swagger",
+    "codegen",
+    "sdk",
+    "hyperfetch"
+  ]
+}

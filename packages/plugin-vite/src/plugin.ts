@@ -1,17 +1,18 @@
-import { diffApiModels } from "codegen/diff/diff";
-import { formatDiffChanges } from "codegen/diff/diff.format";
-import { generateSdk } from "codegen/generate-sdk";
-import { createApiModel } from "codegen/model/model";
-import type { ApiModel } from "codegen/model/model.types";
-import type { Document } from "codegen/openapi/openapi.types";
-import { isUrl } from "codegen/openapi/utils";
-import type { SdkEntry } from "config/hyper-fetch-config";
-import { findConfigFile, isSchemaEntry, loadConfigFile } from "config/hyper-fetch-config";
-import * as fs from "fs-extra";
+import {
+  createApiModel,
+  diffApiModels,
+  findConfigFile,
+  formatDiffChanges,
+  generateSdk,
+  isSchemaEntry,
+  loadConfigFile,
+} from "@hyper-fetch/cli";
+import type { ApiModel, GenerateSdkResult, SdkEntry } from "@hyper-fetch/cli";
+import * as fs from "node:fs";
 import * as path from "node:path";
 import type { Logger, Plugin, ViteDevServer } from "vite";
 
-import type { HyperFetchPluginOptions, RefreshInterval } from "./vite.types";
+import type { HyperFetchPluginOptions, RefreshInterval } from "./plugin.types";
 
 const PREFIX = "[hyper-fetch]";
 /** The HMR event that carries a breaking change report to the browser console */
@@ -30,6 +31,9 @@ export const parseRefreshInterval = (value: RefreshInterval): number => {
 
 /** A schema server that answers with an error status rejects with the response text, not an `Error` */
 const describeError = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+
+/** Whether a source is a URL to fetch rather than a file to watch, by the same test `generateSdk` reads it with */
+const isRemote = (entry: SdkEntry) => URL.canParse(entry.source);
 
 type Task = { running: Promise<void>; again: boolean };
 type FailureHandler = (entry: SdkEntry, error: unknown) => void;
@@ -51,7 +55,7 @@ type FailureHandler = (entry: SdkEntry, error: unknown) => void;
  * @example
  * // vite.config.ts
  * import { defineConfig } from "vite";
- * import { hyperFetch } from "@hyper-fetch/cli/vite";
+ * import { hyperFetch } from "@hyper-fetch/plugin-vite";
  *
  * export default defineConfig({ plugins: [hyperFetch()] });
  */
@@ -76,7 +80,6 @@ export const hyperFetch = (options: HyperFetchPluginOptions = {}): Plugin => {
   // The file `generateSdk` writes. Kept here to tell whether there is a file to fall back to when the source fails.
   const sdkFile = (entry: SdkEntry) => path.resolve(cwd, entry.output, `${entry.name}.sdk.ts`);
   const label = (entry: SdkEntry) => path.relative(root, sdkFile(entry));
-  const isRemote = (entry: SdkEntry) => isUrl(entry.source);
 
   const loadEntries = async (): Promise<SdkEntry[]> => {
     if (options.sdks) {
@@ -99,7 +102,7 @@ export const hyperFetch = (options: HyperFetchPluginOptions = {}): Plugin => {
     return config.sdks.filter(isSchemaEntry);
   };
 
-  const reportBreakingChanges = async (entry: SdkEntry, document: Document) => {
+  const reportBreakingChanges = async (entry: SdkEntry, document: GenerateSdkResult["document"]) => {
     const model = await createApiModel(document);
     const previous = models.get(entry);
     models.set(entry, model);

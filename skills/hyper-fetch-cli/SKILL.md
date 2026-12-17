@@ -6,7 +6,7 @@ description:
   emit, integrity), generated mocks (<name>.mocks.ts with mockData, mockErrors, createMocks and mocks), generated db
   collections (<name>.db.ts with createCollections(sdk) for @hyper-fetch/db, resource detection, collections overrides)
   and the <name>.schemas.ts row schemas they validate with (collections.validate), the Vite plugin from
-  @hyper-fetch/cli/vite (hyperFetch with sdks, refresh and offline), the add command that sets up a public API from the
+  @hyper-fetch/plugin-vite (hyperFetch with sdks, refresh and offline), the add command that sets up a public API from the
   HyperFetch registry, the init command and api.json config (aliases, tsx, tsconfig paths), the generate command and its
   exact flags (--url remote URL or local path, --fileName, --overwrite, --cwd, --template kept for compatibility), the
   generateSdk function, non-interactive and CI usage, regenerating and keeping types in sync with the backend, what the
@@ -157,15 +157,15 @@ await db.posts.where((post) => eq(post.status, "published")).get();
 - `generate` prints every skipped resource or list under the written files. Do not edit `<name>.db.ts` or
   `<name>.schemas.ts`; fix the schema or the config.
 
-## Vite plugin: `@hyper-fetch/cli/vite`
+## Vite plugin: `@hyper-fetch/plugin-vite`
 
 `hyperFetch()` generates the SDKs whenever Vite starts (dev and build) through the same `generateSdk`, so nobody has to
-remember `hyper-fetch generate`.
+remember `hyper-fetch generate`. Install it next to the CLI: `npm install -D @hyper-fetch/plugin-vite @hyper-fetch/cli`.
 
 ```ts
 // vite.config.ts
 import { defineConfig } from "vite";
-import { hyperFetch } from "@hyper-fetch/cli/vite";
+import { hyperFetch } from "@hyper-fetch/plugin-vite";
 
 export default defineConfig({
   plugins: [hyperFetch()], // reads hyper-fetch.config.ts from the Vite root
@@ -187,7 +187,9 @@ export default defineConfig({
   `offline: "use-existing"` and an existing file. `vite build --watch` regenerates on local source changes.
 - Missing config and no `sdks` option fails with `No hyper-fetch.config.ts in <root>`. A `refresh` without a unit
   (`"30"`) throws when the plugin is created.
-- `vite` (5+) is an optional peer dependency of `@hyper-fetch/cli`; the main entry and the binary never load it.
+- `@hyper-fetch/plugin-vite` has `vite` (5+) and `@hyper-fetch/cli` as peer dependencies. Up to 10.16 the plugin was
+  the `@hyper-fetch/cli/vite` subpath, which no longer exists: change the import to `@hyper-fetch/plugin-vite`.
+- Entries with `reader: "postgres"` or `"trailbase"` are skipped with an info line; `hyper-fetch generate` writes them.
 - After a regeneration in dev, the plugin diffs the new API against the one generated earlier in the same session and
   prints only **breaking** changes (`[hyper-fetch] <file> has N breaking changes from <source>:` then SDK paths) in the
   terminal and, through HMR, in the browser console (apps with an `index.html`). Nothing is compared on server start.

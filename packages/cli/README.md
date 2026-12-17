@@ -37,7 +37,7 @@ one plain TypeScript file you own, so there is no runtime to adopt and nothing t
 - 🗃️ **Db collections from the schema** - `emit: { collections: true }` writes a `@hyper-fetch/db` collection for
   every REST resource, with a generated schema that validates its rows
 - 🧭 **Interactive or scripted** - Run it bare for prompts, or use the config file in CI
-- ⚡ **Vite plugin** - `@hyper-fetch/cli/vite` regenerates the SDK when Vite starts and when the schema changes
+- ⚡ **Vite plugin** - `@hyper-fetch/plugin-vite` regenerates the SDK when Vite starts and when the schema changes
 - 🚨 **Breaking change reports** - `hyper-fetch diff` names every change that breaks SDK calls, for PRs and CI
 - 🔓 **No lock-in** - The output is standard `@hyper-fetch/core` code you can read, edit and extend
 - ⚡ **Every HyperFetch feature** - Cache, retries, deduplication, offline replay and React hooks on every endpoint
@@ -199,13 +199,18 @@ const db = createDb(createCollections(createSdk(client)));
 
 ### Vite plugin
 
-`hyperFetch()` from `@hyper-fetch/cli/vite` generates the SDKs of `hyper-fetch.config.ts` whenever Vite starts, in dev
-and in build, and again in dev when a local schema changes. It writes real files, only when their code changed.
+`hyperFetch()` from [`@hyper-fetch/plugin-vite`](https://github.com/BetterTyped/hyper-fetch/tree/main/packages/plugin-vite)
+generates the SDKs of `hyper-fetch.config.ts` whenever Vite starts, in dev and in build, and again in dev when a local
+schema changes. It writes real files, only when their code changed.
+
+```bash
+npm install --save-dev @hyper-fetch/plugin-vite
+```
 
 ```ts
 // vite.config.ts
 import { defineConfig } from "vite";
-import { hyperFetch } from "@hyper-fetch/cli/vite";
+import { hyperFetch } from "@hyper-fetch/plugin-vite";
 
 export default defineConfig({
   plugins: [hyperFetch({ refresh: "30s", offline: "use-existing" })],
@@ -219,7 +224,7 @@ export default defineConfig({
 | `offline` | `"use-existing"` builds with the SDK on disk when a remote schema cannot be read. Default `"fail"` |
 
 In dev a schema that cannot be read logs a warning and keeps the file on disk, and a regeneration that breaks SDK calls
-prints the breaking changes in the terminal and the browser console. `vite` is an optional peer dependency.
+prints the breaking changes in the terminal and the browser console.
 
 ### Collections from Postgres
 

@@ -5,13 +5,13 @@ description: The hyperFetch Vite plugin writes the SDKs of hyper-fetch.config.ts
 sidebar_label: Vite plugin
 ---
 
-The `hyperFetch()` Vite plugin from `@hyper-fetch/cli/vite` generates the SDKs of `hyper-fetch.config.ts` every time
+The `hyperFetch()` Vite plugin from `@hyper-fetch/plugin-vite` generates the SDKs of `hyper-fetch.config.ts` every time
 Vite starts, in dev and in build. In dev it also watches local schemas and regenerates when one changes, so the SDK
 follows the API without anyone running `hyper-fetch generate`.
 
 ```ts title="vite.config.ts"
 import { defineConfig } from "vite";
-import { hyperFetch } from "@hyper-fetch/cli/vite";
+import { hyperFetch } from "@hyper-fetch/plugin-vite";
 
 export default defineConfig({
   plugins: [hyperFetch()],
@@ -32,10 +32,10 @@ export default defineConfig({
 
 ## Add the plugin
 
-1. Install the CLI as a dev dependency. Vite 5 or newer is needed, and it is an optional peer dependency.
+1. Install the plugin and the CLI as dev dependencies. The plugin runs the CLI's generator and needs Vite 5 or newer.
 
    ```bash npm2yarn2pnpm
-   npm install --save-dev @hyper-fetch/cli
+   npm install --save-dev @hyper-fetch/plugin-vite @hyper-fetch/cli
    ```
 
 2. List your SDKs in `hyper-fetch.config.ts`, next to `vite.config.ts`. It is the same file `hyper-fetch generate`
@@ -157,20 +157,21 @@ The plugin looks for `hyper-fetch.config.ts`, `.mts`, `.js` and `.mjs` in the Vi
 
 ## Troubleshooting
 
-| Problem                                    | Cause and fix                                                                            |
-| ------------------------------------------ | ---------------------------------------------------------------------------------------- |
-| `No hyper-fetch.config.ts in ...`          | Add the config file to the Vite root, or pass `sdks` to the plugin                       |
-| `Invalid refresh interval`                 | Add a unit: `"30s"`, not `"30"` or `30`                                                  |
-| `Could not generate ... Keeping ...`       | The schema could not be read. Dev keeps the old file. Fix the schema or start the server |
-| Build fails with `offline: "use-existing"` | There is no SDK on disk to fall back to. Commit the generated SDK                        |
-| No HMR after a schema change               | The generated code did not change, so there was nothing to reload                        |
-| Types differ between dev and CI            | CI builds from the schema it can reach. Commit the schema, or the SDK with `offline`     |
+| Problem                                      | Cause and fix                                                                              |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `No hyper-fetch.config.ts in ...`            | Add the config file to the Vite root, or pass `sdks` to the plugin                         |
+| `Invalid refresh interval`                   | Add a unit: `"30s"`, not `"30"` or `30`                                                    |
+| `Could not generate ... Keeping ...`         | The schema could not be read. Dev keeps the old file. Fix the schema or start the server   |
+| Build fails with `offline: "use-existing"`   | There is no SDK on disk to fall back to. Commit the generated SDK                          |
+| No HMR after a schema change                 | The generated code did not change, so there was nothing to reload                          |
+| Types differ between dev and CI              | CI builds from the schema it can reach. Commit the schema, or the SDK with `offline`       |
+| `Cannot find module @hyper-fetch/cli/vite`   | The plugin moved to its own package. Install `@hyper-fetch/plugin-vite` and import from it |
 
 ---
 
 :::secondary Summary
 
-- `hyperFetch()` from `@hyper-fetch/cli/vite` generates the SDKs of `hyper-fetch.config.ts` on every dev start and build.
+- `hyperFetch()` from `@hyper-fetch/plugin-vite` generates the SDKs of `hyper-fetch.config.ts` on every dev start and build.
 - A regeneration that breaks SDK calls prints the breaking changes in the terminal and the browser console.
 - Local schemas are watched in dev. Remote ones are fetched once, or every `refresh`.
 - Files are real and written only when they change, so commit them and review them like code.

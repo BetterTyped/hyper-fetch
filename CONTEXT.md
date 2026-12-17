@@ -208,8 +208,9 @@ one line here in the same change.
 - **Generated mocks**: the `<name>.mocks.ts` the mocks emitter writes next to an SDK: one success mock per operation
   and one error mock per documented error status with a schema, as an SDK configuration map that calls `setMock()`.
   Values are literals from the schema's examples, or generated with a seed taken from the operation id.
-- **Source** (codegen): where an SDK entry reads its schema. A local source is a path, which the Vite plugin watches. A
-  remote source is a URL, fetched once when Vite starts or again at the plugin's `refresh` interval.
+- **Source** (codegen): where an SDK entry reads its schema. A local source is a path, which the Vite plugin
+  (`@hyper-fetch/plugin-vite`) watches. A remote source is a URL, fetched once when Vite starts or again at the
+  plugin's `refresh` interval.
 - **Resource** (codegen): a path whose `GET P/{param}` returns one object, from which a collection is generated with
   `.resource()`.
 - **Generated collections**: the `<name>.db.ts` the collections emitter writes next to an SDK: `createCollections(sdk)`,

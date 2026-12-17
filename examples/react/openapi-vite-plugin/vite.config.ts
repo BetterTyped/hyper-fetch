@@ -1,4 +1,4 @@
-import { hyperFetch } from "@hyper-fetch/cli/vite";
+import { hyperFetch } from "@hyper-fetch/plugin-vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 

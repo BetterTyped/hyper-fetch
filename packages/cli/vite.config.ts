@@ -12,8 +12,6 @@ export default defineConfig({
       entry: {
         cli: "src/cli/index.ts",
         index: "src/index.ts",
-        // `@hyper-fetch/cli/vite`, its own entry so the CLI and the main entry never load the plugin
-        vite: "src/vite/index.ts",
       },
       formats: ["cjs"],
     },
