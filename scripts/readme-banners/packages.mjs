@@ -157,6 +157,33 @@ const { data } = await sdk.users.$userId.$get
   .send();`,
   },
   {
+    id: "plugin-vite",
+    pkg: "@hyper-fetch/plugin-vite",
+    logo: "integration-openapi.svg",
+    logoScale: 1.3,
+    accent: "#646cff",
+    accentTo: "#fbc646",
+    headline: ["Save the schema.", "The SDK follows."],
+    description:
+      "Vite generates your typed SDKs on every start and build, and again in dev the moment a local schema changes.",
+    chips: [
+      ["refresh-cw", "Watches schemas"],
+      ["file-check", "Real files"],
+      ["triangle-alert", "Breaking changes"],
+      ["wifi-off", "Offline builds"],
+    ],
+    terminal: ["$ npx vite", "+ [hyper-fetch] src/api/petstore.sdk.ts written"],
+    file: "vite.config.ts",
+    language: "typescript",
+    code: `import { defineConfig } from "vite";
+import { hyperFetch } from "@hyper-fetch/plugin-vite";
+
+export default defineConfig({
+  // reads hyper-fetch.config.ts from the Vite root
+  plugins: [hyperFetch({ refresh: "30s" })],
+});`,
+  },
+  {
     id: "graphql",
     pkg: "@hyper-fetch/graphql",
     logo: "integration-graphql.svg",

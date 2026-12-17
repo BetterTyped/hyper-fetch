@@ -177,15 +177,23 @@ describe("cli bundle", () => {
     });
   });
 
-  describe("when importing the vite entry", () => {
-    it("should expose hyperFetch to ESM, the way vite.config.ts imports it", () => {
-      const viteFile = path.join(outDir, path.basename(pkg.exports["./vite"].default));
-      const script = `import { hyperFetch } from ${JSON.stringify(pathToFileURL(viteFile).href)};
-        process.stdout.write(hyperFetch().name);`;
+  describe("when importing the built package from ESM", () => {
+    // @hyper-fetch/plugin-vite is ESM and imports these from the CJS bundle, so Node has to find them as named exports
+    it.each([
+      "createApiModel",
+      "diffApiModels",
+      "findConfigFile",
+      "formatDiffChanges",
+      "generateSdk",
+      "isSchemaEntry",
+      "loadConfigFile",
+    ])("should expose %s", (name) => {
+      const script = `import { ${name} } from ${JSON.stringify(pathToFileURL(indexFile).href)};
+        process.stdout.write(typeof ${name});`;
 
       const output = execFileSync(process.execPath, ["--input-type=module", "-e", script], { encoding: "utf8" });
 
-      expect(output).toBe("hyper-fetch");
+      expect(output).toBe("function");
     });
   });
 });

@@ -1,7 +1,7 @@
 # OpenAPI Vite plugin
 
-Generate a typed HyperFetch SDK from a local openapi.yaml with the @hyper-fetch/cli Vite plugin, regenerated whenever
-the schema changes.
+Generate a typed HyperFetch SDK from a local openapi.yaml with the @hyper-fetch/plugin-vite Vite plugin, regenerated
+whenever the schema changes.
 
 - [Read the walkthrough](https://hyperfetch.bettertyped.com/examples/integrations/openapi-vite-plugin)
 - [Open in StackBlitz](https://stackblitz.com/github/BetterTyped/hyper-fetch/tree/main/examples/react/openapi-vite-plugin)

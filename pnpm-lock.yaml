@@ -4488,9 +4488,6 @@ importers:
       react-dom:
         specifier: 19.2.5
         version: 19.2.5(react@19.2.5)
-      vite:
-        specifier: '>=5.0.0'
-        version: 8.0.8(@types/node@22.19.17)(esbuild@0.28.2)(jiti@2.6.1)(less@4.5.1)(sass-embedded@1.99.0)(sass@1.99.0)(terser@5.46.2)(tsx@4.23.15)(yaml@2.9.1)
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -4937,6 +4934,16 @@ importers:
       oxlint:
         specifier: 1.62.0
         version: 1.62.0
+
+  packages/plugin-vite:
+    dependencies:
+      vite:
+        specifier: '>=5.0.0'
+        version: 8.0.8(@types/node@22.19.17)(esbuild@0.28.2)(jiti@2.6.1)(less@4.5.1)(sass-embedded@1.99.0)(sass@1.99.0)(terser@5.46.2)(tsx@4.23.15)(yaml@2.9.1)
+    devDependencies:
+      '@hyper-fetch/cli':
+        specifier: workspace:*
+        version: link:../cli
 
   packages/react:
     dependencies:

@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "description": "Generate a typed HyperFetch SDK from a local openapi.yaml with the @hyper-fetch/cli Vite plugin, regenerated whenever the schema changes.",
+  "description": "Generate a typed HyperFetch SDK from a local openapi.yaml with the @hyper-fetch/plugin-vite Vite plugin, regenerated whenever the schema changes.",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
@@ -19,6 +19,7 @@
   },
   "devDependencies": {
     "@hyper-fetch/cli": "latest",
+    "@hyper-fetch/plugin-vite": "latest",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.1",

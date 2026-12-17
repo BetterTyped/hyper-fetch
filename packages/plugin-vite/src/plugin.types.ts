@@ -1,4 +1,4 @@
-import type { SdkEntry } from "config/hyper-fetch-config";
+import type { SdkEntry } from "@hyper-fetch/cli";
 
 /** A time span such as `"500ms"`, `"30s"`, `"5m"` or `"1h"` */
 export type RefreshInterval = `${number}${"ms" | "s" | "m" | "h"}`;

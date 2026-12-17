@@ -56,7 +56,7 @@ from the content in `scripts/readme-banners/packages.mjs` (headline, accent colo
 ## Visual Identity
 
 - Each package keeps its emoji for the docs and social posts:
-  - ⚡ core, ⚛️ react, 🛰️ sockets, 🪄 cli, 🏛️ axios, 🔥 firebase/firebase-admin, 🎡 graphql, 🛸 orpc, 🔧 devtools plugin, ⚛️ hyper-flow, 🧹 eslint, 🐂 oxlint, 🏯 hono, 🦊 elysia
+  - ⚡ core, ⚛️ react, 🛰️ sockets, 🪄 cli, 🏛️ axios, 🔥 firebase/firebase-admin, 🎡 graphql, 🛸 orpc, 🔧 devtools plugin, ⚛️ hyper-flow, 🧹 eslint, 🐂 oxlint, 🔌 vite plugin, 🏯 hono, 🦊 elysia
 - Section headers carry emojis and capabilities use bold key terms
 
 ## Key Capabilities Rules (CRITICAL)
