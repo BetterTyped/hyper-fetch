@@ -40,5 +40,21 @@ export default defineConfig({
     server: { deps: { inline: ["graphql-ws"] } },
     include: ["__tests__/**/*.spec.{ts,tsx}", "src/**/*.spec.{ts,tsx}"],
     setupFiles: ["./__tests__/vitest.setup.ts"],
+    // Users bring their own graphql, so every spec runs on each major in active use
+    projects: [
+      { extends: true, test: { name: "graphql-16", provide: { graphqlMajor: 16 } } },
+      {
+        extends: true,
+        resolve: {
+          alias: [{ find: /^graphql$/, replacement: path.resolve(__dirname, "node_modules/graphql-17/index.mjs") }],
+        },
+        test: {
+          name: "graphql-17",
+          provide: { graphqlMajor: 17 },
+          // Inlined, so that their own graphql import follows the alias too
+          server: { deps: { inline: ["graphql-tag"] } },
+        },
+      },
+    ],
   },
 });

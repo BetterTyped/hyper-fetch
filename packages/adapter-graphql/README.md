@@ -16,7 +16,7 @@
   <a href="https://www.npmjs.com/package/@hyper-fetch/graphql"><img src="https://api.maciejpyrc.com/portfolio/npm/downloads.svg?packages=@hyper-fetch/graphql&color=fbc646" alt="Monthly downloads" /></a>
   <a href="https://bundlejs.com/?q=@hyper-fetch/graphql"><img src="https://api.maciejpyrc.com/portfolio/npm/size.svg?package=@hyper-fetch/graphql&external=@hyper-fetch/core,graphql" alt="Bundle size" /></a>
   <a href="https://github.com/BetterTyped/hyper-fetch"><img src="https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white" alt="TypeScript" /></a>
-  <a href="https://hyperfetch.bettertyped.com/docs/integrations/adapter-graphql/overview"><img src="https://img.shields.io/badge/GraphQL-15%20%7C%2016-E10098?logo=graphql&logoColor=white" alt="GraphQL" /></a>
+  <a href="https://hyperfetch.bettertyped.com/docs/integrations/adapter-graphql/overview"><img src="https://img.shields.io/badge/GraphQL-15%20%7C%2016%20%7C%2017-E10098?logo=graphql&logoColor=white" alt="GraphQL" /></a>
   <a href="https://github.com/BetterTyped/hyper-fetch/blob/main/License.md"><img src="https://img.shields.io/github/license/BetterTyped/hyper-fetch?color=blue" alt="License" /></a>
 </p>
 
