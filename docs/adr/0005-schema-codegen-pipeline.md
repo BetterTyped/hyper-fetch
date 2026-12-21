@@ -260,7 +260,7 @@ hyper-fetch diff --base origin/main   # the sources in the config, at that git r
 ### Vite plugin
 
 Amended 2026-12-17: the plugin is its own package, `@hyper-fetch/plugin-vite`, instead of the `@hyper-fetch/cli/vite`
-subpath that shipped in 10.14 to 10.16.
+subpath that shipped in 10.16.
 
 ```ts
 // vite.config.ts
