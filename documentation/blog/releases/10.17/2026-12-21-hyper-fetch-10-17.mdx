@@ -1,0 +1,208 @@
+---
+slug: hyper-fetch-10-17
+title: HyperFetch 10.17
+authors: [maciej]
+tags: [Release, CLI, Codegen]
+date: 2026-12-21T12:00:00
+description: "HyperFetch 10.17 generates SDKs, mocks and db collections from your API schema or database, regenerates them in Vite, and reports the changes that break your calls."
+---
+
+import { BlogPostImage } from "@site/src/components";
+
+<BlogPostImage
+  title="HyperFetch 10.17"
+  description="Your schema changes. Your client follows."
+  badge="release"
+  href="/blog/hyper-fetch-10-17"
+  pattern="paths"
+/>
+
+The HyperFetch CLI used to turn one OpenAPI schema in JSON into one SDK, when you remembered to run it. Over the last
+three releases it learned to read YAML, Swagger 2.0 and databases, and to write mocks and db collections next to the
+SDK. A new Vite plugin runs it whenever the schema changes and lists the calls that change breaks. Existing `generate`
+commands work as before. Only the `@hyper-fetch/cli/vite` import from 10.16 [has moved](#upgrading).
+
+{/* truncate */}
+
+```bash npm2yarn2pnpm
+npm install -D @hyper-fetch/cli @hyper-fetch/plugin-vite
+```
+
+## Highlights
+
+- **[One config file](#one-config-file)**: list every SDK of the project and generate them all without prompts.
+- **[Vite plugin](#vite-plugin)**: save the schema, and the SDK is rewritten while the dev server runs.
+- **[Breaking changes in CI](#breaking-changes-in-ci)**: `hyper-fetch diff` fails a pull request that breaks your calls.
+- **[Mocks and collections](#mocks-and-collections)**: build screens on generated data before the API exists.
+- **[SDKs for public APIs](#sdks-for-public-apis)**: `hyper-fetch add stripe` sets up a typed Stripe client.
+
+---
+
+## One config file
+
+A project with two APIs needed two `generate` commands with their flags. Both now go in `hyper-fetch.config.ts`:
+
+```ts title="hyper-fetch.config.ts"
+import { defineConfig } from "@hyper-fetch/cli";
+
+export default defineConfig({
+  sdks: [
+    // highlight-next-line
+    { name: "blog", source: "./openapi.yaml", output: "src/api" },
+    {
+      name: "billing",
+      source: "https://billing.example.com/openapi.json",
+      output: "src/api",
+      headers: { Authorization: `Bearer ${process.env.BILLING_TOKEN}` },
+    },
+  ],
+});
+```
+
+`npx hyper-fetch generate` writes `blog.sdk.ts` and `billing.sdk.ts`, and leaves a file alone when its code did not
+change. Sources can be OpenAPI 3 or Swagger 2.0, in JSON or YAML, and `headers` reach a schema behind auth. The
+[generate docs](/docs/cli/commands/generate#generate-from-a-config-file) list every field.
+
+---
+
+## Vite plugin
+
+`@hyper-fetch/plugin-vite` generates the SDKs of that config on every `vite` and `vite build`:
+
+```ts title="vite.config.ts"
+import { defineConfig } from "vite";
+import { hyperFetch } from "@hyper-fetch/plugin-vite";
+
+export default defineConfig({
+  // highlight-next-line
+  plugins: [hyperFetch()],
+});
+```
+
+In dev it watches local schemas, and `refresh: "30s"` polls remote ones. When a new schema breaks SDK calls, the
+terminal and the browser console name them:
+
+```txt title="terminal"
+[hyper-fetch] src/api/blog.sdk.ts has 2 breaking changes from ./openapi.yaml:
+  sdk.posts.$post (POST /posts)
+    - payload field `slug` was added and is required
+  sdk.posts.$postId.$delete (DELETE /posts/{postId})
+    - the operation was removed
+```
+
+The plugin writes real files, so `tsc`, your editor and your specs see the types without Vite. The
+[plugin docs](/docs/cli/vite-plugin) cover polling and builds that cannot reach the API.
+
+---
+
+## Breaking changes in CI
+
+The same comparison is a command. It takes two versions of a schema, and with `--fail-on breaking` it exits with code 1
+when a call written for the old one would stop working:
+
+```bash
+npx hyper-fetch diff openapi.previous.yaml openapi.yaml --fail-on breaking
+```
+
+Requests and responses are judged separately. A new required field breaks a payload you send, but not a response you
+read. `--format md` writes the report for a pull request, and the
+[diff docs](/docs/cli/commands/diff#check-pull-requests-with-github-actions) have a GitHub Actions workflow to copy.
+
+---
+
+## Mocks and collections
+
+Two more files can be written next to the SDK. `mocks` answers every operation with the schema's examples, or with
+values generated from its types, and `collections` declares a [`@hyper-fetch/db`](/blog/hyper-fetch-db) collection for
+every REST resource:
+
+```ts title="hyper-fetch.config.ts"
+{
+  name: "blog",
+  source: "./openapi.yaml",
+  output: "src/api",
+  // highlight-next-line
+  emit: { mocks: true, collections: true },
+}
+```
+
+Together they give you a working database of typed rows before the backend exists:
+
+```ts title="src/db.ts"
+import { createCollections } from "./api/blog.db";
+import { mocks } from "./api/blog.mocks";
+
+// highlight-next-line
+const sdk = createSdk(client).$configure(mocks);
+export const db = createDb(createCollections(sdk));
+
+const { data } = await db.posts
+  .where((post) => eq(post.status, "draft"))
+  .get();
+```
+
+Drop `mocks` and the same queries call your API. The collections check the rows you insert and update with generated
+schemas that need no validation library, and
+[`createMocks`](/docs/cli/mocks#errors-and-loading-states) switches an operation to one of its documented errors.
+
+Without an OpenAPI schema, the CLI can read the tables of your database and write row types and collections:
+
+```ts title="hyper-fetch.config.ts"
+{
+  name: "app",
+  // highlight-next-line
+  reader: "postgres",
+  source: process.env.DATABASE_URL,
+  output: "src/db",
+  emit: { collections: { preset: "supabase" } },
+}
+```
+
+It reads the Postgres catalog and never a row, so a role that can only log in is enough. Run `hyper-fetch generate`
+after a migration, since the Vite plugin skips database entries. There are also readers for a
+[PostgREST root document](/docs/cli/database-collections#without-a-database-connection) and for
+[TrailBase](/docs/cli/trailbase-collections).
+
+---
+
+## SDKs for public APIs
+
+`add` sets up a typed SDK for an API you do not own:
+
+```bash
+npx @hyper-fetch/cli@latest add stripe
+```
+
+It downloads the OpenAPI document Stripe publishes, checks its hash, adds it to your config and generates the SDK. It
+also prints a client with the base URL and auth header filled in. The document is pinned to one commit, so your types
+change only when you update it.
+
+The [registry](/docs/cli/registry) starts with ten APIs, among them Stripe, Figma, Twilio, Asana and Box. It holds
+links and hashes, and the SDK is always generated by your own CLI.
+
+---
+
+## Other changes
+
+- [`@hyper-fetch/mcp`](/docs/integrations/adapter-mcp/overview) calls the tools and reads the resources of MCP servers
+  as typed requests, with caching and hooks.
+- The db has new presets for [Supabase](/docs/db/supabase), [TrailBase](/docs/db/trailbase) and
+  [Convex](/docs/db/convex), added in 10.14.
+- `rowType<Row, Insert>()` types inserts separately from rows, for columns with a default.
+- `integrity` pins any schema in the config by its sha256 hash.
+
+## Upgrading
+
+Update every `@hyper-fetch` package to the same version. If you added the Vite plugin in 10.16, install
+`@hyper-fetch/plugin-vite` and change the import. The options are the same.
+
+```ts title="vite.config.ts"
+// diff-remove-next-line
+import { hyperFetch } from "@hyper-fetch/cli/vite";
+// diff-add-next-line
+import { hyperFetch } from "@hyper-fetch/plugin-vite";
+```
+
+The registry grows on request. If an API you use publishes an OpenAPI document,
+[open an issue](https://github.com/BetterTyped/hyper-fetch/issues) with a link to it. Everything else in these releases
+is in the [changelog](https://github.com/BetterTyped/hyper-fetch/releases).
