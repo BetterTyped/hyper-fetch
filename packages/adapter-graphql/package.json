@@ -45,12 +45,13 @@
   "peerDependencies": {
     "@hyper-fetch/core": "*",
     "@hyper-fetch/sockets": "*",
-    "graphql": "^15.0.0 || ^16.0.0"
+    "graphql": "^15.0.0 || ^16.0.0 || ^17.0.0"
   },
   "devDependencies": {
     "@hyper-fetch/db": "workspace:*",
     "abortcontroller-polyfill": "^1.7.5",
     "graphql": "^16.13.2",
+    "graphql-17": "npm:graphql@^17.1.0",
     "graphql-tag": "^2.12.6",
     "graphql-ws": "^6.0.0",
     "ws": "^8.18.0"

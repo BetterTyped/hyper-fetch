@@ -4309,6 +4309,9 @@ importers:
       graphql:
         specifier: ^16.13.2
         version: 16.13.2
+      graphql-17:
+        specifier: npm:graphql@^17.1.0
+        version: graphql@17.1.0
       graphql-tag:
         specifier: ^2.12.6
         version: 2.12.6(graphql@16.13.2)
@@ -17002,6 +17005,10 @@ packages:
   graphql@16.13.2:
     resolution: {integrity: sha512-5bJ+nf/UCpAjHM8i06fl7eLyVC9iuNAjm9qzkiu2ZGhM0VscSvS6WDPfAwkdkBuoXGM9FJSbKl6wylMwP9Ktig==}
     engines: {node: ^12.22.0 || ^14.16.0 || ^16.0.0 || >=17.0.0}
+
+  graphql@17.1.0:
+    resolution: {integrity: sha512-JKCOa7rSQNrket/JFhuua86hljUO+IIpyUHfKxlKD6FEfbrLX8jc1FDrA0KPKI+s8OspBCF/5npYccAICHXPpQ==}
+    engines: {node: ^22.0.0 || ^24.0.0 || >=26.0.0}
 
   gray-matter@4.0.3:
     resolution: {integrity: sha512-5v6yZd4JK3eMI3FqqCouswVqwugaA9r4dNZB1wwcmrD02QkV5H0y7XBQW8QwQqEaZY1pM9aqORSORhJRdNK44Q==}
@@ -40203,6 +40210,8 @@ snapshots:
       ws: 8.23.0(bufferutil@4.1.0)(utf-8-validate@6.0.6)
 
   graphql@16.13.2: {}
+
+  graphql@17.1.0: {}
 
   gray-matter@4.0.3:
     dependencies:
